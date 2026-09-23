@@ -1,10 +1,10 @@
-import { UseMutationOptions, DefaultOptions } from '@tanstack/react-query';
+import { DefaultOptions, UseMutationOptions } from '@tanstack/react-query';
 
 export const queryConfig = {
   queries: {
-    // throwOnError: true,
     refetchOnWindowFocus: false,
-    retry: false,
+    retry: 1,
+    retryDelay: 0,
     staleTime: 1000 * 60,
   },
 } satisfies DefaultOptions;

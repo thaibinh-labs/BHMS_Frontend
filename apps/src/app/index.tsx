@@ -1,7 +1,8 @@
+import { enableMocking } from '../testing/mocks';
+
 import { AppProviders } from './provider';
 import { AppRouter } from './router';
 import { AppStartup, StartupInitializer } from './startup';
-import { enableMocking } from '../testing/mocks';
 
 export const App = ({
   initialize = enableMocking,

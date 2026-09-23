@@ -1,16 +1,26 @@
 import { Navigate, useLocation } from 'react-router';
 
+import { Spinner } from '@/components/ui/spinner';
 import { paths } from '@/config/paths';
+import { useSession } from '@/lib/session/session-provider';
 
-/**
- * Gate 1 intentionally exposes no browser session implementation. Foundation
- * A3 replaces this temporary guard with the BHMS CurrentActor/SessionPort
- * contract. Until then every protected route fails closed at the login
- * placeholder.
- */
 export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
-  void children;
+  const { actor, status } = useSession();
 
-  return <Navigate to={paths.auth.login.getHref(location.pathname)} replace />;
+  if (status === 'loading') {
+    return (
+      <div className="flex h-screen items-center justify-center" role="status">
+        <Spinner size="lg" />
+      </div>
+    );
+  }
+
+  if (!actor) {
+    return (
+      <Navigate to={paths.auth.login.getHref(location.pathname)} replace />
+    );
+  }
+
+  return <>{children}</>;
 };

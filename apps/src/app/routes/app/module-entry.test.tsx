@@ -1,8 +1,7 @@
 import { MemoryRouter } from 'react-router';
 
-import { render, screen } from '@/testing/test-utils';
-
 import { appRouteCatalog } from '@/app/route-catalog';
+import { render, screen } from '@/testing/test-utils';
 
 import { AppRouteGuard } from './module-entry';
 

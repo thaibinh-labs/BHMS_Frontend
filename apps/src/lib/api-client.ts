@@ -1,42 +1,50 @@
-import Axios, { InternalAxiosRequestConfig } from 'axios';
+import Axios, {
+  type AxiosRequestConfig,
+  type InternalAxiosRequestConfig,
+} from 'axios';
+import { nanoid } from 'nanoid';
 
-import { useNotifications } from '@/components/ui/notifications';
 import { env } from '@/config/env';
-import { paths } from '@/config/paths';
+import { toApiError } from '@/lib/api-error';
 
-function authRequestInterceptor(config: InternalAxiosRequestConfig) {
-  if (config.headers) {
-    config.headers.Accept = 'application/json';
-  }
+export type SessionAccessPort = {
+  getBearerToken?: () => Promise<string | null>;
+};
 
-  config.withCredentials = true;
-  return config;
-}
+export type RequestOptions = Pick<AxiosRequestConfig, 'signal' | 'headers'>;
 
-export const api = Axios.create({
-  baseURL: env.API_URL,
-});
+export const createBhmsHttpClient = (session: SessionAccessPort = {}) => {
+  const client = Axios.create({ baseURL: env.API_URL });
 
-api.interceptors.request.use(authRequestInterceptor);
-api.interceptors.response.use(
-  (response) => {
-    return response.data;
-  },
-  (error) => {
-    const message = error.response?.data?.message || error.message;
-    useNotifications.getState().addNotification({
-      type: 'error',
-      title: 'Error',
-      message,
-    });
+  client.interceptors.request.use(
+    async (config: InternalAxiosRequestConfig) => {
+      config.headers.Accept = 'application/json';
+      config.headers['X-Correlation-ID'] ??= nanoid();
+      const token = await session.getBearerToken?.();
+      if (token) config.headers.Authorization = `Bearer ${token}`;
+      return config;
+    },
+  );
 
-    if (error.response?.status === 401) {
-      const searchParams = new URLSearchParams();
-      const redirectTo =
-        searchParams.get('redirectTo') || window.location.pathname;
-      window.location.href = paths.auth.login.getHref(redirectTo);
-    }
+  client.interceptors.response.use(
+    (response) => response.data,
+    (error) =>
+      Promise.reject(
+        toApiError(
+          error.response?.status ?? null,
+          error.response?.data,
+          error.response?.headers?.['x-correlation-id'],
+        ),
+      ),
+  );
 
-    return Promise.reject(error);
-  },
-);
+  return {
+    get: <T>(url: string, options?: RequestOptions) =>
+      client.get<T, T>(url, options),
+    post: <T>(url: string, body?: unknown, options?: RequestOptions) =>
+      client.post<T, T>(url, body, options),
+  };
+};
+
+/** Feature API modules consume this boundary, never Axios directly. */
+export const api = createBhmsHttpClient();

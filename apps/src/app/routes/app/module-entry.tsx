@@ -5,9 +5,9 @@ import {
   getAppRoute,
   getBreadcrumbs,
 } from '@/app/route-catalog';
-import { Head } from '@/components/seo';
 import { ContentLayout } from '@/components/layouts';
 import { Link } from '@/components/ui/link';
+import { useSession } from '@/lib/session/session-provider';
 
 type RouteHandle = {
   routeId?: AppRouteMetadata['id'];
@@ -15,7 +15,6 @@ type RouteHandle = {
 
 export const UnavailableRoute = ({ route }: { route: AppRouteMetadata }) => (
   <ContentLayout title={route.label}>
-    <Head title={route.label} />
     <nav
       aria-label="Breadcrumb"
       className="mb-4 flex gap-2 text-sm text-muted-foreground"
@@ -69,20 +68,22 @@ export const AppRouteGuard = ({
   if (!isAllowed) return <ForbiddenRoute route={route} />;
   if (route.availability === 'unavailable')
     return <UnavailableRoute route={route} />;
-
   return null;
 };
 
 const ModuleEntryRoute = () => {
+  const { can } = useSession();
   const match = [...useMatches()].reverse().find((candidate) => {
     const handle = candidate.handle as RouteHandle | undefined;
     return handle?.routeId;
   });
   const routeId = (match?.handle as RouteHandle | undefined)?.routeId;
-
   if (!routeId) return null;
 
-  return <AppRouteGuard route={getAppRoute(routeId)} />;
+  const route = getAppRoute(routeId);
+  return (
+    <AppRouteGuard route={route} isAllowed={can(route.requiredCapability)} />
+  );
 };
 
 export default ModuleEntryRoute;
