@@ -21,24 +21,17 @@ const DemoDialog = () => {
   return (
     <Dialog
       open={isOpen}
-      onOpenChange={(isOpen) => {
-        if (!isOpen) {
-          close();
-        } else {
-          open();
-        }
-      }}
+      onOpenChange={(nextIsOpen) => (nextIsOpen ? open() : close())}
     >
       <DialogTrigger asChild>
         <Button variant="outline">Open Dialog</Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Edit profile</DialogTitle>
-          <DialogDescription>Lorem ipsum</DialogDescription>
+          <DialogTitle>Example dialog</DialogTitle>
+          <DialogDescription>Shared primitive demonstration.</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4 py-4">Lorem ipsum</div>
-
+        <div className="grid gap-4 py-4">Example content</div>
         <DialogFooter>
           <Button type="submit">Save changes</Button>
           <Button ref={cancelButtonRef} variant="outline" onClick={close}>
@@ -50,14 +43,7 @@ const DemoDialog = () => {
   );
 };
 
-const meta: Meta = {
-  component: Dialog,
-};
-
+const meta: Meta = { component: Dialog };
 export default meta;
-
 type Story = StoryObj<typeof Dialog>;
-
-export const Demo: Story = {
-  render: () => <DemoDialog />,
-};
+export const Demo: Story = { render: () => <DemoDialog /> };

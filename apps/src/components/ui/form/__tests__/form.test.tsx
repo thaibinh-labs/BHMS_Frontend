@@ -2,7 +2,7 @@ import { SubmitHandler } from 'react-hook-form';
 import { z } from 'zod';
 
 import { Button } from '@/components/ui/button';
-import { rtlRender, screen, waitFor, userEvent } from '@/testing/test-utils';
+import { view, screen, waitFor, userEvent } from '@/testing/test-utils';
 
 import { Form } from '../form';
 import { Input } from '../input';
@@ -18,7 +18,7 @@ const schema = z.object({
 test('should render and submit a basic Form component', async () => {
   const handleSubmit = vi.fn() as SubmitHandler<z.infer<typeof schema>>;
 
-  rtlRender(
+  view(
     <Form onSubmit={handleSubmit} schema={schema} id="my-form">
       {({ register, formState }) => (
         <>
@@ -48,7 +48,7 @@ test('should render and submit a basic Form component', async () => {
 test('should fail submission if validation fails', async () => {
   const handleSubmit = vi.fn() as SubmitHandler<z.infer<typeof schema>>;
 
-  rtlRender(
+  view(
     <Form onSubmit={handleSubmit} schema={schema} id="my-form">
       {({ register, formState }) => (
         <>

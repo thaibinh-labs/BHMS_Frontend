@@ -1,7 +1,6 @@
 import { ArchiveX } from 'lucide-react';
 import * as React from 'react';
 
-import { BaseEntity } from '@/types/api';
 import { cn } from '@/utils/cn';
 
 import { TablePagination, TablePaginationProps } from './pagination';
@@ -135,7 +134,7 @@ export type TableProps<Entry> = {
   pagination?: TablePaginationProps;
 };
 
-export const Table = <Entry extends BaseEntity>({
+export const Table = <Entry extends { id: string }>({
   data,
   columns,
   pagination,
@@ -148,6 +147,7 @@ export const Table = <Entry extends BaseEntity>({
       </div>
     );
   }
+
   return (
     <>
       <TableElement>
@@ -160,7 +160,7 @@ export const Table = <Entry extends BaseEntity>({
         </TableHeader>
         <TableBody>
           {data.map((entry, entryIndex) => (
-            <TableRow key={entry?.id || entryIndex}>
+            <TableRow key={entry.id || entryIndex}>
               {columns.map(({ Cell, field, title }, columnIndex) => (
                 <TableCell key={title + columnIndex}>
                   {Cell ? <Cell entry={entry} /> : `${entry[field]}`}
@@ -170,7 +170,6 @@ export const Table = <Entry extends BaseEntity>({
           ))}
         </TableBody>
       </TableElement>
-
       {pagination && <TablePagination {...pagination} />}
     </>
   );

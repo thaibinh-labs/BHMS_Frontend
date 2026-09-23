@@ -2,7 +2,7 @@ import * as React from 'react';
 
 import { Button } from '@/components/ui/button';
 import { useDisclosure } from '@/hooks/use-disclosure';
-import { rtlRender, screen, userEvent, waitFor } from '@/testing/test-utils';
+import { view, screen, userEvent, waitFor } from '@/testing/test-utils';
 
 import {
   Dialog,
@@ -52,7 +52,7 @@ const TestDialog = () => {
 };
 
 test('should handle basic dialog flow', async () => {
-  rtlRender(<TestDialog />);
+  view(<TestDialog />);
 
   expect(screen.queryByText(titleText)).not.toBeInTheDocument();
 

@@ -2,39 +2,33 @@ import { Meta, StoryObj } from '@storybook/react';
 
 import { Table } from './table';
 
-const meta: Meta<typeof Table> = {
-  component: Table,
-};
-
+const meta: Meta<typeof Table> = { component: Table };
 export default meta;
 
-type User = {
+type RecordRow = {
   id: string;
   createdAt: number;
-  name: string;
-  title: string;
-  role: string;
-  email: string;
+  code: string;
+  label: string;
+  status: string;
 };
 
-type Story = StoryObj<typeof Table<User>>;
+type Story = StoryObj<typeof Table<RecordRow>>;
 
-const data: User[] = [
+const data: RecordRow[] = [
   {
     id: '1',
     createdAt: Date.now(),
-    name: 'Jane Cooper',
-    title: 'Regional Paradigm Technician',
-    role: 'Admin',
-    email: 'jane.cooper@example.com',
+    code: 'EX-001',
+    label: 'Example record A',
+    status: 'Active',
   },
   {
     id: '2',
     createdAt: Date.now(),
-    name: 'Cody Fisher',
-    title: 'Product Directives Officer',
-    role: 'Owner',
-    email: 'cody.fisher@example.com',
+    code: 'EX-002',
+    label: 'Example record B',
+    status: 'Pending',
   },
 ];
 
@@ -42,22 +36,9 @@ export const Default: Story = {
   args: {
     data,
     columns: [
-      {
-        title: 'Name',
-        field: 'name',
-      },
-      {
-        title: 'Title',
-        field: 'title',
-      },
-      {
-        title: 'Role',
-        field: 'role',
-      },
-      {
-        title: 'Email',
-        field: 'email',
-      },
+      { title: 'Code', field: 'code' },
+      { title: 'Label', field: 'label' },
+      { title: 'Status', field: 'status' },
     ],
   },
 };

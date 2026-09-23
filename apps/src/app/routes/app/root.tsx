@@ -2,16 +2,16 @@ import { Outlet } from 'react-router';
 
 import { DashboardLayout } from '@/components/layouts';
 
-export const ErrorBoundary = () => {
-  return <div>Something went wrong!</div>;
-};
+export const ErrorBoundary = () => (
+  <div className="p-6" role="alert">
+    Không thể tải khu vực vận hành BHMS.
+  </div>
+);
 
-const AppRoot = () => {
-  return (
-    <DashboardLayout>
-      <Outlet />
-    </DashboardLayout>
-  );
-};
+const AppRoot = () => (
+  <DashboardLayout>
+    <Outlet />
+  </DashboardLayout>
+);
 
 export default AppRoot;

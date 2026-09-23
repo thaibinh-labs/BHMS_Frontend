@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { rtlRender, screen, userEvent, waitFor } from '@/testing/test-utils';
+import { view, screen, userEvent, waitFor } from '@/testing/test-utils';
 
 import {
   Drawer,
@@ -42,7 +42,7 @@ const TestDrawer = () => {
 };
 
 test('should handle basic drawer flow', async () => {
-  await rtlRender(<TestDrawer />);
+  await view(<TestDrawer />);
 
   expect(screen.queryByText(titleText)).not.toBeInTheDocument();
 

@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { rtlRender, screen, userEvent, waitFor } from '@/testing/test-utils';
+import { view, screen, userEvent, waitFor } from '@/testing/test-utils';
 
 import { ConfirmationDialog } from '../confirmation-dialog';
 
@@ -9,7 +9,7 @@ test('should handle confirmation flow', async () => {
   const confirmationButtonText = 'Confirm';
   const openButtonText = 'Open';
 
-  await rtlRender(
+  await view(
     <ConfirmationDialog
       icon="danger"
       title={titleText}
