@@ -4,14 +4,13 @@ import { useDisclosure } from '@/hooks/use-disclosure';
 
 import { Button } from '../button';
 import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTrigger,
-  DrawerTitle,
-} from '../drawer';
+  Sheet,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '../sheet';
 
 type FormDrawerProps = {
   isDone: boolean;
@@ -29,41 +28,29 @@ export const FormDrawer = ({
   submitButton,
 }: FormDrawerProps) => {
   const { close, open, isOpen } = useDisclosure();
-
   React.useEffect(() => {
-    if (isDone) {
-      close();
-    }
+    if (isDone) close();
   }, [isDone, close]);
-
   return (
-    <Drawer
+    <Sheet
       open={isOpen}
-      onOpenChange={(isOpen) => {
-        if (!isOpen) {
-          close();
-        } else {
-          open();
-        }
-      }}
+      onOpenChange={(nextOpen) => (nextOpen ? open() : close())}
     >
-      <DrawerTrigger asChild>{triggerButton}</DrawerTrigger>
-      <DrawerContent className="flex max-w-[800px] flex-col justify-between sm:max-w-[540px]">
+      <SheetTrigger asChild>{triggerButton}</SheetTrigger>
+      <SheetContent className="flex max-w-[800px] flex-col justify-between sm:max-w-[540px]">
         <div className="flex flex-col">
-          <DrawerHeader>
-            <DrawerTitle>{title}</DrawerTitle>
-          </DrawerHeader>
+          <SheetHeader>
+            <SheetTitle>{title}</SheetTitle>
+          </SheetHeader>
           <div>{children}</div>
         </div>
-        <DrawerFooter>
-          <DrawerClose asChild>
-            <Button variant="outline" type="submit">
-              Close
-            </Button>
-          </DrawerClose>
+        <SheetFooter>
+          <Button variant="outline" type="button" onClick={close}>
+            Hủy
+          </Button>
           {submitButton}
-        </DrawerFooter>
-      </DrawerContent>
-    </Drawer>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   );
 };

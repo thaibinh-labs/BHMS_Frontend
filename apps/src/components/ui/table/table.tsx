@@ -1,9 +1,6 @@
-import { ArchiveX } from 'lucide-react';
 import * as React from 'react';
 
 import { cn } from '@/utils/cn';
-
-import { TablePagination, TablePaginationProps } from './pagination';
 
 const TableElement = React.forwardRef<
   HTMLTableElement,
@@ -17,8 +14,7 @@ const TableElement = React.forwardRef<
     />
   </div>
 ));
-TableElement.displayName = 'Table';
-
+TableElement.displayName = 'TableElement';
 const TableHeader = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
@@ -26,7 +22,6 @@ const TableHeader = React.forwardRef<
   <thead ref={ref} className={cn('[&_tr]:border-b', className)} {...props} />
 ));
 TableHeader.displayName = 'TableHeader';
-
 const TableBody = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
@@ -38,7 +33,6 @@ const TableBody = React.forwardRef<
   />
 ));
 TableBody.displayName = 'TableBody';
-
 const TableFooter = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
@@ -53,7 +47,6 @@ const TableFooter = React.forwardRef<
   />
 ));
 TableFooter.displayName = 'TableFooter';
-
 const TableRow = React.forwardRef<
   HTMLTableRowElement,
   React.HTMLAttributes<HTMLTableRowElement>
@@ -68,7 +61,6 @@ const TableRow = React.forwardRef<
   />
 ));
 TableRow.displayName = 'TableRow';
-
 const TableHead = React.forwardRef<
   HTMLTableCellElement,
   React.ThHTMLAttributes<HTMLTableCellElement>
@@ -76,29 +68,20 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      'h-10 px-2 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
+      'h-10 px-2 text-left align-middle font-medium text-muted-foreground',
       className,
     )}
     {...props}
   />
 ));
 TableHead.displayName = 'TableHead';
-
 const TableCell = React.forwardRef<
   HTMLTableCellElement,
   React.TdHTMLAttributes<HTMLTableCellElement>
 >(({ className, ...props }, ref) => (
-  <td
-    ref={ref}
-    className={cn(
-      'p-2 align-middle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
-      className,
-    )}
-    {...props}
-  />
+  <td ref={ref} className={cn('p-2 align-middle', className)} {...props} />
 ));
 TableCell.displayName = 'TableCell';
-
 const TableCaption = React.forwardRef<
   HTMLTableCaptionElement,
   React.HTMLAttributes<HTMLTableCaptionElement>
@@ -110,7 +93,6 @@ const TableCaption = React.forwardRef<
   />
 ));
 TableCaption.displayName = 'TableCaption';
-
 export {
   TableElement,
   TableHeader,
@@ -120,57 +102,4 @@ export {
   TableRow,
   TableCell,
   TableCaption,
-};
-
-type TableColumn<Entry> = {
-  title: string;
-  field: keyof Entry;
-  Cell?({ entry }: { entry: Entry }): React.ReactElement;
-};
-
-export type TableProps<Entry> = {
-  data: Entry[];
-  columns: TableColumn<Entry>[];
-  pagination?: TablePaginationProps;
-};
-
-export const Table = <Entry extends { id: string }>({
-  data,
-  columns,
-  pagination,
-}: TableProps<Entry>) => {
-  if (!data?.length) {
-    return (
-      <div className="flex h-80 flex-col items-center justify-center bg-white text-gray-500">
-        <ArchiveX className="size-16" />
-        <h4>No Entries Found</h4>
-      </div>
-    );
-  }
-
-  return (
-    <>
-      <TableElement>
-        <TableHeader>
-          <TableRow>
-            {columns.map((column, index) => (
-              <TableHead key={column.title + index}>{column.title}</TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {data.map((entry, entryIndex) => (
-            <TableRow key={entry.id || entryIndex}>
-              {columns.map(({ Cell, field, title }, columnIndex) => (
-                <TableCell key={title + columnIndex}>
-                  {Cell ? <Cell entry={entry} /> : `${entry[field]}`}
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </TableElement>
-      {pagination && <TablePagination {...pagination} />}
-    </>
-  );
 };

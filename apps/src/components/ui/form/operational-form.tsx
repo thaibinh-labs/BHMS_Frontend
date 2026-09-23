@@ -1,0 +1,99 @@
+import * as React from 'react';
+import { useFormContext } from 'react-hook-form';
+
+import { Button } from '@/components/ui/button';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
+import { cn } from '@/utils/cn';
+
+export const RequiredIndicator = () => (
+  <span aria-hidden="true" className="ml-0.5 text-destructive">
+    *
+  </span>
+);
+
+export const FormFieldLabel = ({
+  children,
+  required = false,
+}: {
+  children: React.ReactNode;
+  required?: boolean;
+}) => (
+  <span>
+    {children}
+    {required && (
+      <>
+        <RequiredIndicator />
+        <span className="sr-only"> bắt buộc</span>
+      </>
+    )}
+  </span>
+);
+
+export const FormActions = ({
+  cancelLabel = 'Hủy',
+  submitLabel = 'Lưu',
+  onCancel,
+  className,
+}: {
+  cancelLabel?: string;
+  submitLabel?: string;
+  onCancel: () => void;
+  className?: string;
+}) => {
+  const { formState } = useFormContext();
+  return (
+    <div
+      className={cn(
+        'flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end',
+        className,
+      )}
+    >
+      <Button
+        type="button"
+        variant="outline"
+        onClick={onCancel}
+        disabled={formState.isSubmitting}
+      >
+        {cancelLabel}
+      </Button>
+      <Button type="submit" disabled={formState.isSubmitting}>
+        {formState.isSubmitting ? 'Đang lưu…' : submitLabel}
+      </Button>
+    </div>
+  );
+};
+
+export type FormSheetProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+};
+export const FormSheet = ({
+  open,
+  onOpenChange,
+  title,
+  description,
+  children,
+  footer,
+}: FormSheetProps) => (
+  <Sheet open={open} onOpenChange={onOpenChange}>
+    <SheetContent side="right" className="flex w-full flex-col p-0 sm:max-w-xl">
+      <SheetHeader className="border-b p-6">
+        <SheetTitle>{title}</SheetTitle>
+        {description && <SheetDescription>{description}</SheetDescription>}
+      </SheetHeader>
+      <div className="flex-1 overflow-y-auto p-6">{children}</div>
+      {footer && <SheetFooter className="border-t p-6">{footer}</SheetFooter>}
+    </SheetContent>
+  </Sheet>
+);

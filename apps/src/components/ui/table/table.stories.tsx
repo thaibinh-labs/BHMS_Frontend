@@ -1,44 +1,32 @@
-import { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react';
 
-import { Table } from './table';
+import {
+  TableBody,
+  TableCell,
+  TableElement,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from './table';
 
-const meta: Meta<typeof Table> = { component: Table };
+const meta: Meta = { title: 'Primitives/Table' };
 export default meta;
-
-type RecordRow = {
-  id: string;
-  createdAt: number;
-  code: string;
-  label: string;
-  status: string;
-};
-
-type Story = StoryObj<typeof Table<RecordRow>>;
-
-const data: RecordRow[] = [
-  {
-    id: '1',
-    createdAt: Date.now(),
-    code: 'EX-001',
-    label: 'Example record A',
-    status: 'Active',
-  },
-  {
-    id: '2',
-    createdAt: Date.now(),
-    code: 'EX-002',
-    label: 'Example record B',
-    status: 'Pending',
-  },
-];
-
-export const Default: Story = {
-  args: {
-    data,
-    columns: [
-      { title: 'Code', field: 'code' },
-      { title: 'Label', field: 'label' },
-      { title: 'Status', field: 'status' },
-    ],
-  },
+type Story = StoryObj;
+export const VisualBase: Story = {
+  render: () => (
+    <TableElement>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Mã phòng</TableHead>
+          <TableHead>Trạng thái</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        <TableRow>
+          <TableCell>P-101</TableCell>
+          <TableCell>Sẵn sàng</TableCell>
+        </TableRow>
+      </TableBody>
+    </TableElement>
+  ),
 };
