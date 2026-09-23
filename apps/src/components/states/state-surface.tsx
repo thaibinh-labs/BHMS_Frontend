@@ -1,0 +1,185 @@
+import {
+  AlertCircle,
+  Ban,
+  CircleAlert,
+  Inbox,
+  RefreshCw,
+  ServerCrash,
+} from 'lucide-react';
+import * as React from 'react';
+
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/utils/cn';
+
+type StateSurfaceProps = React.HTMLAttributes<HTMLDivElement> & {
+  title: string;
+  description: string;
+  referenceCode?: string;
+  action?: React.ReactNode;
+  icon: React.ReactNode;
+};
+
+const StateSurface = ({
+  title,
+  description,
+  referenceCode,
+  action,
+  icon,
+  className,
+  ...props
+}: StateSurfaceProps) => (
+  <section
+    className={cn(
+      'flex min-h-48 flex-col items-center justify-center rounded-lg border bg-background p-6 text-center',
+      className,
+    )}
+    {...props}
+  >
+    <div className="mb-3 text-muted-foreground">{icon}</div>
+    <h2 className="text-base font-semibold">{title}</h2>
+    <p className="mt-1 max-w-md text-sm text-muted-foreground">{description}</p>
+    {referenceCode && (
+      <p className="mt-2 text-xs text-muted-foreground">
+        Mã tham chiếu: {referenceCode}
+      </p>
+    )}
+    {action && <div className="mt-4">{action}</div>}
+  </section>
+);
+
+export const LoadingState = ({
+  label = 'Đang tải dữ liệu…',
+  className,
+}: {
+  label?: string;
+  className?: string;
+}) => (
+  <div
+    aria-busy="true"
+    aria-live="polite"
+    className={cn('space-y-3 rounded-lg border bg-background p-5', className)}
+  >
+    <span className="sr-only">{label}</span>
+    <Skeleton className="h-5 w-40" />
+    <Skeleton className="h-4 w-full" />
+    <Skeleton className="h-4 w-4/5" />
+  </div>
+);
+export const EmptyState = ({
+  title = 'Chưa có dữ liệu',
+  description = 'Không có dữ liệu phù hợp để hiển thị.',
+  action,
+  className,
+}: {
+  title?: string;
+  description?: string;
+  action?: React.ReactNode;
+  className?: string;
+}) => (
+  <StateSurface
+    title={title}
+    description={description}
+    action={action}
+    className={className}
+    icon={<Inbox className="size-8" aria-hidden="true" />}
+  />
+);
+export type ErrorKind = 'validation' | 'authorization' | 'conflict' | 'system';
+const errorCopy: Record<
+  ErrorKind,
+  { title: string; description: string; code: string; icon: React.ReactNode }
+> = {
+  validation: {
+    title: 'Cần kiểm tra lại thông tin',
+    description:
+      'Một hoặc nhiều trường chưa hợp lệ. Hãy cập nhật các trường được đánh dấu và thử lại.',
+    code: 'BHMS-VALIDATION',
+    icon: <CircleAlert className="size-8" aria-hidden="true" />,
+  },
+  authorization: {
+    title: 'Không có quyền thực hiện',
+    description: 'Tài khoản hiện tại không có quyền cho thao tác này.',
+    code: 'BHMS-AUTHORIZATION',
+    icon: <Ban className="size-8" aria-hidden="true" />,
+  },
+  conflict: {
+    title: 'Dữ liệu đã thay đổi',
+    description:
+      'Bản ghi đã được cập nhật bởi người khác. Hãy tải lại để xem dữ liệu mới nhất.',
+    code: 'BHMS-CONFLICT',
+    icon: <RefreshCw className="size-8" aria-hidden="true" />,
+  },
+  system: {
+    title: 'Không thể hoàn tất yêu cầu',
+    description: 'Hệ thống chưa thể xử lý yêu cầu. Hãy thử lại sau.',
+    code: 'BHMS-SYSTEM',
+    icon: <ServerCrash className="size-8" aria-hidden="true" />,
+  },
+};
+export const ErrorState = ({
+  kind = 'system',
+  onRetry,
+  className,
+}: {
+  kind?: ErrorKind;
+  onRetry?: () => void;
+  className?: string;
+}) => {
+  const copy = errorCopy[kind];
+  return (
+    <StateSurface
+      {...copy}
+      className={className}
+      action={
+        onRetry && (
+          <Button onClick={onRetry} variant="outline">
+            Thử lại
+          </Button>
+        )
+      }
+    />
+  );
+};
+export const ForbiddenState = ({
+  title = 'Không có quyền truy cập',
+  description = 'Bạn không có capability cần thiết để xem nội dung này.',
+  className,
+}: {
+  title?: string;
+  description?: string;
+  className?: string;
+}) => (
+  <StateSurface
+    title={title}
+    description={description}
+    className={className}
+    role="alert"
+    icon={<Ban className="size-8" aria-hidden="true" />}
+  />
+);
+export const UnavailableState = ({
+  title = 'Chưa sẵn sàng',
+  description = 'Chức năng này sẽ được mở khi có hợp đồng API và feature gate tương ứng.',
+  className,
+}: {
+  title?: string;
+  description?: string;
+  className?: string;
+}) => (
+  <StateSurface
+    title={title}
+    description={description}
+    className={className}
+    icon={<AlertCircle className="size-8" aria-hidden="true" />}
+  />
+);
+export const InlineValidationState = ({
+  children,
+}: {
+  children: React.ReactNode;
+}) => (
+  <p className="mt-1 text-sm font-medium text-destructive" role="alert">
+    {children}
+  </p>
+);
