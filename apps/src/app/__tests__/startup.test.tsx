@@ -1,0 +1,41 @@
+import { userEvent, render, screen } from '@/testing/test-utils';
+
+import { AppStartup } from '../startup';
+
+test('shows startup loading until initialization completes', async () => {
+  const initialize = vi.fn(() => new Promise<void>(() => undefined));
+
+  render(
+    <AppStartup initialize={initialize}>
+      <p>Application ready</p>
+    </AppStartup>,
+  );
+
+  expect(screen.getByRole('status')).toHaveTextContent('Đang khởi động BHMS');
+  expect(screen.queryByText('Application ready')).not.toBeInTheDocument();
+});
+
+test('shows a safe startup failure and retries initialization', async () => {
+  const initialize = vi
+    .fn<() => Promise<void>>()
+    .mockRejectedValueOnce(new Error('sensitive startup detail'))
+    .mockResolvedValueOnce(undefined);
+
+  render(
+    <AppStartup initialize={initialize}>
+      <p>Application ready</p>
+    </AppStartup>,
+  );
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'BHMS-STARTUP-ERROR',
+  );
+  expect(
+    screen.queryByText('sensitive startup detail'),
+  ).not.toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+
+  expect(await screen.findByText('Application ready')).toBeInTheDocument();
+  expect(initialize).toHaveBeenCalledTimes(2);
+});

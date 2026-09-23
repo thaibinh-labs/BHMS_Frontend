@@ -1,8 +1,12 @@
 import { env } from '@/config/env';
 
-export const enableMocking = async () => {
-  if (env.ENABLE_API_MOCKING) {
-    const { worker } = await import('./browser');
-    await worker.start();
-  }
+let mockingStartup: Promise<void> | undefined;
+
+export const enableMocking = (): Promise<void> => {
+  if (!env.ENABLE_API_MOCKING) return Promise.resolve();
+
+  mockingStartup ??= import('./browser')
+    .then(({ worker }) => worker.start())
+    .then(() => undefined);
+  return mockingStartup;
 };

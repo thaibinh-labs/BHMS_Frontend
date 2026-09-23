@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { createBrowserRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 
+import { appRouteCatalog } from '@/app/route-catalog';
 import { paths } from '@/config/paths';
 import { ProtectedRoute } from '@/lib/auth';
 
@@ -38,12 +39,12 @@ export const createAppRoutes = (queryClient: QueryClient) => [
       </ProtectedRoute>
     ),
     ErrorBoundary: AppRootErrorBoundary,
-    children: [
-      {
-        path: paths.app.home.path,
-        lazy: () => import('./routes/app/home').then(convert(queryClient)),
-      },
-    ],
+    children: appRouteCatalog.map((route) => ({
+      path: route.path,
+      handle: { routeId: route.id },
+      lazy: () =>
+        import('./routes/app/module-entry').then(convert(queryClient)),
+    })),
   },
   {
     path: '*',

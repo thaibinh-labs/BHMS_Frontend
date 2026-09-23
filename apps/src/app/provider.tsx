@@ -7,12 +7,13 @@ import { MainErrorFallback } from '@/components/errors/main';
 import { Notifications } from '@/components/ui/notifications';
 import { Spinner } from '@/components/ui/spinner';
 import { queryConfig } from '@/lib/react-query';
+import { SessionProvider } from '@/lib/session/session-provider';
 
-type AppProviderProps = {
+type AppProvidersProps = {
   children: React.ReactNode;
 };
 
-export const AppProvider = ({ children }: AppProviderProps) => {
+export const AppProviders = ({ children }: AppProvidersProps) => {
   const [queryClient] = React.useState(
     () => new QueryClient({ defaultOptions: queryConfig }),
   );
@@ -27,11 +28,16 @@ export const AppProvider = ({ children }: AppProviderProps) => {
     >
       <ErrorBoundary FallbackComponent={MainErrorFallback}>
         <QueryClientProvider client={queryClient}>
-          {import.meta.env.DEV && <ReactQueryDevtools />}
-          <Notifications />
-          {children}
+          <SessionProvider>
+            {import.meta.env.DEV && <ReactQueryDevtools />}
+            <Notifications />
+            {children}
+          </SessionProvider>
         </QueryClientProvider>
       </ErrorBoundary>
     </React.Suspense>
   );
 };
+
+/** @deprecated Use AppProviders. */
+export const AppProvider = AppProviders;

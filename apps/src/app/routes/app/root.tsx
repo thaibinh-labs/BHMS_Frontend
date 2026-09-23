@@ -1,12 +1,9 @@
 import { Outlet } from 'react-router';
 
+import { RouteErrorFallback } from '@/components/errors/main';
 import { DashboardLayout } from '@/components/layouts';
 
-export const ErrorBoundary = () => (
-  <div className="p-6" role="alert">
-    Không thể tải khu vực vận hành BHMS.
-  </div>
-);
+export const ErrorBoundary = RouteErrorFallback;
 
 const AppRoot = () => (
   <DashboardLayout>
