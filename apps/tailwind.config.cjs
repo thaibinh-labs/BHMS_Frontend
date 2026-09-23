@@ -56,6 +56,13 @@ module.exports = {
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
       },
+      boxShadow: {
+        operational: 'var(--elevation-1)',
+        raised: 'var(--elevation-2)',
+      },
+      spacing: {
+        operational: 'var(--space-operational)',
+      },
       keyframes: {
         'accordion-down': {
           from: { height: '0' },
