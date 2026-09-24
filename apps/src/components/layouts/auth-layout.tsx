@@ -1,6 +1,8 @@
 import * as React from 'react';
 
 import { Head } from '@/components/seo';
+import { Badge } from '@/components/ui/badge';
+import { env } from '@/config/env';
 
 type LayoutProps = {
   children: React.ReactNode;
@@ -18,6 +20,13 @@ export const AuthLayout = ({ children, title }: LayoutProps) => (
         <h1 className="mt-3 text-center text-3xl font-extrabold text-gray-900">
           {title}
         </h1>
+        {env.ENABLE_API_MOCKING && (
+          <div className="mt-3 text-center">
+            <Badge title="Mock data / development only" variant="warning">
+              Dữ liệu mô phỏng
+            </Badge>
+          </div>
+        )}
       </div>
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
         <div className="bg-white px-4 py-8 shadow sm:rounded-lg sm:px-10">

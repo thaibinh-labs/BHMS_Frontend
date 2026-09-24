@@ -1,0 +1,123 @@
+import { MemoryRouter, useLocation } from 'react-router';
+
+import { fixtureActors } from '@/lib/session/fixture-actors';
+import type { SessionPort } from '@/lib/session/session-contract';
+import { SessionProvider } from '@/lib/session/session-provider';
+import { screen, userEvent, view, waitFor } from '@/testing/test-utils';
+
+import { LoginForm, getSafeRedirectTo } from './login-form';
+
+const LocationDisplay = () => {
+  const location = useLocation();
+  return <output data-testid="location">{location.pathname}</output>;
+};
+
+const createPort = (overrides: Partial<SessionPort> = {}): SessionPort => ({
+  restore: vi.fn().mockResolvedValue(null),
+  signIn: vi.fn().mockResolvedValue(fixtureActors.Owner),
+  refresh: vi.fn().mockResolvedValue(null),
+  signOut: vi.fn().mockResolvedValue(undefined),
+  getCurrentActor: vi.fn().mockResolvedValue(null),
+  ...overrides,
+});
+
+const renderLogin = (port: SessionPort, entry = '/login') =>
+  view(
+    <MemoryRouter initialEntries={[entry]}>
+      <SessionProvider port={port}>
+        <LoginForm />
+        <LocationDisplay />
+      </SessionProvider>
+    </MemoryRouter>,
+  );
+
+test('rejects empty credentials before calling the session port', async () => {
+  const port = createPort();
+  const user = userEvent.setup();
+  renderLogin(port);
+
+  await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
+
+  expect(await screen.findByText('Nhập tên đăng nhập.')).toBeInTheDocument();
+  expect(screen.getByText('Nhập mật khẩu.')).toBeInTheDocument();
+  expect(port.signIn).not.toHaveBeenCalled();
+  expect(screen.getByLabelText('Tên đăng nhập')).toHaveFocus();
+});
+
+test('signs in through the session port and uses a safe internal redirect', async () => {
+  const port = createPort();
+  const user = userEvent.setup();
+  renderLogin(port, '/login?redirectTo=%2Fapp%2Fproperties');
+
+  await user.type(screen.getByLabelText('Tên đăng nhập'), 'owner');
+  await user.type(screen.getByLabelText('Mật khẩu'), 'demo');
+  await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
+
+  await waitFor(() =>
+    expect(port.signIn).toHaveBeenCalledWith({
+      username: 'owner',
+      password: 'demo',
+    }),
+  );
+  expect(screen.getByTestId('location')).toHaveTextContent('/app/properties');
+});
+
+test('keeps typed credentials and shows a safe failure message', async () => {
+  const port = createPort({
+    signIn: vi.fn().mockRejectedValue(new Error('do not expose this')),
+  });
+  const user = userEvent.setup();
+  renderLogin(port);
+
+  await user.type(screen.getByLabelText('Tên đăng nhập'), 'owner');
+  await user.type(screen.getByLabelText('Mật khẩu'), 'incorrect');
+  await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
+
+  expect(
+    await screen.findByText(
+      'Đăng nhập không thành công. Hãy kiểm tra lại thông tin và thử lại.',
+    ),
+  ).toBeInTheDocument();
+  expect(screen.getByLabelText('Tên đăng nhập')).toHaveValue('owner');
+  expect(screen.getByLabelText('Mật khẩu')).toHaveValue('incorrect');
+});
+
+test('prevents duplicate submit while a sign-in request is pending', async () => {
+  let resolveSignIn:
+    | ((value: (typeof fixtureActors)['Owner']) => void)
+    | undefined;
+  const port = createPort({
+    signIn: vi.fn(
+      () =>
+        new Promise<(typeof fixtureActors)['Owner']>((resolve) => {
+          resolveSignIn = resolve;
+        }),
+    ),
+  });
+  const user = userEvent.setup();
+  renderLogin(port);
+
+  await user.type(screen.getByLabelText('Tên đăng nhập'), 'owner');
+  await user.type(screen.getByLabelText('Mật khẩu'), 'demo');
+  await user.click(screen.getByRole('button', { name: /Đăng nhập/ }));
+
+  expect(screen.getByRole('button', { name: /Đăng nhập/ })).toBeDisabled();
+  await user.click(screen.getByRole('button', { name: /Đăng nhập/ }));
+  expect(port.signIn).toHaveBeenCalledTimes(1);
+
+  resolveSignIn?.(fixtureActors.Owner);
+  await waitFor(() =>
+    expect(screen.getByTestId('location')).toHaveTextContent('/app'),
+  );
+});
+
+test.each([
+  ['/app', '/app'],
+  ['/app/properties?tab=create', '/app/properties?tab=create'],
+  ['https://example.com', '/app'],
+  ['//example.com', '/app'],
+  ['/login', '/app'],
+  [null, '/app'],
+])('allows only internal application redirects', (candidate, expected) => {
+  expect(getSafeRedirectTo(candidate)).toBe(expected);
+});

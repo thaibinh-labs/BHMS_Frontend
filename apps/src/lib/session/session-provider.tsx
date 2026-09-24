@@ -3,7 +3,11 @@ import * as React from 'react';
 import { api } from '@/lib/api-client';
 
 import { createHttpSessionPort } from './http-session-port';
-import type { CurrentActor, SessionPort } from './session-contract';
+import type {
+  CurrentActor,
+  SessionPort,
+  SignInInput,
+} from './session-contract';
 import { can, hasPropertyScope } from './session-contract';
 
 type SessionState = {
@@ -11,6 +15,7 @@ type SessionState = {
   status: 'loading' | 'authenticated' | 'anonymous';
   can: (capability: string) => boolean;
   hasPropertyScope: (propertyId: string) => boolean;
+  signIn: (input: SignInInput) => Promise<CurrentActor>;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -52,6 +57,18 @@ export const SessionProvider = ({
       status,
       can: (capability) => can(actor, capability),
       hasPropertyScope: (propertyId) => hasPropertyScope(actor, propertyId),
+      signIn: async (input) => {
+        try {
+          const signedInActor = await port.signIn(input);
+          setActor(signedInActor);
+          setStatus('authenticated');
+          return signedInActor;
+        } catch (error) {
+          setActor(null);
+          setStatus('anonymous');
+          throw error;
+        }
+      },
       refresh: async () => {
         const refreshedActor = await port.refresh();
         setActor(refreshedActor);

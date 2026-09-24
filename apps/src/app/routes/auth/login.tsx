@@ -1,11 +1,40 @@
-import { AuthLayout } from '@/components/layouts/auth-layout';
+import { Navigate, useSearchParams } from 'react-router';
 
-const LoginRoute = () => (
-  <AuthLayout title="Đăng nhập BHMS">
-    <p className="text-sm text-gray-600">
-      Phiên đăng nhập BHMS sẽ được cấu hình trong Foundation A3.
-    </p>
-  </AuthLayout>
-);
+import { AuthLayout } from '@/components/layouts/auth-layout';
+import { Spinner } from '@/components/ui/spinner';
+import {
+  LoginForm,
+  getSafeRedirectTo,
+} from '@/features/auth/components/login-form';
+import { useSession } from '@/lib/session/session-provider';
+
+const LoginRoute = () => {
+  const { actor, status } = useSession();
+  const [searchParams] = useSearchParams();
+
+  if (status === 'loading') {
+    return (
+      <AuthLayout title="Đăng nhập BHMS">
+        <div className="flex justify-center py-6" role="status">
+          <Spinner size="lg" />
+        </div>
+      </AuthLayout>
+    );
+  }
+
+  if (actor)
+    return (
+      <Navigate
+        replace
+        to={getSafeRedirectTo(searchParams.get('redirectTo'))}
+      />
+    );
+
+  return (
+    <AuthLayout title="Đăng nhập BHMS">
+      <LoginForm />
+    </AuthLayout>
+  );
+};
 
 export default LoginRoute;

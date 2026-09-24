@@ -1,8 +1,10 @@
 import { Building2, ChevronDown, LogOut } from 'lucide-react';
 import * as React from 'react';
+import { useNavigate } from 'react-router';
 
 import { MobileNav } from '@/components/layouts/mobile-nav';
 import { SidebarNav } from '@/components/layouts/sidebar-nav';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -19,10 +21,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { env } from '@/config/env';
+import { paths } from '@/config/paths';
 import { useSession } from '@/lib/session/session-provider';
 
 export const AppShell = ({ children }: { children: React.ReactNode }) => {
   const { actor, signOut } = useSession();
+  const navigate = useNavigate();
+  const [isSigningOut, setIsSigningOut] = React.useState(false);
+
+  const handleSignOut = async () => {
+    setIsSigningOut(true);
+    try {
+      await signOut();
+      navigate(paths.auth.login.getHref(), { replace: true });
+    } finally {
+      setIsSigningOut(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-muted/40">
       <header className="sticky top-0 z-40 border-b bg-background">
@@ -32,6 +49,15 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
             <Building2 className="size-5 text-primary" aria-hidden="true" />
             <span>BHMS</span>
           </div>
+          {env.ENABLE_API_MOCKING && (
+            <Badge
+              className="text-[10px]"
+              title="Mock data / development only"
+              variant="warning"
+            >
+              Dữ liệu mô phỏng
+            </Badge>
+          )}
           <div className="hidden min-w-0 flex-1 md:block">
             <div className="mx-auto w-full max-w-xs">
               <Select disabled>
@@ -60,9 +86,12 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
                 {actor?.role ?? 'Chưa đăng nhập'}
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => void signOut()}>
+              <DropdownMenuItem
+                disabled={isSigningOut}
+                onSelect={() => void handleSignOut()}
+              >
                 <LogOut className="mr-2 size-4" />
-                Đăng xuất
+                {isSigningOut ? 'Đang đăng xuất…' : 'Đăng xuất'}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

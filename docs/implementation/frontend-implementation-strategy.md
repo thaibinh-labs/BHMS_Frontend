@@ -359,6 +359,139 @@ business screen.
 - No BHMS feature needs to create a second shell, form framework, error model,
   table implementation, or authorization helper.
 
+### B6 outcome and release boundary
+
+Gate B6 proves reusable UI foundations, not a usable-product release. Its shell
+smoke test may use a mock actor and intentionally unavailable module entries;
+it does not prove anonymous sign-in, a real session, or a business page.
+
+The B6 record must distinguish passed checks from its environment-blocked
+Playwright run. A type check, component test, or Storybook build is not browser
+evidence for a complete access journey.
+
+### Post-B6 delivery bridge - usable mock access and navigable console
+
+#### Why this bridge is required
+
+The current source deliberately stops before a usable login journey:
+
+- The login route renders only a message that login will be configured in A3,
+  although the A3 session abstraction already exists. No form invokes the
+  SessionPort sign-in operation.
+- SessionProvider restores and signs out a session but does not expose sign-in
+  to the route. The browser MSW handler returns Owner for every current-session
+  request, including after sign-out, so it cannot represent all access states.
+- All seven catalogue entries have paths and navigation metadata, but are
+  intentionally unavailable and share the module-entry state surface. They
+  are targets, not implemented business pages.
+- The HTTP session port uses proposed session endpoints. The audited backend
+  baseline lacks the frontend-ready current actor, capability, PropertyScope,
+  and token-storage contract required for live SPA login.
+
+Do not connect this screen to a presumed production API or fill pages with
+invented operating data. Deliver a clearly labelled mock journey, then unlock
+only the first backend-supported vertical slice.
+
+#### Gate B7 - mock access journey and navigation handoff
+
+##### Goal
+
+Make localhost usable for UI review without claiming live authentication or
+implemented business modules:
+
+anonymous or protected URL -> login -> validated mock sign-in -> permitted app
+route and shared shell -> catalogue navigation or unavailable/forbidden state
+-> sign out -> login as anonymous.
+
+##### Work
+
+1. Make mock mode explicit and stateful.
+   - Define one browser-development mock-session adapter with anonymous, Owner,
+     Manager, and Cashier states.
+   - Mock sign-in selects a documented demo actor; mock sign-out makes later
+     restore/current-actor reads anonymous. If reload stability is needed, save
+     only a mock actor identifier in session storage, never a bearer token or
+     production credential.
+   - Show a visible Mock data / development only marker. Fixture roles are a
+     review aid, never a production role picker.
+
+2. Complete the login route as a presentation and session client.
+   - Replace the placeholder with a compact operational card using shared Form,
+     Input, Button, inline-validation, error, and pending-state primitives:
+     BHMS identity, username, password, submit action, and concise help/error.
+   - Add a feature-owned login schema and component. Submit through sign-in
+     exposed by SessionProvider; prevent duplicate submit, preserve values after
+     failure, focus the first invalid field, and render a safe general error.
+   - Accept redirectTo only when it is an internal app path. On success use it,
+     otherwise navigate to the app root with replace.
+   - Do not add registration, reset-password, social login, remembered-device,
+     or real credential persistence before a released identity contract.
+
+3. Make navigation visible without being misleading.
+   - Keep every P1 catalogue route registered and capability-filtered from one
+     route catalogue, consistently grouped for desktop and mobile.
+   - Keep unavailable modules clickable. Their title, breadcrumb, module code,
+     and UnavailableState must say that an API and feature gate are pending.
+     A direct forbidden URL must render ForbiddenState, never a blank page.
+   - The app root must present the same intentional MG-07 unavailable state.
+     Do not fabricate dashboard cards, balances, rooms, tenants, or counts.
+
+4. Correct documentation and the test harness.
+   - Replace the stale A3 login wording with the B7 mock boundary.
+   - Keep mock endpoints behind the session port and identify every fixture as
+     mock-only evidence.
+   - Extend Playwright from an implicit Owner session to anonymous-to-login,
+     navigation, forbidden-route, and sign-out journeys.
+
+##### Acceptance evidence
+
+- An anonymous visit to root or a protected URL reaches login without exposing
+  the shell.
+- Each documented mock actor signs in through the form. Owner sees all allowed
+  catalogue items; Manager and Cashier see only capability-permitted items.
+- Every visible navigation item changes the URL and shows its Vietnamese header
+  plus an intentional unavailable state until its feature is implemented.
+- Sign-out returns to login; a mock-mode refresh after sign-out stays anonymous.
+- Tests cover invalid credentials/validation, pending submit, safe redirect,
+  login failure, filtered navigation, forbidden/unavailable access, and sign-out.
+- Record type check, lint, focused Vitest, Storybook login states, and a browser
+  Playwright run separately. A host-blocked browser run blocks B7 completion.
+
+##### Explicit non-scope
+
+- No claim of live bearer authentication, refresh, logout, or token storage.
+- No production role selector or demo credentials outside enabled mock mode.
+- No invented P1 lists, dashboards, detail pages, lifecycle actions, financial
+  figures, or module APIs.
+
+#### Backend handoff required before live login
+
+Before replacing the mock adapter, agree one released contract for:
+
+1. login/refresh payloads, access-token expiry, and logout semantics;
+2. current actor data: ID, display name, active status, capabilities,
+   PropertyScope assignments, and field-visibility permissions;
+3. approved browser token/cookie storage and the 401-refresh policy; and
+4. ProblemDetails for invalid credentials, inactive account, expiry, forbidden
+   action, and unexpected failure.
+
+Implement this as a dedicated live-session adapter behind SessionPort and a
+real-backend test suite. Do not turn mock session paths into an implicit
+backend requirement without that agreement.
+
+#### Page-unlock sequence after B7
+
+| Order | Route outcome | Boundary |
+|---|---|---|
+| B7 | P1 entries are navigable shell states; unimplemented ones remain unavailable. | UI review only; mock-backed. |
+| F1 | Add MG-01 Create Property and mark only that feature route available when its API contract and tests exist. | No Property list/detail or Room UI is implied. |
+| F2-F8 | Replace one unavailable entry at a time with module-owned routes, states, actions, and evidence. | Requires its backend contract and feature gate. |
+| F9 | Exercise approved journeys against the live backend. | Release/integration evidence, not mock evidence. |
+
+This sequence resolves the visible login and navigation gaps while preserving
+the Phase 1 rule that a polished placeholder is never presented as an
+implemented BHMS business capability.
+
 ## 8. Feature Gate F1 — MG-01 Create Property
 
 This is the first business feature because it is the first currently implemented
