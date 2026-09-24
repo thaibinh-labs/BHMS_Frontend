@@ -13,7 +13,7 @@ import {
 } from './form';
 import { FormActions, FormFieldLabel, FormSheet } from './operational-form';
 const schema = z.object({ code: z.string().min(1, 'Mã phòng là bắt buộc.') });
-const meta: Meta = { title: 'Foundation/B4 operational form' };
+const meta: Meta = { title: 'Components/Forms/OperationalForm' };
 export default meta;
 type Story = StoryObj;
 export const ValidationAndPending: Story = {

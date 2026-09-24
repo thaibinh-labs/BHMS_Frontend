@@ -1,6 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { MemoryRouter } from 'react-router';
-
 import { Button } from '@/components/ui/button';
 
 import { DataTable } from './data-table';
@@ -10,7 +8,7 @@ const rows = [
   { id: 'room-101', code: 'P-101', name: 'Phòng 101', status: 'Sẵn sàng' },
   { id: 'room-102', code: 'P-102', name: 'Phòng 102', status: 'Đang sử dụng' },
 ];
-const meta: Meta = { title: 'Foundation/B5 data display' };
+const meta: Meta = { title: 'Components/Data Display/DataTable' };
 export default meta;
 type Story = StoryObj;
 export const OperationalList: Story = {
@@ -48,13 +46,6 @@ export const OperationalList: Story = {
       />
     </div>
   ),
-  decorators: [
-    (Story) => (
-      <MemoryRouter>
-        <Story />
-      </MemoryRouter>
-    ),
-  ],
 };
 export const DataStates: Story = {
   render: () => (

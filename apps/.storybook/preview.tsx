@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router } from 'react-router';
+import { MemoryRouter } from 'react-router';
 import '../src/index.css';
 
 export const parameters = {
@@ -8,8 +8,8 @@ export const parameters = {
 
 export const decorators = [
   (Story) => (
-    <Router>
+    <MemoryRouter>
       <Story />
-    </Router>
+    </MemoryRouter>
   ),
 ];
