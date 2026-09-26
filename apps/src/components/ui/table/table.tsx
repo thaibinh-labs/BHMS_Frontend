@@ -9,7 +9,7 @@ const TableElement = React.forwardRef<
   <div className="relative w-full overflow-auto">
     <table
       ref={ref}
-      className={cn('w-full caption-bottom text-sm', className)}
+      className={cn('w-full caption-bottom text-table', className)}
       {...props}
     />
   </div>
@@ -68,7 +68,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      'h-10 px-2 text-left align-middle font-medium text-muted-foreground',
+      'h-table-row px-table-cell-x text-left align-middle font-medium text-muted-foreground',
       className,
     )}
     {...props}
@@ -79,7 +79,11 @@ const TableCell = React.forwardRef<
   HTMLTableCellElement,
   React.TdHTMLAttributes<HTMLTableCellElement>
 >(({ className, ...props }, ref) => (
-  <td ref={ref} className={cn('p-2 align-middle', className)} {...props} />
+  <td
+    ref={ref}
+    className={cn('px-table-cell-x py-table-cell-y align-middle', className)}
+    {...props}
+  />
 ));
 TableCell.displayName = 'TableCell';
 const TableCaption = React.forwardRef<

@@ -42,16 +42,16 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <div className="min-h-screen bg-muted/40">
-      <header className="sticky top-0 z-40 border-b bg-background">
+      <header className="sticky top-0 z-shell border-b bg-background">
         <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
           <MobileNav />
           <div className="flex items-center gap-2 font-semibold">
-            <Building2 className="size-5 text-primary" aria-hidden="true" />
+            <Building2 className="size-5 text-brand" aria-hidden="true" />
             <span>BHMS</span>
           </div>
           {env.ENABLE_API_MOCKING && (
             <Badge
-              className="text-[10px]"
+              className="text-label"
               title="Mock data / development only"
               variant="warning"
             >

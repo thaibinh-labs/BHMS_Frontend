@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
+    --background: 210 40% 98%;
     --foreground: 222.2 84% 4.9%;
 
     --card: 0 0% 100%;
@@ -13,38 +13,70 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
 
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 193 82.4% 31%;
+    --primary-foreground: 0 0% 100%;
+    --brand: 190 74.3% 58.8%;
+    --brand-foreground: 197 78.9% 14.9%;
 
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
 
     --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted-foreground: 215.3 25% 34.5%;
 
     --accent: 210 40% 96.1%;
     --accent-foreground: 222.2 47.4% 11.2%;
 
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 72% 45%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --border: 214.3 31.8% 84%;
+    --input: 214.3 31.8% 84%;
+    --ring: 193 82.4% 31%;
 
     --radius: 0.5rem;
-    --success: 142 71% 45%;
+    --success: 142 72% 29%;
     --success-foreground: 0 0% 100%;
     --warning: 38 92% 50%;
     --warning-foreground: 24 10% 10%;
-    --information: 217 91% 60%;
+    --information: 217 91% 43%;
     --information-foreground: 0 0% 100%;
+    --overlay: 222.2 84% 4.9% / 0.8;
     --focus-ring: var(--ring);
+    --disabled: 210 40% 96.1%;
+    --disabled-foreground: 215.4 16.3% 46.9%;
+
     --space-operational: 1rem;
+    --space-page: 1.5rem;
+    --space-section: 1.25rem;
+    --space-toolbar: 0.75rem;
+    --space-form: 1rem;
+
     --font-body: 'Inter var', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+    --font-size-page-title: 1.875rem;
+    --line-height-page-title: 2.25rem;
+    --font-size-section-title: 1.125rem;
+    --line-height-section-title: 1.75rem;
+    --font-size-body: 0.875rem;
+    --line-height-body: 1.25rem;
+    --font-size-label: 0.75rem;
+    --line-height-label: 1rem;
+    --font-size-table: 0.8125rem;
+    --line-height-table: 1.125rem;
+
+    --control-height: 2.25rem;
+    --touch-target-min: 2.75rem;
+    --table-row-height: 2.75rem;
+    --table-cell-x: 0.75rem;
+    --table-cell-y: 0.625rem;
     --elevation-1: 0 1px 2px hsl(222 47% 11% / 0.06);
     --elevation-2: 0 8px 24px hsl(222 47% 11% / 0.12);
+    --z-shell: 40;
+    --z-overlay: 50;
+    --duration-fast: 150ms;
+    --duration-standard: 200ms;
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   }
 
   .dark {
@@ -59,6 +91,8 @@
 
     --primary: 210 40% 98%;
     --primary-foreground: 222.2 47.4% 11.2%;
+    --brand: 190 74.3% 58.8%;
+    --brand-foreground: 197 78.9% 14.9%;
 
     --secondary: 217.2 32.6% 17.5%;
     --secondary-foreground: 210 40% 98%;
@@ -69,12 +103,21 @@
     --accent: 217.2 32.6% 17.5%;
     --accent-foreground: 210 40% 98%;
 
-    --destructive: 0 62.8% 30.6%;
+    --destructive: 0 72% 52%;
     --destructive-foreground: 210 40% 98%;
 
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
     --ring: 212.7 26.8% 83.9%;
+    --success: 142 72% 42%;
+    --success-foreground: 222.2 84% 4.9%;
+    --warning: 38 92% 58%;
+    --warning-foreground: 222.2 84% 4.9%;
+    --information: 217 91% 68%;
+    --information-foreground: 222.2 84% 4.9%;
+    --overlay: 222.2 84% 4.9% / 0.8;
+    --disabled: 217.2 32.6% 17.5%;
+    --disabled-foreground: 215 20.2% 65.1%;
   }
 }
 
@@ -90,14 +133,10 @@
 
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+  font-family: var(--font-mono);
 }
