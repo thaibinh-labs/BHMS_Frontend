@@ -9,11 +9,13 @@ import { toApiError } from '@/lib/api-error';
 
 export type SessionAccessPort = {
   getBearerToken?: () => Promise<string | null>;
+  refreshBearerToken?: () => Promise<string | null>;
+  onAuthenticationLost?: () => void;
 };
 
 export type RequestOptions = Pick<AxiosRequestConfig, 'signal' | 'headers'>;
 
-export const createBhmsHttpClient = (session: SessionAccessPort = {}) => {
+export const createHttpClient = (session: SessionAccessPort = {}) => {
   const client = Axios.create({ baseURL: env.API_URL });
 
   client.interceptors.request.use(
@@ -28,14 +30,41 @@ export const createBhmsHttpClient = (session: SessionAccessPort = {}) => {
 
   client.interceptors.response.use(
     (response) => response.data,
-    (error) =>
-      Promise.reject(
+    async (error) => {
+      const config = error.config as
+        | (InternalAxiosRequestConfig & {
+            _authenticationRetried?: boolean;
+          })
+        | undefined;
+      const requestPath = config?.url ?? '';
+      const canRefresh =
+        error.response?.status === 401 &&
+        config &&
+        !config._authenticationRetried &&
+        ![
+          '/api/Users/login',
+          '/api/Users/refresh',
+          '/api/Users/logout',
+        ].includes(requestPath);
+
+      if (canRefresh && session.refreshBearerToken) {
+        config._authenticationRetried = true;
+        const token = await session.refreshBearerToken();
+        if (token) {
+          config.headers.Authorization = `Bearer ${token}`;
+          return client.request(config);
+        }
+        session.onAuthenticationLost?.();
+      }
+
+      return Promise.reject(
         toApiError(
           error.response?.status ?? null,
           error.response?.data,
           error.response?.headers?.['x-correlation-id'],
         ),
-      ),
+      );
+    },
   );
 
   return {
@@ -47,4 +76,12 @@ export const createBhmsHttpClient = (session: SessionAccessPort = {}) => {
 };
 
 /** Feature API modules consume this boundary, never Axios directly. */
-export const api = createBhmsHttpClient();
+const configuredSessionAccess: SessionAccessPort = {};
+
+export const configureSessionAccess = (access: SessionAccessPort) => {
+  configuredSessionAccess.getBearerToken = access.getBearerToken;
+  configuredSessionAccess.refreshBearerToken = access.refreshBearerToken;
+  configuredSessionAccess.onAuthenticationLost = access.onAuthenticationLost;
+};
+
+export const api = createHttpClient(configuredSessionAccess);

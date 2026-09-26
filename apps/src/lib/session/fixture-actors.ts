@@ -1,48 +1,44 @@
-import type { BhmsRole, CurrentActor } from './session-contract';
+import type { CurrentActor } from './session-contract';
 
-const allCapabilities = [
-  'dashboard.view',
-  'property.view',
-  'tenant.view',
-  'contract.view',
-  'meter.view',
-  'invoice.view',
-  'user.view',
+export type FixtureRole = 'Owner' | 'Manager' | 'CashierAccountant';
+
+const ownerCapabilities = [
+  'report.operational.read',
+  'property.read',
+  'tenant.read',
+  'contract.read',
+  'invoice.read',
+  'access.users.manage',
+  'access.roles.manage',
+  'audit.read',
 ] as const;
 
-export const fixtureActors: Record<BhmsRole, CurrentActor> = {
+export const fixtureActors: Record<FixtureRole, CurrentActor> = {
   Owner: {
     id: 'actor-owner',
     displayName: 'Chủ hệ thống',
-    role: 'Owner',
-    capabilities: allCapabilities,
-    assignedPropertyIds: ['property-a', 'property-b'],
+    roles: ['Owner'],
+    capabilities: ownerCapabilities,
     isActive: true,
-    fieldVisibilityPermissions: ['financial.read', 'audit.read'],
   },
   Manager: {
     id: 'actor-manager',
     displayName: 'Quản lý khu trọ',
-    role: 'Manager',
+    roles: ['Manager'],
     capabilities: [
-      'dashboard.view',
-      'property.view',
-      'tenant.view',
-      'contract.view',
-      'meter.view',
-      'invoice.view',
+      'report.operational.read',
+      'property.read',
+      'tenant.read',
+      'contract.read',
+      'invoice.read',
     ],
-    assignedPropertyIds: ['property-a'],
     isActive: true,
-    fieldVisibilityPermissions: ['financial.read'],
   },
-  Cashier: {
+  CashierAccountant: {
     id: 'actor-cashier',
     displayName: 'Thu ngân',
-    role: 'Cashier',
-    capabilities: ['dashboard.view', 'invoice.view'],
-    assignedPropertyIds: ['property-a'],
+    roles: ['CashierAccountant'],
+    capabilities: ['property.read', 'invoice.read'],
     isActive: true,
-    fieldVisibilityPermissions: ['payment.read'],
   },
 };

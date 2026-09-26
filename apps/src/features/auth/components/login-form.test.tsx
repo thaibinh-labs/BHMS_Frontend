@@ -38,10 +38,12 @@ test('rejects empty credentials before calling the session port', async () => {
 
   await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
 
-  expect(await screen.findByText('Nhập tên đăng nhập.')).toBeInTheDocument();
+  expect(
+    await screen.findByText('Nhập địa chỉ email hợp lệ.'),
+  ).toBeInTheDocument();
   expect(screen.getByText('Nhập mật khẩu.')).toBeInTheDocument();
   expect(port.signIn).not.toHaveBeenCalled();
-  expect(screen.getByLabelText('Tên đăng nhập')).toHaveFocus();
+  expect(screen.getByLabelText('Email')).toHaveFocus();
 });
 
 test('signs in through the session port and uses a safe internal redirect', async () => {
@@ -49,13 +51,13 @@ test('signs in through the session port and uses a safe internal redirect', asyn
   const user = userEvent.setup();
   renderLogin(port, '/login?redirectTo=%2Fapp%2Fproperties');
 
-  await user.type(screen.getByLabelText('Tên đăng nhập'), 'owner');
+  await user.type(screen.getByLabelText('Email'), 'owner@local');
   await user.type(screen.getByLabelText('Mật khẩu'), 'demo');
   await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
 
   await waitFor(() =>
     expect(port.signIn).toHaveBeenCalledWith({
-      username: 'owner',
+      email: 'owner@local',
       password: 'demo',
     }),
   );
@@ -69,7 +71,7 @@ test('keeps typed credentials and shows a safe failure message', async () => {
   const user = userEvent.setup();
   renderLogin(port);
 
-  await user.type(screen.getByLabelText('Tên đăng nhập'), 'owner');
+  await user.type(screen.getByLabelText('Email'), 'owner@local');
   await user.type(screen.getByLabelText('Mật khẩu'), 'incorrect');
   await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
 
@@ -78,7 +80,7 @@ test('keeps typed credentials and shows a safe failure message', async () => {
       'Đăng nhập không thành công. Hãy kiểm tra lại thông tin và thử lại.',
     ),
   ).toBeInTheDocument();
-  expect(screen.getByLabelText('Tên đăng nhập')).toHaveValue('owner');
+  expect(screen.getByLabelText('Email')).toHaveValue('owner@local');
   expect(screen.getByLabelText('Mật khẩu')).toHaveValue('incorrect');
 });
 
@@ -97,7 +99,7 @@ test('prevents duplicate submit while a sign-in request is pending', async () =>
   const user = userEvent.setup();
   renderLogin(port);
 
-  await user.type(screen.getByLabelText('Tên đăng nhập'), 'owner');
+  await user.type(screen.getByLabelText('Email'), 'owner@local');
   await user.type(screen.getByLabelText('Mật khẩu'), 'demo');
   await user.click(screen.getByRole('button', { name: /Đăng nhập/ }));
 

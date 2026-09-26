@@ -1,17 +1,13 @@
-export type BhmsRole = 'Owner' | 'Manager' | 'Cashier';
-
 export type CurrentActor = {
   id: string;
   displayName: string;
-  role: BhmsRole;
+  roles: readonly string[];
   capabilities: readonly string[];
-  assignedPropertyIds: readonly string[];
   isActive: boolean;
-  fieldVisibilityPermissions: readonly string[];
 };
 
 export type SignInInput = {
-  username: string;
+  email: string;
   password: string;
 };
 
@@ -32,7 +28,7 @@ export const can = (
   capability: string,
 ) => Boolean(actor?.isActive && actor.capabilities.includes(capability));
 
-export const hasPropertyScope = (
+export const canAny = (
   actor: CurrentActor | null | undefined,
-  propertyId: string,
-) => Boolean(actor?.isActive && actor.assignedPropertyIds.includes(propertyId));
+  capabilities: readonly string[],
+) => capabilities.some((capability) => can(actor, capability));

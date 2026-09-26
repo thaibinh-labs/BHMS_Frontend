@@ -38,7 +38,7 @@ export type AppRouteMetadata = {
   navigationSection: NavigationSection;
   icon: LucideIcon;
   breadcrumb: 'root' | 'include';
-  requiredCapability: string;
+  requiredCapabilities: readonly string[];
   propertyScope: PropertyScopeRequirement;
   availability: RouteAvailability;
 };
@@ -53,7 +53,7 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     navigationSection: 'reports',
     icon: LayoutDashboard,
     breadcrumb: 'root',
-    requiredCapability: 'dashboard.view',
+    requiredCapabilities: ['report.operational.read'],
     propertyScope: 'optional',
     availability: 'unavailable',
   },
@@ -66,7 +66,7 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     navigationSection: 'operations',
     icon: Building2,
     breadcrumb: 'include',
-    requiredCapability: 'property.view',
+    requiredCapabilities: ['property.read'],
     propertyScope: 'optional',
     availability: 'unavailable',
   },
@@ -79,7 +79,7 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     navigationSection: 'operations',
     icon: UsersRound,
     breadcrumb: 'include',
-    requiredCapability: 'tenant.view',
+    requiredCapabilities: ['tenant.read'],
     propertyScope: 'required',
     availability: 'unavailable',
   },
@@ -92,7 +92,7 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     navigationSection: 'operations',
     icon: FileText,
     breadcrumb: 'include',
-    requiredCapability: 'contract.view',
+    requiredCapabilities: ['contract.read'],
     propertyScope: 'required',
     availability: 'unavailable',
   },
@@ -105,7 +105,7 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     navigationSection: 'operations',
     icon: Gauge,
     breadcrumb: 'include',
-    requiredCapability: 'meter.view',
+    requiredCapabilities: ['property.read'],
     propertyScope: 'required',
     availability: 'unavailable',
   },
@@ -118,7 +118,7 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     navigationSection: 'operations',
     icon: ReceiptText,
     breadcrumb: 'include',
-    requiredCapability: 'invoice.view',
+    requiredCapabilities: ['invoice.read'],
     propertyScope: 'required',
     availability: 'unavailable',
   },
@@ -131,7 +131,11 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     navigationSection: 'administration',
     icon: ShieldCheck,
     breadcrumb: 'include',
-    requiredCapability: 'user.view',
+    requiredCapabilities: [
+      'access.users.manage',
+      'access.roles.manage',
+      'audit.read',
+    ],
     propertyScope: 'none',
     availability: 'unavailable',
   },

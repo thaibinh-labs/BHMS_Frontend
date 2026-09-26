@@ -10,7 +10,10 @@ import { paths } from '@/config/paths';
 import { useSession } from '@/lib/session/session-provider';
 
 export const loginInputSchema = z.object({
-  username: z.string().trim().min(1, 'Nhập tên đăng nhập.'),
+  email: z
+    .string()
+    .trim()
+    .regex(/^[^\s@]+@[^\s@]+$/, 'Nhập địa chỉ email hợp lệ.'),
   password: z.string().min(1, 'Nhập mật khẩu.'),
 });
 
@@ -57,7 +60,7 @@ export const LoginForm = () => {
     <Form<typeof loginInputSchema, LoginInput>
       schema={loginInputSchema}
       onSubmit={onSubmit}
-      options={{ defaultValues: { username: '', password: '' } }}
+      options={{ defaultValues: { email: '', password: '' } }}
     >
       {({ formState, register }) => (
         <>
@@ -70,16 +73,17 @@ export const LoginForm = () => {
                 Dữ liệu mô phỏng - chỉ dùng để xem giao diện.
               </p>
               <p className="mt-1 text-xs">
-                Demo: owner, manager hoặc cashier. Mật khẩu: demo.
+                Demo: owner@local, manager@local hoặc cashier@local. Mật khẩu:
+                demo.
               </p>
             </div>
           )}
           <Input
-            autoComplete="username"
+            autoComplete="email"
             disabled={isPending}
-            error={formState.errors.username}
-            label="Tên đăng nhập"
-            registration={register('username')}
+            error={formState.errors.email}
+            label="Email"
+            registration={register('email')}
           />
           <Input
             autoComplete="current-password"

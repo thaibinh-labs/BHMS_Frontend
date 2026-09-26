@@ -9,9 +9,9 @@ export const AppNavigation = ({
 }: {
   surface: 'sidebar' | 'mobile';
 }) => {
-  const { can } = useSession();
+  const { canAny } = useSession();
   const items = getNavigationItems(surface).filter((item) =>
-    can(item.requiredCapability),
+    canAny(item.requiredCapabilities),
   );
 
   return (
@@ -27,6 +27,7 @@ export const AppNavigation = ({
         const Icon = item.icon;
         return (
           <NavLink
+            end={item.path === ''}
             className={({ isActive }) =>
               cn(
                 'flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground',

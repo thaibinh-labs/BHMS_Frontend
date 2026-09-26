@@ -74,7 +74,10 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button className="ml-auto max-w-56 gap-2" variant="ghost">
+              <Button
+                className="ml-auto max-w-64 [&>span]:flex [&>span]:min-w-0 [&>span]:items-center [&>span]:gap-2"
+                variant="ghost"
+              >
                 <span className="truncate">
                   {actor?.displayName ?? 'Tài khoản'}
                 </span>
@@ -83,7 +86,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>
-                {actor?.role ?? 'Chưa đăng nhập'}
+                {actor?.roles.join(', ') || 'Chưa đăng nhập'}
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem

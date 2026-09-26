@@ -17,13 +17,14 @@ const sections: NavigationSection[] = [
 ];
 
 export const SidebarNav = () => {
-  const { can } = useSession();
+  const { canAny } = useSession();
   return (
     <nav aria-label="Điều hướng chính" className="space-y-5">
       {sections.map((section) => {
         const items = appRouteCatalog.filter(
           (item) =>
-            item.navigationSection === section && can(item.requiredCapability),
+            item.navigationSection === section &&
+            canAny(item.requiredCapabilities),
         );
         if (!items.length) return null;
         return (
@@ -36,6 +37,7 @@ export const SidebarNav = () => {
                 const Icon = item.icon;
                 return (
                   <NavLink
+                    end={item.path === ''}
                     key={item.id}
                     to={item.href}
                     className={({ isActive }) =>

@@ -8,13 +8,14 @@ import type {
   SessionPort,
   SignInInput,
 } from './session-contract';
-import { can, hasPropertyScope } from './session-contract';
+import { can, canAny } from './session-contract';
+import { tokenStore } from './token-store';
 
 type SessionState = {
   actor: CurrentActor | null;
   status: 'loading' | 'authenticated' | 'anonymous';
   can: (capability: string) => boolean;
-  hasPropertyScope: (propertyId: string) => boolean;
+  canAny: (capabilities: readonly string[]) => boolean;
   signIn: (input: SignInInput) => Promise<CurrentActor>;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -51,12 +52,22 @@ export const SessionProvider = ({
     void restore();
   }, [restore]);
 
+  React.useEffect(() => {
+    if (port !== defaultSessionPort) return undefined;
+    return tokenStore.subscribe(() => {
+      if (!tokenStore.read()) {
+        setActor(null);
+        setStatus('anonymous');
+      }
+    });
+  }, [port]);
+
   const value = React.useMemo<SessionState>(
     () => ({
       actor,
       status,
       can: (capability) => can(actor, capability),
-      hasPropertyScope: (propertyId) => hasPropertyScope(actor, propertyId),
+      canAny: (capabilities) => canAny(actor, capabilities),
       signIn: async (input) => {
         try {
           const signedInActor = await port.signIn(input);
@@ -75,9 +86,12 @@ export const SessionProvider = ({
         setStatus(refreshedActor ? 'authenticated' : 'anonymous');
       },
       signOut: async () => {
-        await port.signOut();
-        setActor(null);
-        setStatus('anonymous');
+        try {
+          await port.signOut();
+        } finally {
+          setActor(null);
+          setStatus('anonymous');
+        }
       },
     }),
     [actor, port, status],

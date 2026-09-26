@@ -38,6 +38,3 @@ export const AppProviders = ({ children }: AppProvidersProps) => {
     </React.Suspense>
   );
 };
-
-/** @deprecated Use AppProviders. */
-export const AppProvider = AppProviders;

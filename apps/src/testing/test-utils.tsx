@@ -5,14 +5,14 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { AppProvider } from '@/app/provider';
+import { AppProviders } from '@/app/provider';
 
 export const render = (
   ui: React.ReactElement,
   options?: Parameters<typeof testingLibraryRender>[1],
 ) =>
   testingLibraryRender(ui, {
-    wrapper: ({ children }) => <AppProvider>{children}</AppProvider>,
+    wrapper: ({ children }) => <AppProviders>{children}</AppProviders>,
     ...options,
   });
 

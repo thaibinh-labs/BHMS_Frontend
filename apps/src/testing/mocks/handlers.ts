@@ -1,30 +1,52 @@
 import { HttpResponse, http } from 'msw';
 
-import { fixtureActors } from '@/lib/session/fixture-actors';
-import type { BhmsRole, SignInInput } from '@/lib/session/session-contract';
+import { fixtureActors, type FixtureRole } from '@/lib/session/fixture-actors';
+import type { SignInInput } from '@/lib/session/session-contract';
 
-let currentFixtureRole: BhmsRole | null = null;
+let currentFixtureRole: FixtureRole | null = null;
 
-const demoRoles: Record<string, BhmsRole> = {
-  owner: 'Owner',
-  manager: 'Manager',
-  cashier: 'Cashier',
+const demoRoles: Record<string, FixtureRole> = {
+  'owner@local': 'Owner',
+  'manager@local': 'Manager',
+  'cashier@local': 'CashierAccountant',
+};
+
+const tokensFor = (role: FixtureRole) => ({
+  accessToken: `access-token-${role}`,
+  refreshToken: `refresh-token-${role}`,
+  tokenType: 'Bearer',
+  expiresIn: 3600,
+});
+
+const authenticatedRole = (request: Request) => {
+  const authorization = request.headers.get('authorization');
+  return currentFixtureRole &&
+    authorization === `Bearer ${tokensFor(currentFixtureRole).accessToken}`
+    ? currentFixtureRole
+    : null;
 };
 
 export const resetMockSession = () => {
   currentFixtureRole = null;
 };
 
-/** Mock evidence only; matching live endpoints remain unverified. */
+/** Mock contract mirrors the backend bearer-token endpoints for UI-only work. */
 export const handlers = [
-  http.get('*/api/v1/session/current', () =>
-    HttpResponse.json(
-      currentFixtureRole ? fixtureActors[currentFixtureRole] : null,
-    ),
-  ),
-  http.post('*/api/v1/session/sign-in', async ({ request }) => {
+  http.get('*/api/Users/me', ({ request }) => {
+    const role = authenticatedRole(request);
+    return role
+      ? HttpResponse.json(fixtureActors[role])
+      : HttpResponse.json(
+          {
+            title: 'Authentication is required.',
+            code: 'authentication_required',
+          },
+          { status: 401 },
+        );
+  }),
+  http.post('*/api/Users/login', async ({ request }) => {
     const input = (await request.json()) as SignInInput;
-    const role = demoRoles[input.username.trim().toLowerCase()];
+    const role = demoRoles[input.email.trim().toLowerCase()];
     if (!role || input.password !== 'demo') {
       return HttpResponse.json(
         { title: 'Thông tin đăng nhập không hợp lệ.' },
@@ -33,15 +55,32 @@ export const handlers = [
     }
 
     currentFixtureRole = role;
-    return HttpResponse.json(fixtureActors[role]);
+    return HttpResponse.json(tokensFor(role));
   }),
-  http.post('*/api/v1/session/refresh', () =>
-    HttpResponse.json(
-      currentFixtureRole ? fixtureActors[currentFixtureRole] : null,
-    ),
-  ),
-  http.post('*/api/v1/session/sign-out', () => {
+  http.post('*/api/Users/refresh', async ({ request }) => {
+    const body = (await request.json()) as { refreshToken?: string };
+    const role = currentFixtureRole;
+    return role && body.refreshToken === tokensFor(role).refreshToken
+      ? HttpResponse.json(tokensFor(role))
+      : HttpResponse.json(
+          {
+            title: 'Authentication is required.',
+            code: 'authentication_required',
+          },
+          { status: 401 },
+        );
+  }),
+  http.post('*/api/Users/logout', ({ request }) => {
+    if (!authenticatedRole(request)) {
+      return HttpResponse.json(
+        {
+          title: 'Authentication is required.',
+          code: 'authentication_required',
+        },
+        { status: 401 },
+      );
+    }
     resetMockSession();
-    return new HttpResponse(null, { status: 204 });
+    return HttpResponse.json({});
   }),
 ];

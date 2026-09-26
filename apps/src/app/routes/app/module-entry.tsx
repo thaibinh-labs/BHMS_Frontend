@@ -34,7 +34,7 @@ export const AppRouteGuard = ({
 };
 
 const ModuleEntryRoute = () => {
-  const { can } = useSession();
+  const { canAny } = useSession();
   const match = [...useMatches()]
     .reverse()
     .find(
@@ -50,7 +50,10 @@ const ModuleEntryRoute = () => {
         description={`${route.moduleGroup} · ${route.propertyScope === 'required' ? 'Yêu cầu phạm vi khu trọ' : 'Phạm vi khu trọ tùy chọn'}`}
         title={route.label}
       />
-      <AppRouteGuard route={route} isAllowed={can(route.requiredCapability)} />
+      <AppRouteGuard
+        route={route}
+        isAllowed={canAny(route.requiredCapabilities)}
+      />
     </PageContainer>
   );
 };

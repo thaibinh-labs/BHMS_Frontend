@@ -3,24 +3,28 @@ import { MemoryRouter } from 'react-router';
 import { AppNavigation } from '@/app/app-navigation';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import { createFixtureSessionPort } from '@/lib/session/fixture-session-port';
-import { can, hasPropertyScope } from '@/lib/session/session-contract';
+import { can, canAny } from '@/lib/session/session-contract';
 import { SessionProvider } from '@/lib/session/session-provider';
 import { render, screen, waitFor } from '@/testing/test-utils';
 
-test('capability and property-scope helpers do not depend on role names', () => {
-  expect(can(fixtureActors.Cashier, 'invoice.view')).toBe(true);
-  expect(can(fixtureActors.Cashier, 'user.view')).toBe(false);
-  expect(hasPropertyScope(fixtureActors.Manager, 'property-a')).toBe(true);
-  expect(hasPropertyScope(fixtureActors.Manager, 'property-b')).toBe(false);
+test('capability helpers do not depend on role names', () => {
+  expect(can(fixtureActors.CashierAccountant, 'invoice.read')).toBe(true);
+  expect(can(fixtureActors.CashierAccountant, 'access.users.manage')).toBe(false);
+  expect(
+    canAny(fixtureActors.Manager, [
+      'access.users.manage',
+      'property.read',
+    ]),
+  ).toBe(true);
 });
 
 test.each([
   ['Owner', ['Người dùng, quyền và nhật ký'], []],
   ['Manager', ['Khu trọ và phòng'], ['Người dùng, quyền và nhật ký']],
   [
-    'Cashier',
+    'CashierAccountant',
     ['Hóa đơn, thanh toán và công nợ'],
-    ['Khu trọ và phòng', 'Người dùng, quyền và nhật ký'],
+    ['Người dùng, quyền và nhật ký'],
   ],
 ] as const)(
   '%s fixture sees only its permitted navigation',
