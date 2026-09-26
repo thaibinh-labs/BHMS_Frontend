@@ -1,0 +1,30 @@
+# UI Foundation Inventory
+
+**Status:** Gate U0 baseline, 2026-09-26.**
+**Scope:** the current `apps/src` implementation. This complements the
+historical sample cleanup ledger; it is not approval to remove code.
+
+| Area | Current public surface | Disposition | Owner / next evidence |
+| --- | --- | --- | --- |
+| Application composition | `AppProviders`, router, route catalogue, startup, session boundary | Retain / adapt | `app`; preserve provider and route ownership. |
+| UI primitives | Button, input, select, checkbox, dialog, sheet, dropdown, table, form, notification, spinner, tooltip, popover | Retain / adapt | `components/ui`; audit one API per concept in U2 before replacements. |
+| Operational composites | `AppShell`, page frame, `StateSurface`, `DataTable`, `OperationalFilters`, `StatusBadge` | Adapt | layouts, states, data display; promote only from real feature use. |
+| Feature UI | Auth login form | Retain / adapt | `features/auth`; owns login workflow and session interaction. |
+| Cross-cutting support | API error/client, React Query, session ports, MSW, test utilities, Storybook | Retain / adapt | `lib` and `testing`; no business UI ownership. |
+| Sample-era APIs | Legacy form, notification, and component variants still present beside newer primitives | Deprecated candidate | Do not add consumers. U2/U4 must name a replacement and migrate callers before removal. |
+
+## Public-layer rules
+
+- `features/**` does not import `app/**`.
+- `components/ui/**` does not import app, features, or API/query transport.
+- Layout, state, and data-display composites receive data and callbacks; they
+  do not import feature adapters or API/query transport.
+- `import/no-cycle` applies to every TypeScript source file. Exceptions must be
+  documented with owner, expiry gate, and removal evidence.
+
+## Storybook information architecture
+
+Stories use four user-facing categories: `UI`, `Data display`, `Layouts`, and
+`States`. A story title describes its component or operational pattern, never
+an implementation gate. Storybook router ownership remains global in
+`apps/.storybook/preview.tsx`.

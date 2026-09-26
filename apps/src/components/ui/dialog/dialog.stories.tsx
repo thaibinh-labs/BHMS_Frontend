@@ -43,7 +43,7 @@ const DemoDialog = () => {
   );
 };
 
-const meta: Meta = { component: Dialog };
+const meta: Meta = { title: 'UI/Dialog', component: Dialog };
 export default meta;
 type Story = StoryObj<typeof Dialog>;
 export const Demo: Story = { render: () => <DemoDialog /> };

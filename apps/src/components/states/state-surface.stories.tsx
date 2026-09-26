@@ -8,7 +8,7 @@ import {
   LoadingState,
   UnavailableState,
 } from './state-surface';
-const meta: Meta = { title: 'Components/States/StateSurface' };
+const meta: Meta = { title: 'States/StateSurface' };
 export default meta;
 type Story = StoryObj;
 export const VietnameseStates: Story = {

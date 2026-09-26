@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmationDialog } from './confirmation-dialog';
 
 const meta: Meta<typeof ConfirmationDialog> = {
+  title: 'UI/Confirmation dialog',
   component: ConfirmationDialog,
 };
 

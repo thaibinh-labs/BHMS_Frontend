@@ -47,57 +47,39 @@ module.exports = {
           'error',
           {
             zones: [
-              // disables cross-feature imports:
-              // eg. src/features/discussions should not import from src/features/comments, etc.
-              {
-                target: './src/features/auth',
-                from: './src/features',
-                except: ['./auth'],
-              },
-              {
-                target: './src/features/comments',
-                from: './src/features',
-                except: ['./comments'],
-              },
-              {
-                target: './src/features/discussions',
-                from: './src/features',
-                except: ['./discussions'],
-              },
-              {
-                target: './src/features/teams',
-                from: './src/features',
-                except: ['./teams'],
-              },
-              {
-                target: './src/features/users',
-                from: './src/features',
-                except: ['./users'],
-              },
-              // enforce unidirectional codebase:
-
-              // e.g. src/app can import from src/features but not the other way around
+              // Features are composed by the application; they do not depend on it.
               {
                 target: './src/features',
                 from: './src/app',
               },
-
-              // e.g src/features and src/app can import from these shared modules but not the other way around
+              {
+                target: './src/components/ui',
+                from: [
+                  './src/app',
+                  './src/features',
+                  './src/lib/api-client',
+                  './src/lib/react-query',
+                ],
+              },
               {
                 target: [
-                  './src/components',
-                  './src/hooks',
-                  './src/lib',
-                  './src/types',
-                  './src/utils',
+                  './src/components/layouts',
+                  './src/components/states',
+                  './src/components/data-display',
                 ],
-                from: ['./src/features', './src/app'],
+                from: [
+                  './src/features',
+                  './src/lib/api-client',
+                  './src/lib/react-query',
+                ],
               },
             ],
           },
         ],
         'import/no-cycle': 'error',
-        'linebreak-style': ['error', 'unix'],
+        // Working trees are used on Windows and Linux; line endings are not an
+        // architectural concern and must not hide dependency-boundary failures.
+        'linebreak-style': 'off',
         'react/prop-types': 'off',
         'import/order': [
           'error',

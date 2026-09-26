@@ -9,12 +9,11 @@ import { render, screen, waitFor } from '@/testing/test-utils';
 
 test('capability helpers do not depend on role names', () => {
   expect(can(fixtureActors.CashierAccountant, 'invoice.read')).toBe(true);
-  expect(can(fixtureActors.CashierAccountant, 'access.users.manage')).toBe(false);
+  expect(can(fixtureActors.CashierAccountant, 'access.users.manage')).toBe(
+    false,
+  );
   expect(
-    canAny(fixtureActors.Manager, [
-      'access.users.manage',
-      'property.read',
-    ]),
+    canAny(fixtureActors.Manager, ['access.users.manage', 'property.read']),
   ).toBe(true);
 });
 

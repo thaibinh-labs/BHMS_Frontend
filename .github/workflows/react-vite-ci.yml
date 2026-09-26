@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: ./apps/react-vite
+        working-directory: ./apps
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,7 +29,7 @@ jobs:
         run: yarn build
       - name: Run tests
         run: yarn test
-      - name: Run linter
+      - name: Enforce BHMS dependency boundaries
         run: yarn lint
       - name: Check types
         run: yarn check-types
@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: ./apps/react-vite
+        working-directory: ./apps
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

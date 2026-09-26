@@ -3,7 +3,7 @@ import { Meta, StoryObj } from '@storybook/react';
 import { Notification } from './notification';
 
 const meta: Meta<typeof Notification> = {
-  title: 'Components/Notifications',
+  title: 'UI/Notifications',
   component: Notification,
   parameters: {
     controls: { expanded: true },

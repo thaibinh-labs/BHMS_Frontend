@@ -19,6 +19,7 @@ import {
 } from './dropdown';
 
 const meta: Meta = {
+  title: 'UI/Dropdown menu',
   component: DropdownMenu,
 };
 

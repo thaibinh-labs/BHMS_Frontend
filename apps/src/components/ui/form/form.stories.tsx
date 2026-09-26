@@ -58,6 +58,7 @@ const MyForm = ({ hideSubmit = false }: { hideSubmit?: boolean }) => {
 };
 
 const meta: Meta = {
+  title: 'UI/Legacy form',
   component: MyForm,
 };
 

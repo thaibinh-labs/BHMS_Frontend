@@ -3,6 +3,7 @@ import { Meta, StoryObj } from '@storybook/react';
 import { Link } from './link';
 
 const meta: Meta<typeof Link> = {
+  title: 'UI/Link',
   component: Link,
 };
 

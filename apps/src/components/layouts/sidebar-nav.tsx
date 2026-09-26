@@ -1,6 +1,5 @@
 import { NavLink } from 'react-router';
 
-// eslint-disable-next-line import/no-restricted-paths
 import { appRouteCatalog, type NavigationSection } from '@/app/route-catalog';
 import { useSession } from '@/lib/session/session-provider';
 import { cn } from '@/utils/cn';

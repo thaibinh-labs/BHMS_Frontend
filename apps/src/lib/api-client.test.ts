@@ -1,5 +1,5 @@
-import { expect, test, vi } from 'vitest';
 import { HttpResponse, http } from 'msw';
+import { expect, test, vi } from 'vitest';
 
 import { server } from '@/testing/mocks/server';
 
@@ -17,7 +17,10 @@ test('refreshes once and retries a protected request after a 401 response', asyn
       if (request.headers.get('authorization') === 'Bearer refreshed-token') {
         return HttpResponse.json({ ok: true });
       }
-      return HttpResponse.json({ title: 'Authentication is required.' }, { status: 401 });
+      return HttpResponse.json(
+        { title: 'Authentication is required.' },
+        { status: 401 },
+      );
     }),
   );
 
@@ -26,7 +29,9 @@ test('refreshes once and retries a protected request after a 401 response', asyn
     refreshBearerToken,
   });
 
-  await expect(client.get<{ ok: boolean }>('/protected-resource')).resolves.toEqual({
+  await expect(
+    client.get<{ ok: boolean }>('/protected-resource'),
+  ).resolves.toEqual({
     ok: true,
   });
   expect(refreshBearerToken).toHaveBeenCalledTimes(1);
@@ -37,7 +42,10 @@ test('notifies the session once when refresh cannot recover a 401 response', asy
 
   server.use(
     http.get('*/unrecoverable-resource', () =>
-      HttpResponse.json({ title: 'Authentication is required.' }, { status: 401 }),
+      HttpResponse.json(
+        { title: 'Authentication is required.' },
+        { status: 401 },
+      ),
     ),
   );
 
