@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { Link } from 'react-router';
 
 import { cn } from '@/utils/cn';
 
@@ -35,13 +36,22 @@ export const PageHeader = ({
           {breadcrumbs.map((item, index) => (
             <React.Fragment key={`${item.label}-${index}`}>
               <span>{index > 0 && ' / '}</span>
-              <span
-                aria-current={
-                  index === breadcrumbs.length - 1 ? 'page' : undefined
-                }
-              >
-                {item.label}
-              </span>
+              {item.href && index !== breadcrumbs.length - 1 ? (
+                <Link
+                  className="hover:text-foreground hover:underline"
+                  to={item.href}
+                >
+                  {item.label}
+                </Link>
+              ) : (
+                <span
+                  aria-current={
+                    index === breadcrumbs.length - 1 ? 'page' : undefined
+                  }
+                >
+                  {item.label}
+                </span>
+              )}
             </React.Fragment>
           ))}
         </nav>

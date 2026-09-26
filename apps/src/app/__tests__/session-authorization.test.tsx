@@ -1,11 +1,19 @@
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 
-import { AppNavigation } from '@/app/app-navigation';
+import { SidebarNav } from '@/components/layouts/sidebar-nav';
+import { ProtectedRoute } from '@/lib/auth';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import { createFixtureSessionPort } from '@/lib/session/fixture-session-port';
 import { can, canAny } from '@/lib/session/session-contract';
 import { SessionProvider } from '@/lib/session/session-provider';
 import { render, screen, waitFor } from '@/testing/test-utils';
+
+const LocationDisplay = () => {
+  const location = useLocation();
+  return (
+    <output data-testid="location">{`${location.pathname}${location.search}`}</output>
+  );
+};
 
 test('capability helpers do not depend on role names', () => {
   expect(can(fixtureActors.CashierAccountant, 'invoice.read')).toBe(true);
@@ -31,7 +39,7 @@ test.each([
     render(
       <MemoryRouter>
         <SessionProvider port={createFixtureSessionPort(fixtureActors[role])}>
-          <AppNavigation surface="sidebar" />
+          <SidebarNav />
         </SessionProvider>
       </MemoryRouter>,
     );
@@ -44,3 +52,38 @@ test.each([
     );
   },
 );
+
+test('redirects anonymous users to login and preserves the requested app route', async () => {
+  const anonymousPort = {
+    restore: vi.fn().mockResolvedValue(null),
+    signIn: vi.fn(),
+    refresh: vi.fn().mockResolvedValue(null),
+    signOut: vi.fn().mockResolvedValue(undefined),
+    getCurrentActor: vi.fn().mockResolvedValue(null),
+  };
+
+  render(
+    <MemoryRouter initialEntries={['/app/properties']}>
+      <Routes>
+        <Route
+          path="/app/properties"
+          element={
+            <SessionProvider port={anonymousPort}>
+              <ProtectedRoute>
+                <div>Protected module</div>
+              </ProtectedRoute>
+            </SessionProvider>
+          }
+        />
+        <Route path="/login" element={<LocationDisplay />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  await waitFor(() =>
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      '/login?redirectTo=%2Fapp%2Fproperties',
+    ),
+  );
+  expect(screen.queryByText('Protected module')).not.toBeInTheDocument();
+});
