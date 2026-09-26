@@ -1,6 +1,6 @@
 import * as React from 'react';
-import { Link } from 'react-router';
 
+import { Breadcrumb4 } from '@/components/ui/breadcrumb/breadcrumb4';
 import { cn } from '@/utils/cn';
 
 type BreadcrumbItem = { label: string; href?: string };
@@ -28,33 +28,10 @@ export const PageHeader = ({
     {...props}
   >
     <div className="min-w-0">
-      {breadcrumbs && (
-        <nav
-          aria-label="Breadcrumb"
-          className="mb-2 flex flex-wrap gap-2 text-xs text-muted-foreground"
-        >
-          {breadcrumbs.map((item, index) => (
-            <React.Fragment key={`${item.label}-${index}`}>
-              <span>{index > 0 && ' / '}</span>
-              {item.href && index !== breadcrumbs.length - 1 ? (
-                <Link
-                  className="hover:text-foreground hover:underline"
-                  to={item.href}
-                >
-                  {item.label}
-                </Link>
-              ) : (
-                <span
-                  aria-current={
-                    index === breadcrumbs.length - 1 ? 'page' : undefined
-                  }
-                >
-                  {item.label}
-                </span>
-              )}
-            </React.Fragment>
-          ))}
-        </nav>
+      {breadcrumbs && breadcrumbs.length > 0 && (
+        <div className="mb-2">
+          <Breadcrumb4 items={breadcrumbs} />
+        </div>
       )}
       <h1 className="text-xl font-semibold tracking-tight text-foreground">
         {title}

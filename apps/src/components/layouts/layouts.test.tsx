@@ -29,6 +29,7 @@ test('keeps the property scope selector visibly disabled until its contract exis
     screen.getByRole('combobox', { name: 'Phạm vi khu trọ' }),
   ).toBeDisabled();
   await screen.findByText('Quản lý khu trọ');
+  expect(screen.getByText('QL')).toBeInTheDocument();
   expect(screen.getByText('Module content')).toBeInTheDocument();
 });
 

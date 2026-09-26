@@ -2,7 +2,7 @@ import * as React from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import * as z from 'zod';
 
-import { InlineValidationState } from '@/components/states';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -73,18 +73,15 @@ export const LoginForm = () => {
       {({ control }) => (
         <>
           {env.ENABLE_API_MOCKING && (
-            <div
-              className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950"
-              role="status"
-            >
-              <p className="font-medium">
+            <Alert variant="warning">
+              <AlertTitle>
                 Dữ liệu mô phỏng - chỉ dùng để xem giao diện.
-              </p>
-              <p className="mt-1 text-xs">
+              </AlertTitle>
+              <AlertDescription className="text-xs">
                 Demo: owner@local, manager@local hoặc cashier@local. Mật khẩu:
                 demo.
-              </p>
-            </div>
+              </AlertDescription>
+            </Alert>
           )}
           <FormField
             control={control}
@@ -118,7 +115,9 @@ export const LoginForm = () => {
             )}
           />
           {submissionError && (
-            <InlineValidationState>{submissionError}</InlineValidationState>
+            <Alert variant="destructive">
+              <AlertDescription>{submissionError}</AlertDescription>
+            </Alert>
           )}
           <Button
             className="w-full"

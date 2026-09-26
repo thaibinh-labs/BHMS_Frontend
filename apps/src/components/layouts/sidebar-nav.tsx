@@ -5,13 +5,13 @@ import { useSession } from '@/lib/session/session-provider';
 import { cn } from '@/utils/cn';
 
 const sectionLabels: Record<NavigationSection, string> = {
-  operations: 'Vận hành',
   reports: 'Báo cáo',
+  operations: 'Vận hành',
   administration: 'Quản trị',
 };
 const sections: NavigationSection[] = [
-  'operations',
   'reports',
+  'operations',
   'administration',
 ];
 

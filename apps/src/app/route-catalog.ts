@@ -9,15 +9,6 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-export type ModuleGroup =
-  | 'MG-01'
-  | 'MG-02'
-  | 'MG-03'
-  | 'MG-04'
-  | 'MG-05'
-  | 'MG-06'
-  | 'MG-07';
-
 export type NavigationSection = 'operations' | 'reports' | 'administration';
 export type PropertyScopeRequirement = 'none' | 'optional' | 'required';
 export type RouteAvailability = 'available' | 'unavailable';
@@ -34,7 +25,6 @@ export type AppRouteMetadata = {
   path: string;
   href: string;
   label: string;
-  moduleGroup: ModuleGroup;
   navigationSection: NavigationSection;
   icon: LucideIcon;
   breadcrumb: 'root' | 'include';
@@ -49,7 +39,6 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     path: '',
     href: '/app',
     label: 'Tổng quan và báo cáo',
-    moduleGroup: 'MG-07',
     navigationSection: 'reports',
     icon: LayoutDashboard,
     breadcrumb: 'root',
@@ -62,7 +51,6 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     path: 'properties',
     href: '/app/properties',
     label: 'Khu trọ và phòng',
-    moduleGroup: 'MG-01',
     navigationSection: 'operations',
     icon: Building2,
     breadcrumb: 'include',
@@ -75,7 +63,6 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     path: 'tenants',
     href: '/app/tenants',
     label: 'Người thuê và lưu trú',
-    moduleGroup: 'MG-02',
     navigationSection: 'operations',
     icon: UsersRound,
     breadcrumb: 'include',
@@ -88,7 +75,6 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     path: 'contracts',
     href: '/app/contracts',
     label: 'Hợp đồng và tiền cọc',
-    moduleGroup: 'MG-03',
     navigationSection: 'operations',
     icon: FileText,
     breadcrumb: 'include',
@@ -101,7 +87,6 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     path: 'meters',
     href: '/app/meters',
     label: 'Điện nước và dịch vụ',
-    moduleGroup: 'MG-04',
     navigationSection: 'operations',
     icon: Gauge,
     breadcrumb: 'include',
@@ -114,7 +99,6 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     path: 'invoices',
     href: '/app/invoices',
     label: 'Hóa đơn, thanh toán và công nợ',
-    moduleGroup: 'MG-05',
     navigationSection: 'operations',
     icon: ReceiptText,
     breadcrumb: 'include',
@@ -127,7 +111,6 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     path: 'access',
     href: '/app/access',
     label: 'Người dùng, quyền và nhật ký',
-    moduleGroup: 'MG-06',
     navigationSection: 'administration',
     icon: ShieldCheck,
     breadcrumb: 'include',
@@ -152,7 +135,7 @@ export const getNavigationItems = (surface: 'sidebar' | 'mobile') =>
 
 export const getBreadcrumbs = (route: AppRouteMetadata) =>
   route.breadcrumb === 'root'
-    ? [{ label: 'BHMS', href: route.href }]
+    ? []
     : [
         { label: 'BHMS', href: '/app' },
         { label: route.label, href: route.href },

@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 import { Head } from '@/components/seo';
-import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { env } from '@/config/env';
 
 type LayoutProps = {
@@ -21,11 +21,11 @@ export const AuthLayout = ({ children, title }: LayoutProps) => (
           {title}
         </h1>
         {env.ENABLE_API_MOCKING && (
-          <div className="mt-3 text-center">
-            <Badge title="Mock data / development only" variant="warning">
-              Dữ liệu mô phỏng
-            </Badge>
-          </div>
+          <Alert className="mt-4 text-left" variant="warning">
+            <AlertDescription>
+              Dữ liệu mô phỏng - chỉ dùng để xem giao diện.
+            </AlertDescription>
+          </Alert>
         )}
       </div>
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">

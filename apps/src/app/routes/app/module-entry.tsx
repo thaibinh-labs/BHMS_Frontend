@@ -47,7 +47,7 @@ const ModuleEntryRoute = () => {
     <PageContainer>
       <PageHeader
         breadcrumbs={getBreadcrumbs(route)}
-        description={`${route.moduleGroup} · ${route.propertyScope === 'required' ? 'Yêu cầu phạm vi khu trọ' : 'Phạm vi khu trọ tùy chọn'}`}
+        description={`${route.propertyScope === 'required' ? 'Yêu cầu phạm vi khu trọ' : 'Phạm vi khu trọ tùy chọn'}`}
         title={route.label}
       />
       <AppRouteGuard

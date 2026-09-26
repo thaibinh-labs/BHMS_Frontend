@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 
 import { MobileNav } from '@/components/layouts/mobile-nav';
 import { SidebarNav } from '@/components/layouts/sidebar-nav';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -29,6 +30,13 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
   const { actor, signOut } = useSession();
   const navigate = useNavigate();
   const [isSigningOut, setIsSigningOut] = React.useState(false);
+  const actorInitials = (actor?.displayName ?? 'Tài khoản')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toLocaleUpperCase('vi-VN');
 
   const handleSignOut = async () => {
     setIsSigningOut(true);
@@ -78,6 +86,9 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
                 className="ml-auto max-w-64 [&>span]:flex [&>span]:min-w-0 [&>span]:items-center [&>span]:gap-2"
                 variant="ghost"
               >
+                <Avatar aria-hidden="true">
+                  <AvatarFallback>{actorInitials}</AvatarFallback>
+                </Avatar>
                 <span className="truncate">
                   {actor?.displayName ?? 'Tài khoản'}
                 </span>
