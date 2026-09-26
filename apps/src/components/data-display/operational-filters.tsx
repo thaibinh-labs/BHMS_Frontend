@@ -21,9 +21,23 @@ export type OperationalFiltersProps = {
   dateRange?: boolean;
 };
 
+export const operationalFilterKeys = [
+  'q',
+  'propertyId',
+  'status',
+  'from',
+  'to',
+] as const;
+
 const updateParam = (params: URLSearchParams, key: string, value?: string) => {
   if (value) params.set(key, value);
   else params.delete(key);
+  params.delete('page');
+  return params;
+};
+
+const clearOperationalFilters = (params: URLSearchParams) => {
+  operationalFilterKeys.forEach((key) => params.delete(key));
   params.delete('page');
   return params;
 };
@@ -35,8 +49,8 @@ export const OperationalFilters = ({
   dateRange = false,
 }: OperationalFiltersProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeCount = ['q', 'propertyId', 'status', 'from', 'to'].filter(
-    (key) => searchParams.has(key),
+  const activeCount = operationalFilterKeys.filter((key) =>
+    searchParams.has(key),
   ).length;
   const setValue = (key: string, value?: string) =>
     setSearchParams((current) =>
@@ -52,7 +66,7 @@ export const OperationalFilters = ({
         <label className="grid gap-1 text-sm font-medium">
           Từ khóa
           <Input
-            defaultValue={searchParams.get('q') ?? ''}
+            value={searchParams.get('q') ?? ''}
             onChange={(event) => setValue('q', event.target.value)}
             placeholder="Tìm kiếm"
           />
@@ -104,7 +118,7 @@ export const OperationalFilters = ({
             Từ ngày
             <Input
               type="date"
-              defaultValue={searchParams.get('from') ?? ''}
+              value={searchParams.get('from') ?? ''}
               onChange={(event) => setValue('from', event.target.value)}
             />
           </label>
@@ -112,7 +126,7 @@ export const OperationalFilters = ({
             Đến ngày
             <Input
               type="date"
-              defaultValue={searchParams.get('to') ?? ''}
+              value={searchParams.get('to') ?? ''}
               onChange={(event) => setValue('to', event.target.value)}
             />
           </label>
@@ -122,7 +136,11 @@ export const OperationalFilters = ({
         <Button
           type="button"
           variant="ghost"
-          onClick={() => setSearchParams({})}
+          onClick={() =>
+            setSearchParams((current) =>
+              clearOperationalFilters(new URLSearchParams(current)),
+            )
+          }
         >
           <X className="mr-1 size-4" />
           Xóa bộ lọc ({activeCount})

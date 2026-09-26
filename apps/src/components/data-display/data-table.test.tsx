@@ -1,4 +1,4 @@
-import { render, screen } from '@/testing/test-utils';
+import { render, screen, userEvent } from '@/testing/test-utils';
 
 import { DataTable } from './data-table';
 
@@ -39,4 +39,24 @@ test('renders distinct standard state surfaces', () => {
   expect(screen.getByRole('alert')).toHaveTextContent(
     'Không có quyền truy cập',
   );
+});
+
+test('delegates pagination decisions to its consumer', async () => {
+  const onPageChange = vi.fn();
+
+  render(
+    <DataTable
+      data={[{ id: 'one', code: 'P-101' }]}
+      columns={columns}
+      getRowId={(row) => row.id}
+      onPageChange={onPageChange}
+      pagination={{ page: 2, pageSize: 1, totalPages: 3 }}
+    />,
+  );
+
+  await userEvent.click(screen.getByRole('button', { name: 'Trang trước' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
+
+  expect(onPageChange).toHaveBeenNthCalledWith(1, 1);
+  expect(onPageChange).toHaveBeenNthCalledWith(2, 3);
 });

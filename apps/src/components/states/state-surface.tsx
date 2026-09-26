@@ -10,6 +10,7 @@ import * as React from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import type { ApiError } from '@/lib/api-error';
 import { cn } from '@/utils/cn';
 
 type StateSurfaceProps = React.HTMLAttributes<HTMLDivElement> & {
@@ -56,8 +57,10 @@ export const LoadingState = ({
   className?: string;
 }) => (
   <div
+    aria-label={label}
     aria-busy="true"
     aria-live="polite"
+    role="status"
     className={cn('space-y-3 rounded-lg border bg-background p-5', className)}
   >
     <span className="sr-only">{label}</span>
@@ -140,6 +143,33 @@ export const ErrorState = ({
       }
     />
   );
+};
+
+/**
+ * Translates only the normalized ApiError contract into a safe UI state.
+ * Raw server ProblemDetails content is never rendered by this component.
+ */
+export const ApiErrorState = ({
+  error,
+  onRetry,
+  className,
+}: {
+  error: ApiError;
+  onRetry?: () => void;
+  className?: string;
+}) => {
+  if (error.kind === 'forbidden')
+    return <ForbiddenState className={className} />;
+
+  const kind: ErrorKind =
+    error.kind === 'validation'
+      ? 'validation'
+      : error.kind === 'duplicate-or-lifecycle-conflict' ||
+          error.kind === 'concurrency-conflict'
+        ? 'conflict'
+        : 'system';
+
+  return <ErrorState className={className} kind={kind} onRetry={onRetry} />;
 };
 export const ForbiddenState = ({
   title = 'Không có quyền truy cập',

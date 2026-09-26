@@ -17,6 +17,7 @@ export const VietnameseStates: Story = {
       <LoadingState />
       <EmptyState />
       <ErrorState kind="validation" />
+      <ErrorState kind="authorization" />
       <ErrorState kind="conflict" />
       <ErrorState kind="system" onRetry={() => undefined} />
       <ForbiddenState />

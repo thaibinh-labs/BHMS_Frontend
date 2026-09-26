@@ -58,3 +58,14 @@ export const DataStates: Story = {
     </div>
   ),
 };
+
+export const StatusTones: Story = {
+  render: () => (
+    <div className="flex flex-wrap gap-2 p-6">
+      <StatusBadge label="Sẵn sàng" tone="success" />
+      <StatusBadge label="Chờ xử lý" tone="warning" />
+      <StatusBadge label="Đang dùng" tone="information" />
+      <StatusBadge label="Không hoạt động" tone="secondary" />
+    </div>
+  ),
+};
