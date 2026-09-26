@@ -2,85 +2,86 @@ import { Meta, StoryObj } from '@storybook/react';
 import { z } from 'zod';
 
 import { Button } from '../button';
+import { Input } from '../input';
+import { Textarea } from '../textarea';
 
-import { Form } from './form';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from './form';
 import { FormDrawer } from './form-drawer';
-import { Input } from './input';
-import { Select } from './select';
-import { Textarea } from './textarea';
 
-const MyForm = ({ hideSubmit = false }: { hideSubmit?: boolean }) => {
-  return (
-    <Form
-      onSubmit={async (values) => {
-        alert(JSON.stringify(values, null, 2));
-      }}
-      schema={z.object({
-        title: z.string().min(1, 'Required'),
-        description: z.string().min(1, 'Required'),
-        type: z.string().min(1, 'Required'),
-      })}
-      id="my-form"
-    >
-      {({ register, formState }) => (
-        <>
-          <Input
-            label="Title"
-            error={formState.errors['title']}
-            registration={register('title')}
-          />
-          <Textarea
-            label="Description"
-            error={formState.errors['description']}
-            registration={register('description')}
-          />
-          <Select
-            label="Type"
-            error={formState.errors['type']}
-            registration={register('type')}
-            options={['A', 'B', 'C'].map((type) => ({
-              label: type,
-              value: type,
-            }))}
-          />
+const schema = z.object({
+  title: z.string().min(1, 'Required'),
+  description: z.string().min(1, 'Required'),
+});
 
-          {!hideSubmit && (
-            <div>
-              <Button type="submit" className="w-full">
-                Submit
-              </Button>
-            </div>
+const MyForm = ({ hideSubmit = false }: { hideSubmit?: boolean }) => (
+  <Form
+    id="my-form"
+    onSubmit={async (values) => alert(JSON.stringify(values, null, 2))}
+    options={{ defaultValues: { title: '', description: '' } }}
+    schema={schema}
+  >
+    {({ control }) => (
+      <>
+        <FormField
+          control={control}
+          name="title"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Title</FormLabel>
+              <FormControl>
+                <Input {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
           )}
-        </>
-      )}
-    </Form>
-  );
-};
+        />
+        <FormField
+          control={control}
+          name="description"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Description</FormLabel>
+              <FormControl>
+                <Textarea {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        {!hideSubmit && (
+          <Button className="w-full" type="submit">
+            Submit
+          </Button>
+        )}
+      </>
+    )}
+  </Form>
+);
 
-const meta: Meta = {
-  title: 'UI/Legacy form',
-  component: MyForm,
-};
-
+const meta: Meta = { title: 'UI/Form', component: MyForm };
 export default meta;
-
 type Story = StoryObj<typeof MyForm>;
 
-export const Default: Story = {
-  render: () => <MyForm />,
-};
+export const Default: Story = { render: () => <MyForm /> };
 
 export const AsFormDrawer: Story = {
   render: () => (
     <FormDrawer
-      triggerButton={<Button>Open Form</Button>}
-      isDone={true}
-      title="My Form"
+      isDone={false}
       submitButton={
         <Button form="my-form" type="submit">
           Submit
         </Button>
       }
+      title="My Form"
+      triggerButton={<Button>Open Form</Button>}
     >
       <MyForm hideSubmit />
     </FormDrawer>

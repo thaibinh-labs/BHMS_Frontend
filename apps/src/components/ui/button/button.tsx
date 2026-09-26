@@ -53,6 +53,8 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       children,
       isLoading,
       icon,
+      disabled,
+      onClick,
       ...props
     },
     ref,
@@ -62,11 +64,29 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       <Comp
         className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
+        aria-busy={isLoading || undefined}
+        aria-disabled={asChild && (disabled || isLoading) ? true : undefined}
+        disabled={!asChild ? disabled || isLoading : undefined}
+        onClick={(event) => {
+          if (asChild && (disabled || isLoading)) {
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+          }
+
+          onClick?.(event);
+        }}
         {...props}
       >
-        {isLoading && <Spinner size="sm" className="text-current" />}
-        {!isLoading && icon && <span className="mr-2">{icon}</span>}
-        <span className="mx-2">{children}</span>
+        {asChild ? (
+          children
+        ) : (
+          <>
+            {isLoading && <Spinner size="sm" className="text-current" />}
+            {!isLoading && icon && <span className="mr-2">{icon}</span>}
+            <span>{children}</span>
+          </>
+        )}
       </Comp>
     );
   },

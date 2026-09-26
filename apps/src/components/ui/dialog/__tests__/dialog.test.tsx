@@ -66,3 +66,19 @@ test('should handle basic dialog flow', async () => {
     expect(screen.queryByText(titleText)).not.toBeInTheDocument(),
   );
 });
+
+test('closes with Escape and restores focus to its trigger', async () => {
+  view(<TestDialog />);
+
+  const trigger = screen.getByRole('button', { name: openButtonText });
+  await userEvent.click(trigger);
+
+  expect(await screen.findByRole('dialog')).toBeInTheDocument();
+
+  await userEvent.keyboard('{Escape}');
+
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+  );
+  expect(trigger).toHaveFocus();
+});

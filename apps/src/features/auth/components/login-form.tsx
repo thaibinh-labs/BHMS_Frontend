@@ -4,7 +4,15 @@ import * as z from 'zod';
 
 import { InlineValidationState } from '@/components/states';
 import { Button } from '@/components/ui/button';
-import { Form, Input } from '@/components/ui/form';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
 import { env } from '@/config/env';
 import { paths } from '@/config/paths';
 import { useSession } from '@/lib/session/session-provider';
@@ -62,7 +70,7 @@ export const LoginForm = () => {
       onSubmit={onSubmit}
       options={{ defaultValues: { email: '', password: '' } }}
     >
-      {({ formState, register }) => (
+      {({ control }) => (
         <>
           {env.ENABLE_API_MOCKING && (
             <div
@@ -78,20 +86,36 @@ export const LoginForm = () => {
               </p>
             </div>
           )}
-          <Input
-            autoComplete="email"
-            disabled={isPending}
-            error={formState.errors.email}
-            label="Email"
-            registration={register('email')}
+          <FormField
+            control={control}
+            name="email"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Email</FormLabel>
+                <FormControl>
+                  <Input autoComplete="email" disabled={isPending} {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
           />
-          <Input
-            autoComplete="current-password"
-            disabled={isPending}
-            error={formState.errors.password}
-            label="Mật khẩu"
-            registration={register('password')}
-            type="password"
+          <FormField
+            control={control}
+            name="password"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Mật khẩu</FormLabel>
+                <FormControl>
+                  <Input
+                    autoComplete="current-password"
+                    disabled={isPending}
+                    type="password"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
           />
           {submissionError && (
             <InlineValidationState>{submissionError}</InlineValidationState>
