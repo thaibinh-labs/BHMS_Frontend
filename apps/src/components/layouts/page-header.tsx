@@ -22,26 +22,30 @@ export const PageHeader = ({
 }: PageHeaderProps) => (
   <header
     className={cn(
-      'mb-5 flex flex-col gap-3 border-b pb-4 lg:flex-row lg:items-end lg:justify-between',
+      'w-full border-b border-border bg-card',
       className,
     )}
     {...props}
   >
-    <div className="min-w-0">
-      {breadcrumbs && breadcrumbs.length > 0 && (
-        <div className="mb-2">
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-3 px-4 py-5 sm:px-6 sm:py-6 lg:flex-row lg:items-end lg:justify-between lg:px-8">
+      <div className="min-w-0 space-y-toolbar">
+        {breadcrumbs && breadcrumbs.length > 0 && (
           <Breadcrumb4 items={breadcrumbs} />
+        )}
+        <h1 className="break-words text-page-title tracking-tight text-foreground">
+          {title}
+        </h1>
+        {description && (
+          <p className="max-w-3xl break-words text-body text-muted-foreground">
+            {description}
+          </p>
+        )}
+      </div>
+      {actions && (
+        <div className="flex min-w-0 flex-wrap items-center gap-toolbar lg:max-w-[40%] lg:justify-end">
+          {actions}
         </div>
       )}
-      <h1 className="text-xl font-semibold tracking-tight text-foreground">
-        {title}
-      </h1>
-      {description && (
-        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-      )}
     </div>
-    {actions && (
-      <div className="flex shrink-0 items-center gap-2">{actions}</div>
-    )}
   </header>
 );

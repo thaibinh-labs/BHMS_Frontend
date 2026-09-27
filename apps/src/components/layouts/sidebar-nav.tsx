@@ -1,6 +1,12 @@
 import { NavLink } from 'react-router';
 
 import { appRouteCatalog, type NavigationSection } from '@/app/route-catalog';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip/tooltip';
 import { useSession } from '@/lib/session/session-provider';
 import { cn } from '@/utils/cn';
 
@@ -15,47 +21,91 @@ const sections: NavigationSection[] = [
   'administration',
 ];
 
-export const SidebarNav = () => {
+export const SidebarNav = ({ collapsed = false }: { collapsed?: boolean }) => {
   const { canAny } = useSession();
   return (
-    <nav aria-label="Điều hướng chính" className="space-y-5">
-      {sections.map((section) => {
-        const items = appRouteCatalog.filter(
-          (item) =>
-            item.navigationSection === section &&
-            canAny(item.requiredCapabilities),
-        );
-        if (!items.length) return null;
-        return (
-          <section key={section} aria-label={sectionLabels[section]}>
-            <h2 className="mb-1 px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {sectionLabels[section]}
-            </h2>
-            <div className="space-y-1">
-              {items.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <NavLink
-                    end={item.path === ''}
-                    key={item.id}
-                    to={item.href}
-                    className={({ isActive }) =>
-                      cn(
-                        'flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
-                        isActive &&
-                          'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground',
-                      )
-                    }
-                  >
-                    <Icon aria-hidden="true" className="size-4 shrink-0" />
-                    <span className="min-w-0 truncate">{item.label}</span>
-                  </NavLink>
-                );
-              })}
-            </div>
-          </section>
-        );
-      })}
-    </nav>
+    <TooltipProvider delayDuration={250}>
+      <nav
+        aria-label="Điều hướng chính"
+        className={cn(
+          'min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-4',
+          collapsed && 'px-0 [scrollbar-gutter:stable_both-edges]',
+        )}
+      >
+        {sections.map((section) => {
+          const items = appRouteCatalog.filter(
+            (item) =>
+              item.navigationSection === section &&
+              canAny(item.requiredCapabilities),
+          );
+          if (!items.length) return null;
+          return (
+            <section
+              key={section}
+              aria-label={sectionLabels[section]}
+              className={collapsed ? 'w-full' : undefined}
+            >
+              {!collapsed && (
+                <h2 className="mb-1 px-3 text-label font-semibold uppercase tracking-wide text-sidebar-foreground/70">
+                  {sectionLabels[section]}
+                </h2>
+              )}
+              <div
+                className={cn(
+                  'space-y-1',
+                  collapsed && 'flex w-full flex-col items-center',
+                )}
+              >
+                {items.map((item) => {
+                  const Icon = item.icon;
+                  const activeClasses =
+                    'bg-sidebar-accent text-sidebar-accent-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground';
+                  return collapsed ? (
+                    <Tooltip key={item.id}>
+                      <TooltipTrigger asChild>
+                        <NavLink
+                          end={item.path === ''}
+                          to={item.href}
+                          aria-label={item.label}
+                          className={({ isActive }) =>
+                            cn(
+                              'mx-auto flex size-10 items-center justify-center rounded-lg p-0 text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+                              isActive && activeClasses,
+                            )
+                          }
+                        >
+                          <Icon
+                            aria-hidden="true"
+                            className="size-5 shrink-0"
+                          />
+                        </NavLink>
+                      </TooltipTrigger>
+                      <TooltipContent side="right">
+                        {item.label}
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : (
+                    <NavLink
+                      end={item.path === ''}
+                      key={item.id}
+                      to={item.href}
+                      className={({ isActive }) =>
+                        cn(
+                          'flex min-h-10 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+                          isActive && activeClasses,
+                        )
+                      }
+                    >
+                      <Icon aria-hidden="true" className="size-5 shrink-0" />
+                      <span className="min-w-0 truncate">{item.label}</span>
+                    </NavLink>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
+      </nav>
+    </TooltipProvider>
   );
 };

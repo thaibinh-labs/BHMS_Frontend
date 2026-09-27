@@ -14,7 +14,7 @@ const LoginRoute = () => {
 
   if (status === 'loading') {
     return (
-      <AuthLayout title="Đăng nhập BHMS">
+      <AuthLayout title="Đăng nhập">
         <div className="flex justify-center py-6" role="status">
           <Spinner size="lg" />
         </div>
@@ -31,7 +31,7 @@ const LoginRoute = () => {
     );
 
   return (
-    <AuthLayout title="Đăng nhập BHMS">
+    <AuthLayout title="Đăng nhập">
       <LoginForm />
     </AuthLayout>
   );

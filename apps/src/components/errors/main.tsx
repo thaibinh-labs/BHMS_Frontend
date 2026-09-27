@@ -11,7 +11,7 @@ const ErrorFallbackContent = ({ onRetry }: ErrorFallbackContentProps) => (
     className="flex h-screen w-screen flex-col items-center justify-center gap-3 p-6 text-center"
     role="alert"
   >
-    <h1 className="text-lg font-semibold">Đã xảy ra lỗi khi hiển thị BHMS</h1>
+    <h1 className="text-lg font-semibold">Đã xảy ra lỗi khi hiển thị Rentix</h1>
     <p className="max-w-md text-sm text-muted-foreground">
       Dữ liệu của bạn không được hiển thị trong thông báo này. Hãy thử lại hoặc
       tải lại trang.

@@ -2,9 +2,9 @@
 
 **Status:** proposed replacement for the generic Management UI Foundation plan
 **Scope:** the existing `apps` React/Vite application
-**Primary outcome:** a calm, table-first, capability-aware UI foundation that lets
-future BHMS modules be composed consistently without creating a speculative
-generic administration framework.
+**Primary outcome:** an Ocean Blue, table-first, capability-aware UI foundation
+that lets future BHMS modules be composed consistently without creating a
+speculative generic administration framework.
 
 ## 1. Purpose and boundary
 
@@ -50,7 +50,7 @@ keep that distinction.
 | A generic reference CRM                               | Validate the foundation through the source-grounded MG-01 Create Property slice.                                                                                                                        |
 | Build all components before use                       | Keep proven primitives; add or promote a component only after a concrete BHMS workflow needs it.                                                                                                        |
 | One large `management-ui` library                     | Use three in-app layers: primitives, operational composites, and feature-owned UI. Avoid package boundaries until they solve an observed ownership or versioning problem.                               |
-| Dark mode as a v1 mandatory product feature           | Preserve token compatibility. Add a persisted theme switcher only when the BHMS product decision confirms it; do not present the existing `.dark` variables as a completed theme experience.            |
+| Dark mode as v1 behavior                              | Keep light as the initial theme. Gate 1 defines both palettes; Gate 2 implements the approved local theme preference and accessible toggle.                                                           |
 | Permission-aware UI as a framework feature            | Continue capability-based route/action visibility through `SessionPort`; require `property.read` for meter/service navigation. Treat it solely as UX, never authorization.                              |
 | DataTable feature checklist                           | Start from the existing presentational table. Add server pagination, sorting, filters, selection, or TanStack Table only when an approved list endpoint defines the required request/response contract. |
 
@@ -282,18 +282,18 @@ evidence are published.
 
 ### Gate U1 — Token and visual contract
 
-**Outcome:** the existing semantic token base becomes a documented BHMS visual
-language.
+**Outcome:** the existing semantic token base expresses the approved Ocean Blue
+visual direction while retaining BHMS operational density and meaning.
 
 - Audit `index.css` and Tailwind mappings against the token contract in section
   5.1; remove only redundant, unconsumed style rules.
 - Add missing semantic roles only when an existing component or MG-01 state
   needs them.
-- Define density and status conventions for the approved Professional
-  Operational Minimalism direction: restrained surfaces, compact tables,
-  progressive disclosure, and high-clarity financial/state labels.
-- Test contrast and keyboard-focus visibility for the supported theme. Theme
-  persistence is a separate product decision.
+- Define density and status conventions for the approved Ocean Blue direction:
+  restrained surfaces, compact tables, progressive disclosure, and
+  high-clarity financial/state labels.
+- Verify contrast and keyboard-focus visibility for both token palettes. Theme
+  state and persistence are implemented in Gate 2 of the approved redesign.
 
 **Exit evidence:** token reference, visual regression/story coverage for the
 core primitives, and no core component relies on an unexplained raw colour.
@@ -447,7 +447,7 @@ The foundation is ready for Phase 1 feature delivery when:
 ## 9. Deferred until concrete demand
 
 Do not schedule these as foundation v1 deliverables: monorepo extraction,
-Next.js migration, SSR, dark-mode preference persistence, multi-workspace UI,
+Next.js migration, SSR, multi-workspace UI,
 notifications centre, dashboards/KPIs/charts, universal resource templates,
 report/export UI, advanced filtering, saved views, bulk actions, schema-driven
 forms, file upload, i18n, audit-log UI, and enterprise tenancy features.

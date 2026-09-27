@@ -4,47 +4,67 @@
 
 @layer base {
   :root {
-    --background: 210 40% 98%;
-    --foreground: 222.2 84% 4.9%;
+    --ocean-50: 227 242 253;
+    --ocean-100: 199 227 251;
+    --ocean-200: 144 202 249;
+    --ocean-300: 100 181 246;
+    --ocean-400: 66 165 245;
+    --ocean-500: 33 150 243;
+    --ocean-600: 30 136 229;
+    --ocean-700: 25 118 210;
+    --ocean-800: 21 101 192;
+    --ocean-900: 13 71 161;
+    --ocean-950: 9 44 107;
 
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --background: 248 251 255;
+    --foreground: 15 23 42;
+    --card: 255 255 255;
+    --card-foreground: 15 23 42;
+    --popover: 255 255 255;
+    --popover-foreground: 15 23 42;
+    --primary: 33 150 243;
+    --primary-hover: 25 118 210;
+    --primary-active: 13 71 161;
+    --primary-foreground: 255 255 255;
+    --brand: 33 150 243;
+    --brand-foreground: 255 255 255;
+    --secondary: 227 242 253;
+    --secondary-foreground: 13 71 161;
+    --muted: 237 245 253;
+    --muted-foreground: 91 116 138;
+    --accent: 144 202 249;
+    --accent-foreground: 13 71 161;
+    --destructive: 220 38 38;
+    --destructive-foreground: 255 255 255;
+    --success: 22 163 74;
+    --success-foreground: 255 255 255;
+    --warning: 180 83 9;
+    --warning-foreground: 255 255 255;
+    --information: 33 150 243;
+    --information-foreground: 255 255 255;
+    --border: 219 234 250;
+    --input: 219 234 250;
+    --ring: 33 150 243;
+    --chart-1: 33 150 243;
+    --chart-2: 144 202 249;
+    --chart-3: 13 71 161;
+    --chart-4: 100 181 246;
+    --chart-5: 21 101 192;
+    --shadow-color: 13 71 161;
+    --sidebar: 255 255 255;
+    --sidebar-foreground: 15 23 42;
+    --sidebar-primary: 33 150 243;
+    --sidebar-primary-foreground: 255 255 255;
+    --sidebar-accent: 227 242 253;
+    --sidebar-accent-foreground: 13 71 161;
+    --sidebar-border: 219 234 250;
+    --sidebar-ring: 33 150 243;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-
-    --primary: 193 82.4% 31%;
-    --primary-foreground: 0 0% 100%;
-    --brand: 190 74.3% 58.8%;
-    --brand-foreground: 197 78.9% 14.9%;
-
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.3 25% 34.5%;
-
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-
-    --destructive: 0 72% 45%;
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 214.3 31.8% 84%;
-    --input: 214.3 31.8% 84%;
-    --ring: 193 82.4% 31%;
-
-    --radius: 0.5rem;
-    --success: 142 72% 29%;
-    --success-foreground: 0 0% 100%;
-    --warning: 38 92% 50%;
-    --warning-foreground: 24 10% 10%;
-    --information: 217 91% 43%;
-    --information-foreground: 0 0% 100%;
-    --overlay: 222.2 84% 4.9% / 0.8;
+    --radius: 0.875rem;
+    --overlay: 15 23 42 / 0.8;
     --focus-ring: var(--ring);
-    --disabled: 210 40% 96.1%;
-    --disabled-foreground: 215.4 16.3% 46.9%;
+    --disabled: 237 245 253;
+    --disabled-foreground: 91 116 138;
 
     --space-operational: 1rem;
     --space-page: 1.5rem;
@@ -70,8 +90,10 @@
     --table-row-height: 2.75rem;
     --table-cell-x: 0.75rem;
     --table-cell-y: 0.625rem;
-    --elevation-1: 0 1px 2px hsl(222 47% 11% / 0.06);
-    --elevation-2: 0 8px 24px hsl(222 47% 11% / 0.12);
+    --elevation-1: 0 1px 2px rgb(var(--shadow-color) / 0.06),
+      0 2px 10px -2px rgb(var(--shadow-color) / 0.08);
+    --elevation-2: 0 8px 24px -6px rgb(var(--shadow-color) / 0.18),
+      0 2px 8px -2px rgb(var(--shadow-color) / 0.08);
     --z-shell: 40;
     --z-overlay: 50;
     --duration-fast: 150ms;
@@ -80,44 +102,52 @@
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --brand: 190 74.3% 58.8%;
-    --brand-foreground: 197 78.9% 14.9%;
-
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 72% 52%;
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
-    --success: 142 72% 42%;
-    --success-foreground: 222.2 84% 4.9%;
-    --warning: 38 92% 58%;
-    --warning-foreground: 222.2 84% 4.9%;
-    --information: 217 91% 68%;
-    --information-foreground: 222.2 84% 4.9%;
-    --overlay: 222.2 84% 4.9% / 0.8;
-    --disabled: 217.2 32.6% 17.5%;
-    --disabled-foreground: 215 20.2% 65.1%;
+    --background: 8 14 26;
+    --foreground: 226 236 249;
+    --card: 15 23 40;
+    --card-foreground: 226 236 249;
+    --popover: 15 23 40;
+    --popover-foreground: 226 236 249;
+    --primary: 33 150 243;
+    --primary-hover: 66 165 245;
+    --primary-active: 100 181 246;
+    --primary-foreground: 255 255 255;
+    --brand: 33 150 243;
+    --brand-foreground: 255 255 255;
+    --secondary: 20 32 54;
+    --secondary-foreground: 144 202 249;
+    --muted: 18 28 48;
+    --muted-foreground: 148 170 199;
+    --accent: 144 202 249;
+    --accent-foreground: 8 14 26;
+    --destructive: 239 68 68;
+    --destructive-foreground: 255 255 255;
+    --success: 34 197 94;
+    --success-foreground: 8 14 26;
+    --warning: 245 158 11;
+    --warning-foreground: 8 14 26;
+    --information: 66 165 245;
+    --information-foreground: 8 14 26;
+    --border: 30 45 72;
+    --input: 30 45 72;
+    --ring: 100 181 246;
+    --chart-1: 66 165 245;
+    --chart-2: 144 202 249;
+    --chart-3: 100 181 246;
+    --chart-4: 33 150 243;
+    --chart-5: 199 227 251;
+    --shadow-color: 0 0 0;
+    --sidebar: 15 23 40;
+    --sidebar-foreground: 226 236 249;
+    --sidebar-primary: 100 181 246;
+    --sidebar-primary-foreground: 8 14 26;
+    --sidebar-accent: 20 32 54;
+    --sidebar-accent-foreground: 144 202 249;
+    --sidebar-border: 30 45 72;
+    --sidebar-ring: 100 181 246;
+    --disabled: 18 28 48;
+    --disabled-foreground: 148 170 199;
+    --overlay: 8 14 26 / 0.8;
   }
 }
 

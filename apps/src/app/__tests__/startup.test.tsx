@@ -11,7 +11,7 @@ test('shows startup loading until initialization completes', async () => {
     </AppStartup>,
   );
 
-  expect(screen.getByRole('status')).toHaveTextContent('Đang khởi động BHMS');
+  expect(screen.getByRole('status')).toHaveTextContent('Đang khởi động Rentix');
   expect(screen.queryByText('Application ready')).not.toBeInTheDocument();
 });
 

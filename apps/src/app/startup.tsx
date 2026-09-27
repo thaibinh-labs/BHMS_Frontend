@@ -16,7 +16,7 @@ export const StartupLoading = () => (
     role="status"
   >
     <Spinner size="xl" />
-    <p>Đang khởi động BHMS…</p>
+    <p>Đang khởi động Rentix…</p>
   </div>
 );
 
@@ -29,7 +29,7 @@ export const StartupFailure = ({ onRetry }: StartupFailureProps) => (
     className="flex h-screen w-screen flex-col items-center justify-center gap-3 p-6 text-center"
     role="alert"
   >
-    <h1 className="text-lg font-semibold">Không thể khởi động BHMS</h1>
+    <h1 className="text-lg font-semibold">Không thể khởi động Rentix</h1>
     <p className="max-w-md text-sm text-muted-foreground">
       Dịch vụ khởi động ứng dụng chưa sẵn sàng. Vui lòng thử lại hoặc tải lại
       trang.

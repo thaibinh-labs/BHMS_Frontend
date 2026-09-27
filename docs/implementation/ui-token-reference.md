@@ -1,6 +1,6 @@
 # BHMS UI Token Reference
 
-**Status:** Gate U1 baseline, 2026-09-26.
+**Status:** Gates 1–2 baseline, Ocean Blue palette revision, 2026-09-26.
 
 `apps/src/index.css` defines token values and `apps/tailwind.config.cjs` maps
 them to the public Tailwind utilities below. Components must use these semantic
@@ -11,8 +11,10 @@ written reason in the UI change template.
 | --- | --- | --- |
 | Surfaces | `background`, `card`, `popover`, `muted` | Page, contained surface, overlay surface, and subdued context. |
 | Content and borders | `foreground`, `muted-foreground`, `border`, `input` | Readable text, secondary text, boundaries, and controls. |
-| Brand | `brand`, `brand-foreground` | `#48CAE4` establishes visual recognition in non-action contexts. Dark teal `#083344` is the harmonious foreground on brand surfaces; neither token is the primary action colour. |
-| Actions and focus | `primary`, `secondary`, `destructive`, `ring` | `primary` and `ring` use accessible cyan `#0E7490` for actions and keyboard focus. |
+| Brand | `brand`, `brand-foreground` | Compatibility aliases for the template's `primary` / `primary-foreground`; use `primary` for template-matched actions. |
+| Actions and focus | `primary`, `primary-hover`, `primary-active`, `primary-foreground`, `secondary`, `destructive`, `ring` | `primary` uses `#2196F3`, hover `#1976D2`, active `#0D47A1`, and white foreground. Focus uses `#2196F3` in light mode and `#64B5F6` in dark mode. |
+| Palette | `ocean-50` through `ocean-950` | Stable RGB brand ramp from the template, including `ocean-50` `#E3F2FD`, `ocean-200` `#90CAF9`, `ocean-500` `#2196F3`, and `ocean-900` `#0D47A1`. |
+| Sidebar | `sidebar`, `sidebar-foreground`, `sidebar-primary`, `sidebar-primary-foreground`, `sidebar-accent`, `sidebar-accent-foreground`, `sidebar-border`, `sidebar-ring` | Sidebar surface, text, primary item, active/hover item, boundary, and focus roles. |
 | Operational status | `success`, `warning`, `information`, `destructive` | State labels, icons, and feedback; never infer business lifecycle from the token. |
 | Disabled | `disabled`, `disabled-foreground` | Non-interactive visual state; the native disabled attribute remains authoritative. |
 | Overlay | `overlay`, `z-shell`, `z-overlay` | Dialog/sheet backdrop and stable shell/overlay layering. |
@@ -31,29 +33,50 @@ written reason in the UI change template.
 - Breakpoints remain Tailwind's named `sm`, `md`, `lg`, `xl`, and `2xl`
   breakpoints. A feature owns its responsive decision.
 
-## Supported-theme checks
+## Theme contract
 
-The supported v1 theme is the default light theme. The retained `.dark` token
-set preserves compatibility only; it is not a persisted theme feature.
+Gate 1 defines both light and dark semantic token values. Gate 2 adds an
+app-level theme provider and an accessible shell toggle. The default is light
+when `bhms.ui.theme.v1` is absent or invalid; a selected theme is stored under
+that key and applied through the root `.dark` class with Tailwind's
+`darkMode: 'class'`. If browser storage is unavailable, the current tab still
+applies the selected theme in memory.
 
-## Light Clinical UI decision
+## Ocean Blue semantic mappings
 
-The system uses a neutral light canvas: `background` is `#F8FAFC`, contained
-surfaces are white, and borders are `#CBD5E1`. `brand` is the brighter cyan
-`#48CAE4`, with dark teal `#083344` for text on brand surfaces; it communicates
-BHMS identity without being used for primary actions. `primary` and `ring` are
-the darker cyan `#0E7490`, paired with white foregrounds to keep primary
-actions and focus indicators accessible.
+Token values follow the template's RGB triplets so Tailwind opacity modifiers
+such as `bg-primary/10` work. The Ocean Blue ramp stays constant across themes;
+semantic roles switch values between light and dark.
 
-| Pair | Contrast target | Gate U1 result |
+| Role | Light | Dark |
 | --- | --- | --- |
-| `foreground` on `background` | 4.5:1 normal text | 17.06:1 |
-| `primary-foreground` on `primary` | 4.5:1 normal text | 5.36:1 |
-| `brand-foreground` on `brand` | 4.5:1 normal text | 6.92:1 |
-| `destructive-foreground` on `destructive` | 4.5:1 normal text | 5.55:1 |
-| `success-foreground` on `success` | 4.5:1 normal text | 5.07:1 |
-| `information-foreground` on `information` | 4.5:1 normal text | 6.40:1 |
-| `warning-foreground` on `warning` | 4.5:1 normal text | 8.18:1 |
+| Background / foreground | `#F8FBFF` / `#0F172A` | `#080E1A` / `#E2ECF9` |
+| Card and popover | `#FFFFFF` / `#0F172A` | `#0F1728` / `#E2ECF9` |
+| Primary / foreground | `#2196F3` / `#FFFFFF` | `#2196F3` / `#FFFFFF` |
+| Primary hover / active | `#1976D2` / `#0D47A1` | `#42A5F5` / `#64B5F6` |
+| Secondary / foreground | `#E3F2FD` / `#0D47A1` | `#142036` / `#90CAF9` |
+| Muted / foreground | `#EDF5FD` / `#5B748A` | `#121C30` / `#94AAC7` |
+| Accent / foreground | `#90CAF9` / `#0D47A1` | `#90CAF9` / `#080E1A` |
+| Border / input | `#DBEAFA` | `#1E2D48` |
+| Focus ring | `#2196F3` | `#64B5F6` |
+
+The BHMS `brand` alias follows the template primary pair for compatibility with
+existing shell/auth callers. Button primary, hover, and active classes use the
+template's explicit tokens. Badge defaults and status variants use the
+template's low-opacity backgrounds and semantic text colors. Cards, inputs,
+selects, and avatar fallbacks already use the matching surface and foreground
+roles.
+
+| Pair | Contrast target | Revised palette ratio |
+| --- | --- | --- |
+| `foreground` on `background` | 4.5:1 normal text | 17.20:1 |
+| `primary-foreground` on `primary` | 4.5:1 normal text | 3.12:1 (template pair; below target) |
+| `brand-foreground` on `brand` | 4.5:1 normal text | 3.12:1 (same compatibility pair) |
+
+The primary foreground pair is copied from the template, but white text on
+`#2196F3` falls below the 4.5:1 normal-text target. This is a source-design
+accessibility limitation, not an AA pass. Status variants use tinted fills and
+semantic colored text as in the template rather than solid status fills.
 
 Storybook splits this contract into `UI/Tokens/Colors`, `Typography`,
 `Spacing`, `Sizing`, `Elevation`, `Motion`, and `Layering`. The colours story

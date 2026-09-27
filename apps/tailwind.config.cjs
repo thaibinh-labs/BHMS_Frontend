@@ -2,7 +2,13 @@
 
 const defaultTheme = require('tailwindcss/defaultTheme');
 
+const withOpacity = (variableName) => ({ opacityValue }) =>
+  opacityValue === undefined
+    ? `rgb(var(${variableName}))`
+    : `rgb(var(${variableName}) / ${opacityValue})`;
+
 module.exports = {
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     container: {
@@ -17,60 +23,68 @@ module.exports = {
         sans: ['Inter var', ...defaultTheme.fontFamily.sans],
       },
       colors: {
-        border: 'hsl(var(--border))',
-        input: 'hsl(var(--input))',
-        ring: 'hsl(var(--ring))',
-        background: 'hsl(var(--background))',
-        foreground: 'hsl(var(--foreground))',
-        primary: {
-          DEFAULT: 'hsl(var(--primary))',
-          foreground: 'hsl(var(--primary-foreground))',
-        },
-        brand: {
-          DEFAULT: 'hsl(var(--brand))',
-          foreground: 'hsl(var(--brand-foreground))',
-        },
-        secondary: {
-          DEFAULT: 'hsl(var(--secondary))',
-          foreground: 'hsl(var(--secondary-foreground))',
-        },
-        destructive: {
-          DEFAULT: 'hsl(var(--destructive))',
-          foreground: 'hsl(var(--destructive-foreground))',
-        },
-        muted: {
-          DEFAULT: 'hsl(var(--muted))',
-          foreground: 'hsl(var(--muted-foreground))',
-        },
-        accent: {
-          DEFAULT: 'hsl(var(--accent))',
-          foreground: 'hsl(var(--accent-foreground))',
-        },
-        popover: {
-          DEFAULT: 'hsl(var(--popover))',
-          foreground: 'hsl(var(--popover-foreground))',
-        },
-        card: {
-          DEFAULT: 'hsl(var(--card))',
-          foreground: 'hsl(var(--card-foreground))',
-        },
-        success: {
-          DEFAULT: 'hsl(var(--success))',
-          foreground: 'hsl(var(--success-foreground))',
-        },
-        warning: {
-          DEFAULT: 'hsl(var(--warning))',
-          foreground: 'hsl(var(--warning-foreground))',
-        },
-        information: {
-          DEFAULT: 'hsl(var(--information))',
-          foreground: 'hsl(var(--information-foreground))',
+        border: withOpacity('--border'),
+        input: withOpacity('--input'),
+        ring: withOpacity('--ring'),
+        background: withOpacity('--background'),
+        foreground: withOpacity('--foreground'),
+        primary: withOpacity('--primary'),
+        'primary-hover': withOpacity('--primary-hover'),
+        'primary-active': withOpacity('--primary-active'),
+        'primary-foreground': withOpacity('--primary-foreground'),
+        brand: withOpacity('--brand'),
+        'brand-foreground': withOpacity('--brand-foreground'),
+        secondary: withOpacity('--secondary'),
+        'secondary-foreground': withOpacity('--secondary-foreground'),
+        destructive: withOpacity('--destructive'),
+        'destructive-foreground': withOpacity('--destructive-foreground'),
+        muted: withOpacity('--muted'),
+        'muted-foreground': withOpacity('--muted-foreground'),
+        accent: withOpacity('--accent'),
+        'accent-foreground': withOpacity('--accent-foreground'),
+        popover: withOpacity('--popover'),
+        'popover-foreground': withOpacity('--popover-foreground'),
+        card: withOpacity('--card'),
+        'card-foreground': withOpacity('--card-foreground'),
+        success: withOpacity('--success'),
+        'success-foreground': withOpacity('--success-foreground'),
+        warning: withOpacity('--warning'),
+        'warning-foreground': withOpacity('--warning-foreground'),
+        information: withOpacity('--information'),
+        'information-foreground': withOpacity('--information-foreground'),
+        sidebar: {
+          DEFAULT: withOpacity('--sidebar'),
+          foreground: withOpacity('--sidebar-foreground'),
+          primary: withOpacity('--sidebar-primary'),
+          'primary-foreground': withOpacity('--sidebar-primary-foreground'),
+          accent: withOpacity('--sidebar-accent'),
+          'accent-foreground': withOpacity('--sidebar-accent-foreground'),
+          border: withOpacity('--sidebar-border'),
+          ring: withOpacity('--sidebar-ring'),
         },
         disabled: {
-          DEFAULT: 'hsl(var(--disabled))',
-          foreground: 'hsl(var(--disabled-foreground))',
+          DEFAULT: withOpacity('--disabled'),
+          foreground: withOpacity('--disabled-foreground'),
         },
-        overlay: 'hsl(var(--overlay))',
+        overlay: 'rgb(var(--overlay))',
+        ocean: {
+          50: withOpacity('--ocean-50'),
+          100: withOpacity('--ocean-100'),
+          200: withOpacity('--ocean-200'),
+          300: withOpacity('--ocean-300'),
+          400: withOpacity('--ocean-400'),
+          500: withOpacity('--ocean-500'),
+          600: withOpacity('--ocean-600'),
+          700: withOpacity('--ocean-700'),
+          800: withOpacity('--ocean-800'),
+          900: withOpacity('--ocean-900'),
+          950: withOpacity('--ocean-950'),
+        },
+        'chart-1': withOpacity('--chart-1'),
+        'chart-2': withOpacity('--chart-2'),
+        'chart-3': withOpacity('--chart-3'),
+        'chart-4': withOpacity('--chart-4'),
+        'chart-5': withOpacity('--chart-5'),
       },
       borderRadius: {
         lg: 'var(--radius)',

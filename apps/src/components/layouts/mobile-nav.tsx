@@ -2,6 +2,7 @@ import { Menu } from 'lucide-react';
 import * as React from 'react';
 import { useLocation } from 'react-router';
 
+import { RentixLogo } from '@/components/brand/rentix-logo';
 import { SidebarNav } from '@/components/layouts/sidebar-nav';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,18 +22,23 @@ export const MobileNav = () => {
       <SheetTrigger asChild>
         <Button
           aria-label="Mở điều hướng"
-          className="md:hidden"
+          className="lg:hidden"
           size="icon"
           variant="ghost"
         >
           <Menu className="size-5" />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="w-72 p-0">
-        <SheetHeader className="border-b p-4">
-          <SheetTitle>BHMS</SheetTitle>
+      <SheetContent
+        side="left"
+        className="w-72 max-w-[85vw] bg-sidebar p-0 text-sidebar-foreground"
+      >
+        <SheetHeader className="border-b border-sidebar-border p-4">
+          <SheetTitle>
+            <RentixLogo markClassName="size-7" />
+          </SheetTitle>
         </SheetHeader>
-        <div className="p-4">
+        <div className="max-h-[calc(100vh-4rem)] overflow-y-auto">
           <SidebarNav />
         </div>
       </SheetContent>

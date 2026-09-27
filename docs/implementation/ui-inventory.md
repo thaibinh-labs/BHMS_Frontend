@@ -2,7 +2,9 @@
 
 **Status:** Gate U0 baseline, 2026-09-26.**
 **Scope:** the current `apps/src` implementation. This complements the
-historical sample cleanup ledger; it is not approval to remove code.
+historical sample cleanup ledger; it is not approval to remove code. The
+template-specific retain/adapt/exclude audit is recorded in
+[`ui-template-audit.md`](./ui-template-audit.md).
 
 | Area | Current public surface | Disposition | Owner / next evidence |
 | --- | --- | --- | --- |

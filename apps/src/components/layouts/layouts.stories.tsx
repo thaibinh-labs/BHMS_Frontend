@@ -11,17 +11,24 @@ type Story = StoryObj;
 
 export const StandardPageFrame: Story = {
   render: () => (
-    <PageContainer>
+    <>
       <PageHeader
-        actions={<Button>Thao tác chính</Button>}
+        actions={
+          <>
+            <Button variant="outline">Xuất danh sách</Button>
+            <Button>Thêm khu trọ</Button>
+          </>
+        }
         breadcrumbs={[
-          { label: 'BHMS', href: '/app' },
+          { label: 'Rentix', href: '/app' },
           { label: 'Khu trọ và phòng', href: '/app/properties' },
         ]}
-        description="Ngữ cảnh và thao tác của trang vận hành."
-        title="Khu trọ và phòng"
+        description="Theo dõi khu trọ và phòng đang được quản lý. Tên trang, mô tả và nhóm thao tác dài vẫn xuống dòng theo chiều rộng khả dụng."
+        title="Danh sách khu trọ và phòng đang được quản lý"
       />
-      <p className="text-sm text-muted-foreground">Nội dung tính năng.</p>
-    </PageContainer>
+      <PageContainer>
+        <p className="text-body text-muted-foreground">Nội dung tính năng.</p>
+      </PageContainer>
+    </>
   ),
 };

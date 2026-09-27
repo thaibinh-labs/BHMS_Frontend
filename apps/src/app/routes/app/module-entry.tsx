@@ -44,17 +44,19 @@ const ModuleEntryRoute = () => {
   if (!routeId) return null;
   const route = getAppRoute(routeId);
   return (
-    <PageContainer>
+    <>
       <PageHeader
         breadcrumbs={getBreadcrumbs(route)}
         description={`${route.propertyScope === 'required' ? 'Yêu cầu phạm vi khu trọ' : 'Phạm vi khu trọ tùy chọn'}`}
         title={route.label}
       />
-      <AppRouteGuard
-        route={route}
-        isAllowed={canAny(route.requiredCapabilities)}
-      />
-    </PageContainer>
+      <PageContainer>
+        <AppRouteGuard
+          route={route}
+          isAllowed={canAny(route.requiredCapabilities)}
+        />
+      </PageContainer>
+    </>
   );
 };
 
