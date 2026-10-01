@@ -4,7 +4,9 @@ const icons = {
   info: <Info className="size-6 text-information" aria-hidden="true" />,
   success: <CircleCheck className="size-6 text-success" aria-hidden="true" />,
   warning: <CircleAlert className="size-6 text-warning" aria-hidden="true" />,
-  error: <CircleX className="size-6 text-destructive" aria-hidden="true" />,
+  error: (
+    <CircleX className="size-6 text-destructive-text" aria-hidden="true" />
+  ),
 };
 
 export type NotificationProps = {
@@ -23,8 +25,8 @@ export const Notification = ({
 }: NotificationProps) => {
   return (
     <div className="flex w-full flex-col items-center space-y-4 sm:items-end">
-      <div className="pointer-events-auto w-full max-w-sm overflow-hidden rounded-lg bg-card shadow-raised ring-1 ring-border">
-        <div className="p-4" role="alert" aria-label={title}>
+      <div className="pointer-events-auto w-full max-w-sm overflow-hidden rounded-card bg-card shadow-raised ring-1 ring-border">
+        <div className="p-card" role="alert" aria-label={title}>
           <div className="flex items-start">
             <div className="shrink-0">{icons[type]}</div>
             <div className="ml-3 w-0 flex-1 pt-0.5">
@@ -35,7 +37,7 @@ export const Notification = ({
             </div>
             <div className="ml-4 flex shrink-0">
               <button
-                className="inline-flex rounded-md bg-card text-muted-foreground hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                className="inline-flex rounded-sm bg-card text-muted-foreground hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
                 onClick={() => {
                   onDismiss(id);
                 }}

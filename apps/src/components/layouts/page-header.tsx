@@ -21,13 +21,10 @@ export const PageHeader = ({
   ...props
 }: PageHeaderProps) => (
   <header
-    className={cn(
-      'w-full border-b border-border bg-card',
-      className,
-    )}
+    className={cn('w-full border-b border-border bg-card', className)}
     {...props}
   >
-    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-3 px-4 py-5 sm:px-6 sm:py-6 lg:flex-row lg:items-end lg:justify-between lg:px-8">
+    <div className="mx-auto flex w-full max-w-page flex-col gap-3 px-4 py-5 sm:p-6 lg:flex-row lg:items-end lg:justify-between lg:px-8">
       <div className="min-w-0 space-y-toolbar">
         {breadcrumbs && breadcrumbs.length > 0 && (
           <Breadcrumb4 items={breadcrumbs} />

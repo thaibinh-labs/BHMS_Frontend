@@ -14,27 +14,19 @@ export const AuthLayout = ({ children, title }: LayoutProps) => (
   <>
     <Head title={title} />
     <div className="grid min-h-screen w-full bg-background lg:grid-cols-2">
-      <aside className="relative hidden min-h-screen overflow-hidden bg-brand text-brand-foreground lg:flex lg:flex-col lg:justify-between lg:p-10 xl:p-12">
-        <div
-          aria-hidden="true"
-          className="absolute -right-24 -top-24 size-72 rounded-full bg-brand-foreground/10"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute -bottom-32 -left-16 size-80 rounded-full bg-brand-foreground/5"
-        />
-        <div className="relative w-fit rounded-xl bg-white px-3 py-2 shadow-operational">
+      <aside className="relative hidden min-h-screen overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex lg:flex-col lg:justify-between lg:p-10 xl:p-12">
+        <div className="relative w-fit">
           <RentixLogo markClassName="size-10" />
         </div>
         <div className="relative max-w-lg">
           <h2 className="text-3xl font-semibold leading-snug">
             Quản lý vận hành khu trọ rõ ràng.
           </h2>
-          <p className="mt-4 max-w-md text-body text-brand-foreground/80">
+          <p className="mt-4 max-w-md text-body text-muted-foreground">
             Truy cập các công cụ vận hành theo quyền của tài khoản Rentix.
           </p>
         </div>
-        <p className="relative text-label text-brand-foreground/70">
+        <p className="relative text-label text-muted-foreground">
           Rentix · Quản lý khu trọ
         </p>
       </aside>
@@ -57,7 +49,7 @@ export const AuthLayout = ({ children, title }: LayoutProps) => (
               </AlertDescription>
             </Alert>
           )}
-          <div className="rounded-xl border border-border bg-card p-5 text-card-foreground shadow-operational sm:p-8">
+          <div className="rounded-card border border-border bg-card p-card text-card-foreground">
             {children}
           </div>
         </section>

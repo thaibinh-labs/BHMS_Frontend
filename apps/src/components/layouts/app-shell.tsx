@@ -72,9 +72,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
           isSidebarCollapsed ? 'w-20' : 'w-64',
         )}
       >
-        <div
-          className={'flex h-[76px] shrink-0 items-center border-sidebar-border px-4 justify-center'}
-        >
+        <div className="flex h-[76px] shrink-0 items-center justify-center px-4">
           <RentixLogo
             showName={!isSidebarCollapsed}
             markClassName={isSidebarCollapsed ? 'size-10' : 'size-10'}
@@ -90,7 +88,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
           isSidebarCollapsed && 'lg:pl-20',
         )}
       >
-        <header className="sticky top-0 z-shell flex h-16 items-center gap-2 border-b border-border bg-card/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-card/90 sm:gap-3 sm:px-6 xl:px-8">
+        <header className="sticky top-0 z-shell flex h-16 items-center gap-2 border-b border-border bg-card px-3 sm:gap-3 sm:px-6 xl:px-8">
           <MobileNav />
           <Button
             aria-label={
@@ -189,7 +187,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
               <DropdownMenuTrigger asChild>
                 <Button
                   aria-label={`Tài khoản: ${actor?.displayName ?? 'Tài khoản'}`}
-                  className="max-w-48 min-w-0 [&>span]:flex [&>span]:min-w-0 [&>span]:items-center [&>span]:gap-2 md:max-w-56"
+                  className="min-w-0 max-w-48 md:max-w-56 [&>span]:flex [&>span]:min-w-0 [&>span]:items-center [&>span]:gap-2"
                   variant="ghost"
                 >
                   <Avatar aria-hidden="true">

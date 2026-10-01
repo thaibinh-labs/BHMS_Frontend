@@ -15,6 +15,15 @@ template-specific retain/adapt/exclude audit is recorded in
 | Cross-cutting support | API error/client, React Query, session ports, MSW, test utilities, Storybook | Retain / adapt | `lib` and `testing`; no business UI ownership. |
 | Sample-era APIs | Legacy form, notification, and component variants still present beside newer primitives | Deprecated candidate | Do not add consumers. U2/U4 must name a replacement and migrate callers before removal. |
 
+## Monochrome migration — 2026-10-01
+
+The existing primitive and composite APIs are retained. Their presentation now
+follows [ui-token-reference.md](./ui-token-reference.md): neutral light/dark
+surfaces, role-based 6px controls, 8px cards and 12px dialogs, 20px card padding, 14px operational
+text, and aligned 1280px page wrappers. Auth decorative circles and unconsumed
+Ocean palette utilities were removed after migrating Badge and token stories.
+Rentix artwork remains the same asset, displayed in grayscale.
+
 ## Public-layer rules
 
 - `features/**` does not import `app/**`.

@@ -45,7 +45,7 @@ export const FormDrawer = ({
           <div>{children}</div>
         </div>
         <SheetFooter>
-          <Button variant="outline" type="button" onClick={close}>
+          <Button variant="secondary" type="button" onClick={close}>
             Hủy
           </Button>
           {submitButton}

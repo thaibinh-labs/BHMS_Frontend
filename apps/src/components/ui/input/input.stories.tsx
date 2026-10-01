@@ -21,10 +21,18 @@ export const FieldStates: Story = {
         aria-invalid="true"
         defaultValue="email-khong-hop-le"
       />
-      <p className="text-label text-destructive" id="email-error" role="alert">
+      <p
+        className="text-label text-destructive-text"
+        id="email-error"
+        role="alert"
+      >
         Nhập địa chỉ email hợp lệ.
       </p>
-      <Input aria-label="Không khả dụng" disabled placeholder="Không khả dụng" />
+      <Input
+        aria-label="Không khả dụng"
+        disabled
+        placeholder="Không khả dụng"
+      />
     </div>
   ),
 };

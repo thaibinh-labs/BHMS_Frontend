@@ -8,6 +8,7 @@ type Story = StoryObj;
 
 const swatches = [
   ['Background', 'bg-background text-foreground'],
+  ['Input fill', 'bg-input-surface text-foreground'],
   ['Card', 'bg-card text-card-foreground'],
   ['Muted', 'bg-muted text-muted-foreground'],
   ['Accent / hover', 'bg-accent text-accent-foreground'],
@@ -19,7 +20,7 @@ const swatches = [
   ['Success', 'bg-success/10 text-success'],
   ['Warning', 'bg-warning/10 text-warning'],
   ['Information', 'bg-information/10 text-information'],
-  ['Destructive', 'bg-destructive/10 text-destructive'],
+  ['Destructive', 'bg-destructive/10 text-destructive-text'],
   ['Disabled', 'bg-disabled text-disabled-foreground'],
 ] as const;
 
@@ -30,14 +31,14 @@ export const SemanticPalette: Story = {
         <p className="text-label text-muted-foreground">Semantic palette</p>
         <h1 className="text-page-title">Foreground and background pairs</h1>
         <p className="text-body text-muted-foreground">
-          Ocean Blue brand scale: #E3F2FD, #90CAF9, #2196F3, and #0D47A1.
-          Semantic backgrounds and foregrounds follow the light and dark theme
-          mappings in the design token reference.
+          Monochrome surfaces and actions follow DESIGN.md. Muted text is
+          darkened for readability on the canvas. Dark mode is a neutral
+          extension; operational status meanings stay in labels and icons.
         </p>
       </section>
 
       <div className="grid gap-form lg:grid-cols-2">
-        <section className="space-y-toolbar rounded-lg border bg-card p-form">
+        <section className="light space-y-toolbar rounded-card border bg-card p-form text-foreground">
           <h2 className="text-section-title">Light tokens</h2>
           <div className="grid gap-toolbar sm:grid-cols-2">
             {swatches.map(([label, className]) => (
@@ -50,7 +51,7 @@ export const SemanticPalette: Story = {
             ))}
           </div>
         </section>
-        <section className="dark space-y-toolbar rounded-lg border bg-background p-form text-foreground">
+        <section className="dark space-y-toolbar rounded-card border bg-background p-form text-foreground">
           <h2 className="text-section-title">Dark tokens</h2>
           <div className="grid gap-toolbar sm:grid-cols-2">
             {swatches.map(([label, className]) => (
@@ -65,30 +66,27 @@ export const SemanticPalette: Story = {
         </section>
       </div>
 
-      <section className="rounded-lg border border-border bg-card p-form shadow-operational">
-        <p className="text-section-title">Ocean Blue brand scale</p>
-        <div className="mt-toolbar flex flex-wrap gap-toolbar">
-          <div className="rounded-md bg-ocean-50 p-form text-label text-ocean-900">
-            Ocean 50 — #E3F2FD
+      <section className="rounded-card border border-border bg-card p-card shadow-operational">
+        <p className="text-section-title">Surface hierarchy</p>
+        <div className="mt-toolbar grid gap-toolbar sm:grid-cols-3">
+          <div className="rounded-control border bg-background p-form text-body text-foreground">
+            Canvas — #f5f5f5
           </div>
-          <div className="rounded-md bg-ocean-200 p-form text-label text-ocean-900">
-            Ocean 200 — #90CAF9
+          <div className="rounded-control border bg-sidebar p-form text-body text-sidebar-foreground">
+            Sidebar — #fafafa
           </div>
-          <div className="rounded-md bg-ocean-500 p-form text-label text-white">
-            Ocean 500 — #2196F3
-          </div>
-          <div className="rounded-md bg-ocean-900 p-form text-label text-white">
-            Deep accent — #0D47A1
+          <div className="rounded-control border bg-card p-form text-body text-card-foreground">
+            Paper — #ffffff
           </div>
         </div>
       </section>
 
-      <section className="rounded-lg border border-border bg-card p-form shadow-operational">
+      <section className="rounded-card border border-border bg-card p-form shadow-operational">
         <p className="text-section-title">Borders and focus</p>
         <div className="mt-toolbar rounded-md border border-input p-form text-body">
           Input border token
         </div>
-        <button className="mt-toolbar rounded-md bg-primary px-4 py-2 text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+        <button className="mt-toolbar rounded-control bg-primary px-4 py-2 text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
           Focus with keyboard
         </button>
       </section>

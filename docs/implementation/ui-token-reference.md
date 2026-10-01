@@ -1,84 +1,126 @@
 # BHMS UI Token Reference
 
-**Status:** Gates 1–2 baseline, Ocean Blue palette revision, 2026-09-26.
+**Status:** current restrained monochrome contract, 2026-10-01. Supersedes
+the initial 18px/24px shape mapping and the Ocean Blue palette revision.
+Historical gate evidence remains unchanged.
 
-`apps/src/index.css` defines token values and `apps/tailwind.config.cjs` maps
-them to the public Tailwind utilities below. Components must use these semantic
-roles instead of raw palette classes. A locally unique structural value needs a
-written reason in the UI change template.
+Source: [DESIGN.md](../DESIGN.md). Reconciliation and ownership:
+[design-migration-analysis.md](./design-migration-analysis.md).
 
-| Group | Token / utility | Intent and permitted consumers |
+`apps/src/index.css` defines RGB-channel tokens; `apps/tailwind.config.cjs`
+maps them to semantic utilities, preserving opacity modifiers. Components use
+semantic roles rather than raw palette classes. The Ocean ramp has no remaining
+source consumers and was removed with its Storybook demonstration.
+
+## Resolved reference rules
+
+- Primary actions use `#0a0a0a` / `#fafafa`, with no shadow. The tonal secondary
+  variant is gray-filled; ghost remains transparent for menus/icon actions.
+- Only errors/destructive actions use red. Success, warning and information APIs
+  remain available with neutral styling and explicit labels/icons. Required-field
+  markers are neutral because a requirement is not an error.
+- Shape depends on component role: 2px checkbox; 4px badge/menu item/tooltip;
+  6px button/input/textarea/select trigger/navigation/tab group; 8px card,
+  alert, notification, dropdown/select menu/popover; 12px dialog. Avatars and
+  switches remain circular/capsule-shaped. Sheets attached to viewport edges
+  remain square. This replaces the reference's blanket pill/card rounding.
+- Default in-page containers are flat with one border. `shadow-operational`
+  resolves to no shadow; `shadow-raised` is reserved for floating overlays.
+  Group related content with spacing and headings before introducing a nested
+  container. Avoid stacking decorative cards, border outlines and shadows.
+- Muted foreground is darkened from source `#737373` to `#6b6b6b` for readability
+  on `#f5f5f5`. Focus retains a 2px neutral ring with offset. Hairline borders
+  are not the sole keyboard focus cue. Invalid form controls have red borders.
+- Error text uses `destructive-text` (`#b91c1c` in light mode) so it remains
+  readable on canvas and red-tinted feedback. Destructive fills stay `#e7000b`.
+- The source defines light only. Dark is an application-owned neutral extension;
+  existing toggle and `bhms.ui.theme.v1` preference remain intact.
+- The allowed Geist/Inter/system fallback stack is used without a new font
+  download. Exact Geist rendering is not asserted. Check Vietnamese glyphs on
+  the actual deployment platforms before requiring exact font metrics.
+- Rentix keeps its original raster mark with CSS grayscale rendering and a
+  neutral wordmark. Its existing tonal artwork is a brand-asset exception to the
+  no-decorative-imagery rule; no new artwork or colored surface was added.
+- Keep compact operational spacing. The reference's `48-80px` showcase section
+  range is not copied into CSS or applied to forms/tables.
+
+## Public utilities
+
+| Group | Utilities | Consumers and intent |
 | --- | --- | --- |
-| Surfaces | `background`, `card`, `popover`, `muted` | Page, contained surface, overlay surface, and subdued context. |
-| Content and borders | `foreground`, `muted-foreground`, `border`, `input` | Readable text, secondary text, boundaries, and controls. |
-| Brand | `brand`, `brand-foreground` | Compatibility aliases for the template's `primary` / `primary-foreground`; use `primary` for template-matched actions. |
-| Actions and focus | `primary`, `primary-hover`, `primary-active`, `primary-foreground`, `secondary`, `destructive`, `ring` | `primary` uses `#2196F3`, hover `#1976D2`, active `#0D47A1`, and white foreground. Focus uses `#2196F3` in light mode and `#64B5F6` in dark mode. |
-| Palette | `ocean-50` through `ocean-950` | Stable RGB brand ramp from the template, including `ocean-50` `#E3F2FD`, `ocean-200` `#90CAF9`, `ocean-500` `#2196F3`, and `ocean-900` `#0D47A1`. |
-| Sidebar | `sidebar`, `sidebar-foreground`, `sidebar-primary`, `sidebar-primary-foreground`, `sidebar-accent`, `sidebar-accent-foreground`, `sidebar-border`, `sidebar-ring` | Sidebar surface, text, primary item, active/hover item, boundary, and focus roles. |
-| Operational status | `success`, `warning`, `information`, `destructive` | State labels, icons, and feedback; never infer business lifecycle from the token. |
-| Disabled | `disabled`, `disabled-foreground` | Non-interactive visual state; the native disabled attribute remains authoritative. |
-| Overlay | `overlay`, `z-shell`, `z-overlay` | Dialog/sheet backdrop and stable shell/overlay layering. |
-| Typography | `text-page-title`, `text-section-title`, `text-body`, `text-label`, `text-table` | Page, section, body, helper/label, and table roles. |
-| Spacing and sizing | `p-page`, `gap-section`, `gap-toolbar`, `gap-form`, `h-control`, `h-touch`, `h-table-row` | Default operational spacing and control/table density. |
-| Elevation and motion | `shadow-operational`, `shadow-raised`, `duration-fast`, `duration-standard`, `ease-standard` | Surfaces and interaction feedback only. |
+| Surfaces | `background`, `card`, `popover`, `muted`, `input-surface` | Canvas, content, overlay, subdued context, control fill. `input` still means border. |
+| Text and boundaries | `foreground`, `muted-foreground`, `border`, `input` | Readable content and hairline edges. |
+| Actions | `primary`, `primary-hover`, `primary-active`, `primary-foreground`, `secondary`, `secondary-foreground`, `accent`, `accent-foreground` | Dark/light inversion, tonal secondary and hover/selection. |
+| Compatibility brand | `brand`, `brand-foreground` | Neutral aliases for primary; do not introduce colored branding through these roles. |
+| Focus | `ring`, `sidebar-ring` | Visible keyboard rings; native focus and Radix ownership preserved. |
+| Status | `success`, `warning`, `information`, `destructive`, `destructive-text` and foreground pairs | Labels/icons retain meaning; only destructive/error is red. |
+| Sidebar | `sidebar`, `sidebar-foreground`, `sidebar-primary`, `sidebar-primary-foreground`, `sidebar-accent`, `sidebar-accent-foreground`, `sidebar-border` | Navigation surface and active/hover states. |
+| Disabled/overlay | `disabled`, `disabled-foreground`, `overlay`, `z-shell`, `z-overlay` | Unavailable presentation and stable layering; native disabled semantics remain authoritative. |
+| Shape | `rounded-detail`, `rounded-sm`, `rounded-control`, `rounded-card`, `rounded-overlay` | 2px details, 4px supporting elements, 6px controls, 8px containers, 12px dialogs. Legacy sm/md/lg map to 4px/6px/8px. |
+| Composition | `max-w-page`, `p-card`, `p-page`, `gap-section`, `gap-toolbar`, `gap-form` | 1280px page cap, 20px card padding, compact operating rhythm. |
+| Type | `text-page-title`, `text-section-title`, `text-body`, `text-label`, `text-table` | 30px/600, 18px/600, 14px body, 14px field label, 14px table. 12px captions/badges are explicit exceptions. |
+| Density | `h-control`, `h-touch`, `h-table-row`, `px-table-cell-x`, `py-table-cell-y` | 36px controls, 44px touch token, 44px table-header height, 12px/10px cell padding. Actual body row height follows content. |
+| Elevation/motion | `shadow-operational`, `shadow-raised`, `duration-fast`, `duration-standard`, `ease-standard` | Flat in-page surfaces and floating overlay shadow; 150ms/200ms motion. |
 
-## Default operational density
+## Light and dark mappings
 
-- Controls use a 36px base height; touch-first controls may use the 44px
-  minimum token.
-- Tables use 44px rows, 12px horizontal cell padding, 10px vertical cell
-  padding, and the table text role. Lists retain horizontal scrolling unless a
-  feature documents another responsive strategy.
-- Page, section, toolbar, and form gaps are 24px, 20px, 12px, and 16px.
-- Breakpoints remain Tailwind's named `sm`, `md`, `lg`, `xl`, and `2xl`
-  breakpoints. A feature owns its responsive decision.
-
-## Theme contract
-
-Gate 1 defines both light and dark semantic token values. Gate 2 adds an
-app-level theme provider and an accessible shell toggle. The default is light
-when `bhms.ui.theme.v1` is absent or invalid; a selected theme is stored under
-that key and applied through the root `.dark` class with Tailwind's
-`darkMode: 'class'`. If browser storage is unavailable, the current tab still
-applies the selected theme in memory.
-
-## Ocean Blue semantic mappings
-
-Token values follow the template's RGB triplets so Tailwind opacity modifiers
-such as `bg-primary/10` work. The Ocean Blue ramp stays constant across themes;
-semantic roles switch values between light and dark.
-
-| Role | Light | Dark |
+| Role | Light | Dark extension |
 | --- | --- | --- |
-| Background / foreground | `#F8FBFF` / `#0F172A` | `#080E1A` / `#E2ECF9` |
-| Card and popover | `#FFFFFF` / `#0F172A` | `#0F1728` / `#E2ECF9` |
-| Primary / foreground | `#2196F3` / `#FFFFFF` | `#2196F3` / `#FFFFFF` |
-| Primary hover / active | `#1976D2` / `#0D47A1` | `#42A5F5` / `#64B5F6` |
-| Secondary / foreground | `#E3F2FD` / `#0D47A1` | `#142036` / `#90CAF9` |
-| Muted / foreground | `#EDF5FD` / `#5B748A` | `#121C30` / `#94AAC7` |
-| Accent / foreground | `#90CAF9` / `#0D47A1` | `#90CAF9` / `#080E1A` |
-| Border / input | `#DBEAFA` | `#1E2D48` |
-| Focus ring | `#2196F3` | `#64B5F6` |
+| Background / foreground | `#f5f5f5` / `#0a0a0a` | `#0a0a0a` / `#fafafa` |
+| Card/popover / foreground | `#ffffff` / `#0a0a0a` | `#171717` / `#fafafa` |
+| Sidebar / foreground | `#fafafa` / `#0a0a0a` | `#171717` / `#fafafa` |
+| Input fill | `#f5f5f5` | `#262626` |
+| Primary / foreground | `#0a0a0a` / `#fafafa` | `#fafafa` / `#0a0a0a` |
+| Primary hover / active | `#171717` / `#262626` | `#e5e5e5` / `#d4d4d4` |
+| Secondary/muted / foreground | `#f5f5f5` / `#0a0a0a` (secondary) | `#262626` / `#fafafa` (secondary) |
+| Muted foreground | `#6b6b6b` | `#a3a3a3` |
+| Accent/sidebar active / foreground | `#e5e5e5` / `#0a0a0a` | `#404040` / `#fafafa` |
+| Border/input border | `#e5e5e5` | `#404040` |
+| Focus ring | `#737373` | `#a3a3a3` |
+| Destructive / foreground | `#e7000b` / `#ffffff` | `#ff6467` / `#0a0a0a` |
+| Destructive text | `#b91c1c` | `#ff6467` |
+| Success / warning / information | `#171717` / `#404040` / `#525252` | `#fafafa` / `#e5e5e5` / `#d4d4d4` |
 
-The BHMS `brand` alias follows the template primary pair for compatibility with
-existing shell/auth callers. Button primary, hover, and active classes use the
-template's explicit tokens. Badge defaults and status variants use the
-template's low-opacity backgrounds and semantic text colors. Cards, inputs,
-selects, and avatar fallbacks already use the matching surface and foreground
-roles.
+The default theme is light when the storage key is absent/invalid. Dark is applied
+through root `.dark`; blocked storage still allows an in-memory preference.
+Explicit `.light` and `.dark` scopes also support isolated Storybook comparisons.
 
-| Pair | Contrast target | Revised palette ratio |
-| --- | --- | --- |
-| `foreground` on `background` | 4.5:1 normal text | 17.20:1 |
-| `primary-foreground` on `primary` | 4.5:1 normal text | 3.12:1 (template pair; below target) |
-| `brand-foreground` on `brand` | 4.5:1 normal text | 3.12:1 (same compatibility pair) |
+Default cards and other in-page containers have a hairline border and no
+shadow. Floating menus, popovers, notifications and dialogs keep the neutral
+`shadow-raised` role. Padding remains 20px; touch targets and typography are
+independent of corner radius.
 
-The primary foreground pair is copied from the template, but white text on
-`#2196F3` falls below the 4.5:1 normal-text target. This is a source-design
-accessibility limitation, not an AA pass. Status variants use tinted fills and
-semantic colored text as in the template rather than solid status fills.
+Page, section, toolbar and form spacing remain 24px, 20px, 12px and 16px.
+Lists retain horizontal scrolling until a feature supplies its own responsive
+record. Breakpoints remain Tailwind's `sm`, `md`, `lg`, `xl`, `2xl`.
 
-Storybook splits this contract into `UI/Tokens/Colors`, `Typography`,
-`Spacing`, `Sizing`, `Elevation`, `Motion`, and `Layering`. The colours story
-covers native keyboard focus. The core primitives retain `focus-visible` ring
-classes; overlay focus return remains owned by Radix.
+## Verification contract
+
+Use `UI/Tokens` stories for colors, typography, spacing, sizing/shape, elevation,
+motion and layering. Use meaningful variant/state stories for primitives and
+operational composites. Source ratios are not full accessibility evidence:
+review tinted backgrounds, opacity utilities, keyboard focus, overlays, long
+Vietnamese strings and narrow layouts in the browser. Record focused-test,
+mock-browser and live-backend evidence separately.
+
+## Shape rationale and references
+
+The values above are BHMS choices, informed by
+[Atlassian's role-based radius guidance](https://atlassian.design/foundations/radius).
+Controls use a shared shape, smaller details use smaller corners, and larger
+containers have a restrained increase in radius. Circles are reserved for
+components whose geometry or meaning calls for them.
+
+[Atlassian's elevation guidance](https://atlassian.design/foundations/elevation/)
+supports flat bordered containers and reserving elevation for intentional layering.
+The exact values are a project decision, not a universal definition of professional
+UI. See [shape-refinement-verification.md](./shape-refinement-verification.md) for
+implementation and evidence.
+
+For future screens, keep one dominant action in each page or modal context and
+use secondary/outline/ghost variants for related supporting actions. Match control
+heights within action groups, preserve aligned gutters, and avoid outlining every
+nested section. This follows
+[Carbon's button hierarchy guidance](https://www.carbondesignsystem.com/building-blocks/core/components/button/guidelines).
+Component variant galleries may intentionally show multiple emphasized variants;
+they are demonstrations rather than a production action layout.

@@ -1,26 +1,34 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const signIn = async (page: Page, account = 'owner') => {
-  await page.getByLabel('Tên đăng nhập').fill(account);
+  await page.getByLabel('Email', { exact: true }).fill(`${account}@local`);
   await page.getByLabel('Mật khẩu').fill('demo');
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
 };
 
-test.describe('Gate B7 mock access and application shell', () => {
+test.describe('Mock access and application shell', () => {
   test('redirects an anonymous visitor through login and into the requested module', async ({
     page,
   }) => {
     await page.goto('/app/properties');
 
     await expect(
-      page.getByRole('heading', { name: 'Đăng nhập BHMS' }),
+      page.getByRole('heading', { name: 'Đăng nhập', exact: true }),
     ).toBeVisible();
-    await expect(page.getByTitle('Mock data / development only')).toBeVisible();
+    await expect(
+      page
+        .getByText('Dữ liệu mô phỏng - chỉ dùng để xem giao diện.', {
+          exact: true,
+        })
+        .first(),
+    ).toBeVisible();
     await expect(page.getByRole('banner')).toHaveCount(0);
     await signIn(page);
 
     await expect(page).toHaveURL(/\/app\/properties$/);
-    await expect(page.getByRole('banner')).toContainText('BHMS');
+    await expect(
+      page.getByRole('img', { name: 'Rentix' }).first(),
+    ).toBeVisible();
     await expect(
       page.getByRole('navigation', { name: 'Điều hướng chính' }),
     ).toBeVisible();
@@ -36,13 +44,13 @@ test.describe('Gate B7 mock access and application shell', () => {
     await page.goto('/app');
     await signIn(page);
 
-    await page.getByRole('button', { name: 'Chủ hệ thống' }).click();
+    await page.getByRole('button', { name: 'Tài khoản: Chủ hệ thống' }).click();
     await page.getByRole('menuitem', { name: 'Đăng xuất' }).click();
 
-    await expect(page).toHaveURL(/\/login$/);
+    await expect(page).toHaveURL(/\/login(?:\?|$)/);
     await page.reload();
     await expect(
-      page.getByRole('heading', { name: 'Đăng nhập BHMS' }),
+      page.getByRole('heading', { name: 'Đăng nhập', exact: true }),
     ).toBeVisible();
   });
 
@@ -57,12 +65,104 @@ test.describe('Gate B7 mock access and application shell', () => {
     await expect(
       page.getByRole('navigation', { name: 'Điều hướng chính' }),
     ).toBeVisible();
-    await expect(page.getByText('Vận hành')).toBeVisible();
+    await expect(
+      page.getByRole('dialog').getByRole('heading', { name: 'Vận hành' }),
+    ).toBeVisible();
     await expect(
       page.getByRole('link', { name: 'Hóa đơn, thanh toán và công nợ' }),
     ).toBeVisible();
     await expect(
-      page.getByRole('link', { name: 'Khu trọ và phòng' }),
+      page.getByRole('dialog').getByRole('link', { name: /Người dùng/ }),
     ).toHaveCount(0);
+  });
+
+  for (const width of [1440, 1024, 768, 375]) {
+    test(`keeps login and the shell usable at ${width}px`, async ({
+      page,
+    }, testInfo) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/app/properties');
+      await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: 'Đăng nhập' }),
+      ).toBeInViewport();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true);
+      await page.screenshot({
+        path: testInfo.outputPath(`login-${width}.png`),
+        fullPage: true,
+      });
+
+      await signIn(page);
+      await expect(
+        page.getByRole('heading', { name: 'Khu trọ và phòng' }),
+      ).toBeVisible();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true);
+      if (width >= 1024) {
+        await page
+          .getByRole('button', { name: 'Thu gọn thanh điều hướng' })
+          .click();
+        await expect(
+          page.getByRole('button', { name: 'Mở rộng thanh điều hướng' }),
+        ).toBeVisible();
+        await page
+          .getByRole('button', { name: 'Mở rộng thanh điều hướng' })
+          .click();
+        await expect(
+          page.getByLabel('Điều hướng ứng dụng', { exact: true }),
+        ).toHaveCSS('width', '256px');
+      } else {
+        await page.getByRole('button', { name: 'Mở điều hướng' }).click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect(
+          page.getByRole('button', { name: 'Mở điều hướng' }),
+        ).toBeFocused();
+      }
+      await page.screenshot({
+        path: testInfo.outputPath(`shell-${width}.png`),
+        fullPage: true,
+      });
+    });
+  }
+
+  test('retains the neutral dark preference across a reload', async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/app/properties');
+    await signIn(page);
+    await page.getByRole('button', { name: 'Dark theme' }).click();
+    await expect(
+      page.getByRole('button', { name: 'Dark theme' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await page.reload();
+    // MSW's fixture session is in-memory; theme storage is independent.
+    await expect(
+      page.getByRole('heading', { name: 'Đăng nhập', exact: true }),
+    ).toBeVisible();
+    await expect(page.locator('body')).toHaveCSS(
+      'background-color',
+      'rgb(10, 10, 10)',
+    );
+    await signIn(page);
+    await expect(
+      page.getByRole('button', { name: 'Dark theme' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('body')).toHaveCSS(
+      'background-color',
+      'rgb(10, 10, 10)',
+    );
+    await page.screenshot({
+      path: testInfo.outputPath('shell-dark.png'),
+      fullPage: true,
+    });
   });
 });

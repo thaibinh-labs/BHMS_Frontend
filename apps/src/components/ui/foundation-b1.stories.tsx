@@ -13,7 +13,7 @@ import {
   AlertDialogTrigger,
 } from './alert-dialog';
 import { Badge } from './badge';
-import { Button } from './button';
+import { Button, buttonVariants } from './button';
 import { Card, CardContent, CardHeader, CardTitle } from './card';
 import { Checkbox } from './checkbox';
 import { Input } from './input';
@@ -83,7 +83,11 @@ export const VietnameseOperationalStates: Story = {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Hủy</AlertDialogCancel>
-            <AlertDialogAction>Xóa</AlertDialogAction>
+            <AlertDialogAction
+              className={buttonVariants({ variant: 'destructive' })}
+            >
+              Xóa
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -60,7 +60,7 @@ export const OperationalFilters = ({
   return (
     <section
       aria-label="Bộ lọc"
-      className="flex flex-wrap items-end gap-3 rounded-lg border bg-background p-4"
+      className="flex flex-wrap items-end gap-toolbar rounded-card border bg-card p-card"
     >
       {keyword && (
         <label className="grid gap-1 text-sm font-medium">

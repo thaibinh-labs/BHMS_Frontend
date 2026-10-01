@@ -2,10 +2,12 @@
 
 const defaultTheme = require('tailwindcss/defaultTheme');
 
-const withOpacity = (variableName) => ({ opacityValue }) =>
-  opacityValue === undefined
-    ? `rgb(var(${variableName}))`
-    : `rgb(var(${variableName}) / ${opacityValue})`;
+const withOpacity =
+  (variableName) =>
+  ({ opacityValue }) =>
+    opacityValue === undefined
+      ? `rgb(var(${variableName}))`
+      : `rgb(var(${variableName}) / ${opacityValue})`;
 
 module.exports = {
   darkMode: 'class',
@@ -15,16 +17,17 @@ module.exports = {
       center: true,
       padding: '2rem',
       screens: {
-        '2xl': '1400px',
+        '2xl': '1280px',
       },
     },
     extend: {
       fontFamily: {
-        sans: ['Inter var', ...defaultTheme.fontFamily.sans],
+        sans: ['var(--font-body)', ...defaultTheme.fontFamily.sans],
       },
       colors: {
         border: withOpacity('--border'),
         input: withOpacity('--input'),
+        'input-surface': withOpacity('--input-surface'),
         ring: withOpacity('--ring'),
         background: withOpacity('--background'),
         foreground: withOpacity('--foreground'),
@@ -37,6 +40,7 @@ module.exports = {
         secondary: withOpacity('--secondary'),
         'secondary-foreground': withOpacity('--secondary-foreground'),
         destructive: withOpacity('--destructive'),
+        'destructive-text': withOpacity('--destructive-text'),
         'destructive-foreground': withOpacity('--destructive-foreground'),
         muted: withOpacity('--muted'),
         'muted-foreground': withOpacity('--muted-foreground'),
@@ -67,19 +71,6 @@ module.exports = {
           foreground: withOpacity('--disabled-foreground'),
         },
         overlay: 'rgb(var(--overlay))',
-        ocean: {
-          50: withOpacity('--ocean-50'),
-          100: withOpacity('--ocean-100'),
-          200: withOpacity('--ocean-200'),
-          300: withOpacity('--ocean-300'),
-          400: withOpacity('--ocean-400'),
-          500: withOpacity('--ocean-500'),
-          600: withOpacity('--ocean-600'),
-          700: withOpacity('--ocean-700'),
-          800: withOpacity('--ocean-800'),
-          900: withOpacity('--ocean-900'),
-          950: withOpacity('--ocean-950'),
-        },
         'chart-1': withOpacity('--chart-1'),
         'chart-2': withOpacity('--chart-2'),
         'chart-3': withOpacity('--chart-3'),
@@ -87,6 +78,10 @@ module.exports = {
         'chart-5': withOpacity('--chart-5'),
       },
       borderRadius: {
+        control: 'var(--radius-control)',
+        card: 'var(--radius-card)',
+        overlay: 'var(--radius-overlay)',
+        detail: 'var(--radius-detail)',
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
@@ -106,7 +101,11 @@ module.exports = {
       transitionTimingFunction: {
         standard: 'var(--ease-standard)',
       },
+      maxWidth: {
+        page: 'var(--page-max-width)',
+      },
       spacing: {
+        card: 'var(--card-padding)',
         operational: 'var(--space-operational)',
         page: 'var(--space-page)',
         section: 'var(--space-section)',
@@ -123,18 +122,24 @@ module.exports = {
       fontSize: {
         'page-title': [
           'var(--font-size-page-title)',
-          { lineHeight: 'var(--line-height-page-title)', fontWeight: '700' },
+          { lineHeight: 'var(--line-height-page-title)', fontWeight: '600' },
         ],
         'section-title': [
           'var(--font-size-section-title)',
           { lineHeight: 'var(--line-height-section-title)', fontWeight: '600' },
         ],
-        body: ['var(--font-size-body)', { lineHeight: 'var(--line-height-body)' }],
+        body: [
+          'var(--font-size-body)',
+          { lineHeight: 'var(--line-height-body)' },
+        ],
         label: [
           'var(--font-size-label)',
           { lineHeight: 'var(--line-height-label)', fontWeight: '600' },
         ],
-        table: ['var(--font-size-table)', { lineHeight: 'var(--line-height-table)' }],
+        table: [
+          'var(--font-size-table)',
+          { lineHeight: 'var(--line-height-table)' },
+        ],
       },
       keyframes: {
         'accordion-down': {

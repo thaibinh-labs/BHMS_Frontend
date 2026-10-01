@@ -23,7 +23,7 @@ const SheetOverlay = React.forwardRef<
   />
 ));
 const sheetVariants = cva(
-  'fixed z-overlay gap-4 bg-background p-6 shadow-lg transition duration-standard ease-standard data-[state=open]:animate-in data-[state=closed]:animate-out',
+  'fixed z-overlay gap-4 bg-card p-card shadow-raised transition duration-standard ease-standard data-[state=open]:animate-in data-[state=closed]:animate-out',
   {
     variants: {
       side: {

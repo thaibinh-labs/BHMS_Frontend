@@ -20,12 +20,15 @@ export const RentixLogo = ({
   >
     <img
       alt=""
-      className={cn('block size-10 shrink-0 object-contain', markClassName)}
+      className={cn(
+        'block size-10 shrink-0 object-contain grayscale',
+        markClassName,
+      )}
       src="/brand/rentix-mark.png"
     />
     {showName && (
       <span className="whitespace-nowrap font-sans text-[1.75rem] font-extrabold leading-none tracking-[0.02em] text-foreground">
-        Renti<span className="text-sidebar-primary">x</span>
+        Renti<span className="text-foreground">x</span>
       </span>
     )}
   </span>

@@ -13,7 +13,7 @@ const MotionSample = ({
   label: string;
   className: string;
 }) => (
-  <div className="group rounded-lg border bg-card p-form shadow-operational">
+  <div className="group rounded-card border bg-card p-form shadow-operational">
     <div
       className={`flex h-touch items-center rounded-md bg-primary px-3 text-body text-primary-foreground transition-transform ease-standard group-hover:translate-x-4 ${className}`}
     >

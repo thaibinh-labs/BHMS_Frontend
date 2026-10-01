@@ -24,11 +24,11 @@ export const OperationalGaps: Story = {
     <div className="space-y-section bg-background p-page text-foreground">
       <section className="space-y-toolbar">
         <p className="text-label text-muted-foreground">Page padding</p>
-        <div className="rounded-lg border bg-card p-page shadow-operational">
+        <div className="rounded-card border bg-card p-page shadow-operational">
           The outer content frame uses <code>p-page</code>.
         </div>
       </section>
-      <section className="space-y-toolbar rounded-lg border bg-card p-form shadow-operational">
+      <section className="space-y-toolbar rounded-card border bg-card p-form shadow-operational">
         <p className="text-section-title">Scale</p>
         <SpaceBlock className="w-toolbar" label="Toolbar gap — 12px" />
         <SpaceBlock className="w-form" label="Form gap — 16px" />

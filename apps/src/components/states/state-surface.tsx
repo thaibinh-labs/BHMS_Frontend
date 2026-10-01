@@ -32,7 +32,7 @@ const StateSurface = ({
 }: StateSurfaceProps) => (
   <section
     className={cn(
-      'flex min-h-48 flex-col items-center justify-center rounded-lg border bg-background p-6 text-center',
+      'flex min-h-48 flex-col items-center justify-center rounded-card border bg-card p-card text-center',
       className,
     )}
     {...props}
@@ -61,7 +61,7 @@ export const LoadingState = ({
     aria-busy="true"
     aria-live="polite"
     role="status"
-    className={cn('space-y-3 rounded-lg border bg-background p-5', className)}
+    className={cn('space-y-3 rounded-card border bg-card p-5', className)}
   >
     <span className="sr-only">{label}</span>
     <Skeleton className="h-5 w-40" />
@@ -209,7 +209,7 @@ export const InlineValidationState = ({
 }: {
   children: React.ReactNode;
 }) => (
-  <p className="mt-1 text-sm font-medium text-destructive" role="alert">
+  <p className="mt-1 text-sm font-medium text-destructive-text" role="alert">
     {children}
   </p>
 );

@@ -13,7 +13,7 @@ import {
 import { cn } from '@/utils/cn';
 
 export const RequiredIndicator = () => (
-  <span aria-hidden="true" className="ml-0.5 text-destructive">
+  <span aria-hidden="true" className="ml-0.5 text-muted-foreground">
     *
   </span>
 );
@@ -57,7 +57,7 @@ export const FormActions = ({
     >
       <Button
         type="button"
-        variant="outline"
+        variant="secondary"
         onClick={onCancel}
         disabled={formState.isSubmitting}
       >
@@ -88,12 +88,14 @@ export const FormSheet = ({
 }: FormSheetProps) => (
   <Sheet open={open} onOpenChange={onOpenChange}>
     <SheetContent side="right" className="flex w-full flex-col p-0 sm:max-w-xl">
-      <SheetHeader className="border-b p-6">
+      <SheetHeader className="border-b p-card">
         <SheetTitle>{title}</SheetTitle>
         {description && <SheetDescription>{description}</SheetDescription>}
       </SheetHeader>
-      <div className="flex-1 overflow-y-auto p-6">{children}</div>
-      {footer && <SheetFooter className="border-t p-6">{footer}</SheetFooter>}
+      <div className="flex-1 overflow-y-auto p-card">{children}</div>
+      {footer && (
+        <SheetFooter className="border-t p-card">{footer}</SheetFooter>
+      )}
     </SheetContent>
   </Sheet>
 );

@@ -60,7 +60,7 @@ export const ConfirmationDialog = ({
             {' '}
             {icon === 'danger' && (
               <CircleAlert
-                className="size-6 text-destructive"
+                className="size-6 text-destructive-text"
                 aria-hidden="true"
               />
             )}
@@ -81,7 +81,7 @@ export const ConfirmationDialog = ({
 
         <DialogFooter>
           {confirmButton}
-          <Button ref={cancelButtonRef} variant="outline" onClick={close}>
+          <Button ref={cancelButtonRef} variant="secondary" onClick={close}>
             {cancelButtonText}
           </Button>
         </DialogFooter>

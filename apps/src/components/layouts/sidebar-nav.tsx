@@ -46,7 +46,7 @@ export const SidebarNav = ({ collapsed = false }: { collapsed?: boolean }) => {
               className={collapsed ? 'w-full' : undefined}
             >
               {!collapsed && (
-                <h2 className="mb-1 px-3 text-label font-semibold uppercase tracking-wide text-sidebar-foreground/70">
+                <h2 className="mb-1 px-3 text-label font-semibold uppercase tracking-wide text-muted-foreground">
                   {sectionLabels[section]}
                 </h2>
               )}
@@ -69,7 +69,7 @@ export const SidebarNav = ({ collapsed = false }: { collapsed?: boolean }) => {
                           aria-label={item.label}
                           className={({ isActive }) =>
                             cn(
-                              'mx-auto flex size-10 items-center justify-center rounded-lg p-0 text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+                              'mx-auto flex size-10 items-center justify-center rounded-control p-0 text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring',
                               isActive && activeClasses,
                             )
                           }
@@ -80,9 +80,7 @@ export const SidebarNav = ({ collapsed = false }: { collapsed?: boolean }) => {
                           />
                         </NavLink>
                       </TooltipTrigger>
-                      <TooltipContent side="right">
-                        {item.label}
-                      </TooltipContent>
+                      <TooltipContent side="right">{item.label}</TooltipContent>
                     </Tooltip>
                   ) : (
                     <NavLink
@@ -91,7 +89,7 @@ export const SidebarNav = ({ collapsed = false }: { collapsed?: boolean }) => {
                       to={item.href}
                       className={({ isActive }) =>
                         cn(
-                          'flex min-h-10 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+                          'flex min-h-10 items-center gap-3 rounded-control px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring',
                           isActive && activeClasses,
                         )
                       }

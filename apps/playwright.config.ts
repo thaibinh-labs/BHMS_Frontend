@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 3000;
+const PORT = Number(process.env.PLAYWRIGHT_PORT ?? 3000);
 
 export default defineConfig({
   testDir: './e2e',
@@ -20,9 +20,10 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `yarn dev --port ${PORT}`,
+    command: `yarn dev --host 127.0.0.1 --port ${PORT} --strictPort`,
+    env: { VITE_APP_ENABLE_API_MOCKING: 'true' },
     timeout: 30 * 1000,
     url: `http://127.0.0.1:${PORT}`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
   },
 });

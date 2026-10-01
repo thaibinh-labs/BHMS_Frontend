@@ -25,7 +25,7 @@ export const Breadcrumb4 = ({
       <BreadcrumbList>
         {items.map((item, index) => (
           <React.Fragment key={`${item.label}-${index}`}>
-            {index > 0 && <BreadcrumbSeparator>/</BreadcrumbSeparator>}
+            {index > 0 && <BreadcrumbSeparator />}
             <BreadcrumbItem>
               {item.href && index !== items.length - 1 ? (
                 <BreadcrumbLink asChild>

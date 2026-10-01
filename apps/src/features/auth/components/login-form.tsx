@@ -77,7 +77,7 @@ export const LoginForm = () => {
               <AlertTitle>
                 Dữ liệu mô phỏng - chỉ dùng để xem giao diện.
               </AlertTitle>
-              <AlertDescription className="text-xs">
+              <AlertDescription>
                 Demo: owner@local, manager@local hoặc cashier@local. Mật khẩu:
                 demo.
               </AlertDescription>
@@ -120,7 +120,7 @@ export const LoginForm = () => {
             </Alert>
           )}
           <Button
-            className="w-full"
+            className="h-touch w-full"
             disabled={isPending}
             isLoading={isPending}
             type="submit"

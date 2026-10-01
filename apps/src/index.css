@@ -3,68 +3,68 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    --ocean-50: 227 242 253;
-    --ocean-100: 199 227 251;
-    --ocean-200: 144 202 249;
-    --ocean-300: 100 181 246;
-    --ocean-400: 66 165 245;
-    --ocean-500: 33 150 243;
-    --ocean-600: 30 136 229;
-    --ocean-700: 25 118 210;
-    --ocean-800: 21 101 192;
-    --ocean-900: 13 71 161;
-    --ocean-950: 9 44 107;
-
-    --background: 248 251 255;
-    --foreground: 15 23 42;
+  :root,
+  .light {
+    /* DESIGN.md light palette. RGB channels preserve opacity utilities. */
+    --background: 245 245 245;
+    --foreground: 10 10 10;
     --card: 255 255 255;
-    --card-foreground: 15 23 42;
+    --card-foreground: 10 10 10;
     --popover: 255 255 255;
-    --popover-foreground: 15 23 42;
-    --primary: 33 150 243;
-    --primary-hover: 25 118 210;
-    --primary-active: 13 71 161;
-    --primary-foreground: 255 255 255;
-    --brand: 33 150 243;
-    --brand-foreground: 255 255 255;
-    --secondary: 227 242 253;
-    --secondary-foreground: 13 71 161;
-    --muted: 237 245 253;
-    --muted-foreground: 91 116 138;
-    --accent: 144 202 249;
-    --accent-foreground: 13 71 161;
-    --destructive: 220 38 38;
+    --popover-foreground: 10 10 10;
+    --input-surface: 245 245 245;
+    --primary: 10 10 10;
+    --primary-hover: 23 23 23;
+    --primary-active: 38 38 38;
+    --primary-foreground: 250 250 250;
+    --brand: var(--primary);
+    --brand-foreground: var(--primary-foreground);
+    --secondary: 245 245 245;
+    --secondary-foreground: 10 10 10;
+    --muted: 245 245 245;
+    --muted-foreground: 107 107 107;
+    --accent: 229 229 229;
+    --accent-foreground: 10 10 10;
+    --destructive: 231 0 11;
+    --destructive-text: 185 28 28;
     --destructive-foreground: 255 255 255;
-    --success: 22 163 74;
-    --success-foreground: 255 255 255;
-    --warning: 180 83 9;
-    --warning-foreground: 255 255 255;
-    --information: 33 150 243;
-    --information-foreground: 255 255 255;
-    --border: 219 234 250;
-    --input: 219 234 250;
-    --ring: 33 150 243;
-    --chart-1: 33 150 243;
-    --chart-2: 144 202 249;
-    --chart-3: 13 71 161;
-    --chart-4: 100 181 246;
-    --chart-5: 21 101 192;
-    --shadow-color: 13 71 161;
-    --sidebar: 255 255 255;
-    --sidebar-foreground: 15 23 42;
-    --sidebar-primary: 33 150 243;
-    --sidebar-primary-foreground: 255 255 255;
-    --sidebar-accent: 227 242 253;
-    --sidebar-accent-foreground: 13 71 161;
-    --sidebar-border: 219 234 250;
-    --sidebar-ring: 33 150 243;
+    /* Operational meanings remain in labels/icons; only errors use color. */
+    --success: 23 23 23;
+    --success-foreground: 250 250 250;
+    --warning: 64 64 64;
+    --warning-foreground: 250 250 250;
+    --information: 82 82 82;
+    --information-foreground: 250 250 250;
+    --border: 229 229 229;
+    --input: 229 229 229;
+    --ring: 115 115 115;
+    --chart-1: 10 10 10;
+    --chart-2: 64 64 64;
+    --chart-3: 107 107 107;
+    --chart-4: 163 163 163;
+    --chart-5: 212 212 212;
+    --shadow-color: 23 23 23;
+    --sidebar: 250 250 250;
+    --sidebar-foreground: 10 10 10;
+    --sidebar-primary: 10 10 10;
+    --sidebar-primary-foreground: 250 250 250;
+    --sidebar-accent: 229 229 229;
+    --sidebar-accent-foreground: 10 10 10;
+    --sidebar-border: 229 229 229;
+    --sidebar-ring: 115 115 115;
 
-    --radius: 0.875rem;
-    --overlay: 15 23 42 / 0.8;
+    /* Shape hierarchy: details 2px, supporting 4px, controls 6px, cards 8px, dialogs 12px. */
+    --radius: 0.5rem;
+    --radius-control: 0.375rem;
+    --radius-card: 0.5rem;
+    --radius-overlay: 0.75rem;
+    --radius-detail: 0.125rem;
+    --page-max-width: 80rem;
+    --card-padding: 1.25rem;
+    --overlay: 10 10 10 / 0.8;
     --focus-ring: var(--ring);
-    --disabled: 237 245 253;
-    --disabled-foreground: 91 116 138;
+    --disabled: 245 245 245;
+    --disabled-foreground: 107 107 107;
 
     --space-operational: 1rem;
     --space-page: 1.5rem;
@@ -72,7 +72,8 @@
     --space-toolbar: 0.75rem;
     --space-form: 1rem;
 
-    --font-body: 'Inter var', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-body: 'Geist', 'Inter var', -apple-system, BlinkMacSystemFont,
+      'Segoe UI', sans-serif;
     --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
     --font-size-page-title: 1.875rem;
     --line-height-page-title: 2.25rem;
@@ -80,18 +81,17 @@
     --line-height-section-title: 1.75rem;
     --font-size-body: 0.875rem;
     --line-height-body: 1.25rem;
-    --font-size-label: 0.75rem;
-    --line-height-label: 1rem;
-    --font-size-table: 0.8125rem;
-    --line-height-table: 1.125rem;
+    --font-size-label: 0.875rem;
+    --line-height-label: 1.25rem;
+    --font-size-table: 0.875rem;
+    --line-height-table: 1.25rem;
 
     --control-height: 2.25rem;
     --touch-target-min: 2.75rem;
     --table-row-height: 2.75rem;
     --table-cell-x: 0.75rem;
     --table-cell-y: 0.625rem;
-    --elevation-1: 0 1px 2px rgb(var(--shadow-color) / 0.06),
-      0 2px 10px -2px rgb(var(--shadow-color) / 0.08);
+    --elevation-1: none;
     --elevation-2: 0 8px 24px -6px rgb(var(--shadow-color) / 0.18),
       0 2px 8px -2px rgb(var(--shadow-color) / 0.08);
     --z-shell: 40;
@@ -101,53 +101,56 @@
     --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   }
 
+  /* Neutral dark extension: DESIGN.md specifies light only. */
   .dark {
-    --background: 8 14 26;
-    --foreground: 226 236 249;
-    --card: 15 23 40;
-    --card-foreground: 226 236 249;
-    --popover: 15 23 40;
-    --popover-foreground: 226 236 249;
-    --primary: 33 150 243;
-    --primary-hover: 66 165 245;
-    --primary-active: 100 181 246;
-    --primary-foreground: 255 255 255;
-    --brand: 33 150 243;
-    --brand-foreground: 255 255 255;
-    --secondary: 20 32 54;
-    --secondary-foreground: 144 202 249;
-    --muted: 18 28 48;
-    --muted-foreground: 148 170 199;
-    --accent: 144 202 249;
-    --accent-foreground: 8 14 26;
-    --destructive: 239 68 68;
-    --destructive-foreground: 255 255 255;
-    --success: 34 197 94;
-    --success-foreground: 8 14 26;
-    --warning: 245 158 11;
-    --warning-foreground: 8 14 26;
-    --information: 66 165 245;
-    --information-foreground: 8 14 26;
-    --border: 30 45 72;
-    --input: 30 45 72;
-    --ring: 100 181 246;
-    --chart-1: 66 165 245;
-    --chart-2: 144 202 249;
-    --chart-3: 100 181 246;
-    --chart-4: 33 150 243;
-    --chart-5: 199 227 251;
+    --background: 10 10 10;
+    --foreground: 250 250 250;
+    --card: 23 23 23;
+    --card-foreground: 250 250 250;
+    --popover: 23 23 23;
+    --popover-foreground: 250 250 250;
+    --input-surface: 38 38 38;
+    --primary: 250 250 250;
+    --primary-hover: 229 229 229;
+    --primary-active: 212 212 212;
+    --primary-foreground: 10 10 10;
+    --brand: var(--primary);
+    --brand-foreground: var(--primary-foreground);
+    --secondary: 38 38 38;
+    --secondary-foreground: 250 250 250;
+    --muted: 38 38 38;
+    --muted-foreground: 163 163 163;
+    --accent: 64 64 64;
+    --accent-foreground: 250 250 250;
+    --destructive: 255 100 103;
+    --destructive-text: 255 100 103;
+    --destructive-foreground: 10 10 10;
+    --success: 250 250 250;
+    --success-foreground: 10 10 10;
+    --warning: 229 229 229;
+    --warning-foreground: 10 10 10;
+    --information: 212 212 212;
+    --information-foreground: 10 10 10;
+    --border: 64 64 64;
+    --input: 64 64 64;
+    --ring: 163 163 163;
+    --chart-1: 250 250 250;
+    --chart-2: 212 212 212;
+    --chart-3: 163 163 163;
+    --chart-4: 115 115 115;
+    --chart-5: 82 82 82;
     --shadow-color: 0 0 0;
-    --sidebar: 15 23 40;
-    --sidebar-foreground: 226 236 249;
-    --sidebar-primary: 100 181 246;
-    --sidebar-primary-foreground: 8 14 26;
-    --sidebar-accent: 20 32 54;
-    --sidebar-accent-foreground: 144 202 249;
-    --sidebar-border: 30 45 72;
-    --sidebar-ring: 100 181 246;
-    --disabled: 18 28 48;
-    --disabled-foreground: 148 170 199;
-    --overlay: 8 14 26 / 0.8;
+    --sidebar: 23 23 23;
+    --sidebar-foreground: 250 250 250;
+    --sidebar-primary: 250 250 250;
+    --sidebar-primary-foreground: 10 10 10;
+    --sidebar-accent: 64 64 64;
+    --sidebar-accent-foreground: 250 250 250;
+    --sidebar-border: 64 64 64;
+    --sidebar-ring: 163 163 163;
+    --disabled: 38 38 38;
+    --disabled-foreground: 163 163 163;
+    --overlay: 0 0 0 / 0.8;
   }
 }
 
@@ -156,7 +159,7 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-body text-foreground;
     font-family: var(--font-body);
   }
 }

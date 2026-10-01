@@ -2,9 +2,18 @@
 
 **Status:** proposed replacement for the generic Management UI Foundation plan
 **Scope:** the existing `apps` React/Vite application
-**Primary outcome:** an Ocean Blue, table-first, capability-aware UI foundation
+**Primary outcome:** a monochrome, table-first, capability-aware UI foundation
 that lets future BHMS modules be composed consistently without creating a
 speculative generic administration framework.
+
+## Visual contract update — 2026-10-01
+
+The monochrome contract in [ui-token-reference.md](./ui-token-reference.md)
+supersedes the Ocean Blue palette used by earlier implementation gates.
+[DESIGN.md](../DESIGN.md) remains the source reference; its BHMS adaptations
+and migration boundary are recorded in
+[design-migration-analysis.md](./design-migration-analysis.md).
+Historical verification reports retain their original palette and evidence.
 
 ## 1. Purpose and boundary
 
@@ -282,14 +291,14 @@ evidence are published.
 
 ### Gate U1 — Token and visual contract
 
-**Outcome:** the existing semantic token base expresses the approved Ocean Blue
+**Outcome:** the existing semantic token base expresses the DESIGN.md monochrome
 visual direction while retaining BHMS operational density and meaning.
 
 - Audit `index.css` and Tailwind mappings against the token contract in section
   5.1; remove only redundant, unconsumed style rules.
 - Add missing semantic roles only when an existing component or MG-01 state
   needs them.
-- Define density and status conventions for the approved Ocean Blue direction:
+- Define density and status conventions for the DESIGN.md monochrome direction:
   restrained surfaces, compact tables, progressive disclosure, and
   high-clarity financial/state labels.
 - Verify contrast and keyboard-focus visibility for both token palettes. Theme
