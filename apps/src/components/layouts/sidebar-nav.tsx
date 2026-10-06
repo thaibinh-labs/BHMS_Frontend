@@ -1,6 +1,10 @@
 import { NavLink } from 'react-router';
 
-import { appRouteCatalog, type NavigationSection } from '@/app/route-catalog';
+import {
+  appRouteCatalog,
+  canViewAppRoute,
+  type NavigationSection,
+} from '@/app/route-catalog';
 import {
   Tooltip,
   TooltipContent,
@@ -22,7 +26,7 @@ const sections: NavigationSection[] = [
 ];
 
 export const SidebarNav = ({ collapsed = false }: { collapsed?: boolean }) => {
-  const { canAny } = useSession();
+  const { actor } = useSession();
   return (
     <TooltipProvider delayDuration={250}>
       <nav
@@ -36,7 +40,7 @@ export const SidebarNav = ({ collapsed = false }: { collapsed?: boolean }) => {
           const items = appRouteCatalog.filter(
             (item) =>
               item.navigationSection === section &&
-              canAny(item.requiredCapabilities),
+              canViewAppRoute(actor, item),
           );
           if (!items.length) return null;
           return (

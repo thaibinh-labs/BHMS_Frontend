@@ -2,6 +2,7 @@ import { useMatches } from 'react-router';
 
 import {
   AppRouteMetadata,
+  canViewAppRoute,
   getAppRoute,
   getBreadcrumbs,
 } from '@/app/route-catalog';
@@ -34,7 +35,7 @@ export const AppRouteGuard = ({
 };
 
 const ModuleEntryRoute = () => {
-  const { canAny } = useSession();
+  const { actor } = useSession();
   const match = [...useMatches()]
     .reverse()
     .find(
@@ -53,7 +54,7 @@ const ModuleEntryRoute = () => {
       <PageContainer>
         <AppRouteGuard
           route={route}
-          isAllowed={canAny(route.requiredCapabilities)}
+          isAllowed={canViewAppRoute(actor, route)}
         />
       </PageContainer>
     </>

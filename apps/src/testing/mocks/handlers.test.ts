@@ -1,5 +1,9 @@
 import { afterEach, expect, test } from 'vitest';
 
+import { fixtureActors } from '@/lib/session/fixture-actors';
+import { parseCurrentActor } from '@/lib/session/session-contract';
+import { normalizeBearerTokens } from '@/lib/session/token-store';
+
 import { resetMockSession } from './handlers';
 
 const request = (path: string, options?: RequestInit) =>
@@ -27,12 +31,21 @@ test('models an anonymous, authenticated, and signed-out mock session', async ()
       body: JSON.stringify({ email, password: 'demo' }),
       headers: { 'Content-Type': 'application/json' },
     });
-    const tokens = await signedIn.json();
+    const tokens = normalizeBearerTokens(await signedIn.json());
     expect(tokens.accessToken).toBe(`access-token-${expectedRole}`);
     const current = await request('/api/Users/me', {
       headers: { Authorization: `Bearer ${tokens.accessToken}` },
     });
-    expect((await current.json()).roles).toContain(expectedRole);
+    const actor = await current.json();
+    expect(parseCurrentActor(actor)).toEqual(fixtureActors[expectedRole]);
+    expect(actor).not.toHaveProperty('roles');
+    expect(actor).not.toHaveProperty('capabilities');
+    const refreshed = await request('/api/Users/refresh', {
+      method: 'POST',
+      body: JSON.stringify({ refreshToken: tokens.refreshToken }),
+      headers: { 'Content-Type': 'application/json' },
+    });
+    expect(normalizeBearerTokens(await refreshed.json())).toEqual(tokens);
     resetMockSession();
   }
 

@@ -5,8 +5,13 @@ import { ProtectedRoute } from '@/lib/auth';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import { createFixtureSessionPort } from '@/lib/session/fixture-session-port';
 import { can, canAny } from '@/lib/session/session-contract';
-import { SessionProvider } from '@/lib/session/session-provider';
-import { render, screen, waitFor } from '@/testing/test-utils';
+import { SessionProvider, useSession } from '@/lib/session/session-provider';
+import {
+  view as render,
+  screen,
+  userEvent,
+  waitFor,
+} from '@/testing/test-utils';
 
 const LocationDisplay = () => {
   const location = useLocation();
@@ -15,14 +20,56 @@ const LocationDisplay = () => {
   );
 };
 
-test('capability helpers do not depend on role names', () => {
-  expect(can(fixtureActors.CashierAccountant, 'invoice.read')).toBe(true);
+const SessionDisplay = () => {
+  const { actor, status, refresh } = useSession();
+  return (
+    <>
+      <output>{status}</output>
+      <span>{actor?.displayName}</span>
+      <button onClick={() => void refresh().catch(() => undefined)}>
+        Refresh session
+      </button>
+    </>
+  );
+};
+
+test('a failed refresh removes the previous authenticated actor from session state', async () => {
+  const user = userEvent.setup();
+  const port = createFixtureSessionPort(fixtureActors.Owner);
+  port.refresh = vi
+    .fn()
+    .mockRejectedValue(new Error('Invalid current user response.'));
+  render(
+    <SessionProvider port={port}>
+      <SessionDisplay />
+    </SessionProvider>,
+  );
+  expect(await screen.findByText('authenticated')).toBeInTheDocument();
+  expect(screen.getByText(fixtureActors.Owner.displayName)).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Refresh session' }));
+  expect(await screen.findByText('anonymous')).toBeInTheDocument();
+  expect(
+    screen.queryByText(fixtureActors.Owner.displayName),
+  ).not.toBeInTheDocument();
+});
+
+test('capability helpers evaluate global grants only', () => {
+  expect(can(fixtureActors.CashierAccountant, 'invoice.read')).toBe(false);
   expect(can(fixtureActors.CashierAccountant, 'access.users.manage')).toBe(
     false,
   );
   expect(
-    canAny(fixtureActors.Manager, ['access.users.manage', 'property.read']),
+    canAny(fixtureActors.Owner, ['access.users.manage', 'property.read']),
   ).toBe(true);
+  expect(
+    can(
+      { ...fixtureActors.Manager, hasGlobalPropertyAccess: true },
+      'property.read',
+    ),
+  ).toBe(false);
+  expect(
+    can({ ...fixtureActors.Owner, isActive: false }, 'property.read'),
+  ).toBe(false);
 });
 
 test.each([

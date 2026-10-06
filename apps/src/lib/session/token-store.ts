@@ -1,8 +1,29 @@
-export type BearerTokens = {
-  accessToken: string;
-  refreshToken: string;
-  tokenType: string;
-  expiresIn: number;
+import { z } from 'zod';
+
+const bearerTokensSchema = z.object({
+  accessToken: z.string().trim().min(1),
+  refreshToken: z.string().trim().min(1),
+  tokenType: z.literal('Bearer'),
+  expiresIn: z.number().int().positive().safe(),
+});
+
+export type BearerTokens = z.infer<typeof bearerTokensSchema>;
+
+const bearerTokenResponseSchema = bearerTokensSchema.extend({
+  tokenType: z
+    .literal('Bearer')
+    .nullish()
+    .transform(() => 'Bearer' as const),
+  expiresIn: z
+    .union([z.number(), z.string().regex(/^-?(?:0|[1-9]\d*)$/)])
+    .transform(Number)
+    .pipe(bearerTokensSchema.shape.expiresIn),
+});
+
+export const normalizeBearerTokens = (response: unknown): BearerTokens => {
+  const result = bearerTokenResponseSchema.safeParse(response);
+  if (!result.success) throw new Error('Invalid bearer token response.');
+  return result.data;
 };
 
 const storageKey = 'bhms.auth.tokens.v1';
@@ -17,16 +38,7 @@ const getStorage = () => {
 };
 
 const isBearerTokens = (value: unknown): value is BearerTokens => {
-  if (!value || typeof value !== 'object') return false;
-  const candidate = value as Record<string, unknown>;
-  return (
-    typeof candidate.accessToken === 'string' &&
-    candidate.accessToken.length > 0 &&
-    typeof candidate.refreshToken === 'string' &&
-    candidate.refreshToken.length > 0 &&
-    typeof candidate.tokenType === 'string' &&
-    typeof candidate.expiresIn === 'number'
-  );
+  return bearerTokensSchema.safeParse(value).success;
 };
 
 const notify = () => listeners.forEach((listener) => listener());

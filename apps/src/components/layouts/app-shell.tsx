@@ -201,7 +201,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel>
-                  {actor?.roles.join(', ') || 'Chưa đăng nhập'}
+                  {actor?.displayName ?? 'Chưa đăng nhập'}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem

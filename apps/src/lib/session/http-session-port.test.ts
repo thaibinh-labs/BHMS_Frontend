@@ -1,24 +1,21 @@
+import { HttpResponse, http } from 'msw';
 import { afterEach, expect, test, vi } from 'vitest';
+
+import { fixtureActors } from '@/lib/session/fixture-actors';
+import { server } from '@/testing/mocks/server';
 
 import {
   createHttpSessionPort,
   type SessionHttpClient,
 } from './http-session-port';
-import type { CurrentActor } from './session-contract';
-import { tokenStore } from './token-store';
+import { normalizeBearerTokens, tokenStore } from './token-store';
 
-const actor: CurrentActor = {
-  id: 'user-1',
-  displayName: 'owner@local',
-  roles: ['Owner'],
-  capabilities: ['property.read'],
-  isActive: true,
-};
+const actor = fixtureActors.Owner;
 
 const tokens = {
   accessToken: 'access-token',
   refreshToken: 'refresh-token',
-  tokenType: 'Bearer',
+  tokenType: 'Bearer' as const,
   expiresIn: 3600,
 };
 
@@ -57,3 +54,182 @@ test('does not restore an actor without stored credentials', async () => {
   await expect(port.restore()).resolves.toBeNull();
   expect(client.get).not.toHaveBeenCalled();
 });
+
+const tokenResponse = { ...tokens, tokenType: null, expiresIn: '3600' };
+const input = { email: 'owner@local', password: 'demo' };
+
+const createClients = (response: unknown = actor) => {
+  const client: SessionHttpClient = {
+    get: vi.fn().mockResolvedValue(response),
+    post: vi.fn().mockResolvedValue(undefined),
+  };
+  const anonymousClient: SessionHttpClient = {
+    get: vi.fn(),
+    post: vi.fn().mockResolvedValue(tokenResponse),
+  };
+  return {
+    client,
+    anonymousClient,
+    port: createHttpSessionPort(client, anonymousClient),
+  };
+};
+
+test('normalizes login tokens before storage', async () => {
+  const { port } = createClients();
+  await expect(port.signIn(input)).resolves.toEqual(actor);
+  expect(tokenStore.read()).toEqual(tokens);
+});
+
+test.each(['restore', 'getCurrentActor', 'refresh'] as const)(
+  '%s loads the current actor and access revision',
+  async (method) => {
+    const revisedActor = {
+      ...actor,
+      accessVersion: fixtureActors.Manager.accessVersion,
+    };
+    const { port } = createClients(revisedActor);
+    tokenStore.write(tokens);
+    await expect(port[method]()).resolves.toEqual(revisedActor);
+  },
+);
+
+const invalidActors = [
+  null,
+  {
+    id: actor.id,
+    displayName: actor.displayName,
+    roles: ['Owner'],
+    capabilities: ['property.read'],
+    isActive: true,
+  },
+  { ...actor, globalCapabilities: null },
+  { ...actor, hasGlobalPropertyAccess: undefined },
+  { ...actor, accessVersion: 'invalid-version' },
+  { ...actor, id: 'invalid-id' },
+  { ...actor, isActive: false },
+];
+
+test.each(['signIn', 'restore', 'getCurrentActor', 'refresh'] as const)(
+  '%s rejects malformed or inactive actors and clears credentials',
+  async (method) => {
+    for (const invalidActor of invalidActors) {
+      const { port } = createClients(invalidActor);
+      tokenStore.write(tokens);
+      const operation =
+        method === 'signIn' ? port.signIn(input) : port[method]();
+      await expect(operation).rejects.toThrow();
+      expect(tokenStore.read()).toBeNull();
+    }
+  },
+);
+
+test('failed current-user requests clear stored credentials', async () => {
+  const { client, port } = createClients();
+  vi.mocked(client.get).mockRejectedValue(new Error('Unavailable'));
+  tokenStore.write(tokens);
+  await expect(port.restore()).rejects.toThrow('Unavailable');
+  expect(tokenStore.read()).toBeNull();
+});
+
+test('invalid login tokens clear old credentials without loading the actor', async () => {
+  const { client, anonymousClient, port } = createClients();
+  tokenStore.write(tokens);
+  vi.mocked(anonymousClient.post).mockResolvedValue({
+    ...tokenResponse,
+    tokenType: 'Basic',
+  });
+  await expect(port.signIn(input)).rejects.toThrow(
+    'Invalid bearer token response.',
+  );
+  expect(client.get).not.toHaveBeenCalled();
+  expect(tokenStore.read()).toBeNull();
+});
+
+test.each(['request failure', 'malformed response'] as const)(
+  'refresh clears credentials after %s',
+  async (failure) => {
+    const { client, anonymousClient, port } = createClients();
+    tokenStore.write(tokens);
+    if (failure === 'request failure')
+      vi.mocked(anonymousClient.post).mockRejectedValue(
+        new Error('Expired refresh token'),
+      );
+    else vi.mocked(anonymousClient.post).mockResolvedValue({});
+    await expect(port.refresh()).resolves.toBeNull();
+    expect(client.get).not.toHaveBeenCalled();
+    expect(tokenStore.read()).toBeNull();
+  },
+);
+
+test('concurrent refreshes share a single token request and persist rotated tokens', async () => {
+  const { anonymousClient, port } = createClients();
+  tokenStore.write(tokens);
+  const rotatedResponse = {
+    ...tokenResponse,
+    accessToken: 'rotated-access',
+    refreshToken: 'rotated-refresh',
+  };
+  let resolveRefresh!: (value: unknown) => void;
+  vi.mocked(anonymousClient.post).mockReturnValue(
+    new Promise((resolve) => {
+      resolveRefresh = resolve;
+    }),
+  );
+  const first = port.refresh();
+  const second = port.refresh();
+  expect(anonymousClient.post).toHaveBeenCalledTimes(1);
+  expect(anonymousClient.post).toHaveBeenCalledWith('/api/Users/refresh', {
+    refreshToken: tokens.refreshToken,
+  });
+  resolveRefresh(rotatedResponse);
+  await expect(Promise.all([first, second])).resolves.toEqual([actor, actor]);
+  expect(tokenStore.read()).toEqual(normalizeBearerTokens(rotatedResponse));
+});
+
+test('the default port and HTTP 401 retry share the same refresh request', async () => {
+  tokenStore.write(tokens);
+  let resolveRefresh!: () => void;
+  const refreshStarted = vi.fn();
+  const refreshResponse = new Promise<void>((resolve) => {
+    resolveRefresh = resolve;
+  });
+  server.use(
+    http.get('*/api/Users/me', ({ request }) =>
+      request.headers.get('authorization') === 'Bearer rotated-access'
+        ? HttpResponse.json(actor)
+        : new HttpResponse(null, { status: 401 }),
+    ),
+    http.post('*/api/Users/refresh', async () => {
+      refreshStarted();
+      await refreshResponse;
+      return HttpResponse.json({
+        ...tokenResponse,
+        accessToken: 'rotated-access',
+      });
+    }),
+  );
+  const port = createHttpSessionPort();
+  const currentActor = port.getCurrentActor();
+  await vi.waitFor(() => expect(refreshStarted).toHaveBeenCalledTimes(1));
+  const refreshedActor = port.refresh();
+  resolveRefresh();
+  await expect(Promise.all([currentActor, refreshedActor])).resolves.toEqual([
+    actor,
+    actor,
+  ]);
+  expect(refreshStarted).toHaveBeenCalledTimes(1);
+});
+
+test.each([false, true])(
+  'logout always clears local credentials (request fails: %s)',
+  async (fails) => {
+    const { client, port } = createClients();
+    tokenStore.write(tokens);
+    if (fails)
+      vi.mocked(client.post).mockRejectedValue(new Error('Logout failed'));
+    if (fails) await expect(port.signOut()).rejects.toThrow('Logout failed');
+    else await expect(port.signOut()).resolves.toBeUndefined();
+    expect(client.post).toHaveBeenCalledWith('/api/Users/logout', {});
+    expect(tokenStore.read()).toBeNull();
+  },
+);

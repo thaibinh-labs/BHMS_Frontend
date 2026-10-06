@@ -1,5 +1,30 @@
 import { expect, test, type Page } from '@playwright/test';
 
+const allowedSessionRequests = [
+  'POST /api/Users/login',
+  'POST /api/Users/refresh',
+  'POST /api/Users/logout',
+  'GET /api/Users/me',
+];
+const apiRequestsByPage = new WeakMap<Page, Set<string>>();
+
+test.beforeEach(({ page }) => {
+  const requests = new Set<string>();
+  apiRequestsByPage.set(page, requests);
+  page.on('request', (request) => {
+    const pathname = new URL(request.url()).pathname;
+    if (pathname.startsWith('/api/'))
+      requests.add(`${request.method()} ${pathname}`);
+  });
+});
+
+test.afterEach(({ page }) => {
+  const requests = [...(apiRequestsByPage.get(page) ?? [])];
+  expect(requests).toContain('POST /api/Users/login');
+  for (const request of requests)
+    expect(allowedSessionRequests).toContain(request);
+});
+
 const signIn = async (page: Page, account = 'owner') => {
   await page.getByLabel('Email', { exact: true }).fill(`${account}@local`);
   await page.getByLabel('Mật khẩu').fill('demo');
@@ -45,14 +70,58 @@ test.describe('Mock access and application shell', () => {
     await signIn(page);
 
     await page.getByRole('button', { name: 'Tài khoản: Chủ hệ thống' }).click();
+    await expect(
+      page.getByRole('menu').getByText('Chủ hệ thống', { exact: true }),
+    ).toBeVisible();
     await page.getByRole('menuitem', { name: 'Đăng xuất' }).click();
 
     await expect(page).toHaveURL(/\/login(?:\?|$)/);
+    expect([...(apiRequestsByPage.get(page) ?? [])]).toEqual(
+      expect.arrayContaining([
+        'POST /api/Users/login',
+        'GET /api/Users/me',
+        'POST /api/Users/logout',
+      ]),
+    );
     await page.reload();
     await expect(
       page.getByRole('heading', { name: 'Đăng nhập', exact: true }),
     ).toBeVisible();
   });
+
+  for (const [account, displayName] of [
+    ['manager', 'Quản lý khu trọ'],
+    ['cashier', 'Thu ngân'],
+  ]) {
+    test(`${account} can view business placeholders without global grants`, async ({
+      page,
+    }) => {
+      await page.goto('/app/tenants');
+      await signIn(page, account);
+      await expect(page).toHaveURL(/\/app\/tenants$/);
+      await expect(page.getByText('Chưa sẵn sàng')).toBeVisible();
+      await expect(page.getByText('Không có quyền truy cập')).toHaveCount(0);
+      await expect(
+        page.getByRole('link', { name: 'Hóa đơn, thanh toán và công nợ' }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('link', { name: /Người dùng, quyền/ }),
+      ).toHaveCount(0);
+      await page
+        .getByRole('button', { name: `Tài khoản: ${displayName}` })
+        .click();
+      await expect(
+        page.getByRole('menu').getByText(displayName, { exact: true }),
+      ).toBeVisible();
+      await page.keyboard.press('Escape');
+
+      // Reloading resets the memory-only MSW session; authenticate the direct route again.
+      await page.goto('/app/access');
+      await signIn(page, account);
+      await expect(page.getByText('Không có quyền truy cập')).toBeVisible();
+      await expect(page.getByText('Chưa sẵn sàng')).toHaveCount(0);
+    });
+  }
 
   test('opens the responsive mobile navigation sheet after mock sign-in', async ({
     page,

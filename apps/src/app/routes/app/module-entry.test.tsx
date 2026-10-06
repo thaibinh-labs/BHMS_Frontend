@@ -1,27 +1,88 @@
-import { MemoryRouter } from 'react-router';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 
-import { appRouteCatalog } from '@/app/route-catalog';
-import { render, screen } from '@/testing/test-utils';
+import { appRouteCatalog, canViewAppRoute } from '@/app/route-catalog';
+import { fixtureActors } from '@/lib/session/fixture-actors';
+import { createFixtureSessionPort } from '@/lib/session/fixture-session-port';
+import { SessionProvider } from '@/lib/session/session-provider';
+import { view as render, screen } from '@/testing/test-utils';
 
-import { AppRouteGuard } from './module-entry';
+import ModuleEntryRoute, { AppRouteGuard } from './module-entry';
 
 test('renders unavailable and forbidden routes as intentional states', () => {
   const route = appRouteCatalog[0];
-  const { rerender } = render(
-    <MemoryRouter>
-      <AppRouteGuard route={route} />
-    </MemoryRouter>,
-  );
+  const { rerender } = render(<AppRouteGuard route={route} />);
 
   expect(screen.getByText('Chưa sẵn sàng')).toBeInTheDocument();
 
-  rerender(
-    <MemoryRouter>
-      <AppRouteGuard isAllowed={false} route={route} />
-    </MemoryRouter>,
-  );
+  rerender(<AppRouteGuard isAllowed={false} route={route} />);
 
   expect(screen.getByRole('alert')).toHaveTextContent(
     'Không có quyền truy cập',
   );
+});
+
+test.each(appRouteCatalog)(
+  'staff direct route $href follows the navigation policy',
+  async (route) => {
+    const actor = fixtureActors.Manager;
+    const router = createMemoryRouter(
+      [
+        {
+          path: route.href,
+          element: <ModuleEntryRoute />,
+          handle: { routeId: route.id },
+        },
+      ],
+      { initialEntries: [route.href] },
+    );
+    render(
+      <SessionProvider port={createFixtureSessionPort(actor)}>
+        <RouterProvider router={router} />
+      </SessionProvider>,
+    );
+    if (route.id !== 'user-permission-audit') {
+      expect(await screen.findByText('Chưa sẵn sàng')).toBeInTheDocument();
+      expect(
+        screen.queryByText('Không có quyền truy cập'),
+      ).not.toBeInTheDocument();
+    } else {
+      expect(
+        await screen.findByText('Không có quyền truy cập'),
+      ).toBeInTheDocument();
+      expect(screen.queryByText('Chưa sẵn sàng')).not.toBeInTheDocument();
+    }
+  },
+);
+
+test('placeholder access is limited to active accounts and does not release features', () => {
+  const route = appRouteCatalog[1];
+  expect(canViewAppRoute(null, route)).toBe(false);
+  expect(
+    canViewAppRoute({ ...fixtureActors.Manager, isActive: false }, route),
+  ).toBe(false);
+  expect(
+    canViewAppRoute(fixtureActors.Manager, {
+      ...route,
+      availability: 'available',
+    }),
+  ).toBe(false);
+});
+
+test('global administration requires a global capability rather than the global Property flag', () => {
+  const route = appRouteCatalog.find(
+    (candidate) => candidate.id === 'user-permission-audit',
+  )!;
+  expect(canViewAppRoute(fixtureActors.Owner, route)).toBe(true);
+  expect(
+    canViewAppRoute(
+      { ...fixtureActors.Manager, hasGlobalPropertyAccess: true },
+      route,
+    ),
+  ).toBe(false);
+  expect(
+    canViewAppRoute(
+      { ...fixtureActors.Manager, globalCapabilities: ['access.users.manage'] },
+      route,
+    ),
+  ).toBe(true);
 });

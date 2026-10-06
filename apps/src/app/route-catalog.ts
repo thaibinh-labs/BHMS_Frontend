@@ -9,6 +9,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
+import { canAny, type CurrentActor } from '@/lib/session/session-contract';
+
 export type NavigationSection = 'operations' | 'reports' | 'administration';
 export type PropertyScopeRequirement = 'none' | 'optional' | 'required';
 export type RouteAvailability = 'available' | 'unavailable';
@@ -132,6 +134,18 @@ export const getAppRoute = (id: AppRouteMetadata['id']) => {
 
 export const getNavigationItems = (surface: 'sidebar' | 'mobile') =>
   appRouteCatalog.map((route) => ({ ...route, surface }));
+
+/** Viewing an unavailable placeholder does not establish Property access. */
+export const canViewAppRoute = (
+  actor: CurrentActor | null,
+  route: AppRouteMetadata,
+) => {
+  if (!actor?.isActive) return false;
+  if (route.propertyScope !== 'none' && route.availability === 'unavailable') {
+    return true;
+  }
+  return canAny(actor, route.requiredCapabilities);
+};
 
 export const getBreadcrumbs = (route: AppRouteMetadata) =>
   route.breadcrumb === 'root'

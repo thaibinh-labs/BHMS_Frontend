@@ -15,30 +15,27 @@ const ownerCapabilities = [
 
 export const fixtureActors: Record<FixtureRole, CurrentActor> = {
   Owner: {
-    id: 'actor-owner',
+    id: '00000000-0000-4000-8000-000000000001',
     displayName: 'Chủ hệ thống',
-    roles: ['Owner'],
-    capabilities: ownerCapabilities,
+    hasGlobalPropertyAccess: true,
+    globalCapabilities: ownerCapabilities,
+    accessVersion: '00000000-0000-4000-8000-000000000101',
     isActive: true,
   },
   Manager: {
-    id: 'actor-manager',
+    id: '00000000-0000-4000-8000-000000000002',
     displayName: 'Quản lý khu trọ',
-    roles: ['Manager'],
-    capabilities: [
-      'report.operational.read',
-      'property.read',
-      'tenant.read',
-      'contract.read',
-      'invoice.read',
-    ],
+    hasGlobalPropertyAccess: false,
+    globalCapabilities: [],
+    accessVersion: '00000000-0000-4000-8000-000000000102',
     isActive: true,
   },
   CashierAccountant: {
-    id: 'actor-cashier',
+    id: '00000000-0000-4000-8000-000000000003',
     displayName: 'Thu ngân',
-    roles: ['CashierAccountant'],
-    capabilities: ['property.read', 'invoice.read'],
+    hasGlobalPropertyAccess: false,
+    globalCapabilities: [],
+    accessVersion: '00000000-0000-4000-8000-000000000103',
     isActive: true,
   },
 };

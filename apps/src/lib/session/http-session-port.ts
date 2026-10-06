@@ -5,12 +5,12 @@ import {
   type RequestOptions,
 } from '@/lib/api-client';
 
-import type {
-  CurrentActor,
-  SessionPort,
-  SignInInput,
+import {
+  parseCurrentActor,
+  type SessionPort,
+  type SignInInput,
 } from './session-contract';
-import { tokenStore, type BearerTokens } from './token-store';
+import { normalizeBearerTokens, tokenStore } from './token-store';
 
 export type SessionHttpClient = {
   get<T>(url: string, options?: RequestOptions): Promise<T>;
@@ -18,32 +18,37 @@ export type SessionHttpClient = {
 };
 
 const anonymousApi = createHttpClient();
-let refreshInFlight: Promise<string | null> | null = null;
+const createTokenRefresher = (client: SessionHttpClient) => {
+  let refreshInFlight: Promise<string | null> | null = null;
 
-const refreshBearerToken = () => {
-  if (refreshInFlight) return refreshInFlight;
+  return () => {
+    if (refreshInFlight) return refreshInFlight;
 
-  const tokens = tokenStore.read();
-  if (!tokens) return Promise.resolve(null);
+    const tokens = tokenStore.read();
+    if (!tokens) return Promise.resolve(null);
 
-  refreshInFlight = anonymousApi
-    .post<BearerTokens>('/api/Users/refresh', {
-      refreshToken: tokens.refreshToken,
-    })
-    .then((refreshedTokens) => {
-      tokenStore.write(refreshedTokens);
-      return refreshedTokens.accessToken;
-    })
-    .catch(() => {
-      tokenStore.clear();
-      return null;
-    })
-    .finally(() => {
-      refreshInFlight = null;
-    });
+    refreshInFlight = client
+      .post<unknown>('/api/Users/refresh', {
+        refreshToken: tokens.refreshToken,
+      })
+      .then((response) => {
+        const refreshedTokens = normalizeBearerTokens(response);
+        tokenStore.write(refreshedTokens);
+        return refreshedTokens.accessToken;
+      })
+      .catch(() => {
+        tokenStore.clear();
+        return null;
+      })
+      .finally(() => {
+        refreshInFlight = null;
+      });
 
-  return refreshInFlight;
+    return refreshInFlight;
+  };
 };
+
+const refreshBearerToken = createTokenRefresher(anonymousApi);
 
 configureSessionAccess({
   getBearerToken: async () => tokenStore.read()?.accessToken ?? null,
@@ -54,35 +59,51 @@ configureSessionAccess({
 export const createHttpSessionPort = (
   client: SessionHttpClient = api,
   unauthenticatedClient: SessionHttpClient = anonymousApi,
-): SessionPort => ({
-  restore: async () => {
-    if (!tokenStore.read()) return null;
-    return client.get<CurrentActor>('/api/Users/me');
-  },
-  getCurrentActor: () => client.get<CurrentActor>('/api/Users/me'),
-  signIn: async (input: SignInInput) => {
-    const tokens = await unauthenticatedClient.post<BearerTokens>(
-      '/api/Users/login',
-      input,
-    );
-    tokenStore.write(tokens);
+): SessionPort => {
+  // The default port and HTTP retry share a single refresh request.
+  const refreshToken =
+    unauthenticatedClient === anonymousApi
+      ? refreshBearerToken
+      : createTokenRefresher(unauthenticatedClient);
 
+  const loadCurrentActor = async () => {
     try {
-      return await client.get<CurrentActor>('/api/Users/me');
+      return parseCurrentActor(await client.get<unknown>('/api/Users/me'));
     } catch (error) {
       tokenStore.clear();
       throw error;
     }
-  },
-  refresh: async () => {
-    const token = await refreshBearerToken();
-    return token ? client.get<CurrentActor>('/api/Users/me') : null;
-  },
-  signOut: async () => {
-    try {
-      await client.post<void>('/api/Users/logout', {});
-    } finally {
-      tokenStore.clear();
-    }
-  },
-});
+  };
+
+  return {
+    restore: async () => {
+      if (!tokenStore.read()) return null;
+      return loadCurrentActor();
+    },
+    getCurrentActor: loadCurrentActor,
+    signIn: async (input: SignInInput) => {
+      try {
+        const response = await unauthenticatedClient.post<unknown>(
+          '/api/Users/login',
+          input,
+        );
+        tokenStore.write(normalizeBearerTokens(response));
+        return await loadCurrentActor();
+      } catch (error) {
+        tokenStore.clear();
+        throw error;
+      }
+    },
+    refresh: async () => {
+      const token = await refreshToken();
+      return token ? loadCurrentActor() : null;
+    },
+    signOut: async () => {
+      try {
+        await client.post<void>('/api/Users/logout', {});
+      } finally {
+        tokenStore.clear();
+      }
+    },
+  };
+};

@@ -81,9 +81,15 @@ export const SessionProvider = ({
         }
       },
       refresh: async () => {
-        const refreshedActor = await port.refresh();
-        setActor(refreshedActor);
-        setStatus(refreshedActor ? 'authenticated' : 'anonymous');
+        try {
+          const refreshedActor = await port.refresh();
+          setActor(refreshedActor);
+          setStatus(refreshedActor ? 'authenticated' : 'anonymous');
+        } catch (error) {
+          setActor(null);
+          setStatus('anonymous');
+          throw error;
+        }
       },
       signOut: async () => {
         try {

@@ -61,3 +61,36 @@ test('notifies the session once when refresh cannot recover a 401 response', asy
   });
   expect(onAuthenticationLost).toHaveBeenCalledTimes(1);
 });
+
+test('does not refresh a second time when the retried request is still unauthorized', async () => {
+  const refreshBearerToken = vi.fn().mockResolvedValue('refreshed-token');
+  const requests = vi.fn();
+  server.use(
+    http.get('*/api/Users/me', () => {
+      requests();
+      return new HttpResponse(null, { status: 401 });
+    }),
+  );
+  const client = createHttpClient({
+    getBearerToken: async () => 'expired-token',
+    refreshBearerToken,
+  });
+  await expect(client.get('/api/Users/me')).rejects.toMatchObject({
+    status: 401,
+  });
+  expect(refreshBearerToken).toHaveBeenCalledTimes(1);
+  expect(requests).toHaveBeenCalledTimes(2);
+});
+
+test.each(['/api/Users/login', '/api/Users/refresh', '/api/Users/logout'])(
+  'does not attempt token recovery for %s',
+  async (path) => {
+    const refreshBearerToken = vi.fn();
+    server.use(
+      http.post(`*${path}`, () => new HttpResponse(null, { status: 401 })),
+    );
+    const client = createHttpClient({ refreshBearerToken });
+    await expect(client.post(path, {})).rejects.toMatchObject({ status: 401 });
+    expect(refreshBearerToken).not.toHaveBeenCalled();
+  },
+);

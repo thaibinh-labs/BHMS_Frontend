@@ -1,9 +1,28 @@
+import { z } from 'zod';
+
 export type CurrentActor = {
   id: string;
   displayName: string;
-  roles: readonly string[];
-  capabilities: readonly string[];
   isActive: boolean;
+  hasGlobalPropertyAccess: boolean;
+  globalCapabilities: readonly string[];
+  accessVersion: string;
+};
+
+const currentActorSchema = z.object({
+  id: z.string().uuid(),
+  displayName: z.string(),
+  isActive: z.boolean(),
+  hasGlobalPropertyAccess: z.boolean(),
+  globalCapabilities: z.array(z.string()),
+  accessVersion: z.string().uuid(),
+});
+
+export const parseCurrentActor = (response: unknown): CurrentActor => {
+  const result = currentActorSchema.safeParse(response);
+  if (!result.success) throw new Error('Invalid current user response.');
+  if (!result.data.isActive) throw new Error('Inactive account.');
+  return result.data;
 };
 
 export type SignInInput = {
@@ -13,7 +32,8 @@ export type SignInInput = {
 
 /**
  * A feature-facing session boundary. It intentionally contains no browser
- * token storage policy; the eventual backend contract owns that decision.
+ * token storage policy. CurrentActor contains global access only; Property
+ * permissions require a separate server-derived access document.
  */
 export interface SessionPort {
   restore(): Promise<CurrentActor | null>;
@@ -26,7 +46,7 @@ export interface SessionPort {
 export const can = (
   actor: CurrentActor | null | undefined,
   capability: string,
-) => Boolean(actor?.isActive && actor.capabilities.includes(capability));
+) => Boolean(actor?.isActive && actor.globalCapabilities.includes(capability));
 
 export const canAny = (
   actor: CurrentActor | null | undefined,
