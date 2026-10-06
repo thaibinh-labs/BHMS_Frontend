@@ -1,0 +1,176 @@
+import { useQueryClient } from '@tanstack/react-query';
+import * as React from 'react';
+import type {
+  FieldErrors,
+  FieldValues,
+  Path,
+  UseFormReturn,
+} from 'react-hook-form';
+
+import { Button } from '@/components/ui/button';
+import { getPropertyAccess } from '@/features/properties/api/properties';
+import type { ApiError } from '@/lib/api-error';
+import { actorQueryKey } from '@/lib/property-context';
+
+import { useAccessScope, BackToAccess } from './access-common';
+
+export const useEditorAuthority = (
+  target: string,
+  capability: string,
+  enabled = true,
+) => {
+  const scope = useAccessScope();
+  const client = useQueryClient();
+  const [checked, setChecked] = React.useState(false);
+  const [error, setError] = React.useState<ApiError | null>(null);
+  const latest = React.useRef(scope);
+  latest.current = scope;
+  const verify = React.useCallback(async () => {
+    const currentScope = latest.current;
+    const actor = await currentScope.revalidateActor();
+    const deny = () => {
+      throw {
+        kind: 'forbidden',
+        status: 403,
+        title: 'Không có quyền thực hiện',
+        fieldErrors: {},
+      } satisfies ApiError;
+    };
+    if (!actor || actor.id !== currentScope.actor?.id) return deny();
+    if (currentScope.global) {
+      if (
+        !actor.hasGlobalPropertyAccess ||
+        !actor.globalCapabilities.includes(capability)
+      )
+        return deny();
+      return { global: true, capabilities: actor.globalCapabilities };
+    }
+    if (!currentScope.propertyId) return deny();
+    const access = await getPropertyAccess(currentScope.propertyId);
+    client.setQueryData(
+      actorQueryKey(actor, 'property-access', currentScope.propertyId),
+      access,
+    );
+    if (
+      latest.current.propertyId !== currentScope.propertyId ||
+      access.accessVersion !== actor.accessVersion ||
+      !access.effectiveCapabilities.includes(capability)
+    )
+      return deny();
+    return {
+      global: actor.hasGlobalPropertyAccess,
+      capabilities: access.effectiveCapabilities,
+    };
+  }, [capability, client]);
+  React.useEffect(() => {
+    let active = true;
+    setChecked(false);
+    setError(null);
+    if (!enabled) return undefined;
+    void verify()
+      .then(() => {
+        if (active) setChecked(true);
+      })
+      .catch((cause) => {
+        if (active) setError(cause as ApiError);
+      });
+    return () => {
+      active = false;
+    };
+  }, [
+    target,
+    scope.actor?.id,
+    scope.actor?.accessVersion,
+    scope.propertyId,
+    scope.global,
+    verify,
+    enabled,
+  ]);
+  return { checked, error, verify };
+};
+
+const collectErrors = (
+  errors: FieldErrors,
+  prefix = '',
+): { field: string; message: string }[] =>
+  Object.entries(errors).flatMap(([name, value]) => {
+    if (!value || typeof value !== 'object' || name === 'ref') return [];
+    const field = prefix ? `${prefix}.${name}` : name;
+    if (typeof value.message === 'string')
+      return [{ field, message: value.message }];
+    return collectErrors(value as FieldErrors, field);
+  });
+export const ValidationSummary = ({ errors }: { errors: FieldErrors }) => {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const items = collectErrors(errors);
+  const signature = items
+    .map((item) => `${item.field}:${item.message}`)
+    .join('|');
+  React.useEffect(() => {
+    if (signature) ref.current?.focus();
+  }, [signature]);
+  if (!items.length) return null;
+  return (
+    <div
+      ref={ref}
+      tabIndex={-1}
+      role="alert"
+      className="space-y-2 rounded-card border border-destructive p-3 focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <h2 className="font-medium">Kiểm tra thông tin trước khi lưu</h2>
+      <ul className="list-inside list-disc text-sm">
+        {items.map((item) => (
+          <li key={item.field}>
+            <a
+              href={`#field-${item.field}`}
+              onClick={(event) => {
+                event.preventDefault();
+                document.getElementById(`field-${item.field}`)?.focus();
+              }}
+            >
+              {item.message}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
+export const applyServerErrors = <T extends FieldValues>(
+  form: UseFormReturn<T>,
+  error: ApiError,
+) => {
+  for (const [key, messages] of Object.entries(error.fieldErrors ?? {})) {
+    const field = key.charAt(0).toLowerCase() + key.slice(1);
+    form.setError(field as Path<T>, {
+      type: 'server',
+      message: messages.join(' '),
+    });
+  }
+};
+export const FieldError = ({
+  message,
+  id,
+}: {
+  message?: string;
+  id: string;
+}) =>
+  message ? (
+    <p id={id} className="text-sm text-destructive-text" role="alert">
+      {message}
+    </p>
+  ) : null;
+export const EditorActions = ({
+  disabled,
+  busy,
+}: {
+  disabled: boolean;
+  busy: boolean;
+}) => (
+  <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t bg-background py-3">
+    <BackToAccess />
+    <Button type="submit" disabled={disabled || busy}>
+      {busy ? 'Đang lưu…' : 'Lưu thay đổi'}
+    </Button>
+  </div>
+);

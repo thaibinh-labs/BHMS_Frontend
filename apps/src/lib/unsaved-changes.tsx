@@ -1,0 +1,120 @@
+import * as React from 'react';
+import { useBlocker } from 'react-router';
+
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+
+type Entry = { dirty: boolean; busy: boolean };
+type Guard = {
+  register: (id: string, entry: Entry | null) => void;
+  requestAction: (action: () => void) => void;
+  approved: (action: () => void) => void;
+};
+const Context = React.createContext<Guard | null>(null);
+
+export const UnsavedChangesProvider = ({
+  children,
+}: {
+  children: React.ReactNode;
+}) => {
+  const [entries, setEntries] = React.useState<Record<string, Entry>>({});
+  const [action, setAction] = React.useState<(() => void) | null>(null);
+  const bypass = React.useRef(false);
+  const busy = Object.values(entries).some((entry) => entry.busy);
+  const dirty = Object.values(entries).some((entry) => entry.dirty);
+  const blocker = useBlocker(() => !bypass.current && (dirty || busy));
+  const register = React.useCallback((id: string, entry: Entry | null) => {
+    setEntries((current) => {
+      const next = { ...current };
+      if (entry) next[id] = entry;
+      else delete next[id];
+      return next;
+    });
+  }, []);
+  const approved = React.useCallback((callback: () => void) => {
+    bypass.current = true;
+    callback();
+    queueMicrotask(() => {
+      bypass.current = false;
+    });
+  }, []);
+  React.useEffect(() => {
+    if (!dirty && !busy) return undefined;
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', beforeUnload);
+    return () => window.removeEventListener('beforeunload', beforeUnload);
+  }, [dirty, busy]);
+  const cancel = () => {
+    setAction(null);
+    if (blocker.state === 'blocked') blocker.reset();
+  };
+  return (
+    <Context.Provider
+      value={{
+        register,
+        approved,
+        requestAction: (callback) => {
+          if (dirty || busy) setAction(() => callback);
+          else callback();
+        },
+      }}
+    >
+      {children}
+      <AlertDialog
+        open={Boolean(action) || blocker.state === 'blocked'}
+        onOpenChange={(open) => {
+          if (!open) cancel();
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {busy ? 'Đang lưu thay đổi' : 'Bỏ thay đổi chưa lưu?'}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {busy
+                ? 'Chờ yêu cầu hoàn tất trước khi rời trang.'
+                : 'Các thay đổi chưa lưu sẽ bị bỏ khi bạn tiếp tục.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <Button variant="secondary" onClick={cancel}>
+              Ở lại
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={busy}
+              onClick={() => {
+                const pending = action;
+                setAction(null);
+                if (blocker.state === 'blocked') blocker.proceed();
+                else if (pending) approved(pending);
+              }}
+            >
+              Bỏ thay đổi
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Context.Provider>
+  );
+};
+export const useOptionalUnsavedChanges = () => React.useContext(Context);
+export const useDirtyForm = (dirty: boolean, busy = false) => {
+  const register = React.useContext(Context)?.register;
+  const id = React.useId();
+  React.useEffect(() => {
+    register?.(id, { dirty, busy });
+    return () => register?.(id, null);
+  }, [register, id, dirty, busy]);
+};

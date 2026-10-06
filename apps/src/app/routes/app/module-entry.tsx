@@ -8,6 +8,7 @@ import {
 } from '@/app/route-catalog';
 import { PageContainer, PageHeader } from '@/components/layouts';
 import { ForbiddenState, UnavailableState } from '@/components/states';
+import { useOptionalPropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 
 type RouteHandle = { routeId?: AppRouteMetadata['id'] };
@@ -36,6 +37,7 @@ export const AppRouteGuard = ({
 
 const ModuleEntryRoute = () => {
   const { actor } = useSession();
+  const context = useOptionalPropertyContext();
   const match = [...useMatches()]
     .reverse()
     .find(
@@ -54,7 +56,7 @@ const ModuleEntryRoute = () => {
       <PageContainer>
         <AppRouteGuard
           route={route}
-          isAllowed={canViewAppRoute(actor, route)}
+          isAllowed={canViewAppRoute(actor, route, context)}
         />
       </PageContainer>
     </>

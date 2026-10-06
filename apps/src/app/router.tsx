@@ -39,12 +39,24 @@ export const createAppRoutes = (queryClient: QueryClient) => [
       </ProtectedRoute>
     ),
     ErrorBoundary: AppRootErrorBoundary,
-    children: appRouteCatalog.map((route) => ({
-      path: route.path,
-      handle: { routeId: route.id },
-      lazy: () =>
-        import('./routes/app/module-entry').then(convert(queryClient)),
-    })),
+    children: appRouteCatalog.flatMap((route) =>
+      (route.id === 'user-permission-audit'
+        ? [
+            'access',
+            'access/users/:userId',
+            'access/members/:userId',
+            'access/roles/:roleId',
+          ]
+        : [route.path]
+      ).map((path) => ({
+        path,
+        handle: { routeId: route.id },
+        lazy: () =>
+          route.id === 'user-permission-audit'
+            ? import('./routes/app/access').then(convert(queryClient))
+            : import('./routes/app/module-entry').then(convert(queryClient)),
+      })),
+    ),
   },
   {
     path: '*',

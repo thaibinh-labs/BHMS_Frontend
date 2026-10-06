@@ -11,7 +11,7 @@ test('retries a failed query once using the shared query convention', async () =
       queryKey: ['retry-proof'],
       queryFn: async () => {
         attempts += 1;
-        if (attempts === 1) throw new Error('temporary failure');
+        if (attempts === 1) throw { status: null };
         return 'recovered';
       },
     }),

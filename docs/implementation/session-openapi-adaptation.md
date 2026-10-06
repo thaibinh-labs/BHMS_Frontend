@@ -48,9 +48,11 @@ with empty global capabilities. This does not establish Property authorization.
 Global administration requires one of the route's existing global capabilities.
 The account menu displays the authenticated display name rather than a role.
 
-No Property discovery/access lookup, CRUD, access administration, Building/Floor,
-or two-factor UI is implemented. All existing business feature gates remain
-unavailable. Fixtures use the current-user wire shape and UUIDs; fixture account
+I0–I2 now implement Property discovery/contextual access and dedicated access
+administration lists/editors. Property mutations, Building/Floor, audit history,
+other business modules, and two-factor UI remain unavailable. See
+[the current integration record](current-api-integration.md). Fixtures use the
+current-user wire shape and UUIDs; fixture account
 labels select demo identities only and never authorize production behavior.
 
 The example environment files use
@@ -62,7 +64,8 @@ Local `.env` files remain user-owned. Browser checks run with API mocking enable
 Contract inspection and mock-backed tests establish frontend adaptation.
 They do not establish live backend authorization or integration.
 
-Verification completed on 2026-10-06 from `apps`:
+The following is the earlier session-only verification on 2026-10-06 from `apps`;
+I0–I2 verification and live blockers are tracked in the current integration record:
 
 | Check                                                                            | Result                                                                          |
 | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |

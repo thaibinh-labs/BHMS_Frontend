@@ -123,12 +123,12 @@ test.each(['signIn', 'restore', 'getCurrentActor', 'refresh'] as const)(
   },
 );
 
-test('failed current-user requests clear stored credentials', async () => {
+test('transient current-user failures preserve stored credentials for explicit recovery', async () => {
   const { client, port } = createClients();
   vi.mocked(client.get).mockRejectedValue(new Error('Unavailable'));
   tokenStore.write(tokens);
   await expect(port.restore()).rejects.toThrow('Unavailable');
-  expect(tokenStore.read()).toBeNull();
+  expect(tokenStore.read()).toEqual(tokens);
 });
 
 test('invalid login tokens clear old credentials without loading the actor', async () => {

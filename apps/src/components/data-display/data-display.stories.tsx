@@ -22,6 +22,7 @@ export const OperationalList: Story = {
         dateRange
       />
       <DataTable
+        label="Danh sách mẫu"
         data={rows}
         getRowId={(row) => row.id}
         columns={[

@@ -43,6 +43,7 @@ export type DataTableProps<Row> = {
   pagination?: PaginationMetadata;
   onPageChange?: (page: number) => void;
   rowActions?: (row: Row) => React.ReactNode;
+  label?: string;
 };
 export const DataTable = <Row,>({
   data,
@@ -52,6 +53,7 @@ export const DataTable = <Row,>({
   pagination,
   onPageChange,
   rowActions,
+  label,
 }: DataTableProps<Row>) => {
   if (state === 'loading') return <LoadingState label="Đang tải danh sách…" />;
   if (state === 'error') return <ErrorState />;
@@ -65,7 +67,7 @@ export const DataTable = <Row,>({
       : data.length === pagination.pageSize);
   return (
     <div className="space-y-3">
-      <TableElement>
+      <TableElement aria-label={label}>
         <TableHeader>
           <TableRow>
             {columns.map((column) => (

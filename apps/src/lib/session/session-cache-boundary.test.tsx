@@ -1,0 +1,124 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+import { clearOperationalFilters } from '@/components/data-display/operational-filters';
+import { view, screen, userEvent, waitFor } from '@/testing/test-utils';
+
+import { fixtureActors } from './fixture-actors';
+import { SessionCacheBoundary } from './session-cache-boundary';
+import type { CurrentActor, SessionPort } from './session-contract';
+import { SessionProvider, useSession } from './session-provider';
+
+let unmountCurrent: (() => void) | undefined;
+const Controls = () => {
+  const session = useSession();
+  return (
+    <>
+      <p>{session.actor?.displayName ?? 'anonymous'}</p>
+      <button onClick={() => void session.revalidateActor()}>Revalidate</button>
+      <button onClick={() => void session.signOut()}>Logout</button>
+    </>
+  );
+};
+const mount = (getActor: () => Promise<CurrentActor | null>) => {
+  const client = new QueryClient();
+  const actor = fixtureActors.Owner;
+  client.setQueryData(
+    ['actor', actor.id, actor.accessVersion, 'private'],
+    'private',
+  );
+  client.setQueryData(
+    ['actor', actor.id, 'older-revision', 'private'],
+    'older',
+  );
+  client.setQueryData(['public'], 'public');
+  const port: SessionPort = {
+    restore: async () => actor,
+    getCurrentActor: getActor,
+    signIn: async () => actor,
+    signOut: async () => undefined,
+    refresh: getActor,
+  };
+  unmountCurrent = view(
+    <QueryClientProvider client={client}>
+      <SessionProvider port={port}>
+        <SessionCacheBoundary />
+        <Controls />
+      </SessionProvider>
+    </QueryClientProvider>,
+  ).unmount;
+  return client;
+};
+test('logout cancels pending actor reads and removes all actor-owned revisions while retaining public data', async () => {
+  const client = mount(async () => fixtureActors.Owner);
+  await screen.findByText(fixtureActors.Owner.displayName);
+  const canceled = vi.fn();
+  const pending = client
+    .fetchQuery({
+      queryKey: [
+        'actor',
+        fixtureActors.Owner.id,
+        fixtureActors.Owner.accessVersion,
+        'pending',
+      ],
+      queryFn: ({ signal }) =>
+        new Promise((_resolve, reject) =>
+          signal.addEventListener('abort', () => {
+            canceled();
+            reject(new Error('aborted'));
+          }),
+        ),
+    })
+    .catch(() => undefined);
+  await userEvent.click(screen.getByText('Logout'));
+  await screen.findByText('anonymous');
+  await pending;
+  await waitFor(() =>
+    expect(
+      client
+        .getQueryCache()
+        .findAll({ queryKey: ['actor', fixtureActors.Owner.id] }),
+    ).toHaveLength(0),
+  );
+  expect(canceled).toHaveBeenCalledOnce();
+  expect(client.getQueryData(['public'])).toBe('public');
+});
+test('account replacement removes prior actor data and stale actor revalidation cannot restore a logged-out session', async () => {
+  const client = mount(async () => fixtureActors.Manager);
+  await screen.findByText(fixtureActors.Owner.displayName);
+  await userEvent.click(screen.getByText('Revalidate'));
+  await screen.findByText(fixtureActors.Manager.displayName);
+  await waitFor(() =>
+    expect(
+      client
+        .getQueryCache()
+        .findAll({ queryKey: ['actor', fixtureActors.Owner.id] }),
+    ).toHaveLength(0),
+  );
+  unmountCurrent?.();
+  let resolve!: (actor: CurrentActor) => void;
+  mount(
+    () =>
+      new Promise((done) => {
+        resolve = done;
+      }),
+  );
+  await screen.findByText(fixtureActors.Owner.displayName);
+  await userEvent.click(screen.getByText('Revalidate'));
+  await userEvent.click(screen.getByText('Logout'));
+  resolve(fixtureActors.Owner);
+  await screen.findByText('anonymous');
+});
+test('filter reset retains selected and global Property context', () => {
+  expect(
+    clearOperationalFilters(
+      new URLSearchParams('propertyId=P&q=test&page=3&status=active'),
+      false,
+    ).toString(),
+  ).toBe('propertyId=P');
+  expect(
+    clearOperationalFilters(
+      new URLSearchParams('scope=all&q=test'),
+      false,
+    ).toString(),
+  ).toBe('scope=all');
+});

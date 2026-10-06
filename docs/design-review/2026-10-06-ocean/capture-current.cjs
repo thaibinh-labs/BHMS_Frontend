@@ -1,0 +1,27 @@
+const { chromium } = require('../../../apps/node_modules/@playwright/test');
+const path = require('path');
+const fs = require('fs');
+(async () => {
+  const browser = await chromium.launch({ channel: 'msedge', headless: true });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('http://127.0.0.1:3017/app/access?scope=all');
+  await page.getByLabel('Email', { exact: true }).fill('owner@local');
+  await page.getByLabel('Mật khẩu').fill('demo');
+  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  await page.getByRole('link', { name: /Xem quyền của/ }).first().waitFor();
+  await page.screenshot({ path: path.join(__dirname, 'current-access.png'), fullPage: true });
+  await page.goto('http://127.0.0.1:3017/app/access/members/00000000-0000-4000-8000-000000000002?propertyId=10000000-0000-4000-8000-000000000001');
+  await page.getByLabel('Email', { exact: true }).fill('owner@local');
+  await page.getByLabel('Mật khẩu').fill('demo');
+  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  await page.getByLabel('Vai trò khu trọ', { exact: true }).waitFor();
+  await page.screenshot({ path: path.join(__dirname, 'current-member.png'), fullPage: true });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('main').parentElement).paddingLeft === '0px');
+  await page.screenshot({ path: path.join(__dirname, 'current-member-mobile.png'), fullPage: true });
+  const mobileLayout = await page.evaluate(() => ({ viewport: innerWidth, documentWidth: document.documentElement.scrollWidth, computedFont: getComputedStyle(document.body).fontFamily, overflow: [...document.querySelectorAll('body *')].filter(el => el.getBoundingClientRect().right > innerWidth + 2).slice(0,12).map(el => ({ tag: el.tagName, text: el.textContent.slice(0,50), width: el.getBoundingClientRect().width, right: el.getBoundingClientRect().right })) }));
+  fs.writeFileSync(path.join(__dirname, 'current-browser-evidence.json'), JSON.stringify({ date: '2026-10-06', source: 'current checkout with existing MSW fixtures; not live backend', errors, mobileLayout }, null, 2));
+  await browser.close();
+})().catch(error => { console.error(error); process.exit(1); });

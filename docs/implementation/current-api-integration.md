@@ -1,0 +1,127 @@
+# I0–I2 integration record — 2026-10-06
+
+The implementation preserves React 18/Vite, existing shared primitives and
+Vietnamese product copy. Starting frontend commit: `d951a87`. Property discovery
+and selected access are prerequisites; Property mutations, hierarchy screens,
+account provisioning/lifecycle, audit history, and unsupported modules are excluded.
+Backend and specifications are inspected sources; neither repository is changed.
+
+## Inspected contract and ownership
+
+The live unauthenticated OpenAPI document was inspected at
+`https://localhost:7296/openapi/v1.json` on 2026-10-06 and frozen as
+[openapi-2026-10-06.json](contracts/openapi-2026-10-06.json). It contains 35 operations
+on 26 paths. Contract inspection used a shell certificate bypass only; live
+browser tests retain HTTPS verification. This is contract evidence, not authenticated
+integration evidence.
+
+| Operations | Frontend ownership / boundary |
+|---|---|
+| POST `/api/Users/login`, `/refresh`, `/logout`; GET `/api/Users/me` | Existing HTTP SessionPort; I0 extends revalidation and error/cancellation handling |
+| GET `/api/v1/properties`, `/api/v1/properties/{propertyId}` | `features/properties/api`; read-only discovery/detail used by Header and assignment picker |
+| GET `/api/v1/properties/{propertyId}/access` | I1 current-actor context; never use it as the target member document |
+| GET `/api/v1/users`; GET/PUT `/api/v1/users/{userId}/access` | I2 global users, Owner complete replacement; payload includes untouched assignments |
+| GET `/api/v1/roles`; PUT `/api/v1/roles/{roleId}` | I2 shared defaults / protected Owner; global management only |
+| GET `/api/v1/access/capabilities` | Owner catalog; requires global `access.roles.manage` |
+| GET `/api/v1/properties/{propertyId}/users`; GET/PUT `/users/{userId}/access` below that Property | I2 existing-member administration with contextual `access.users.manage` |
+| GET/POST `/api/v1/properties/{propertyId}/roles`; PUT `/roles/{roleId}` below that Property | I2 local roles; reads allow either access administration capability; writes require `access.roles.manage` |
+| POST/PUT Property and POST deactivate/reactivate (4 operations) | Outside implementation |
+| Building 6 / nested Floor 6 operations | Outside implementation; no hierarchy/Room UI unlocked |
+
+No role-detail endpoint exists. Detail editors resolve a role from the appropriate
+role-list response. No reason field is added to access writes.
+
+Backend supplements inspected alongside OpenAPI:
+
+- `BHMS_Backend/src/Web/Endpoints/AccessAdministration.cs`, `Properties.cs`,
+  `Users.cs`, application Property queries/validators, and
+  `src/Infrastructure/Identity/Access/AccessService.*.cs` define read/write boundaries.
+- `BHMS_Backend/docs/api-error-contract.md` defines stable `code`, safe correlation
+  IDs, and optional `currentVersion`. Handle `resource_not_found`,
+  `duplicate_resource`, `lifecycle_conflict`, and `concurrency_conflict` even where
+  OpenAPI does not enumerate their responses. A bare 409 remains generic; titles
+  never determine concurrency behavior.
+- Integer wire values accept numeric/string integers; Property version is uint32.
+  User access / Role revisions remain opaque UUID strings. Reject malformed
+  responses without embedding private payloads in errors.
+- Current actor supplies only identity/global authorization/revision. Selected
+  Property access supplies role-derived, additional, and effective capabilities.
+  Discovery is server-scoped before filtering/pagination, not globally gated staff UI.
+- Complete replacement, direct/indirect self guards, protected Owner, readable
+  membership, and delegated ceilings are enforced by the backend. Frontend
+  validation assists users; it does not prove server enforcement.
+
+Business sources: `BHMS_Specifications/00-foundation/decision-log.md` DEC-074 and
+`01-domain/user-permission-audit-specification.md` REQ-PERM-001–016. Property-owned
+custom roles are current P1, superseding older custom-role exclusions.
+
+## Runtime and interaction
+
+Authenticated actor → actor/revision-scoped discovery → explicit URL selection
+or actor-specific remembered/default choice → authoritative Property access →
+shared route/navigation/action policy. Owner defaults to `scope=all`; staff use
+`propertyId=P`. Invalid explicit IDs stay denied; remembered revoked choices can
+fall back to server ordering. Staff with no options receive an explicit empty state.
+Login preserves query context. Filter resets preserve Header-owned Property scope.
+
+Queries consume abort signals. Context switches cancel obsolete Property requests;
+logout/account replacement clears actor-owned cache. Reads retry one transient
+failure; invalid contracts, authorization/business errors and cancellations do not
+retry. Mutations never automatically retry business failures; the pre-existing
+one-time 401 authentication recovery remains in the HTTP boundary.
+
+Editors revalidate actor/context before opening for writes and again before
+submission. Full role-plus-grants outcomes must fit delegated authority. Shared
+roles are read-only in Property views; existing names are immutable. Owner-critical
+capabilities/activity and direct self access are protected. Destructive membership,
+role activity and Owner-status changes require confirmation. Conflict drafts remain
+intact until the user explicitly reloads and confirms discard. Success invalidates
+affected data and revalidates access; server session invalidation uses the existing
+authentication flow. Switching context from a detail returns to `/app/access`.
+
+Dedicated routes: `/app/access`; `/users/:userId?scope=all`,
+`/members/:userId?propertyId=P`, `/roles/:roleId` with explicit context, and
+`/roles/new?propertyId=P`, all beneath `/app/access`.
+
+UI decisions apply `ui-ux-pro-max` error-summary/keyboard/touch guidance to existing
+DESIGN.md tokens: visible labels, linked/focused error summaries, announcements,
+44px discovery choices, keyboard-controlled search/popover, module grouping and
+separate role-derived permissions versus additive grants with effective preview.
+On small screens the Header brand uses its mark so the selector stays usable.
+No new palette, font or animation framework is introduced.
+
+## Verification and checkpoint acceptance
+
+Implementation exists for I0, I1 and I2. **No checkpoint is marked complete** until
+its relevant authenticated live journeys pass. Mock-backed browser checks are
+explicitly separate from live checks.
+
+Local verification on 2026-10-06:
+
+- `yarn check-types` — passed.
+- `yarn eslint src --ignore-path .gitignore` — passed.
+- `yarn vitest run --maxWorkers=1 --minWorkers=1` — 167 tests passed.
+- `yarn build` — passed; Vite reported the existing large-chunk advisory.
+- `yarn playwright test --workers=2` — 23 mock-backed tests passed, including
+  375/768/1024/1440px responsive and light/dark coverage.
+- `yarn build-storybook` and
+  `yarn playwright test --config playwright.storybook.config.ts` — build passed
+  and 3 Storybook smoke tests passed. Storybook emitted dependency/deprecation,
+  missing optional asset, and bundle-size advisories.
+- `yarn playwright test --config playwright.live.config.ts` — blocked at the
+  configuration preflight; the 3 authenticated journeys were skipped because
+  the required environment configuration is absent. This is not live evidence.
+
+The separate `apps/playwright.live.config.ts` disables API mocking and uses
+localhost origin, environment-supplied credentials and an isolated pre-provisioned
+dataset. It does not provision accounts, migrate schemas, reset access or relax
+HTTPS/CORS. See [live test setup](live-integration-testing.md).
+
+Current blocker: these variables were absent: `BHMS_E2E_OWNER_EMAIL`,
+`BHMS_E2E_OWNER_PASSWORD`, `BHMS_E2E_DELEGATE_EMAIL`,
+`BHMS_E2E_DELEGATE_PASSWORD`, `BHMS_E2E_PROPERTY_ID`, `BHMS_E2E_MEMBER_ID`,
+`BHMS_E2E_MEMBER_GRANT`, and `BHMS_E2E_DATASET`. OpenAPI is reachable, but this
+does not establish browser certificate trust, authenticated API behavior, or a
+dedicated dataset. Live Owner and delegated journeys, server stale-session
+handling, escalation/protected/readability rejection and concurrency must be
+recorded before I0–I2 receive live acceptance.

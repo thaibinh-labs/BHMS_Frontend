@@ -26,21 +26,22 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { env } from '@/config/env';
 import { paths } from '@/config/paths';
 import { useSession } from '@/lib/session/session-provider';
 import { useTheme } from '@/lib/theme/theme-provider';
+import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 import { cn } from '@/utils/cn';
 
-export const AppShell = ({ children }: { children: React.ReactNode }) => {
+export const AppShell = ({
+  children,
+  propertySwitcher,
+}: {
+  children: React.ReactNode;
+  propertySwitcher?: React.ReactNode;
+}) => {
   const { actor, signOut } = useSession();
+  const guard = useOptionalUnsavedChanges();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(false);
@@ -114,7 +115,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
             )}
           </Button>
           <div className="flex shrink-0 items-center font-semibold lg:hidden">
-            <RentixLogo markClassName="size-7" />
+            <RentixLogo showName={false} markClassName="size-7" />
           </div>
           {env.ENABLE_API_MOCKING && (
             <Badge
@@ -140,18 +141,11 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
               type="search"
             />
           </div>
-          <div className="hidden min-w-0 md:block md:w-48 xl:w-56">
-            <Select disabled>
-              <SelectTrigger aria-label="Phạm vi khu trọ">
-                <SelectValue placeholder="Phạm vi khu trọ" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="future">
-                  Chọn khu trọ khi có dữ liệu
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          {propertySwitcher ?? (
+            <Button disabled variant="outline" aria-label="Phạm vi khu trọ">
+              Phạm vi khu trọ
+            </Button>
+          )}
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
             <div className="hidden items-center gap-1 sm:flex">
               <Button
@@ -206,7 +200,10 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   disabled={isSigningOut}
-                  onSelect={() => void handleSignOut()}
+                  onSelect={() => {
+                    if (guard) guard.requestAction(() => void handleSignOut());
+                    else void handleSignOut();
+                  }}
                 >
                   <LogOut className="mr-2 size-4" />
                   {isSigningOut ? 'Đang đăng xuất…' : 'Đăng xuất'}

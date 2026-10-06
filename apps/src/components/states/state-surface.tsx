@@ -136,7 +136,7 @@ export const ErrorState = ({
       className={className}
       action={
         onRetry && (
-          <Button onClick={onRetry} variant="outline">
+          <Button type="button" onClick={onRetry} variant="outline">
             Thử lại
           </Button>
         )
@@ -160,12 +160,49 @@ export const ApiErrorState = ({
 }) => {
   if (error.kind === 'forbidden')
     return <ForbiddenState className={className} />;
+  if (error.kind === 'not-found')
+    return (
+      <EmptyState
+        title="Không tìm thấy dữ liệu"
+        description="Dữ liệu không tồn tại hoặc không còn trong phạm vi truy cập."
+        className={className}
+      />
+    );
+
+  if (
+    error.kind === 'duplicate-conflict' ||
+    error.kind === 'lifecycle-conflict' ||
+    error.kind === 'duplicate-or-lifecycle-conflict'
+  ) {
+    const duplicate = error.kind === 'duplicate-conflict';
+    const lifecycle = error.kind === 'lifecycle-conflict';
+    return (
+      <StateSurface
+        role="alert"
+        className={className}
+        title={
+          duplicate
+            ? 'Dữ liệu đã tồn tại'
+            : lifecycle
+              ? 'Trạng thái không cho phép thao tác'
+              : 'Không thể hoàn tất thay đổi'
+        }
+        description={
+          duplicate
+            ? 'Thông tin bị trùng. Hãy kiểm tra và cập nhật thông tin.'
+            : lifecycle
+              ? 'Kiểm tra trạng thái hiện tại trước khi tiếp tục.'
+              : 'Kiểm tra dữ liệu và trạng thái hiện tại trước khi tiếp tục.'
+        }
+        icon={<CircleAlert className="size-8" aria-hidden="true" />}
+      />
+    );
+  }
 
   const kind: ErrorKind =
     error.kind === 'validation'
       ? 'validation'
-      : error.kind === 'duplicate-or-lifecycle-conflict' ||
-          error.kind === 'concurrency-conflict'
+      : error.kind === 'concurrency-conflict'
         ? 'conflict'
         : 'system';
 

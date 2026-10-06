@@ -1,16 +1,33 @@
 import type { CurrentActor } from './session-contract';
 
-export type FixtureRole = 'Owner' | 'Manager' | 'CashierAccountant';
+export type FixtureRole =
+  | 'Owner'
+  | 'Manager'
+  | 'CashierAccountant'
+  | 'Delegate';
 
 const ownerCapabilities = [
-  'report.operational.read',
+  'property.create',
   'property.read',
+  'property.manage',
   'tenant.read',
+  'tenant.manage',
+  'tenant.sensitive.read',
   'contract.read',
+  'contract.manage',
+  'deposit.record',
+  'billing.read',
+  'billing.manage',
   'invoice.read',
+  'invoice.manage',
+  'invoice.correct',
+  'payment.record',
+  'payment.correct',
   'access.users.manage',
   'access.roles.manage',
   'audit.read',
+  'report.operational.read',
+  'report.financial.read',
 ] as const;
 
 export const fixtureActors: Record<FixtureRole, CurrentActor> = {
@@ -36,6 +53,14 @@ export const fixtureActors: Record<FixtureRole, CurrentActor> = {
     hasGlobalPropertyAccess: false,
     globalCapabilities: [],
     accessVersion: '00000000-0000-4000-8000-000000000103',
+    isActive: true,
+  },
+  Delegate: {
+    id: '00000000-0000-4000-8000-000000000004',
+    displayName: 'Quản trị khu trọ',
+    hasGlobalPropertyAccess: false,
+    globalCapabilities: [],
+    accessVersion: '00000000-0000-4000-8000-000000000104',
     isActive: true,
   },
 };

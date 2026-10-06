@@ -18,6 +18,7 @@ type SessionState = {
   canAny: (capabilities: readonly string[]) => boolean;
   signIn: (input: SignInInput) => Promise<CurrentActor>;
   refresh: () => Promise<void>;
+  revalidateActor: () => Promise<CurrentActor | null>;
   signOut: () => Promise<void>;
 };
 
@@ -36,13 +37,17 @@ export const SessionProvider = ({
 }: SessionProviderProps) => {
   const [actor, setActor] = React.useState<CurrentActor | null>(null);
   const [status, setStatus] = React.useState<SessionState['status']>('loading');
+  const generation = React.useRef(0);
 
   const restore = React.useCallback(async () => {
+    const requestGeneration = generation.current;
     try {
       const restoredActor = await port.restore();
+      if (generation.current !== requestGeneration) return;
       setActor(restoredActor);
       setStatus(restoredActor ? 'authenticated' : 'anonymous');
     } catch {
+      if (generation.current !== requestGeneration) return;
       setActor(null);
       setStatus('anonymous');
     }
@@ -56,6 +61,7 @@ export const SessionProvider = ({
     if (port !== defaultSessionPort) return undefined;
     return tokenStore.subscribe(() => {
       if (!tokenStore.read()) {
+        generation.current += 1;
         setActor(null);
         setStatus('anonymous');
       }
@@ -69,29 +75,57 @@ export const SessionProvider = ({
       can: (capability) => can(actor, capability),
       canAny: (capabilities) => canAny(actor, capabilities),
       signIn: async (input) => {
+        const requestGeneration = ++generation.current;
         try {
           const signedInActor = await port.signIn(input);
+          if (generation.current !== requestGeneration)
+            throw new Error('Session changed.');
           setActor(signedInActor);
           setStatus('authenticated');
           return signedInActor;
         } catch (error) {
-          setActor(null);
-          setStatus('anonymous');
+          if (generation.current === requestGeneration) {
+            setActor(null);
+            setStatus('anonymous');
+          }
           throw error;
         }
       },
       refresh: async () => {
+        const requestGeneration = generation.current;
         try {
           const refreshedActor = await port.refresh();
+          if (generation.current !== requestGeneration) return;
           setActor(refreshedActor);
           setStatus(refreshedActor ? 'authenticated' : 'anonymous');
         } catch (error) {
+          if (generation.current !== requestGeneration) throw error;
           setActor(null);
           setStatus('anonymous');
           throw error;
         }
       },
+      revalidateActor: async () => {
+        const requestGeneration = generation.current;
+        try {
+          const current = await port.getCurrentActor();
+          if (generation.current !== requestGeneration) return null;
+          setActor(current);
+          setStatus(current ? 'authenticated' : 'anonymous');
+          return current;
+        } catch (error) {
+          if (
+            generation.current === requestGeneration &&
+            (error as { status?: number }).status === 401
+          ) {
+            setActor(null);
+            setStatus('anonymous');
+          }
+          throw error;
+        }
+      },
       signOut: async () => {
+        generation.current += 1;
         try {
           await port.signOut();
         } finally {

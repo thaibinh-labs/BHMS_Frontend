@@ -11,6 +11,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip/tooltip';
+import { useOptionalPropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 import { cn } from '@/utils/cn';
 
@@ -27,6 +28,7 @@ const sections: NavigationSection[] = [
 
 export const SidebarNav = ({ collapsed = false }: { collapsed?: boolean }) => {
   const { actor } = useSession();
+  const context = useOptionalPropertyContext();
   return (
     <TooltipProvider delayDuration={250}>
       <nav
@@ -40,7 +42,7 @@ export const SidebarNav = ({ collapsed = false }: { collapsed?: boolean }) => {
           const items = appRouteCatalog.filter(
             (item) =>
               item.navigationSection === section &&
-              canViewAppRoute(actor, item),
+              canViewAppRoute(actor, item, context),
           );
           if (!items.length) return null;
           return (
@@ -69,7 +71,7 @@ export const SidebarNav = ({ collapsed = false }: { collapsed?: boolean }) => {
                       <TooltipTrigger asChild>
                         <NavLink
                           end={item.path === ''}
-                          to={item.href}
+                          to={`${item.href}${context?.contextSearch ?? ''}`}
                           aria-label={item.label}
                           className={({ isActive }) =>
                             cn(
@@ -90,7 +92,7 @@ export const SidebarNav = ({ collapsed = false }: { collapsed?: boolean }) => {
                     <NavLink
                       end={item.path === ''}
                       key={item.id}
-                      to={item.href}
+                      to={`${item.href}${context?.contextSearch ?? ''}`}
                       className={({ isActive }) =>
                         cn(
                           'flex min-h-10 items-center gap-3 rounded-control px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring',

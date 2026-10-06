@@ -5,6 +5,7 @@ const allowedSessionRequests = [
   'POST /api/Users/refresh',
   'POST /api/Users/logout',
   'GET /api/Users/me',
+  'GET /api/v1/properties',
 ];
 const apiRequestsByPage = new WeakMap<Page, Set<string>>();
 
@@ -22,7 +23,10 @@ test.afterEach(({ page }) => {
   const requests = [...(apiRequestsByPage.get(page) ?? [])];
   expect(requests).toContain('POST /api/Users/login');
   for (const request of requests)
-    expect(allowedSessionRequests).toContain(request);
+    expect(
+      allowedSessionRequests.includes(request) ||
+        /^GET \/api\/v1\/properties\/[a-f\d-]+(?:\/access)?$/.test(request),
+    ).toBe(true);
 });
 
 const signIn = async (page: Page, account = 'owner') => {
@@ -50,7 +54,7 @@ test.describe('Mock access and application shell', () => {
     await expect(page.getByRole('banner')).toHaveCount(0);
     await signIn(page);
 
-    await expect(page).toHaveURL(/\/app\/properties$/);
+    await expect(page).toHaveURL(/\/app\/properties(?:\?|$)/);
     await expect(
       page.getByRole('img', { name: 'Rentix' }).first(),
     ).toBeVisible();
@@ -98,7 +102,7 @@ test.describe('Mock access and application shell', () => {
     }) => {
       await page.goto('/app/tenants');
       await signIn(page, account);
-      await expect(page).toHaveURL(/\/app\/tenants$/);
+      await expect(page).toHaveURL(/\/app\/tenants(?:\?|$)/);
       await expect(page.getByText('Chưa sẵn sàng')).toBeVisible();
       await expect(page.getByText('Không có quyền truy cập')).toHaveCount(0);
       await expect(

@@ -15,7 +15,7 @@ const LocationDisplay = () => {
   return <output data-testid="location">{location.pathname}</output>;
 };
 
-test('keeps the property scope selector visibly disabled until its contract exists', async () => {
+test('renders a safe disabled scope slot when no connected switcher is supplied', async () => {
   view(
     <MemoryRouter>
       <ThemeProvider>
@@ -29,7 +29,7 @@ test('keeps the property scope selector visibly disabled until its contract exis
   );
 
   expect(
-    screen.getByRole('combobox', { name: 'Phạm vi khu trọ' }),
+    screen.getByRole('button', { name: 'Phạm vi khu trọ' }),
   ).toBeDisabled();
   await screen.findByText('Quản lý khu trọ');
   expect(screen.getByText('QL')).toBeInTheDocument();

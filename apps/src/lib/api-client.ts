@@ -13,7 +13,13 @@ export type SessionAccessPort = {
   onAuthenticationLost?: () => void;
 };
 
-export type RequestOptions = Pick<AxiosRequestConfig, 'signal' | 'headers'>;
+export type QueryParameters = Record<
+  string,
+  string | number | boolean | undefined
+>;
+export type RequestOptions = Pick<AxiosRequestConfig, 'signal' | 'headers'> & {
+  params?: QueryParameters;
+};
 
 export const createHttpClient = (session: SessionAccessPort = {}) => {
   const client = Axios.create({ baseURL: env.API_URL });
@@ -31,6 +37,7 @@ export const createHttpClient = (session: SessionAccessPort = {}) => {
   client.interceptors.response.use(
     (response) => response.data,
     async (error) => {
+      if (Axios.isCancel(error)) return Promise.reject(error);
       const config = error.config as
         | (InternalAxiosRequestConfig & {
             _authenticationRetried?: boolean;
@@ -54,6 +61,8 @@ export const createHttpClient = (session: SessionAccessPort = {}) => {
           config.headers.Authorization = `Bearer ${token}`;
           return client.request(config);
         }
+      }
+      if (error.response?.status === 401 && config?._authenticationRetried) {
         session.onAuthenticationLost?.();
       }
 
@@ -72,6 +81,8 @@ export const createHttpClient = (session: SessionAccessPort = {}) => {
       client.get<T, T>(url, options),
     post: <T>(url: string, body?: unknown, options?: RequestOptions) =>
       client.post<T, T>(url, body, options),
+    put: <T>(url: string, body: unknown, options?: RequestOptions) =>
+      client.put<T, T>(url, body, options),
   };
 };
 

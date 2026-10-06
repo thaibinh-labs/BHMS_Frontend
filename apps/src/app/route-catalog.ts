@@ -9,6 +9,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
+import type { PropertyContextValue } from '@/lib/property-context';
 import { canAny, type CurrentActor } from '@/lib/session/session-contract';
 
 export type NavigationSection = 'operations' | 'reports' | 'administration';
@@ -116,13 +117,9 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     navigationSection: 'administration',
     icon: ShieldCheck,
     breadcrumb: 'include',
-    requiredCapabilities: [
-      'access.users.manage',
-      'access.roles.manage',
-      'audit.read',
-    ],
-    propertyScope: 'none',
-    availability: 'unavailable',
+    requiredCapabilities: ['access.users.manage', 'access.roles.manage'],
+    propertyScope: 'optional',
+    availability: 'available',
   },
 ] as const;
 
@@ -139,12 +136,16 @@ export const getNavigationItems = (surface: 'sidebar' | 'mobile') =>
 export const canViewAppRoute = (
   actor: CurrentActor | null,
   route: AppRouteMetadata,
+  context?: Pick<PropertyContextValue, 'can'> | null,
 ) => {
   if (!actor?.isActive) return false;
   if (route.propertyScope !== 'none' && route.availability === 'unavailable') {
     return true;
   }
-  return canAny(actor, route.requiredCapabilities);
+  if (context) return route.requiredCapabilities.some(context.can);
+  return (
+    actor.hasGlobalPropertyAccess && canAny(actor, route.requiredCapabilities)
+  );
 };
 
 export const getBreadcrumbs = (route: AppRouteMetadata) =>

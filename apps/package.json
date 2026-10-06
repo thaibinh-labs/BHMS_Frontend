@@ -9,6 +9,8 @@
     "preview": "vite preview",
     "test": "vitest",
     "test-e2e": "pm2 start \"yarn run-mock-server\" --name server && yarn playwright test",
+    "test-e2e-live": "playwright test --config playwright.live.config.ts",
+    "test-e2e-storybook": "yarn build-storybook && playwright test --config playwright.storybook.config.ts",
     "prepare": "husky",
     "lint": "eslint src --ignore-path .gitignore",
     "check-types": "tsc --project tsconfig.json --pretty --noEmit",

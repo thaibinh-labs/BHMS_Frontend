@@ -16,7 +16,14 @@ The implementation order is intentionally strict:
 
 The strategy does not add Future P2+ capabilities such as reservations, room
 transfer, checkout settlement, automated invoices, tenant portal, QR payment,
-or custom roles.
+or a tenant portal. DEC-074 places Property-owned custom operational roles,
+editable default mappings, and delegated access administration in P1.
+
+The 2026-10-06 execution order for the current checkout is I0 integration
+foundation, I1 Property context, and I2 access administration. This precedes
+Property mutations and replaces the earlier Create Property-first unlock
+sequence below. See [the integration record](current-api-integration.md) for
+the inspected contract, implementation, and live acceptance blockers.
 
 ## 2. Current baseline and migration rule
 
@@ -373,7 +380,11 @@ evidence for a complete access journey.
 
 #### Why this bridge is required
 
-The current source deliberately stops before a usable login journey:
+The following describes the historical pre-B7 gap, not the current source.
+The HTTP SessionPort now implements login/refresh/logout/current actor, and
+SessionProvider exposes sign-in and actor revalidation. I1/I2 add contextual
+Property access and the access administration entry; other business routes
+remain unavailable. Preserve this bridge as historical planning context:
 
 - The login route renders only a message that login will be configured in A3,
   although the A3 session abstraction already exists. No form invokes the
@@ -466,18 +477,21 @@ route and shared shell -> catalogue navigation or unavailable/forbidden state
 
 #### Backend handoff required before live login
 
-Before replacing the mock adapter, agree one released contract for:
+The released contract is now inspected and adapted in
+[the session adaptation record](session-openapi-adaptation.md). The earlier
+handoff checklist was:
 
 1. login/refresh payloads, access-token expiry, and logout semantics;
 2. current actor data: ID, display name, active status, capabilities,
-   PropertyScope assignments, and field-visibility permissions;
+   global access status and global capabilities; Property permissions are
+   retrieved separately from the selected-Property access endpoint;
 3. approved browser token/cookie storage and the 401-refresh policy; and
 4. ProblemDetails for invalid credentials, inactive account, expiry, forbidden
    action, and unexpected failure.
 
-Implement this as a dedicated live-session adapter behind SessionPort and a
-real-backend test suite. Do not turn mock session paths into an implicit
-backend requirement without that agreement.
+The HTTP adapter exists behind SessionPort. The separate live Playwright
+configuration disables mocking; authenticated evidence still requires
+environment-supplied credentials and a dedicated pre-provisioned dataset.
 
 #### Page-unlock sequence after B7
 

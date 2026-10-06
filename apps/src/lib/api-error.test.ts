@@ -6,7 +6,7 @@ test.each([
   [403, {}, 'forbidden'],
   [404, {}, 'not-found'],
   [409, { title: 'Duplicate code' }, 'duplicate-or-lifecycle-conflict'],
-  [409, { type: 'https://example.test/concurrency' }, 'concurrency-conflict'],
+  [409, { code: 'concurrency_conflict' }, 'concurrency-conflict'],
   [500, {}, 'unexpected'],
 ] as const)('maps ProblemDetails status %s to %s', (status, body, kind) => {
   expect(toApiError(status, body, 'corr-1')).toMatchObject({

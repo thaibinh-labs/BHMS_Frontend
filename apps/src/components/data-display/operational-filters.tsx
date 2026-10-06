@@ -36,8 +36,13 @@ const updateParam = (params: URLSearchParams, key: string, value?: string) => {
   return params;
 };
 
-const clearOperationalFilters = (params: URLSearchParams) => {
-  operationalFilterKeys.forEach((key) => params.delete(key));
+export const clearOperationalFilters = (
+  params: URLSearchParams,
+  clearProperty: boolean,
+) => {
+  operationalFilterKeys
+    .filter((key) => clearProperty || key !== 'propertyId')
+    .forEach((key) => params.delete(key));
   params.delete('page');
   return params;
 };
@@ -138,7 +143,10 @@ export const OperationalFilters = ({
           variant="ghost"
           onClick={() =>
             setSearchParams((current) =>
-              clearOperationalFilters(new URLSearchParams(current)),
+              clearOperationalFilters(
+                new URLSearchParams(current),
+                Boolean(propertyOptions),
+              ),
             )
           }
         >

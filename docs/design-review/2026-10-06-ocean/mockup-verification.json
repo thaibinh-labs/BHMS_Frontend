@@ -1,0 +1,191 @@
+{
+  "date": "2026-10-06",
+  "scope": "isolated HTML review prototype; no production or live-backend verification",
+  "checks": [
+    "Removal confirmation opens and Escape closes it.",
+    "Search returns an explicit no-results state; clear restores four sample rows.",
+    "Role validation identifies and focuses the invalid name; a valid simulated save announces success.",
+    "Inherited permissions remain disabled; changing a grant updates the count; leaving a draft opens discard confirmation.",
+    "Conflict retains the draft; explicit reload is guarded.",
+    "All five screens fit 320, 375, 768, 1024 and 1440px without page or app horizontal overflow.",
+    "Reduced-motion removes accordion-icon transitions."
+  ],
+  "layouts": [
+    {
+      "screen": "home",
+      "viewport": 320,
+      "documentWidth": 320,
+      "appWidth": 320,
+      "appClient": 320
+    },
+    {
+      "screen": "members",
+      "viewport": 320,
+      "documentWidth": 320,
+      "appWidth": 320,
+      "appClient": 320
+    },
+    {
+      "screen": "member",
+      "viewport": 320,
+      "documentWidth": 320,
+      "appWidth": 320,
+      "appClient": 320
+    },
+    {
+      "screen": "role",
+      "viewport": 320,
+      "documentWidth": 320,
+      "appWidth": 320,
+      "appClient": 320
+    },
+    {
+      "screen": "states",
+      "viewport": 320,
+      "documentWidth": 320,
+      "appWidth": 320,
+      "appClient": 320
+    },
+    {
+      "screen": "home",
+      "viewport": 375,
+      "documentWidth": 375,
+      "appWidth": 375,
+      "appClient": 375
+    },
+    {
+      "screen": "members",
+      "viewport": 375,
+      "documentWidth": 375,
+      "appWidth": 375,
+      "appClient": 375
+    },
+    {
+      "screen": "member",
+      "viewport": 375,
+      "documentWidth": 375,
+      "appWidth": 375,
+      "appClient": 375
+    },
+    {
+      "screen": "role",
+      "viewport": 375,
+      "documentWidth": 375,
+      "appWidth": 375,
+      "appClient": 375
+    },
+    {
+      "screen": "states",
+      "viewport": 375,
+      "documentWidth": 375,
+      "appWidth": 375,
+      "appClient": 375
+    },
+    {
+      "screen": "home",
+      "viewport": 768,
+      "documentWidth": 768,
+      "appWidth": 720,
+      "appClient": 720
+    },
+    {
+      "screen": "members",
+      "viewport": 768,
+      "documentWidth": 768,
+      "appWidth": 720,
+      "appClient": 720
+    },
+    {
+      "screen": "member",
+      "viewport": 768,
+      "documentWidth": 768,
+      "appWidth": 720,
+      "appClient": 720
+    },
+    {
+      "screen": "role",
+      "viewport": 768,
+      "documentWidth": 768,
+      "appWidth": 720,
+      "appClient": 720
+    },
+    {
+      "screen": "states",
+      "viewport": 768,
+      "documentWidth": 768,
+      "appWidth": 720,
+      "appClient": 720
+    },
+    {
+      "screen": "home",
+      "viewport": 1024,
+      "documentWidth": 1024,
+      "appWidth": 976,
+      "appClient": 976
+    },
+    {
+      "screen": "members",
+      "viewport": 1024,
+      "documentWidth": 1024,
+      "appWidth": 976,
+      "appClient": 976
+    },
+    {
+      "screen": "member",
+      "viewport": 1024,
+      "documentWidth": 1024,
+      "appWidth": 976,
+      "appClient": 976
+    },
+    {
+      "screen": "role",
+      "viewport": 1024,
+      "documentWidth": 1024,
+      "appWidth": 976,
+      "appClient": 976
+    },
+    {
+      "screen": "states",
+      "viewport": 1024,
+      "documentWidth": 1024,
+      "appWidth": 976,
+      "appClient": 976
+    },
+    {
+      "screen": "home",
+      "viewport": 1440,
+      "documentWidth": 1440,
+      "appWidth": 1392,
+      "appClient": 1392
+    },
+    {
+      "screen": "members",
+      "viewport": 1440,
+      "documentWidth": 1440,
+      "appWidth": 1392,
+      "appClient": 1392
+    },
+    {
+      "screen": "member",
+      "viewport": 1440,
+      "documentWidth": 1440,
+      "appWidth": 1392,
+      "appClient": 1392
+    },
+    {
+      "screen": "role",
+      "viewport": 1440,
+      "documentWidth": 1440,
+      "appWidth": 1392,
+      "appClient": 1392
+    },
+    {
+      "screen": "states",
+      "viewport": 1440,
+      "documentWidth": 1440,
+      "appWidth": 1392,
+      "appClient": 1392
+    }
+  ],
+  "errors": []
+}

@@ -18,7 +18,12 @@ export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 
   if (!actor) {
     return (
-      <Navigate to={paths.auth.login.getHref(location.pathname)} replace />
+      <Navigate
+        to={paths.auth.login.getHref(
+          `${location.pathname}${location.search}${location.hash}`,
+        )}
+        replace
+      />
     );
   }
 

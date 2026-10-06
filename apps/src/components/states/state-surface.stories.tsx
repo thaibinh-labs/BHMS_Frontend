@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
 import {
+  ApiErrorState,
   EmptyState,
   ErrorState,
   ForbiddenState,
@@ -11,6 +12,30 @@ import {
 const meta: Meta = { title: 'States/StateSurface' };
 export default meta;
 type Story = StoryObj;
+export const StableApiErrors: Story = {
+  render: () => (
+    <div className="grid max-w-2xl gap-4 p-6">
+      {(
+        [
+          'not-found',
+          'duplicate-conflict',
+          'lifecycle-conflict',
+          'concurrency-conflict',
+        ] as const
+      ).map((kind) => (
+        <ApiErrorState
+          key={kind}
+          error={{
+            kind,
+            status: kind === 'not-found' ? 404 : 409,
+            title: 'Server wording is not rendered',
+            fieldErrors: {},
+          }}
+        />
+      ))}
+    </div>
+  ),
+};
 export const VietnameseStates: Story = {
   render: () => (
     <div className="grid max-w-2xl gap-4 p-6">

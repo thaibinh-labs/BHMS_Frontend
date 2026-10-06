@@ -67,8 +67,15 @@ export const createHttpSessionPort = (
       : createTokenRefresher(unauthenticatedClient);
 
   const loadCurrentActor = async () => {
+    let response: unknown;
     try {
-      return parseCurrentActor(await client.get<unknown>('/api/Users/me'));
+      response = await client.get<unknown>('/api/Users/me');
+    } catch (error) {
+      if ((error as { status?: number }).status === 401) tokenStore.clear();
+      throw error;
+    }
+    try {
+      return parseCurrentActor(response);
     } catch (error) {
       tokenStore.clear();
       throw error;

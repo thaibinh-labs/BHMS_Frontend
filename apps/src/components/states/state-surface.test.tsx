@@ -19,7 +19,7 @@ test('renders a labelled loading region and invokes retry for recoverable errors
 
 test.each([
   ['validation', 'Cần kiểm tra lại thông tin'],
-  ['duplicate-or-lifecycle-conflict', 'Dữ liệu đã thay đổi'],
+  ['duplicate-or-lifecycle-conflict', 'Không thể hoàn tất thay đổi'],
   ['concurrency-conflict', 'Dữ liệu đã thay đổi'],
   ['unexpected', 'Không thể hoàn tất yêu cầu'],
 ] as const)(

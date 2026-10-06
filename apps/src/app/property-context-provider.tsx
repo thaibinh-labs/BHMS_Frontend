@@ -1,0 +1,254 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import * as React from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
+
+import {
+  getProperties,
+  getProperty,
+  getPropertyAccess,
+} from '@/features/properties/api/properties';
+import { uuidSchema, type PropertyAccess } from '@/lib/api-contracts';
+import type { ApiError } from '@/lib/api-error';
+import {
+  PropertyContext,
+  actorQueryKey,
+  type PropertySelection,
+} from '@/lib/property-context';
+import { useSession } from '@/lib/session/session-provider';
+import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
+
+export const PropertyContextProvider = ({
+  children,
+}: {
+  children: React.ReactNode;
+}) => {
+  const { actor, revalidateActor } = useSession();
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const guard = useOptionalUnsavedChanges();
+  const [validating, setValidating] = React.useState(false);
+  const attemptedRevisionRefresh = React.useRef<string | null>(null);
+  const selection: PropertySelection = params.has('scope')
+    ? params.get('scope') === 'all' &&
+      !params.has('propertyId') &&
+      actor?.hasGlobalPropertyAccess
+      ? { kind: 'all' }
+      : { kind: 'invalid' }
+    : params.has('propertyId')
+      ? uuidSchema.safeParse(params.get('propertyId')).success
+        ? { kind: 'property', propertyId: params.get('propertyId')! }
+        : { kind: 'invalid' }
+      : { kind: 'none' };
+  const id = selection.kind === 'property' ? selection.propertyId : null;
+  const discovery = useQuery({
+    queryKey: actorQueryKey(actor, 'properties', { page: 1, pageSize: 20 }),
+    queryFn: ({ signal }) => getProperties({ page: 1, pageSize: 20 }, signal),
+    enabled: Boolean(actor),
+  });
+  const property = useQuery({
+    queryKey: actorQueryKey(actor, 'property', id),
+    queryFn: ({ signal }) => getProperty(id!, signal),
+    enabled: Boolean(actor && id),
+  });
+  const access = useQuery({
+    queryKey: actorQueryKey(actor, 'property-access', id),
+    queryFn: ({ signal }) => getPropertyAccess(id!, signal),
+    enabled: Boolean(actor && id),
+    staleTime: 0,
+  });
+  const storageKey = actor ? `bhms.property.${actor.id}` : null;
+  React.useEffect(() => {
+    if (selection.kind !== 'none' || !actor) return;
+    if (actor.hasGlobalPropertyAccess) {
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.set('scope', 'all');
+          return next;
+        },
+        { replace: true },
+      );
+      return;
+    }
+    if (!discovery.data) return;
+    let cancelled = false;
+    const restoreSelection = async () => {
+      let remembered: string | null = null;
+      try {
+        remembered = sessionStorage.getItem(storageKey!);
+      } catch {
+        /* Storage is optional. */
+      }
+      let restored = discovery.data.items[0]?.id;
+      if (uuidSchema.safeParse(remembered).success) {
+        try {
+          await Promise.all([
+            client.fetchQuery({
+              queryKey: actorQueryKey(actor, 'property', remembered),
+              queryFn: ({ signal }) => getProperty(remembered!, signal),
+              staleTime: 0,
+            }),
+            client.fetchQuery({
+              queryKey: actorQueryKey(actor, 'property-access', remembered),
+              queryFn: ({ signal }) => getPropertyAccess(remembered!, signal),
+              staleTime: 0,
+            }),
+          ]);
+          restored = remembered!;
+        } catch {
+          /* A revoked remembered choice falls back to server discovery. */
+        }
+      }
+      if (cancelled || !restored) return;
+      setParams(
+        (current) => {
+          if (current.has('propertyId') || current.has('scope')) return current;
+          const next = new URLSearchParams(current);
+          next.set('propertyId', restored!);
+          return next;
+        },
+        { replace: true },
+      );
+    };
+    void restoreSelection();
+    return () => {
+      cancelled = true;
+    };
+  }, [selection.kind, actor, discovery.data, storageKey, setParams, client]);
+  React.useEffect(() => {
+    if (!storageKey || !id || !property.data || !access.data) return;
+    try {
+      sessionStorage.setItem(storageKey, id);
+    } catch {
+      /* Storage is optional. */
+    }
+  }, [storageKey, id, property.data, access.data]);
+  const previous = React.useRef(id);
+  React.useEffect(() => {
+    const oldId = previous.current;
+    previous.current = id;
+    if (oldId && oldId !== id)
+      void client.cancelQueries({
+        predicate: (query) =>
+          query.queryKey[0] === 'actor' &&
+          query.queryKey[1] === actor?.id &&
+          query.queryKey.includes(oldId),
+      });
+  }, [id, actor?.id, client]);
+  React.useEffect(() => {
+    if (
+      !access.data ||
+      !actor ||
+      access.data.accessVersion === actor.accessVersion
+    )
+      return;
+    const mismatch = `${actor.id}:${id}:${actor.accessVersion}:${access.data.accessVersion}`;
+    if (attemptedRevisionRefresh.current === mismatch) return;
+    attemptedRevisionRefresh.current = mismatch;
+    void revalidateActor().catch(() => undefined);
+  }, [access.data, actor, id, revalidateActor]);
+  const validatedAccess =
+    access.data?.propertyId === id &&
+    access.data.accessVersion === actor?.accessVersion
+      ? access.data
+      : null;
+  const invalidError: ApiError = {
+    kind: 'not-found',
+    status: 404,
+    title: 'Phạm vi không hợp lệ',
+    fieldErrors: {},
+  };
+  const error =
+    selection.kind === 'invalid'
+      ? invalidError
+      : ((id
+          ? property.error ?? access.error
+          : selection.kind === 'none'
+            ? discovery.error
+            : null) as ApiError | null);
+  const status = error
+    ? 'error'
+    : selection.kind === 'all'
+      ? 'ready'
+      : selection.kind === 'none' && discovery.data?.items.length === 0
+        ? 'empty'
+        : validatedAccess && property.data
+          ? 'ready'
+          : 'loading';
+  const contextSearch = id
+    ? `?propertyId=${id}`
+    : selection.kind === 'all'
+      ? '?scope=all'
+      : '';
+  const switchTo = (nextId: string | null) => {
+    if (
+      (!nextId && !actor?.hasGlobalPropertyAccess) ||
+      (nextId && !uuidSchema.safeParse(nextId).success)
+    )
+      return;
+    const apply = () => {
+      const next = new URLSearchParams(location.search);
+      [
+        'scope',
+        'propertyId',
+        'page',
+        'q',
+        'tab',
+        'buildingId',
+        'floorId',
+      ].forEach((key) => next.delete(key));
+      if (nextId) next.set('propertyId', nextId);
+      else next.set('scope', 'all');
+      const path = location.pathname.startsWith('/app/access/')
+        ? '/app/access'
+        : location.pathname;
+      navigate(`${path}?${next.toString()}`);
+    };
+    if (guard) guard.requestAction(apply);
+    else apply();
+  };
+  const revalidate = async (): Promise<PropertyAccess | null> => {
+    setValidating(true);
+    try {
+      const current = await revalidateActor();
+      if (!current || current.id !== actor?.id) return null;
+      if (!id) return null;
+      const fresh = await client.fetchQuery({
+        queryKey: actorQueryKey(current, 'property-access', id),
+        queryFn: ({ signal }) => getPropertyAccess(id, signal),
+        staleTime: 0,
+      });
+      if (fresh.accessVersion !== current.accessVersion)
+        throw new Error('Access revision changed.');
+      return fresh;
+    } finally {
+      setValidating(false);
+    }
+  };
+  return (
+    <PropertyContext.Provider
+      value={{
+        selection,
+        status,
+        property: property.data ?? null,
+        access: validatedAccess,
+        error: error ?? null,
+        contextSearch,
+        switchTo,
+        revalidate,
+        isValidating: validating || access.isFetching,
+        can: (capability) =>
+          status === 'ready' &&
+          (selection.kind === 'all'
+            ? Boolean(actor?.globalCapabilities.includes(capability))
+            : Boolean(
+                validatedAccess?.effectiveCapabilities.includes(capability),
+              )),
+      }}
+    >
+      {children}
+    </PropertyContext.Provider>
+  );
+};

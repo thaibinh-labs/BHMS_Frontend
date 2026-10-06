@@ -1,14 +1,19 @@
 import { HttpResponse, http } from 'msw';
 
-import { fixtureActors, type FixtureRole } from '@/lib/session/fixture-actors';
+import { type FixtureRole } from '@/lib/session/fixture-actors';
 import type { SignInInput } from '@/lib/session/session-contract';
 
+import { fixtureActor } from './access-fixtures';
+import { createAccessHandlers } from './access-handlers';
+
 let currentFixtureRole: FixtureRole | null = null;
+let sessionRevision: string | null = null;
 
 const demoRoles: Record<string, FixtureRole> = {
   'owner@local': 'Owner',
   'manager@local': 'Manager',
   'cashier@local': 'CashierAccountant',
+  'delegate@local': 'Delegate',
 };
 
 const tokensFor = (role: FixtureRole) => ({
@@ -21,6 +26,7 @@ const tokensFor = (role: FixtureRole) => ({
 const authenticatedRole = (request: Request) => {
   const authorization = request.headers.get('authorization');
   return currentFixtureRole &&
+    sessionRevision === fixtureActor(currentFixtureRole).accessVersion &&
     authorization === `Bearer ${tokensFor(currentFixtureRole).accessToken}`
     ? currentFixtureRole
     : null;
@@ -28,6 +34,7 @@ const authenticatedRole = (request: Request) => {
 
 export const resetMockSession = () => {
   currentFixtureRole = null;
+  sessionRevision = null;
 };
 
 /** Mock contract mirrors the backend bearer-token endpoints for UI-only work. */
@@ -35,7 +42,7 @@ export const handlers = [
   http.get('*/api/Users/me', ({ request }) => {
     const role = authenticatedRole(request);
     return role
-      ? HttpResponse.json(fixtureActors[role])
+      ? HttpResponse.json(fixtureActor(role))
       : HttpResponse.json(
           {
             title: 'Authentication is required.',
@@ -55,12 +62,15 @@ export const handlers = [
     }
 
     currentFixtureRole = role;
+    sessionRevision = fixtureActor(role).accessVersion;
     return HttpResponse.json(tokensFor(role));
   }),
   http.post('*/api/Users/refresh', async ({ request }) => {
     const body = (await request.json()) as { refreshToken?: string };
     const role = currentFixtureRole;
-    return role && body.refreshToken === tokensFor(role).refreshToken
+    return role &&
+      sessionRevision === fixtureActor(role).accessVersion &&
+      body.refreshToken === tokensFor(role).refreshToken
       ? HttpResponse.json(tokensFor(role))
       : HttpResponse.json(
           {
@@ -83,4 +93,5 @@ export const handlers = [
     resetMockSession();
     return HttpResponse.json({});
   }),
+  ...createAccessHandlers(authenticatedRole),
 ];

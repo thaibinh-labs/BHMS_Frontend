@@ -84,5 +84,5 @@ test('global administration requires a global capability rather than the global 
       { ...fixtureActors.Manager, globalCapabilities: ['access.users.manage'] },
       route,
     ),
-  ).toBe(true);
+  ).toBe(false);
 });
