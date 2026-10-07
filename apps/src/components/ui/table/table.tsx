@@ -1,3 +1,4 @@
+/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- The named scroll region needs focus for keyboard horizontal scrolling. */
 import * as React from 'react';
 
 import { cn } from '@/utils/cn';
@@ -6,10 +7,22 @@ const TableElement = React.forwardRef<
   HTMLTableElement,
   React.HTMLAttributes<HTMLTableElement>
 >(({ className, ...props }, ref) => (
-  <div className="relative w-full overflow-auto">
+  <div
+    className="relative w-full overflow-auto rounded-card border border-border bg-card shadow-operational focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+    role="region"
+    aria-label={
+      props['aria-label']
+        ? props['aria-label'] + ' — cuộn ngang'
+        : 'Bảng dữ liệu — cuộn ngang'
+    }
+    tabIndex={0}
+  >
     <table
       ref={ref}
-      className={cn('w-full caption-bottom text-table', className)}
+      className={cn(
+        'w-full min-w-[36rem] caption-bottom text-table',
+        className,
+      )}
       {...props}
     />
   </div>
@@ -19,7 +32,11 @@ const TableHeader = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className, ...props }, ref) => (
-  <thead ref={ref} className={cn('[&_tr]:border-b', className)} {...props} />
+  <thead
+    ref={ref}
+    className={cn('bg-muted/70 [&_tr]:border-b', className)}
+    {...props}
+  />
 ));
 TableHeader.displayName = 'TableHeader';
 const TableBody = React.forwardRef<
@@ -54,7 +71,7 @@ const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      'border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted',
+      'border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-accent/70',
       className,
     )}
     {...props}
@@ -68,7 +85,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      'h-table-row px-table-cell-x text-left align-middle font-medium text-muted-foreground',
+      'h-control px-table-cell-x py-2 text-left align-middle text-xs font-semibold uppercase tracking-wide text-muted-foreground',
       className,
     )}
     {...props}
@@ -81,7 +98,10 @@ const TableCell = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <td
     ref={ref}
-    className={cn('px-table-cell-x py-table-cell-y align-middle', className)}
+    className={cn(
+      'h-table-row px-table-cell-x py-table-cell-y align-middle',
+      className,
+    )}
     {...props}
   />
 ));

@@ -9,7 +9,6 @@ import { Spinner } from '@/components/ui/spinner';
 import { queryConfig } from '@/lib/react-query';
 import { SessionCacheBoundary } from '@/lib/session/session-cache-boundary';
 import { SessionProvider } from '@/lib/session/session-provider';
-import { ThemeProvider } from '@/lib/theme/theme-provider';
 
 type AppProvidersProps = {
   children: React.ReactNode;
@@ -21,10 +20,10 @@ export const AppProviders = ({ children }: AppProvidersProps) => {
   );
 
   return (
-    <ThemeProvider>
+    <>
       <React.Suspense
         fallback={
-          <div className="flex h-screen w-screen items-center justify-center">
+          <div className="flex min-h-screen items-center justify-center bg-brand-gradient p-4 text-brand-foreground sm:p-6">
             <Spinner size="xl" />
           </div>
         }
@@ -40,6 +39,6 @@ export const AppProviders = ({ children }: AppProvidersProps) => {
           </QueryClientProvider>
         </ErrorBoundary>
       </React.Suspense>
-    </ThemeProvider>
+    </>
   );
 };

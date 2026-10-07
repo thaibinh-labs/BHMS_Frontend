@@ -10,7 +10,10 @@ export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 
   if (status === 'loading') {
     return (
-      <div className="flex h-screen items-center justify-center" role="status">
+      <div
+        className="flex min-h-screen items-center justify-center bg-brand-gradient p-4 text-brand-foreground sm:p-6"
+        role="status"
+      >
         <Spinner size="lg" />
       </div>
     );

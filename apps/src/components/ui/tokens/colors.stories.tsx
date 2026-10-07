@@ -12,47 +12,42 @@ const swatches = [
   ['Card', 'bg-card text-card-foreground'],
   ['Muted', 'bg-muted text-muted-foreground'],
   ['Accent / hover', 'bg-accent text-accent-foreground'],
-  ['Brand', 'bg-brand text-brand-foreground'],
+  ['Ocean 950 / sidebar', 'bg-ocean-950 text-white'],
+  ['Ocean 900 / primary', 'bg-ocean-900 text-white'],
+  ['Ocean 700 / hover', 'bg-ocean-700 text-white'],
+  ['Ocean 500 / accent', 'bg-ocean-500 text-ocean-950'],
+  ['Ocean 100 / soft surface', 'bg-ocean-100 text-ocean-950'],
+  ['Brand gradient / auth', 'bg-brand-gradient text-brand-foreground'],
   ['Primary', 'bg-primary text-primary-foreground'],
   ['Secondary', 'bg-secondary text-secondary-foreground'],
-  ['Sidebar', 'bg-sidebar text-sidebar-foreground'],
+  ['Sidebar surface', 'bg-sidebar text-sidebar-foreground'],
   ['Sidebar active item', 'bg-sidebar-accent text-sidebar-accent-foreground'],
-  ['Success', 'bg-success/10 text-success'],
-  ['Warning', 'bg-warning/10 text-warning'],
-  ['Information', 'bg-information/10 text-information'],
-  ['Destructive', 'bg-destructive/10 text-destructive-text'],
+  ['Success', 'bg-success-surface text-success'],
+  ['Warning', 'bg-warning-surface text-warning'],
+  ['Information', 'bg-information-surface text-information'],
+  ['Destructive', 'bg-destructive-surface text-destructive-text'],
   ['Disabled', 'bg-disabled text-disabled-foreground'],
 ] as const;
 
 export const SemanticPalette: Story = {
   render: () => (
     <div className="space-y-section bg-background p-page text-foreground">
+      <div
+        className="h-24 rounded-overlay bg-brand-gradient"
+        aria-label="Ocean application background"
+      />
       <section className="space-y-toolbar">
         <p className="text-label text-muted-foreground">Semantic palette</p>
         <h1 className="text-page-title">Foreground and background pairs</h1>
         <p className="text-body text-muted-foreground">
-          Monochrome surfaces and actions follow DESIGN.md. Muted text is
-          darkened for readability on the canvas. Dark mode is a neutral
-          extension; operational status meanings stay in labels and icons.
+          Ocean Blue uses a white workspace, a deep-navy navigation surface, and
+          a semantic blue scale for actions, selection, focus, and feedback.
         </p>
       </section>
 
       <div className="grid gap-form lg:grid-cols-2">
-        <section className="light space-y-toolbar rounded-card border bg-card p-form text-foreground">
+        <section className="space-y-toolbar rounded-card border bg-card p-form text-foreground">
           <h2 className="text-section-title">Light tokens</h2>
-          <div className="grid gap-toolbar sm:grid-cols-2">
-            {swatches.map(([label, className]) => (
-              <div
-                className={`rounded-md p-form text-label ${className}`}
-                key={label}
-              >
-                {label}
-              </div>
-            ))}
-          </div>
-        </section>
-        <section className="dark space-y-toolbar rounded-card border bg-background p-form text-foreground">
-          <h2 className="text-section-title">Dark tokens</h2>
           <div className="grid gap-toolbar sm:grid-cols-2">
             {swatches.map(([label, className]) => (
               <div
@@ -70,10 +65,10 @@ export const SemanticPalette: Story = {
         <p className="text-section-title">Surface hierarchy</p>
         <div className="mt-toolbar grid gap-toolbar sm:grid-cols-3">
           <div className="rounded-control border bg-background p-form text-body text-foreground">
-            Canvas — #f5f5f5
+            Workspace — #ffffff
           </div>
           <div className="rounded-control border bg-sidebar p-form text-body text-sidebar-foreground">
-            Sidebar — #fafafa
+            Sidebar — #03045e solid surface
           </div>
           <div className="rounded-control border bg-card p-form text-body text-card-foreground">
             Paper — #ffffff

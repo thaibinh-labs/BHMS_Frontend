@@ -3,7 +3,6 @@ import { MemoryRouter, useLocation } from 'react-router';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import { createFixtureSessionPort } from '@/lib/session/fixture-session-port';
 import { SessionProvider } from '@/lib/session/session-provider';
-import { ThemeProvider } from '@/lib/theme/theme-provider';
 import { screen, userEvent, view, waitFor } from '@/testing/test-utils';
 
 import { AppShell } from './app-shell';
@@ -18,13 +17,11 @@ const LocationDisplay = () => {
 test('renders a safe disabled scope slot when no connected switcher is supplied', async () => {
   view(
     <MemoryRouter>
-      <ThemeProvider>
-        <SessionProvider port={createFixtureSessionPort(fixtureActors.Manager)}>
-          <AppShell>
-            <div>Module content</div>
-          </AppShell>
-        </SessionProvider>
-      </ThemeProvider>
+      <SessionProvider port={createFixtureSessionPort(fixtureActors.Manager)}>
+        <AppShell>
+          <div>Module content</div>
+        </AppShell>
+      </SessionProvider>
     </MemoryRouter>,
   );
 
@@ -66,7 +63,7 @@ test('renders navigable ancestor breadcrumbs and marks the current page', () => 
     <MemoryRouter>
       <PageHeader
         breadcrumbs={[
-          { label: 'Rentix', href: '/app' },
+          { label: 'BHMS', href: '/app' },
           { label: 'Khu trọ và phòng', href: '/app/properties' },
         ]}
         title="Khu trọ và phòng"
@@ -74,7 +71,7 @@ test('renders navigable ancestor breadcrumbs and marks the current page', () => 
     </MemoryRouter>,
   );
 
-  expect(screen.getByRole('link', { name: 'Rentix' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: 'BHMS' })).toHaveAttribute(
     'href',
     '/app',
   );

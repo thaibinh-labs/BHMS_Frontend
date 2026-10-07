@@ -38,7 +38,7 @@ test('derives sidebar, mobile navigation, and breadcrumbs from one catalogue', (
     appRouteCatalog.map((route) => route.id),
   );
   expect(getBreadcrumbs(appRouteCatalog[1])).toEqual([
-    { label: 'Rentix', href: '/app' },
+    { label: 'BHMS', href: '/app' },
     { label: 'Khu trọ và phòng', href: '/app/properties' },
   ]);
 });

@@ -2,7 +2,7 @@ import { Menu } from 'lucide-react';
 import * as React from 'react';
 import { useLocation } from 'react-router';
 
-import { RentixLogo } from '@/components/brand/rentix-logo';
+import { BHMSLogo } from '@/components/brand/bhms-logo';
 import { SidebarNav } from '@/components/layouts/sidebar-nav';
 import { Button } from '@/components/ui/button';
 import {
@@ -35,7 +35,7 @@ export const MobileNav = () => {
       >
         <SheetHeader className="border-b border-sidebar-border p-4">
           <SheetTitle>
-            <RentixLogo markClassName="size-7" />
+            <BHMSLogo markClassName="size-7" />
           </SheetTitle>
         </SheetHeader>
         <div className="max-h-[calc(100vh-4rem)] overflow-y-auto">

@@ -9,7 +9,9 @@ export const parameters = {
 export const decorators = [
   (Story) => (
     <MemoryRouter>
-      <Story />
+      <div className="min-h-screen rounded-overlay bg-background p-4 text-foreground">
+        <Story />
+      </div>
     </MemoryRouter>
   ),
 ];

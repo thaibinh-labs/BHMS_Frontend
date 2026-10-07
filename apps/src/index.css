@@ -3,93 +3,123 @@
 @tailwind utilities;
 
 @layer base {
-  :root,
-  .light {
-    /* DESIGN.md light palette. RGB channels preserve opacity utilities. */
-    --background: 245 245 245;
-    --foreground: 10 10 10;
+  :root {
+    /* Ocean Blue light palette. RGB channels preserve opacity utilities. */
+    --ocean-950: 3 4 94;
+    --ocean-900: 2 62 138;
+    --ocean-700: 0 119 182;
+    --ocean-600: 0 150 199;
+    --ocean-500: 0 180 216;
+    --ocean-400: 72 202 228;
+    --ocean-300: 144 224 239;
+    --ocean-200: 173 232 244;
+    --ocean-100: 202 240 248;
+    --background: 255 255 255;
+    --foreground: 23 45 56;
     --card: 255 255 255;
-    --card-foreground: 10 10 10;
+    --card-foreground: 23 45 56;
     --popover: 255 255 255;
-    --popover-foreground: 10 10 10;
-    --input-surface: 245 245 245;
-    --primary: 10 10 10;
-    --primary-hover: 23 23 23;
-    --primary-active: 38 38 38;
-    --primary-foreground: 250 250 250;
+    --popover-foreground: 23 45 56;
+    --input-surface: 255 255 255;
+    --primary: 2 62 138;
+    --primary-hover: 0 119 182;
+    --primary-active: 3 4 94;
+    --primary-foreground: 255 255 255;
     --brand: var(--primary);
-    --brand-foreground: var(--primary-foreground);
-    --secondary: 245 245 245;
-    --secondary-foreground: 10 10 10;
-    --muted: 245 245 245;
-    --muted-foreground: 107 107 107;
-    --accent: 229 229 229;
-    --accent-foreground: 10 10 10;
-    --destructive: 231 0 11;
-    --destructive-text: 185 28 28;
+    --secondary: 245 251 253;
+    --secondary-foreground: 23 45 56;
+    --muted: 240 250 252;
+    --muted-foreground: 82 105 117;
+    --accent: 202 240 248;
+    --accent-foreground: 3 4 94;
+    --destructive: 180 35 50;
+    --destructive-text: 180 35 50;
     --destructive-foreground: 255 255 255;
-    /* Operational meanings remain in labels/icons; only errors use color. */
-    --success: 23 23 23;
+    /* Status colors accompany explicit labels and icons. */
+    --success: 23 102 70;
     --success-foreground: 250 250 250;
-    --warning: 64 64 64;
+    --warning: 128 85 0;
     --warning-foreground: 250 250 250;
-    --information: 82 82 82;
+    --information: 8 107 131;
     --information-foreground: 250 250 250;
-    --border: 229 229 229;
-    --input: 229 229 229;
-    --ring: 115 115 115;
-    --chart-1: 10 10 10;
-    --chart-2: 64 64 64;
-    --chart-3: 107 107 107;
-    --chart-4: 163 163 163;
-    --chart-5: 212 212 212;
-    --shadow-color: 23 23 23;
-    --sidebar: 250 250 250;
-    --sidebar-foreground: 10 10 10;
-    --sidebar-primary: 10 10 10;
-    --sidebar-primary-foreground: 250 250 250;
-    --sidebar-accent: 229 229 229;
-    --sidebar-accent-foreground: 10 10 10;
-    --sidebar-border: 229 229 229;
-    --sidebar-ring: 115 115 115;
+    --border: 220 229 233;
+    --input: 129 150 161;
+    --ring: 0 119 182;
+    --chart-1: 8 107 131;
+    --chart-2: 23 102 70;
+    --chart-3: 82 105 117;
+    --chart-4: 128 85 0;
+    --chart-5: 180 35 50;
+    --shadow-color: 0 29 61;
+    --sidebar: 3 4 94;
+    --sidebar-foreground: 255 255 255;
+    --sidebar-primary: 0 180 216;
+    --sidebar-primary-foreground: 3 4 94;
+    --sidebar-accent: 2 62 138;
+    --sidebar-accent-foreground: 255 255 255;
+    --sidebar-border: 72 202 228;
+    --sidebar-ring: 144 224 239;
 
     /* Shape hierarchy: details 2px, supporting 4px, controls 6px, cards 8px, dialogs 12px. */
+    --success-surface: 238 248 241;
+    --warning-surface: 255 247 230;
+    --destructive-surface: 255 240 241;
+    --information-surface: 231 243 246;
+    --brand-gradient: radial-gradient(
+        circle at 80% 20%,
+        rgba(0, 180, 216, 0.22),
+        transparent 35%
+      ),
+      linear-gradient(135deg, #03045e 0%, #023e8a 55%, #001d3d 100%);
+    --brand-deep: 3 4 94;
+    --brand-mid: 2 62 138;
+    --brand-dark: 0 29 61;
+    --content-gutter: 1rem;
+    --sidebar-width: 15rem;
+    --sidebar-collapsed-width: 4.5rem;
+    --header-height: 4.75rem;
+    --radius-supporting: 0.25rem;
     --radius: 0.5rem;
     --radius-control: 0.375rem;
     --radius-card: 0.5rem;
     --radius-overlay: 0.75rem;
     --radius-detail: 0.125rem;
-    --page-max-width: 80rem;
+    --page-max-width: 100rem;
     --card-padding: 1.25rem;
-    --overlay: 10 10 10 / 0.8;
+    --overlay: 0 8 36 / 0.68;
+    --brand-foreground: 255 255 255;
+    --brand-muted: 214 235 242;
+    --brand-accent: 0 180 216;
+    --brand-surface: 255 255 255;
+    --brand-border: 255 255 255;
     --focus-ring: var(--ring);
-    --disabled: 245 245 245;
-    --disabled-foreground: 107 107 107;
+    --disabled: 246 249 250;
+    --disabled-foreground: 82 105 117;
 
     --space-operational: 1rem;
     --space-page: 1.5rem;
-    --space-section: 1.25rem;
+    --space-section: 1.5rem;
     --space-toolbar: 0.75rem;
     --space-form: 1rem;
 
-    --font-body: 'Geist', 'Inter var', -apple-system, BlinkMacSystemFont,
-      'Segoe UI', sans-serif;
+    --font-body: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont,
+      sans-serif;
     --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
-    --font-size-page-title: 1.875rem;
-    --line-height-page-title: 2.25rem;
-    --font-size-section-title: 1.125rem;
-    --line-height-section-title: 1.75rem;
+    --font-size-page-title: 1.5625rem;
+    --line-height-page-title: 1.9375rem;
+    --font-size-section-title: 1.0625rem;
+    --line-height-section-title: 1.5rem;
     --font-size-body: 0.875rem;
-    --line-height-body: 1.25rem;
+    --line-height-body: 1.3125rem;
     --font-size-label: 0.875rem;
-    --line-height-label: 1.25rem;
+    --line-height-label: 1.3125rem;
     --font-size-table: 0.875rem;
-    --line-height-table: 1.25rem;
+    --line-height-table: 1.3125rem;
 
-    --control-height: 2.25rem;
+    --control-height: 2.5rem;
     --touch-target-min: 2.75rem;
-    --table-row-height: 2.75rem;
-    --table-cell-x: 0.75rem;
+    --table-row-height: 3.5rem;
+    --table-cell-x: 1rem;
     --table-cell-y: 0.625rem;
     --elevation-1: none;
     --elevation-2: 0 8px 24px -6px rgb(var(--shadow-color) / 0.18),
@@ -100,66 +130,18 @@
     --duration-standard: 200ms;
     --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   }
-
-  /* Neutral dark extension: DESIGN.md specifies light only. */
-  .dark {
-    --background: 10 10 10;
-    --foreground: 250 250 250;
-    --card: 23 23 23;
-    --card-foreground: 250 250 250;
-    --popover: 23 23 23;
-    --popover-foreground: 250 250 250;
-    --input-surface: 38 38 38;
-    --primary: 250 250 250;
-    --primary-hover: 229 229 229;
-    --primary-active: 212 212 212;
-    --primary-foreground: 10 10 10;
-    --brand: var(--primary);
-    --brand-foreground: var(--primary-foreground);
-    --secondary: 38 38 38;
-    --secondary-foreground: 250 250 250;
-    --muted: 38 38 38;
-    --muted-foreground: 163 163 163;
-    --accent: 64 64 64;
-    --accent-foreground: 250 250 250;
-    --destructive: 255 100 103;
-    --destructive-text: 255 100 103;
-    --destructive-foreground: 10 10 10;
-    --success: 250 250 250;
-    --success-foreground: 10 10 10;
-    --warning: 229 229 229;
-    --warning-foreground: 10 10 10;
-    --information: 212 212 212;
-    --information-foreground: 10 10 10;
-    --border: 64 64 64;
-    --input: 64 64 64;
-    --ring: 163 163 163;
-    --chart-1: 250 250 250;
-    --chart-2: 212 212 212;
-    --chart-3: 163 163 163;
-    --chart-4: 115 115 115;
-    --chart-5: 82 82 82;
-    --shadow-color: 0 0 0;
-    --sidebar: 23 23 23;
-    --sidebar-foreground: 250 250 250;
-    --sidebar-primary: 250 250 250;
-    --sidebar-primary-foreground: 10 10 10;
-    --sidebar-accent: 64 64 64;
-    --sidebar-accent-foreground: 250 250 250;
-    --sidebar-border: 64 64 64;
-    --sidebar-ring: 163 163 163;
-    --disabled: 38 38 38;
-    --disabled-foreground: 163 163 163;
-    --overlay: 0 0 0 / 0.8;
-  }
 }
 
 @layer base {
   * {
     @apply border-border;
   }
+  html {
+    scroll-padding-top: calc(var(--header-height) + 1rem);
+  }
   body {
-    @apply bg-background text-body text-foreground;
+    @apply text-body text-foreground;
+    background: rgb(var(--background));
     font-family: var(--font-body);
   }
 }
@@ -172,4 +154,43 @@ body {
 
 code {
   font-family: var(--font-mono);
+}
+
+@layer base {
+  @media (max-width: 767px) {
+    :root {
+      --control-height: 2.75rem;
+    }
+  }
+
+  @media (min-width: 640px) {
+    :root {
+      --content-gutter: 1.5rem;
+    }
+  }
+  @media (min-width: 1024px) {
+    :root {
+      --content-gutter: 2.25rem;
+      --font-size-page-title: 1.75rem;
+      --line-height-page-title: 2.125rem;
+    }
+  }
+}
+@layer components {
+  .brand-surface {
+    background: var(--brand-gradient);
+  }
+  .recovery-surface {
+    @apply mx-auto w-full max-w-xl rounded-overlay bg-card p-page text-card-foreground shadow-raised;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

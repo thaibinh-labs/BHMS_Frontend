@@ -15,13 +15,13 @@ export const OperationalDimensions: Story = {
       </section>
       <section className="space-y-toolbar rounded-card border bg-card p-form shadow-operational">
         <div className="flex h-control items-center rounded-control bg-secondary px-3 text-body text-secondary-foreground">
-          Control height — 36px
+          Control height — 40px desktop / 44px narrow screens
         </div>
         <div className="flex h-touch items-center rounded-control bg-secondary px-3 text-body text-secondary-foreground">
           Touch target minimum — 44px
         </div>
         <div className="flex h-table-row items-center border-b px-table-cell-x py-table-cell-y text-table">
-          Table row — 44px with operational cell padding
+          Table row — 56px with compact operational cell padding
         </div>
       </section>
       <section className="space-y-toolbar rounded-card border bg-card p-card shadow-operational">

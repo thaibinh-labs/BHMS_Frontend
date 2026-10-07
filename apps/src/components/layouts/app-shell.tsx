@@ -2,16 +2,14 @@ import {
   Bell,
   ChevronDown,
   LogOut,
-  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
-  Sun,
 } from 'lucide-react';
 import * as React from 'react';
 import { useNavigate } from 'react-router';
 
-import { RentixLogo } from '@/components/brand/rentix-logo';
+import { BHMSLogo } from '@/components/brand/bhms-logo';
 import { MobileNav } from '@/components/layouts/mobile-nav';
 import { SidebarNav } from '@/components/layouts/sidebar-nav';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -29,7 +27,6 @@ import { Input } from '@/components/ui/input';
 import { env } from '@/config/env';
 import { paths } from '@/config/paths';
 import { useSession } from '@/lib/session/session-provider';
-import { useTheme } from '@/lib/theme/theme-provider';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 import { cn } from '@/utils/cn';
 
@@ -42,7 +39,6 @@ export const AppShell = ({
 }) => {
   const { actor, signOut } = useSession();
   const guard = useOptionalUnsavedChanges();
-  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(false);
   const [isSigningOut, setIsSigningOut] = React.useState(false);
@@ -74,7 +70,7 @@ export const AppShell = ({
         )}
       >
         <div className="flex h-[76px] shrink-0 items-center justify-center px-4">
-          <RentixLogo
+          <BHMSLogo
             showName={!isSidebarCollapsed}
             markClassName={isSidebarCollapsed ? 'size-10' : 'size-10'}
             className="mx-auto justify-center gap-1"
@@ -115,7 +111,7 @@ export const AppShell = ({
             )}
           </Button>
           <div className="flex shrink-0 items-center font-semibold lg:hidden">
-            <RentixLogo showName={false} markClassName="size-7" />
+            <BHMSLogo showName={false} markClassName="size-7" />
           </div>
           {env.ENABLE_API_MOCKING && (
             <Badge
@@ -162,21 +158,6 @@ export const AppShell = ({
                 Demo
               </Badge>
             </div>
-            <Button
-              aria-label="Dark theme"
-              aria-pressed={theme === 'dark'}
-              onClick={toggleTheme}
-              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-              type="button"
-              variant="ghost"
-              size="icon"
-            >
-              {theme === 'dark' ? (
-                <Sun aria-hidden="true" className="size-4" />
-              ) : (
-                <Moon aria-hidden="true" className="size-4" />
-              )}
-            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button

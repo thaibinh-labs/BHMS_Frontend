@@ -152,6 +152,6 @@ export const getBreadcrumbs = (route: AppRouteMetadata) =>
   route.breadcrumb === 'root'
     ? []
     : [
-        { label: 'Rentix', href: '/app' },
+        { label: 'BHMS', href: '/app' },
         { label: route.label, href: route.href },
       ];

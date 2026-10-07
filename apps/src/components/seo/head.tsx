@@ -7,7 +7,7 @@ type HeadProps = {
 
 export const Head = ({ title = '', description = '' }: HeadProps = {}) => {
   useEffect(() => {
-    document.title = title ? `${title} | Rentix` : 'Rentix';
+    document.title = title ? `${title} | BHMS` : 'BHMS';
 
     let descriptionElement = document.querySelector<HTMLMetaElement>(
       'meta[name="description"]',
