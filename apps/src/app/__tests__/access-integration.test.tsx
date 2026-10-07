@@ -165,6 +165,28 @@ test('delegated member conflict preserves draft and never automatically resubmit
   await waitFor(() => expect(grant).not.toBeChecked());
   expect(writes).toBe(1);
 });
+test('member removal is an explicit destructive action with a scoped confirmation', async () => {
+  const { user } = await mount(
+    `/app/access/members/${manager}?propertyId=${P}`,
+    'delegate',
+  );
+  const remove = await screen.findByRole('button', {
+    name: 'Gỡ thành viên khỏi khu trọ',
+  });
+  await waitFor(() => expect(remove).toBeEnabled());
+  await user.click(remove);
+  await screen.findByRole('alertdialog', {
+    name: 'Gỡ thành viên khỏi khu trọ?',
+  });
+  await user.click(screen.getByRole('button', { name: 'Xác nhận' }));
+  await waitFor(() =>
+    expect(
+      mockAccess[manager].assignments.some(
+        (assignment) => assignment.propertyId === P,
+      ),
+    ).toBe(false),
+  );
+});
 test('dirty navigation and context switching require discard and strip stale detail targets', async () => {
   const { user, router } = await mount(
     `/app/access/users/${manager}?scope=all`,

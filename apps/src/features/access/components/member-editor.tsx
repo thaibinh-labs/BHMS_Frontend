@@ -6,6 +6,7 @@ import { useParams } from 'react-router';
 import { z } from 'zod';
 
 import { ForbiddenState } from '@/components/states';
+import { Button } from '@/components/ui/button';
 import {
   uuidSchema,
   type PropertyAccess,
@@ -123,7 +124,9 @@ const MemberForm = ({
     feedback.setError(null);
     feedback.setNotice('');
     if (input.roleId === null) {
-      setConfirmation({ ...input, extraCapabilities: [] });
+      form.setError('roleId', {
+        message: 'Chọn vai trò đang hoạt động trong khu trọ.',
+      });
       return;
     }
     const problem = membershipProblem(
@@ -189,7 +192,7 @@ const MemberForm = ({
             })
           }
         >
-          <option value="">Gỡ thành viên khỏi khu trọ</option>
+          <option value="">Chọn vai trò</option>
           {roles
             .filter(
               (candidate) =>
@@ -211,6 +214,22 @@ const MemberForm = ({
           id="role-error"
           message={form.formState.errors.roleId?.message}
         />
+        <Button
+          type="button"
+          variant="outline"
+          className="border-destructive text-destructive-text hover:bg-destructive-surface"
+          disabled={disabled || !values.roleId}
+          onClick={() => {
+            feedback.setError(null);
+            setConfirmation({
+              accessVersion: values.accessVersion,
+              roleId: null,
+              extraCapabilities: [],
+            });
+          }}
+        >
+          Gỡ thành viên khỏi khu trọ
+        </Button>
         <h2 className="text-base font-medium">Quyền bổ sung</h2>
         <div id="field-extraCapabilities" tabIndex={-1}>
           <PermissionPicker
