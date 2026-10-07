@@ -77,12 +77,11 @@ export const PropertyPicker = ({
         <div className="max-h-64 space-y-1 overflow-y-auto">
           {query.isPending && <p role="status">Đang tải khu trọ…</p>}
           {query.isError && (
-            <p role="alert">
-              Không thể tải khu trọ.{' '}
+            <div>
               <Button variant="outline" onClick={() => void query.refetch()}>
                 Thử lại
               </Button>
-            </p>
+            </div>
           )}
           {query.data?.items.map((item) => (
             <Button

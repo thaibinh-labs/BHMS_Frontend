@@ -56,14 +56,16 @@ test.describe('Mock access and application shell', () => {
 
     await expect(page).toHaveURL(/\/app\/properties(?:\?|$)/);
     await expect(
-      page.getByRole('img', { name: 'Rentix' }).first(),
+      page.getByRole('img', { name: 'BHMS' }).first(),
     ).toBeVisible();
     await expect(
       page.getByRole('navigation', { name: 'Điều hướng chính' }),
     ).toBeVisible();
     await expect(
-      page.getByRole('heading', { name: 'Khu trọ và phòng' }),
-    ).toBeVisible();
+      page
+        .getByRole('navigation', { name: 'Breadcrumb' })
+        .locator('[aria-current="page"]'),
+    ).toHaveText('Khu trọ và phòng');
     await expect(page.getByText('Chưa sẵn sàng')).toBeVisible();
   });
 
@@ -159,6 +161,9 @@ test.describe('Mock access and application shell', () => {
       await expect(
         page.getByRole('button', { name: 'Đăng nhập' }),
       ).toBeInViewport();
+      await expect(
+        page.getByRole('button', { name: 'Đăng nhập' }),
+      ).toHaveCSS('background-color', 'rgb(2, 62, 138)');
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -171,8 +176,13 @@ test.describe('Mock access and application shell', () => {
 
       await signIn(page);
       await expect(
-        page.getByRole('heading', { name: 'Khu trọ và phòng' }),
-      ).toBeVisible();
+        page
+          .getByRole('navigation', { name: 'Breadcrumb' })
+          .locator('[aria-current="page"]'),
+      ).toHaveText('Khu trọ và phòng');
+      await expect(
+        page.getByRole('button', { name: 'Tài khoản: Chủ hệ thống' }),
+      ).toHaveCSS('height', width < 768 ? '44px' : '40px');
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -185,12 +195,15 @@ test.describe('Mock access and application shell', () => {
         await expect(
           page.getByRole('button', { name: 'Mở rộng thanh điều hướng' }),
         ).toBeVisible();
+        await expect(
+          page.getByLabel('Điều hướng ứng dụng', { exact: true }),
+        ).toHaveCSS('width', '72px');
         await page
           .getByRole('button', { name: 'Mở rộng thanh điều hướng' })
           .click();
         await expect(
           page.getByLabel('Điều hướng ứng dụng', { exact: true }),
-        ).toHaveCSS('width', '256px');
+        ).toHaveCSS('width', '240px');
       } else {
         await page.getByRole('button', { name: 'Mở điều hướng' }).click();
         await expect(page.getByRole('dialog')).toBeVisible();
@@ -207,35 +220,43 @@ test.describe('Mock access and application shell', () => {
     });
   }
 
-  test('retains the neutral dark preference across a reload', async ({
-    page,
-  }, testInfo) => {
+  test('ignores a legacy dark preference across reloads', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('bhms.ui.theme.v1', 'dark');
+      document.documentElement.classList.add('dark');
+    });
     await page.goto('/app/properties');
     await signIn(page);
-    await page.getByRole('button', { name: 'Dark theme' }).click();
-    await expect(
-      page.getByRole('button', { name: 'Dark theme' }),
-    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Dark theme' })).toHaveCount(
+      0,
+    );
+    await expect(page.locator('html')).not.toHaveClass(/dark/);
+    await expect(page.locator('.app-frame')).toHaveCount(0);
+    await expect(page.getByLabel('Điều hướng ứng dụng')).toHaveCSS(
+      'background-color',
+      'rgb(3, 4, 94)',
+    );
+    await expect(page.getByLabel('Điều hướng ứng dụng')).toHaveCSS(
+      'background-image',
+      'none',
+    );
+    await expect(page.locator('body')).toHaveCSS(
+      'background-color',
+      'rgb(255, 255, 255)',
+    );
+    await expect(page.getByRole('banner')).toHaveCSS(
+      'background-color',
+      'rgb(255, 255, 255)',
+    );
     await page.reload();
-    // MSW's fixture session is in-memory; theme storage is independent.
     await expect(
       page.getByRole('heading', { name: 'Đăng nhập', exact: true }),
     ).toBeVisible();
+    await expect(page.locator('html')).not.toHaveClass(/dark/);
+    await expect(page.locator('.app-frame')).toHaveCount(0);
     await expect(page.locator('body')).toHaveCSS(
       'background-color',
-      'rgb(10, 10, 10)',
+      'rgb(255, 255, 255)',
     );
-    await signIn(page);
-    await expect(
-      page.getByRole('button', { name: 'Dark theme' }),
-    ).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('body')).toHaveCSS(
-      'background-color',
-      'rgb(10, 10, 10)',
-    );
-    await page.screenshot({
-      path: testInfo.outputPath('shell-dark.png'),
-      fullPage: true,
-    });
   });
 });

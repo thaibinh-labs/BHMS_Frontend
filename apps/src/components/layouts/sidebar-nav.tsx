@@ -3,6 +3,7 @@ import { NavLink } from 'react-router';
 import {
   appRouteCatalog,
   canViewAppRoute,
+  type AppRouteMetadata,
   type NavigationSection,
 } from '@/app/route-catalog';
 import {
@@ -25,6 +26,64 @@ const sections: NavigationSection[] = [
   'operations',
   'administration',
 ];
+
+const SidebarNavItem = ({
+  item,
+  collapsed,
+  contextSearch,
+}: {
+  item: AppRouteMetadata;
+  collapsed: boolean;
+  contextSearch: string;
+}) => {
+  const Icon = item.icon;
+  const activeClasses =
+    'relative before:absolute before:bottom-3 before:left-0 before:top-3 before:w-0.5 before:rounded-detail before:bg-ocean-500 bg-sidebar-accent text-sidebar-accent-foreground hover:bg-ocean-700 hover:text-white';
+  const link = (
+    <NavLink
+      end={item.path === ''}
+      to={`${item.href}${contextSearch}`}
+      aria-label={collapsed ? item.label : undefined}
+      className={({ isActive }) =>
+        cn(
+          collapsed
+            ? 'mx-auto flex h-11 w-11 items-center justify-center gap-0 rounded-control p-0 text-brand-muted transition-[width,padding,gap,color,background-color] duration-standard ease-standard hover:bg-ocean-700 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring'
+            : 'flex min-h-11 min-w-0 w-full items-center gap-3 rounded-control px-3 py-2.5 text-sm font-medium text-brand-muted transition-[width,padding,gap,color,background-color] duration-standard ease-standard hover:bg-ocean-700 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+          isActive && activeClasses,
+        )
+      }
+    >
+      <Icon aria-hidden="true" className="size-5 shrink-0" />
+      <span
+        className={cn(
+          'min-w-0 truncate transition-[max-width,opacity] duration-standard ease-standard',
+          collapsed ? 'max-w-0 opacity-0' : 'max-w-[12rem] opacity-100',
+        )}
+      >
+        {item.label}
+      </span>
+    </NavLink>
+  );
+  const needsTooltip = collapsed || item.label.length > 22;
+
+  if (!needsTooltip) return link;
+
+  return (
+    <Tooltip>
+      {/* Keep the NavLink outside Radix's Slot className merge. */}
+      <TooltipTrigger asChild>
+        <span className="block">{link}</span>
+      </TooltipTrigger>
+      <TooltipContent
+        align={collapsed ? 'center' : 'start'}
+        className="max-w-64 whitespace-normal break-words"
+        side="right"
+      >
+        {item.label}
+      </TooltipContent>
+    </Tooltip>
+  );
+};
 
 export const SidebarNav = ({ collapsed = false }: { collapsed?: boolean }) => {
   const { actor } = useSession();
@@ -51,60 +110,30 @@ export const SidebarNav = ({ collapsed = false }: { collapsed?: boolean }) => {
               aria-label={sectionLabels[section]}
               className={collapsed ? 'w-full' : undefined}
             >
-              {!collapsed && (
-                <h2 className="mb-1 px-3 text-label font-semibold uppercase tracking-wide text-muted-foreground">
-                  {sectionLabels[section]}
-                </h2>
-              )}
+              <h2
+                className={cn(
+                  'overflow-hidden px-3 text-xs font-semibold uppercase tracking-wide text-brand-muted transition-[max-height,margin,opacity] duration-standard ease-standard',
+                  collapsed
+                    ? 'mb-0 max-h-0 opacity-0'
+                    : 'mb-2 max-h-5 opacity-100',
+                )}
+              >
+                {sectionLabels[section]}
+              </h2>
               <div
                 className={cn(
                   'space-y-1',
                   collapsed && 'flex w-full flex-col items-center',
                 )}
               >
-                {items.map((item) => {
-                  const Icon = item.icon;
-                  const activeClasses =
-                    'bg-sidebar-accent text-sidebar-accent-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground';
-                  return collapsed ? (
-                    <Tooltip key={item.id}>
-                      <TooltipTrigger asChild>
-                        <NavLink
-                          end={item.path === ''}
-                          to={`${item.href}${context?.contextSearch ?? ''}`}
-                          aria-label={item.label}
-                          className={({ isActive }) =>
-                            cn(
-                              'mx-auto flex size-10 items-center justify-center rounded-control p-0 text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring',
-                              isActive && activeClasses,
-                            )
-                          }
-                        >
-                          <Icon
-                            aria-hidden="true"
-                            className="size-5 shrink-0"
-                          />
-                        </NavLink>
-                      </TooltipTrigger>
-                      <TooltipContent side="right">{item.label}</TooltipContent>
-                    </Tooltip>
-                  ) : (
-                    <NavLink
-                      end={item.path === ''}
-                      key={item.id}
-                      to={`${item.href}${context?.contextSearch ?? ''}`}
-                      className={({ isActive }) =>
-                        cn(
-                          'flex min-h-10 items-center gap-3 rounded-control px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring',
-                          isActive && activeClasses,
-                        )
-                      }
-                    >
-                      <Icon aria-hidden="true" className="size-5 shrink-0" />
-                      <span className="min-w-0 truncate">{item.label}</span>
-                    </NavLink>
-                  );
-                })}
+                {items.map((item) => (
+                  <SidebarNavItem
+                    collapsed={collapsed}
+                    contextSearch={context?.contextSearch ?? ''}
+                    item={item}
+                    key={item.id}
+                  />
+                ))}
               </div>
             </section>
           );

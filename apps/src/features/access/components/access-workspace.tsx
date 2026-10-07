@@ -13,19 +13,19 @@ export const AccessWorkspace = () => {
   const { context } = useAccessScope();
   if (context.error)
     return (
-      <AccessFrame title="Người dùng và phân quyền">
+      <AccessFrame>
         <ApiErrorState error={context.error} />
       </AccessFrame>
     );
   if (context.status === 'empty')
     return (
-      <AccessFrame title="Người dùng và phân quyền">
+      <AccessFrame>
         <EmptyState title="Chưa có khu trọ được phân quyền" />
       </AccessFrame>
     );
   if (context.status === 'loading')
     return (
-      <AccessFrame title="Người dùng và phân quyền">
+      <AccessFrame>
         <LoadingState />
       </AccessFrame>
     );
@@ -34,7 +34,7 @@ export const AccessWorkspace = () => {
   if (/\/access\/roles\/[^/]+\/?$/.test(pathname)) return <RoleEditor />;
   if (/\/access\/?$/.test(pathname)) return <AccessList />;
   return (
-    <AccessFrame title="Người dùng và phân quyền">
+    <AccessFrame>
       <MissingRecord />
     </AccessFrame>
   );

@@ -98,7 +98,7 @@ export const AccessList = () => {
     },
   ];
   return (
-    <AccessFrame title="Người dùng và phân quyền">
+    <AccessFrame>
       {!canUsers && !canRoles ? (
         <ForbiddenState />
       ) : (

@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { Link } from 'react-router';
 
-import { PageContainer, PageHeader } from '@/components/layouts';
+import { PageContainer } from '@/components/layouts';
 import { ApiErrorState, EmptyState, LoadingState } from '@/components/states';
 import {
   AlertDialog,
@@ -61,32 +61,26 @@ export const useCapabilities = () => {
     canCatalog,
   };
 };
-export const AccessFrame = ({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) => {
+export const AccessFrame = ({ children }: { children: React.ReactNode }) => {
   const { context } = useAccessScope();
+  const scopeLabel = context.property
+    ? `${context.property.code} · ${context.property.name}`
+    : 'Quản trị toàn hệ thống';
   return (
-    <>
-      <PageHeader
-        title={title}
-        breadcrumbs={[
-          {
-            label: 'Quản trị quyền',
-            href: `/app/access${context.contextSearch}`,
-          },
-        ]}
-        description={
-          context.property
-            ? `${context.property.code} · ${context.property.name}`
-            : 'Quản trị toàn hệ thống'
-        }
-      />
-      <PageContainer>{children}</PageContainer>
-    </>
+    <PageContainer>
+      <div
+        aria-label="Phạm vi hiện tại"
+        className="flex min-w-0 flex-wrap items-center gap-2"
+      >
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          Phạm vi
+        </span>
+        <span className="min-w-0 max-w-full rounded-supporting bg-accent px-2.5 py-1 text-sm font-medium text-foreground">
+          {scopeLabel}
+        </span>
+      </div>
+      {children}
+    </PageContainer>
   );
 };
 export const QueryState = ({

@@ -178,9 +178,9 @@ test('dirty navigation and context switching require discard and strip stale det
   await screen.findByRole('alertdialog');
   await user.click(screen.getByRole('button', { name: 'Ở lại' }));
   expect(router.state.location.pathname).toBe(`/app/access/users/${manager}`);
-  await user.click(screen.getByRole('button', { name: /Phạm vi khu trọ:/ }));
+  await user.click(screen.getByRole('combobox', { name: /Phạm vi khu trọ:/ }));
   await user.click(
-    await screen.findByRole('button', { name: 'A · Khu trọ An Bình' }),
+    await screen.findByRole('option', { name: 'A · Khu trọ An Bình' }),
   );
   await screen.findByRole('alertdialog');
   await user.click(screen.getByRole('button', { name: 'Bỏ thay đổi' }));
@@ -260,14 +260,14 @@ test('late obsolete Property access cannot overwrite the current URL selection',
   const { router } = await mount(`/app/access?propertyId=${P}`);
   await waitFor(() =>
     expect(
-      screen.getByRole('button', { name: /Phạm vi khu trọ:/ }),
+      screen.getByRole('combobox', { name: /Phạm vi khu trọ:/ }),
     ).toBeEnabled(),
   );
   await router.navigate(`/app/access?propertyId=${Q}`);
   await screen.findByRole('table', { name: 'Danh sách thành viên' });
   expect(router.state.location.search).toBe(`?propertyId=${Q}`);
   expect(
-    screen.getByRole('button', { name: /Phạm vi khu trọ:/ }),
+    screen.getByRole('combobox', { name: /Phạm vi khu trọ:/ }),
   ).toHaveTextContent('B ·');
 });
 

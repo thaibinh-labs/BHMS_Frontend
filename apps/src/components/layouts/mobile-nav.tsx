@@ -2,7 +2,7 @@ import { Menu } from 'lucide-react';
 import * as React from 'react';
 import { useLocation } from 'react-router';
 
-import { BHMSLogo } from '@/components/brand/bhms-logo';
+import { SidebarBrand } from '@/components/layouts/sidebar-brand';
 import { SidebarNav } from '@/components/layouts/sidebar-nav';
 import { Button } from '@/components/ui/button';
 import {
@@ -33,9 +33,9 @@ export const MobileNav = () => {
         side="left"
         className="w-72 max-w-[85vw] bg-sidebar p-0 text-sidebar-foreground"
       >
-        <SheetHeader className="border-b border-sidebar-border p-4">
+        <SheetHeader className="border-b border-sidebar-border/20 p-4">
           <SheetTitle>
-            <BHMSLogo markClassName="size-7" />
+            <SidebarBrand compact />
           </SheetTitle>
         </SheetHeader>
         <div className="max-h-[calc(100vh-4rem)] overflow-y-auto">

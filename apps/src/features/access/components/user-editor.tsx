@@ -413,7 +413,7 @@ export const UserEditor = () => {
     enabled,
   });
   return (
-    <AccessFrame title="Phân quyền người dùng toàn hệ thống">
+    <AccessFrame>
       {!enabled ? (
         <>
           <ForbiddenState />

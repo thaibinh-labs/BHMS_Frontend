@@ -287,7 +287,7 @@ export const RoleEditor = () => {
   });
   const role = query.data?.find((item) => item.id === roleId);
   return (
-    <AccessFrame title={create ? 'Tạo vai trò khu trọ' : 'Chi tiết vai trò'}>
+    <AccessFrame>
       {!allowed ? (
         <>
           <ForbiddenState />

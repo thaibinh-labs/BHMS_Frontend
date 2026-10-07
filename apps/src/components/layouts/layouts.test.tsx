@@ -7,7 +7,8 @@ import { screen, userEvent, view, waitFor } from '@/testing/test-utils';
 
 import { AppShell } from './app-shell';
 import { MobileNav } from './mobile-nav';
-import { PageHeader } from './page-header';
+import { PageContainer } from './page-container';
+import { SidebarNav } from './sidebar-nav';
 
 const LocationDisplay = () => {
   const location = useLocation();
@@ -58,16 +59,41 @@ test('opens mobile navigation and closes it after navigation', async () => {
   );
 });
 
-test('renders navigable ancestor breadcrumbs and marks the current page', () => {
+test('reveals the full label for long expanded sidebar items', async () => {
+  const user = userEvent.setup();
+
+  view(
+    <MemoryRouter initialEntries={['/app']}>
+      <SessionProvider
+        port={createFixtureSessionPort(fixtureActors.CashierAccountant)}
+      >
+        <SidebarNav />
+      </SessionProvider>
+    </MemoryRouter>,
+  );
+
+  const invoiceLink = await screen.findByRole('link', {
+    name: 'Hóa đơn, thanh toán và công nợ',
+  });
+  expect(invoiceLink).toHaveClass('flex', 'min-w-0');
+  await user.hover(invoiceLink);
+
+  expect(await screen.findByRole('tooltip')).toHaveTextContent(
+    'Hóa đơn, thanh toán và công nợ',
+  );
+});
+
+test('renders navigable content breadcrumbs and marks the current page', () => {
   view(
     <MemoryRouter>
-      <PageHeader
+      <PageContainer
         breadcrumbs={[
           { label: 'BHMS', href: '/app' },
           { label: 'Khu trọ và phòng', href: '/app/properties' },
         ]}
-        title="Khu trọ và phòng"
-      />
+      >
+        <p>Nội dung</p>
+      </PageContainer>
     </MemoryRouter>,
   );
 
@@ -78,4 +104,17 @@ test('renders navigable ancestor breadcrumbs and marks the current page', () => 
   expect(
     screen.getByText('Khu trọ và phòng', { selector: '[aria-current]' }),
   ).toHaveAttribute('aria-current', 'page');
+});
+
+test('keeps page content titleless while preserving its navigation context', () => {
+  view(
+    <MemoryRouter>
+      <PageContainer breadcrumbs={[{ label: 'Khu trọ và phòng' }]}>
+        <p>Nội dung tính năng.</p>
+      </PageContainer>
+    </MemoryRouter>,
+  );
+
+  expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  expect(screen.getByText('Nội dung tính năng.')).toBeVisible();
 });

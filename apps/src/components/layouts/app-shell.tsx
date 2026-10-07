@@ -9,8 +9,8 @@ import {
 import * as React from 'react';
 import { useNavigate } from 'react-router';
 
-import { BHMSLogo } from '@/components/brand/bhms-logo';
 import { MobileNav } from '@/components/layouts/mobile-nav';
+import { SidebarBrand } from '@/components/layouts/sidebar-brand';
 import { SidebarNav } from '@/components/layouts/sidebar-nav';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -61,31 +61,28 @@ export const AppShell = ({
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="flex min-h-screen bg-background">
+      <a
+        className="sr-only fixed left-4 top-4 z-[60] rounded-control bg-primary px-3 py-2 text-sm font-medium text-primary-foreground shadow-lg focus:not-sr-only focus:outline-none focus:ring-2 focus:ring-ring"
+        href="#main-content"
+      >
+        Bỏ qua đến nội dung chính
+      </a>
       <aside
         aria-label="Điều hướng ứng dụng"
         className={cn(
-          'fixed inset-y-0 left-0 z-shell hidden flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-standard ease-standard lg:flex',
-          isSidebarCollapsed ? 'w-20' : 'w-64',
+          'sticky top-0 hidden h-dvh shrink-0 flex-col overflow-hidden border-r border-sidebar-border/20 bg-sidebar text-sidebar-foreground transition-[width] duration-standard ease-standard will-change-[width] lg:flex',
+          isSidebarCollapsed ? 'w-sidebar-collapsed' : 'w-sidebar',
         )}
       >
-        <div className="flex h-[76px] shrink-0 items-center justify-center px-4">
-          <BHMSLogo
-            showName={!isSidebarCollapsed}
-            markClassName={isSidebarCollapsed ? 'size-10' : 'size-10'}
-            className="mx-auto justify-center gap-1"
-          />
+        <div className="flex h-header shrink-0 items-center border-b border-sidebar-border/20 px-3">
+          <SidebarBrand collapsed={isSidebarCollapsed} className="w-full" />
         </div>
         <SidebarNav collapsed={isSidebarCollapsed} />
       </aside>
 
-      <div
-        className={cn(
-          'flex min-h-screen flex-col transition-[padding] duration-standard ease-standard lg:pl-64',
-          isSidebarCollapsed && 'lg:pl-20',
-        )}
-      >
-        <header className="sticky top-0 z-shell flex h-16 items-center gap-2 border-b border-border bg-card px-3 sm:gap-3 sm:px-6 xl:px-8">
+      <div className="flex min-w-0 flex-1 flex-col bg-background">
+        <header className="sticky top-0 z-shell flex h-header shrink-0 items-center gap-2 border-b border-border bg-background px-content sm:gap-3 lg:pl-2">
           <MobileNav />
           <Button
             aria-label={
@@ -93,7 +90,7 @@ export const AppShell = ({
                 ? 'Mở rộng thanh điều hướng'
                 : 'Thu gọn thanh điều hướng'
             }
-            className="hidden lg:-ml-5 lg:mr-5 lg:inline-flex xl:-ml-6 xl:mr-6"
+            className="hidden shrink-0 lg:-ml-2 lg:inline-flex"
             onClick={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
             title={
               isSidebarCollapsed
@@ -111,7 +108,7 @@ export const AppShell = ({
             )}
           </Button>
           <div className="flex shrink-0 items-center font-semibold lg:hidden">
-            <BHMSLogo showName={false} markClassName="size-7" />
+            <SidebarBrand compact />
           </div>
           {env.ENABLE_API_MOCKING && (
             <Badge
@@ -138,8 +135,13 @@ export const AppShell = ({
             />
           </div>
           {propertySwitcher ?? (
-            <Button disabled variant="outline" aria-label="Phạm vi khu trọ">
-              Phạm vi khu trọ
+            <Button
+              disabled
+              variant="outline"
+              aria-label="Phạm vi khu trọ"
+              className="min-w-0 flex-1 [&>span]:truncate"
+            >
+              <span className="truncate">Phạm vi khu trọ</span>
             </Button>
           )}
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
@@ -193,7 +195,9 @@ export const AppShell = ({
             </DropdownMenu>
           </div>
         </header>
-        <main className="min-w-0 flex-1">{children}</main>
+        <main id="main-content" className="min-w-0 flex-1" tabIndex={-1}>
+          {children}
+        </main>
       </div>
     </div>
   );

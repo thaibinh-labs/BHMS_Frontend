@@ -278,7 +278,7 @@ export const MemberEditor = () => {
     enabled,
   });
   return (
-    <AccessFrame title="Quyền của thành viên">
+    <AccessFrame>
       {!enabled ? (
         <>
           <ForbiddenState />

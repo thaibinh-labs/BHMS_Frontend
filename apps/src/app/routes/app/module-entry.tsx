@@ -6,7 +6,7 @@ import {
   getAppRoute,
   getBreadcrumbs,
 } from '@/app/route-catalog';
-import { PageContainer, PageHeader } from '@/components/layouts';
+import { PageContainer } from '@/components/layouts';
 import { ForbiddenState, UnavailableState } from '@/components/states';
 import { useOptionalPropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
@@ -47,19 +47,17 @@ const ModuleEntryRoute = () => {
   if (!routeId) return null;
   const route = getAppRoute(routeId);
   return (
-    <>
-      <PageHeader
-        breadcrumbs={getBreadcrumbs(route)}
-        description={`${route.propertyScope === 'required' ? 'Yêu cầu phạm vi khu trọ' : 'Phạm vi khu trọ tùy chọn'}`}
-        title={route.label}
+    <PageContainer breadcrumbs={getBreadcrumbs(route)}>
+      <p className="text-sm text-muted-foreground">
+        {route.propertyScope === 'required'
+          ? 'Yêu cầu phạm vi khu trọ'
+          : 'Phạm vi khu trọ tùy chọn'}
+      </p>
+      <AppRouteGuard
+        route={route}
+        isAllowed={canViewAppRoute(actor, route, context)}
       />
-      <PageContainer>
-        <AppRouteGuard
-          route={route}
-          isAllowed={canViewAppRoute(actor, route, context)}
-        />
-      </PageContainer>
-    </>
+    </PageContainer>
   );
 };
 

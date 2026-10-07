@@ -7,7 +7,6 @@ import { SessionProvider } from '@/lib/session/session-provider';
 
 import { AppShell } from './app-shell';
 import { PageContainer } from './page-container';
-import { PageHeader } from './page-header';
 
 const meta: Meta = { title: 'Layouts/Page frame' };
 export default meta;
@@ -17,8 +16,9 @@ export const ContextualShell: Story = {
   render: () => (
     <SessionProvider port={storySession}>
       <AppShell>
-        <PageHeader title="Quản trị quyền" />
-        <PageContainer>Phạm vi khu trọ được chọn tại Header.</PageContainer>
+        <PageContainer breadcrumbs={[{ label: 'Quản trị quyền' }]}>
+          Phạm vi khu trọ được chọn tại Header.
+        </PageContainer>
       </AppShell>
     </SessionProvider>
   ),
@@ -27,21 +27,18 @@ export const ContextualShell: Story = {
 export const StandardPageFrame: Story = {
   render: () => (
     <>
-      <PageHeader
+      <PageContainer
+        breadcrumbs={[
+          { label: 'BHMS', href: '/app' },
+          { label: 'Khu trọ và phòng', href: '/app/properties' },
+        ]}
         actions={
           <>
             <Button variant="outline">Xuất danh sách</Button>
             <Button>Thêm khu trọ</Button>
           </>
         }
-        breadcrumbs={[
-          { label: 'BHMS', href: '/app' },
-          { label: 'Khu trọ và phòng', href: '/app/properties' },
-        ]}
-        description="Theo dõi khu trọ và phòng đang được quản lý. Tên trang, mô tả và nhóm thao tác dài vẫn xuống dòng theo chiều rộng khả dụng."
-        title="Danh sách khu trọ và phòng đang được quản lý"
-      />
-      <PageContainer>
+      >
         <p className="text-body text-muted-foreground">Nội dung tính năng.</p>
       </PageContainer>
     </>
