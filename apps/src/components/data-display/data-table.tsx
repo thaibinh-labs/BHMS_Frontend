@@ -1,4 +1,3 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import * as React from 'react';
 
 import {
@@ -7,7 +6,6 @@ import {
   ForbiddenState,
   LoadingState,
 } from '@/components/states';
-import { Button } from '@/components/ui/button';
 import {
   TableBody,
   TableCell,
@@ -16,6 +14,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+
+import DataTablePagination from './data-table-pagination';
 
 export type DataTableColumn<Row> = {
   id: string;
@@ -59,14 +59,14 @@ export const DataTable = <Row,>({
   if (state === 'error') return <ErrorState />;
   if (state === 'forbidden') return <ForbiddenState />;
   if (state === 'empty' || !data.length) return <EmptyState />;
-  const canPrevious = pagination && pagination.page > 1;
-  const canNext =
-    pagination &&
-    (pagination.totalPages
-      ? pagination.page < pagination.totalPages
-      : data.length === pagination.pageSize);
+  const totalPages = pagination
+    ? pagination.totalPages ??
+      (data.length === pagination.pageSize
+        ? pagination.page + 1
+        : pagination.page)
+    : 1;
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <TableElement aria-label={label}>
         <TableHeader>
           <TableRow>
@@ -96,34 +96,13 @@ export const DataTable = <Row,>({
         </TableBody>
       </TableElement>
       {pagination && (
-        <footer className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>
-            {pagination.totalRecords === undefined
-              ? `Trang ${pagination.page}`
-              : `${pagination.totalRecords} bản ghi`}
-          </span>
-          <div className="flex gap-2">
-            <Button
-              aria-label="Trang trước"
-              disabled={!canPrevious}
-              size="sm"
-              variant="outline"
-              onClick={() => onPageChange?.(pagination.page - 1)}
-            >
-              <ChevronLeft className="size-4" />
-              Trước
-            </Button>
-            <Button
-              aria-label="Trang sau"
-              disabled={!canNext}
-              size="sm"
-              variant="outline"
-              onClick={() => onPageChange?.(pagination.page + 1)}
-            >
-              Sau
-              <ChevronRight className="size-4" />
-            </Button>
-          </div>
+        <footer className="pt-3">
+          <DataTablePagination
+            currentPage={pagination.page}
+            onPageChange={onPageChange}
+            totalPages={totalPages}
+            totalRecords={pagination.totalRecords}
+          />
         </footer>
       )}
     </div>

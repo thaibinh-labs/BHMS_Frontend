@@ -54,8 +54,8 @@ test('delegates pagination decisions to its consumer', async () => {
     />,
   );
 
-  await userEvent.click(screen.getByRole('button', { name: 'Trang trước' }));
-  await userEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
+  await userEvent.click(screen.getByRole('link', { name: 'Trang trước' }));
+  await userEvent.click(screen.getByRole('link', { name: 'Trang sau' }));
 
   expect(onPageChange).toHaveBeenNthCalledWith(1, 1);
   expect(onPageChange).toHaveBeenNthCalledWith(2, 3);
