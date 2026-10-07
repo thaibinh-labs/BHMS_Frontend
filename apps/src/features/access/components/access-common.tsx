@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import * as React from 'react';
 import { Link } from 'react-router';
 
@@ -16,6 +16,12 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import type { Capability } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
 import { useOperationFeedback } from '@/lib/operation-feedback';
@@ -74,24 +80,32 @@ export const useCapabilities = () => {
     canCatalog,
   };
 };
-export const AccessFrame = ({ children }: { children: React.ReactNode }) => {
+export const AccessFrame = ({
+  children,
+  showScope = true,
+}: {
+  children: React.ReactNode;
+  showScope?: boolean;
+}) => {
   const { context } = useAccessScope();
   const scopeLabel = context.property
     ? `${context.property.code} · ${context.property.name}`
     : 'Quản trị toàn hệ thống';
   return (
     <PageContainer>
-      <div
-        aria-label="Phạm vi hiện tại"
-        className="flex min-w-0 flex-wrap items-center gap-2"
-      >
-        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Phạm vi
-        </span>
-        <span className="min-w-0 max-w-full rounded-supporting bg-accent px-2.5 py-1 text-sm font-medium text-foreground">
-          {scopeLabel}
-        </span>
-      </div>
+      {showScope && (
+        <div
+          aria-label="Phạm vi hiện tại"
+          className="flex min-w-0 flex-wrap items-center gap-2"
+        >
+          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Phạm vi
+          </span>
+          <span className="min-w-0 max-w-full rounded-supporting bg-accent px-2.5 py-1 text-sm font-medium text-foreground">
+            {scopeLabel}
+          </span>
+        </div>
+      )}
       {children}
     </PageContainer>
   );
@@ -457,8 +471,31 @@ export const ConfirmChange = ({
     </AlertDialogContent>
   </AlertDialog>
 );
-export const BackToAccess = () => {
+export const BackToAccess = ({ compact = false }: { compact?: boolean }) => {
   const { context } = useAccessScope();
+  if (compact)
+    return (
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              asChild
+              variant="secondary"
+              className="size-11 shrink-0 p-0 md:w-auto md:px-3.5"
+            >
+              <Link
+                to={`/app/access${context.contextSearch}`}
+                aria-label="Quay lại danh sách"
+              >
+                <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+                <span className="hidden md:inline">Quay lại</span>
+              </Link>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Quay lại danh sách</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    );
   return (
     <Button asChild variant="secondary">
       <Link to={`/app/access${context.contextSearch}`}>Quay lại danh sách</Link>

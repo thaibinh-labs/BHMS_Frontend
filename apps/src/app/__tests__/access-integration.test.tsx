@@ -192,6 +192,43 @@ test('a committed update with failed refresh reports one warning and can reload 
     expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeEnabled(),
   );
 });
+test('role toolbar shows a disabled loading action during save and restores it after success', async () => {
+  const { user } = await mount(
+    `/app/access/roles/${fixtureIds.localRole}?propertyId=${P}`,
+    'delegate',
+  );
+  const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
+  await waitFor(() => expect(save).toBeEnabled());
+  await user.click(screen.getByRole('checkbox', { name: /tenant\.manage/ }));
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  server.use(
+    http.put(
+      `*/api/v1/properties/${P}/roles/${fixtureIds.localRole}`,
+      async ({ request }) => {
+        const input = (await request.json()) as { capabilities: string[] };
+        await gate;
+        return HttpResponse.json({
+          ...mockRoles.find((role) => role.id === fixtureIds.localRole)!,
+          capabilities: input.capabilities,
+        });
+      },
+    ),
+  );
+  await user.click(save);
+  const pending = await screen.findByRole('button', {
+    name: 'Đang lưu…',
+  });
+  expect(pending).toBeDisabled();
+  expect(pending).toHaveAttribute('aria-busy', 'true');
+  expect(within(pending).getByRole('img', { name: 'Loading' })).toBeVisible();
+  release();
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeEnabled(),
+  );
+});
 test('RoleEditor retains guarded conflict recovery after its error notification is dismissed', async () => {
   const { user } = await mount(
     `/app/access/roles/${fixtureIds.localRole}?propertyId=${P}`,

@@ -89,6 +89,13 @@ const RolePermissionMatrix = ({
     'all' | 'granted' | 'ungranted'
   >('all');
   const [query, setQuery] = React.useState('');
+  const [showCodes, setShowCodes] = React.useState(false);
+  const [collapsedMatches, setCollapsedMatches] = React.useState<Set<string>>(
+    new Set(),
+  );
+  React.useEffect(() => {
+    setCollapsedMatches(new Set());
+  }, [query, statusFilter]);
   const initiallyOpen = React.useMemo(
     () =>
       new Set(
@@ -115,6 +122,7 @@ const RolePermissionMatrix = ({
     }
   }, [groupSignature, initiallyOpen]);
   const normalizedQuery = query.trim().toLocaleLowerCase('vi-VN');
+  const isFiltering = Boolean(normalizedQuery) || statusFilter !== 'all';
   const filteredGroups = groups
     .map((group) => {
       const groupLabel =
@@ -173,9 +181,22 @@ const RolePermissionMatrix = ({
   return (
     <section className="min-w-0 space-y-3" aria-label="Quyền vai trò">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <span className="text-sm text-muted-foreground" aria-live="polite">
-          {filteredCount} quyền
-        </span>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-sm text-muted-foreground" aria-live="polite">
+            {filteredCount} quyền
+          </span>
+          <label
+            htmlFor="role-show-codes"
+            className="flex min-h-11 cursor-pointer items-center gap-2 text-sm"
+          >
+            <Checkbox
+              id="role-show-codes"
+              checked={showCodes}
+              onCheckedChange={(checked) => setShowCodes(checked === true)}
+            />
+            Hiện mã quyền
+          </label>
+        </div>
         <div className="flex w-full flex-wrap items-end justify-end gap-2 sm:w-auto">
           <label
             htmlFor="role-permission-query"
@@ -231,16 +252,41 @@ const RolePermissionMatrix = ({
           return (
             <details
               key={group}
-              open={openGroups.has(group)}
-              onToggle={(event) => {
-                const next = new Set(openGroups);
-                if (event.currentTarget.open) next.add(group);
-                else next.delete(group);
-                setOpenGroups(next);
-              }}
+              open={
+                isFiltering
+                  ? !collapsedMatches.has(group)
+                  : openGroups.has(group)
+              }
               className="group min-w-0 px-4 first:rounded-t-card last:rounded-b-card"
             >
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-control py-3 outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              <summary
+                role="button"
+                tabIndex={0}
+                aria-expanded={
+                  isFiltering
+                    ? !collapsedMatches.has(group)
+                    : openGroups.has(group)
+                }
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    event.currentTarget.click();
+                  }
+                }}
+                onClick={(event) => {
+                  event.preventDefault();
+                  const update = isFiltering
+                    ? setCollapsedMatches
+                    : setOpenGroups;
+                  update((previous) => {
+                    const next = new Set(previous);
+                    if (next.has(group)) next.delete(group);
+                    else next.add(group);
+                    return next;
+                  });
+                }}
+                className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-control py-3 outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
+              >
                 <span className="flex min-w-0 items-center gap-2">
                   <svg
                     aria-hidden="true"
@@ -266,13 +312,21 @@ const RolePermissionMatrix = ({
                   {selected}/{total}
                 </span>
               </summary>
-              <div className="space-y-4 pb-4 pt-2">
+              <div className="divide-y divide-border pb-2">
                 {filteredModules.map(({ module, items }) => (
-                  <fieldset key={module} className="min-w-0 border-0 p-0">
-                    <legend className="mb-2 text-sm font-medium">
+                  <div
+                    key={module}
+                    role="group"
+                    aria-labelledby={`role-module-${module}`}
+                    className="grid min-w-0 gap-1 py-2 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-3"
+                  >
+                    <span
+                      id={`role-module-${module}`}
+                      className="py-2 text-sm font-medium"
+                    >
                       {moduleLabels[module] ?? module}
-                    </legend>
-                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                    </span>
+                    <div className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-1">
                       {items.map((item) => {
                         const granted = value.includes(item.key);
                         const blocked =
@@ -289,10 +343,10 @@ const RolePermissionMatrix = ({
                         return (
                           <label
                             key={item.key}
-                            className="flex min-w-0 items-start gap-2 rounded-control border border-transparent p-2 text-sm transition-colors hover:bg-secondary/60"
+                            className="flex min-h-11 min-w-0 max-w-full cursor-pointer items-center gap-2 rounded-control border border-transparent p-2 text-sm transition-colors hover:bg-secondary/60 has-[:disabled]:cursor-not-allowed"
                           >
                             <Checkbox
-                              aria-labelledby={`${labelId} ${keyId}`}
+                              aria-labelledby={`role-module-${module} ${labelId} ${keyId}`}
                               aria-describedby={
                                 constraint ? `${labelId}-constraint` : undefined
                               }
@@ -308,13 +362,14 @@ const RolePermissionMatrix = ({
                               </span>
                               <code
                                 id={keyId}
-                                className="block break-all text-xs text-muted-foreground"
+                                className={
+                                  showCodes
+                                    ? 'block break-all text-xs text-muted-foreground'
+                                    : 'sr-only'
+                                }
                               >
                                 {item.key}
                               </code>
-                              <span className="mt-1 block text-xs text-muted-foreground">
-                                {granted ? 'Đã cấp' : 'Chưa cấp'}
-                              </span>
                               {constraint && (
                                 <span
                                   id={`${labelId}-constraint`}
@@ -328,7 +383,7 @@ const RolePermissionMatrix = ({
                         );
                       })}
                     </div>
-                  </fieldset>
+                  </div>
                 ))}
               </div>
             </details>
@@ -472,11 +527,97 @@ const RoleForm = ({
   const allowedMetadata = metadata.metadata.filter(
     (item) => initial?.isProtected || item.propertyEligible,
   );
+  const toolbarRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const toolbar = toolbarRef.current;
+    if (!toolbar) return undefined;
+    const root = document.documentElement;
+    const previousPadding = root.style.scrollPaddingTop;
+    const measure = () => {
+      root.style.scrollPaddingTop = `calc(var(--header-height) + ${toolbar.getBoundingClientRect().height}px + 1rem)`;
+    };
+    measure();
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? undefined
+        : new ResizeObserver(measure);
+    observer?.observe(toolbar);
+    return () => {
+      observer?.disconnect();
+      root.style.scrollPaddingTop = previousPadding;
+    };
+  }, []);
   return (
     <form
       onSubmit={submit}
-      className="min-w-0 max-w-full space-y-4 overflow-x-hidden"
+      className="min-w-0 max-w-full space-y-4"
+      onFocusCapture={(event) => {
+        const toolbar = toolbarRef.current;
+        const target = event.target;
+        if (!toolbar || toolbar.contains(target)) return;
+        const toolbarBounds = toolbar.getBoundingClientRect();
+        const targetBounds = target.getBoundingClientRect();
+        if (
+          targetBounds.height > 0 &&
+          targetBounds.top < toolbarBounds.bottom + 8
+        ) {
+          window.scrollBy({
+            top: targetBounds.top - toolbarBounds.bottom - 16,
+          });
+        }
+      }}
     >
+      <div
+        ref={toolbarRef}
+        role="region"
+        aria-label="Thao tác vai trò"
+        className="sticky top-header z-30 flex min-w-0 items-center gap-2 border-b border-border bg-background py-2 md:gap-4 mb-7"
+      >
+        <div className="flex min-w-0 flex-1 items-center gap-2 md:max-w-[34rem] md:gap-3">
+          <label
+            htmlFor="field-name"
+            className="sr-only shrink-0 text-sm font-medium md:not-sr-only"
+          >
+            Tên vai trò
+          </label>
+          <Input
+            id="field-name"
+            className="min-w-0 max-w-md"
+            maxLength={128}
+            readOnly={Boolean(initial)}
+            disabled={disabled}
+            {...form.register('name')}
+            aria-invalid={Boolean(form.formState.errors.name)}
+          />
+        </div>
+        <label
+          htmlFor="role-active"
+          className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-3 has-[:disabled]:cursor-not-allowed"
+        >
+          <span
+            id="role-active-description"
+            className="sr-only text-sm font-medium md:not-sr-only"
+          >
+            Trạng thái
+          </span>
+          <Switch
+            id="role-active"
+            aria-label="Vai trò hoạt động"
+            aria-describedby="role-active-description"
+            checked={values.isActive}
+            disabled={disabled || Boolean(initial?.isProtected)}
+            onCheckedChange={(checked) =>
+              form.setValue('isActive', checked, { shouldDirty: true })
+            }
+          />
+        </label>
+        <EditorActions
+          presentation="toolbar"
+          disabled={disabled || (metadata.canCatalog && !metadata.data)}
+          busy={mutation.isPending}
+          primaryLabel={initial ? undefined : 'Tạo vai trò'}
+        />
+      </div>
       {metadata.isError && (
         <QueryState
           pending={false}
@@ -509,36 +650,6 @@ const RoleForm = ({
           được sửa tại phạm vi toàn hệ thống.
         </p>
       )}
-      <div className="grid min-w-0 items-end gap-3 lg:grid-cols-[28rem_13rem]">
-        <div className="min-w-0 space-y-2 lg:w-[28rem]">
-          <label htmlFor="field-name" className="text-sm font-medium">
-            Tên vai trò
-          </label>
-          <Input
-            id="field-name"
-            maxLength={128}
-            readOnly={Boolean(initial)}
-            disabled={disabled}
-            {...form.register('name')}
-            aria-invalid={Boolean(form.formState.errors.name)}
-          />
-        </div>
-        <div className="flex min-h-11 items-center gap-4 px-4 py-2 lg:w-52">
-          <span id="role-active-description" className="text-sm font-medium">
-            Trạng thái
-          </span>
-          <Switch
-            id="role-active"
-            aria-label="Vai trò hoạt động"
-            aria-describedby="role-active-description"
-            checked={values.isActive}
-            disabled={disabled || Boolean(initial?.isProtected)}
-            onCheckedChange={(checked) =>
-              form.setValue('isActive', checked, { shouldDirty: true })
-            }
-          />
-        </div>
-      </div>
       {initial?.isProtected && (
         <p className="text-sm text-muted-foreground">
           Owner phải hoạt động và giữ hai quyền quản trị được bảo vệ.
@@ -560,11 +671,6 @@ const RoleForm = ({
           }
         />
       </div>
-      <EditorActions
-        disabled={disabled || (metadata.canCatalog && !metadata.data)}
-        busy={mutation.isPending}
-        primaryLabel={initial ? undefined : 'Tạo vai trò'}
-      />
       <ConfirmChange
         open={Boolean(confirmation)}
         busy={mutation.isPending}
@@ -592,7 +698,7 @@ export const RoleEditor = () => {
   });
   const role = query.data?.find((item) => item.id === roleId);
   return (
-    <AccessFrame>
+    <AccessFrame showScope={false}>
       {!allowed ? (
         <>
           <ForbiddenState />
