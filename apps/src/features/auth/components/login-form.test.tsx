@@ -1,5 +1,6 @@
 import { MemoryRouter, useLocation } from 'react-router';
 
+import { Notifications } from '@/components/ui/notifications';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import type { SessionPort } from '@/lib/session/session-contract';
 import { SessionProvider } from '@/lib/session/session-provider';
@@ -25,6 +26,7 @@ const renderLogin = (port: SessionPort, entry = '/login') =>
   view(
     <MemoryRouter initialEntries={[entry]}>
       <SessionProvider port={port}>
+        <Notifications />
         <LoginForm />
         <LocationDisplay />
       </SessionProvider>

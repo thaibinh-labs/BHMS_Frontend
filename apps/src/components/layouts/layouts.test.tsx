@@ -1,5 +1,6 @@
 import { MemoryRouter, useLocation } from 'react-router';
 
+import { Notifications } from '@/components/ui/notifications';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import { createFixtureSessionPort } from '@/lib/session/fixture-session-port';
 import { SessionProvider } from '@/lib/session/session-provider';
@@ -117,4 +118,27 @@ test('keeps page content titleless while preserving its navigation context', () 
 
   expect(screen.queryByRole('heading')).not.toBeInTheDocument();
   expect(screen.getByText('Nội dung tính năng.')).toBeVisible();
+});
+test('failed server logout still navigates to login and reports local sign-out safely', async () => {
+  const user = userEvent.setup();
+  const port = createFixtureSessionPort(fixtureActors.Manager);
+  port.signOut = vi.fn().mockRejectedValue(new Error('private server detail'));
+  view(
+    <MemoryRouter initialEntries={['/app']}>
+      <SessionProvider port={port}>
+        <Notifications />
+        <AppShell>
+          <LocationDisplay />
+        </AppShell>
+      </SessionProvider>
+    </MemoryRouter>,
+  );
+  await screen.findByText('Quản lý khu trọ');
+  await user.click(screen.getByRole('button', { name: /Quản lý khu trọ/ }));
+  await user.click(await screen.findByRole('menuitem', { name: 'Đăng xuất' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Đã đăng xuất trên thiết bị này.',
+  );
+  expect(screen.getByTestId('location')).toHaveTextContent('/login');
+  expect(screen.queryByText('private server detail')).not.toBeInTheDocument();
 });

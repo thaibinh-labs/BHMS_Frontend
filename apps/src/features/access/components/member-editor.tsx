@@ -14,6 +14,11 @@ import {
   type MemberAccessWrite,
 } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
+import {
+  handleSubmitWithFeedback,
+  reportInvalidForm,
+} from '@/lib/form-feedback';
+import { refetchQueryData } from '@/lib/react-query';
 import { useDirtyForm } from '@/lib/unsaved-changes';
 
 import { accessApi } from '../api/access';
@@ -70,7 +75,7 @@ const MemberForm = ({
       extraCapabilities: initial.extraCapabilities,
     },
   });
-  const feedback = useMutationFeedback();
+  const feedback = useMutationFeedback(`member:${userId}`);
   const [confirmation, setConfirmation] =
     React.useState<MemberAccessWrite | null>(null);
   const values = form.watch();
@@ -109,7 +114,7 @@ const MemberForm = ({
     },
     onError: (error: ApiError) => {
       setConfirmation(null);
-      feedback.setError(error);
+      feedback.fail(error);
       applyServerErrors(form, error);
     },
   });
@@ -118,14 +123,20 @@ const MemberForm = ({
     !editable ||
     mutation.isPending ||
     scope.context.isValidating ||
-    feedback.error?.kind === 'forbidden';
-  const submit = form.handleSubmit((input) => {
+    feedback.error?.kind === 'forbidden' ||
+    feedback.refreshFailed;
+  const submit = handleSubmitWithFeedback(form, (input) => {
     if (disabled) return;
     feedback.setError(null);
-    feedback.setNotice('');
     if (input.roleId === null) {
       form.setError('roleId', {
         message: 'Chọn vai trò đang hoạt động trong khu trọ.',
+      });
+      reportInvalidForm(form, {
+        roleId: {
+          type: 'validate',
+          message: 'Chọn vai trò đang hoạt động trong khu trọ.',
+        },
       });
       return;
     }
@@ -137,6 +148,9 @@ const MemberForm = ({
     );
     if (problem) {
       form.setError('roleId', { message: problem });
+      reportInvalidForm(form, {
+        roleId: { type: 'validate', message: problem },
+      });
       return;
     }
     mutation.mutate(input);
@@ -152,7 +166,9 @@ const MemberForm = ({
       )}
       <MutationFeedback
         error={feedback.error ?? authority.error}
-        notice={feedback.notice}
+        refreshFailed={feedback.refreshFailed}
+        recoveryBusy={feedback.isRecovering}
+        onRecover={feedback.recover}
         onReload={() =>
           void reload().then((data) => {
             if (data) {
@@ -311,7 +327,7 @@ export const MemberEditor = () => {
           initial={member.data}
           roles={roles.data}
           userId={userId}
-          reload={async () => (await member.refetch()).data}
+          reload={() => refetchQueryData(member.refetch)}
         />
       ) : (
         <QueryState

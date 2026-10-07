@@ -3,6 +3,7 @@ import { http, HttpResponse, delay } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 
 import AppRoot from '@/app/routes/app/root';
+import { useNotifications } from '@/components/ui/notifications';
 import { AccessWorkspace } from '@/features/access/components/access-workspace';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import { createHttpSessionPort } from '@/lib/session/http-session-port';
@@ -78,6 +79,27 @@ test('Owner defaults to global discovery and staff with no global grants discove
   expect(staff.router.state.location.search).toBe(`?propertyId=${P}`);
   expect(fixtureActors.Delegate.globalCapabilities).toEqual([]);
 });
+test('access search is URL-backed and exposes clear only while active', async () => {
+  const { router, user } = await mount('/app/access?scope=all');
+  await screen.findByRole('table', { name: 'Danh sách người dùng' });
+  expect(
+    screen.queryByRole('button', { name: 'Xóa bộ lọc' }),
+  ).not.toBeInTheDocument();
+
+  await user.type(screen.getByLabelText('Tìm tài khoản'), 'admin');
+  await waitFor(() =>
+    expect(router.state.location.search).toBe('?scope=all&q=admin'),
+  );
+  expect(
+    await screen.findByRole('button', { name: 'Xóa bộ lọc' }),
+  ).toBeVisible();
+
+  await user.click(await screen.findByRole('button', { name: 'Xóa bộ lọc' }));
+  await waitFor(() => expect(router.state.location.search).toBe('?scope=all'));
+  expect(
+    screen.queryByRole('button', { name: 'Xóa bộ lọc' }),
+  ).not.toBeInTheDocument();
+});
 test('explicit URL context wins over remembered choice and invalid IDs are never substituted', async () => {
   sessionStorage.setItem(`bhms.property.${fixtureActors.Owner.id}`, Q);
   const { router } = await mount(`/app/access?propertyId=${P}`);
@@ -127,6 +149,7 @@ test('global replacement preserves every untouched assignment and loaded revisio
   );
   await user.click(save);
   await screen.findByText('Đã lưu thay đổi.');
+  expect(useNotifications.getState().notifications[0].type).toBe('success');
   expect(payload).toMatchObject({
     accessVersion: before.accessVersion,
     isGlobalOwner: false,
@@ -135,6 +158,92 @@ test('global replacement preserves every untouched assignment and loaded revisio
       before.assignments[1],
     ],
   });
+});
+test('a committed update with failed refresh reports one warning and can reload without writing again', async () => {
+  const { user } = await mount(`/app/access/users/${manager}?scope=all`);
+  const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
+  await waitFor(() => expect(save).toBeEnabled());
+  const assignments = screen.getAllByRole('group', { name: /Khu trọ \d/ });
+  await user.click(
+    within(assignments[0]).getByRole('checkbox', { name: /tenant\.manage/ }),
+  );
+  let readsFail = true;
+  server.use(
+    http.get(`*/api/v1/users/${manager}/access`, () =>
+      readsFail
+        ? new HttpResponse(null, { status: 500 })
+        : HttpResponse.json(mockAccess[manager]),
+    ),
+  );
+  await user.click(save);
+  const warning = await within(
+    screen.getByRole('region', { name: 'Thông báo' }),
+  ).findByRole('alert');
+  expect(warning).toHaveTextContent('Đã lưu thay đổi.');
+  expect(warning).toHaveTextContent('Không thể xác thực lại dữ liệu');
+  expect(useNotifications.getState().notifications).toHaveLength(1);
+  expect(useNotifications.getState().notifications[0].type).toBe('warning');
+  expect(mockAccess[manager].assignments[0].extraCapabilities).toContain(
+    'tenant.manage',
+  );
+  readsFail = false;
+  await user.click(screen.getByRole('button', { name: 'Tải lại dữ liệu' }));
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeEnabled(),
+  );
+});
+test('RoleEditor retains guarded conflict recovery after its error notification is dismissed', async () => {
+  const { user } = await mount(
+    `/app/access/roles/${fixtureIds.localRole}?propertyId=${P}`,
+    'delegate',
+  );
+  const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
+  await waitFor(() => expect(save).toBeEnabled());
+  const grant = screen.getByRole('checkbox', { name: /tenant\.manage/ });
+  await user.click(grant);
+  let writes = 0;
+  server.use(
+    http.put(`*/api/v1/properties/${P}/roles/${fixtureIds.localRole}`, () => {
+      writes += 1;
+      return HttpResponse.json(
+        { code: 'concurrency_conflict' },
+        { status: 409 },
+      );
+    }),
+  );
+  await user.click(save);
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Dữ liệu đã thay đổi',
+  );
+  await user.click(screen.getByRole('button', { name: 'Đóng thông báo' }));
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(
+    screen.getByRole('region', { name: 'Khôi phục dữ liệu' }),
+  ).toBeVisible();
+  expect(grant).toBeChecked();
+  await user.click(screen.getByRole('button', { name: 'Tải lại dữ liệu' }));
+  await screen.findByRole('alertdialog', { name: 'Bỏ thay đổi chưa lưu?' });
+  await user.click(screen.getByRole('button', { name: 'Ở lại' }));
+  expect(grant).toBeChecked();
+  expect(writes).toBe(1);
+  server.use(
+    http.get(
+      `*/api/v1/properties/${P}/roles`,
+      () => new HttpResponse(null, { status: 500 }),
+    ),
+  );
+  await user.click(screen.getByRole('button', { name: 'Tải lại dữ liệu' }));
+  await user.click(await screen.findByRole('button', { name: 'Bỏ thay đổi' }));
+  expect(
+    await within(screen.getByRole('region', { name: 'Thông báo' })).findByRole(
+      'alert',
+    ),
+  ).toHaveTextContent('Không thể hoàn tất yêu cầu');
+  expect(grant).toBeChecked();
+  expect(
+    screen.getByRole('region', { name: 'Khôi phục dữ liệu' }),
+  ).toBeVisible();
+  expect(writes).toBe(1);
 });
 test('delegated member conflict preserves draft and never automatically resubmits; reload explicitly discards', async () => {
   const { user } = await mount(
@@ -156,7 +265,7 @@ test('delegated member conflict preserves draft and never automatically resubmit
     }),
   );
   await user.click(save);
-  await screen.findByText(/Bản nháp của bạn vẫn được giữ/);
+  await screen.findByRole('region', { name: 'Khôi phục dữ liệu' });
   expect(grant).toBeChecked();
   expect(writes).toBe(1);
   await user.click(screen.getByRole('button', { name: 'Tải lại dữ liệu' }));
@@ -308,6 +417,7 @@ test('Owner onboards a pre-existing unassigned account through the complete assi
   await user.selectOptions(role, managerRole);
   await user.click(save);
   await screen.findByText('Đã lưu thay đổi.');
+  expect(useNotifications.getState().notifications[0].type).toBe('success');
   expect(mockAccess[manager].assignments).toEqual([
     { propertyId: P, roleId: managerRole, extraCapabilities: [] },
   ]);
@@ -402,9 +512,9 @@ test('delegated local role changes cannot alter the acting member effective acce
   await waitFor(() => expect(save).toBeEnabled());
   await user.click(screen.getByRole('checkbox', { name: /tenant\.read/ }));
   await user.click(save);
-  await screen.findByRole('link', {
-    name: 'Không thể thay đổi quyền hiệu lực của chính bạn qua vai trò này.',
-  });
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Không thể thay đổi quyền hiệu lực của chính bạn qua vai trò này.',
+  );
   expect(
     mockRoles.find((role) => role.id === fixtureIds.localRole)!.capabilities,
   ).toEqual(['property.read', 'tenant.read']);

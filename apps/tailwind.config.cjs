@@ -119,6 +119,7 @@ module.exports = {
       zIndex: {
         shell: 'var(--z-shell)',
         overlay: 'var(--z-overlay)',
+        notification: 'var(--z-notification)',
       },
       transitionDuration: {
         fast: 'var(--duration-fast)',

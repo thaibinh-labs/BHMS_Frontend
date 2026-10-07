@@ -24,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown';
 import { Input } from '@/components/ui/input';
+import { notify } from '@/components/ui/notifications';
 import { env } from '@/config/env';
 import { paths } from '@/config/paths';
 import { useSession } from '@/lib/session/session-provider';
@@ -54,6 +55,15 @@ export const AppShell = ({
     setIsSigningOut(true);
     try {
       await signOut();
+      navigate(paths.auth.login.getHref(), { replace: true });
+    } catch {
+      notify({
+        type: 'warning',
+        title: 'Đã đăng xuất trên thiết bị này.',
+        resource: 'auth:logout',
+        message:
+          'Không thể xác nhận đăng xuất với máy chủ. Hãy đăng nhập lại nếu cần tiếp tục.',
+      });
       navigate(paths.auth.login.getHref(), { replace: true });
     } finally {
       setIsSigningOut(false);

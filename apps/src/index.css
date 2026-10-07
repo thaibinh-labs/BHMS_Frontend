@@ -126,6 +126,7 @@
       0 2px 8px -2px rgb(var(--shadow-color) / 0.08);
     --z-shell: 40;
     --z-overlay: 50;
+    --z-notification: 70;
     --duration-fast: 150ms;
     --duration-standard: 200ms;
     --ease-standard: cubic-bezier(0.2, 0, 0, 1);

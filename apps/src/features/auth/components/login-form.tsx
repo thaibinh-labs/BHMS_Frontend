@@ -13,6 +13,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { notify } from '@/components/ui/notifications';
 import { env } from '@/config/env';
 import { paths } from '@/config/paths';
 import { useSession } from '@/lib/session/session-provider';
@@ -43,12 +44,8 @@ export const LoginForm = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [isPending, setIsPending] = React.useState(false);
-  const [submissionError, setSubmissionError] = React.useState<string | null>(
-    null,
-  );
 
   const onSubmit = async (values: LoginInput) => {
-    setSubmissionError(null);
     setIsPending(true);
     try {
       await signIn(values);
@@ -56,9 +53,13 @@ export const LoginForm = () => {
         replace: true,
       });
     } catch {
-      setSubmissionError(
-        'Đăng nhập không thành công. Hãy kiểm tra lại thông tin và thử lại.',
-      );
+      notify({
+        type: 'error',
+        title: 'Đăng nhập không thành công',
+        resource: 'auth:login',
+        message:
+          'Đăng nhập không thành công. Hãy kiểm tra lại thông tin và thử lại.',
+      });
     } finally {
       setIsPending(false);
     }
@@ -114,11 +115,6 @@ export const LoginForm = () => {
               </FormItem>
             )}
           />
-          {submissionError && (
-            <Alert variant="destructive">
-              <AlertDescription>{submissionError}</AlertDescription>
-            </Alert>
-          )}
           <Button
             className="h-touch w-full"
             disabled={isPending}

@@ -20,7 +20,7 @@ test('Owner replacement preserves untouched Property assignment and loaded revis
   ).toBeEnabled();
   const first = page.getByRole('group', { name: 'Khu trọ 1', exact: true });
   await first
-    .getByRole('checkbox', { name: 'tenant.manage', exact: true })
+    .getByRole('checkbox', { name: /tenant\.manage/ })
     .check();
   const sent = page.waitForRequest(
     (request) =>
@@ -39,43 +39,88 @@ test('Owner replacement preserves untouched Property assignment and loaded revis
   await expect(
     page.getByText('Đã lưu thay đổi.', { exact: true }),
   ).toBeVisible();
+  const toast = page.locator('[data-notification-id]').filter({
+    hasText: 'Đã lưu thay đổi.',
+  });
+  const border = toast.locator('[data-notification-progress]');
+  await expect(toast).toHaveAttribute('data-notification-type', 'success');
+  const initialWidth = (await border.boundingBox())!.width;
+  expect(initialWidth).toBeGreaterThan(0);
+  await expect.poll(async () => (await border.boundingBox())?.width ?? 0)
+    .toBeLessThan(initialWidth);
+  await toast.hover();
+  await page.screenshot({ path: 'test-results/notification-desktop.png' });
+  await page.waitForTimeout(3_100);
+  await expect(toast).toBeVisible();
+  await page.mouse.move(0, 0);
+  await expect(toast).toHaveCount(0, { timeout: 4_000 });
 });
+for (const width of [375, 1280]) {
+  test(`login failure notification remains keyboard-accessible at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.route('**/api/Users/login', (route) => route.fulfill({
+      status: 401, contentType: 'application/json',
+      body: JSON.stringify({ title: 'Private server message', code: 'authentication_required' }),
+    }));
+    await page.goto('/login');
+    await page.getByLabel('Email', { exact: true }).fill('owner@local');
+    await page.getByLabel('Mật khẩu').fill('incorrect');
+    await page.getByRole('button', { name: 'Đăng nhập' }).click();
+    const toast = page.locator('[data-notification-id]');
+    await expect(toast.getByRole('alert')).toContainText('Đăng nhập không thành công');
+    await expect(page.getByText('Private server message')).toHaveCount(0);
+    const box = (await toast.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(8);
+    expect(box.x + box.width).toBeLessThanOrEqual(width - 8);
+    const close = toast.getByRole('button', { name: 'Đóng thông báo' });
+    await expect(page.getByRole('button', { name: 'Đăng nhập' })).toBeEnabled();
+    await page.bringToFront();
+    await close.focus();
+    await expect(close).toBeFocused();
+    await page.waitForTimeout(3_100);
+    await expect(close).toBeFocused();
+    await page.screenshot({ path: `test-results/notification-login-${width}.png` });
+    await close.click();
+    await expect(toast).toHaveCount(0);
+    await expect(page.getByLabel('Email', { exact: true })).toHaveValue('owner@local');
+  });
+}
 test('delegate discovery, local role create/edit/deactivate and immutable name', async ({
   page,
 }) => {
   await signIn(page, '/app/access', 'delegate');
   await expect(page).toHaveURL(new RegExp(`propertyId=${P}`));
   await page.getByRole('tab', { name: 'Vai trò', exact: true }).click();
-  await page.getByRole('link', { name: 'Tạo vai trò khu trọ' }).click();
+  await page.getByRole('link', { name: 'Tạo vai trò' }).click();
   await expect(
-    page.getByRole('button', { name: 'Lưu thay đổi' }),
+    page.getByRole('button', { name: 'Tạo vai trò' }),
   ).toBeEnabled();
   await page.getByLabel('Tên vai trò').fill('Vai trò browser');
   await page
-    .getByRole('checkbox', { name: 'property.read', exact: true })
+    .getByRole('checkbox', { name: /property\.read/ })
     .check();
-  await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await page.getByRole('button', { name: 'Tạo vai trò' }).click();
   await expect(page).toHaveURL(/\/access\/roles\/[a-f\d-]+\?propertyId=/);
   await expect(page.getByLabel('Tên vai trò')).toHaveAttribute('readonly', '');
   await expect(
     page.getByRole('button', { name: 'Lưu thay đổi' }),
   ).toBeEnabled();
   await page
-    .getByRole('checkbox', { name: 'tenant.read', exact: true })
+    .getByRole('checkbox', { name: /tenant\.read/ })
     .check();
   await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
   await expect(
     page.getByText('Đã lưu thay đổi.', { exact: true }),
   ).toBeVisible();
-  await page.getByRole('checkbox', { name: 'Vai trò hoạt động' }).uncheck();
+  await page.getByRole('switch', { name: 'Vai trò hoạt động' }).click();
   await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
   await expect(
     page.getByRole('alertdialog', { name: 'Ngưng hoạt động vai trò?' }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
   await expect(
-    page.getByRole('checkbox', { name: 'Vai trò hoạt động' }),
-  ).not.toBeChecked();
+    page.getByRole('switch', { name: 'Vai trò hoạt động' }),
+  ).toHaveAttribute('aria-checked', 'false');
 });
 test('conflict error announces itself, retains draft, and explicit reload is guarded', async ({
   page,
@@ -88,7 +133,7 @@ test('conflict error announces itself, retains draft, and explicit reload is gua
   const save = page.getByRole('button', { name: 'Lưu thay đổi' });
   await expect(save).toBeEnabled();
   const grant = page.getByRole('checkbox', {
-    name: 'tenant.manage',
+    name: /tenant\.manage/,
     exact: true,
   });
   await grant.check();
@@ -126,9 +171,12 @@ test('conflict error announces itself, retains draft, and explicit reload is gua
   });
   await save.click();
   await expect(
-    page.getByRole('alert').filter({ hasText: 'Bản nháp' }),
+    page.getByRole('region', { name: 'Khôi phục dữ liệu' }),
   ).toBeVisible();
   await expect(grant).toBeChecked();
+  await expect(page.getByRole('alert').filter({ hasText: 'Dữ liệu đã thay đổi' }))
+    .toHaveCount(0, { timeout: 4_000 });
+  await expect(page.getByRole('region', { name: 'Khôi phục dữ liệu' })).toBeVisible();
   await page.getByRole('button', { name: 'Tải lại dữ liệu' }).click();
   await expect(page.getByRole('alertdialog')).toBeVisible();
   await page.getByRole('button', { name: 'Ở lại' }).click();
@@ -163,18 +211,13 @@ test('keyboard context switch from dirty detail returns to list and removes targ
     page.getByRole('button', { name: 'Lưu thay đổi' }),
   ).toBeEnabled();
   await page
-    .getByRole('checkbox', { name: 'tenant.manage', exact: true })
+    .getByRole('checkbox', { name: /tenant\.manage/ })
     .check();
-  await page.getByRole('button', { name: /Phạm vi khu trọ:/ }).click();
-  const search = page.getByRole('textbox', {
-    name: 'Tìm khu trọ theo mã hoặc tên',
-  });
-  await expect(search).toBeFocused();
-  await search.press('ArrowDown');
+  await page.getByRole('combobox', { name: /Phạm vi khu trọ:/ }).click();
   await expect(
-    page.getByRole('button', { name: 'Tất cả khu trọ', exact: true }),
-  ).toBeFocused();
-  await page.keyboard.press('Enter');
+    page.getByRole('option', { name: 'Tất cả khu trọ', exact: true }),
+  ).toBeVisible();
+  await page.getByRole('option', { name: 'Tất cả khu trọ', exact: true }).click();
   await expect(page.getByRole('alertdialog')).toBeVisible();
   await page.getByRole('button', { name: 'Bỏ thay đổi', exact: true }).click();
   await expect(page).toHaveURL(/\/app\/access\?scope=all$/);
@@ -183,8 +226,8 @@ test('keyboard context switch from dirty detail returns to list and removes targ
   ).toBeVisible();
 });
 for (const width of [375, 768, 1024, 1440]) {
-  for (const dark of [false, true]) {
-    test(`access editor and long Property labels at ${width}px ${dark ? 'dark' : 'light'}`, async ({
+  for (const legacyDark of [false, true]) {
+    test(`access editor and long Property labels at ${width}px ${legacyDark ? 'legacy dark preference' : 'light'}`, async ({
       page,
     }, testInfo) => {
       await page.setViewportSize({ width, height: 900 });
@@ -192,23 +235,32 @@ for (const width of [375, 768, 1024, 1440]) {
       await expect(
         page.getByRole('button', { name: 'Lưu thay đổi' }),
       ).toBeEnabled();
-      if (dark) await page.getByRole('button', { name: 'Dark theme' }).click();
+      if (legacyDark) {
+        await page.evaluate(() =>
+          localStorage.setItem('bhms.ui.theme.v1', 'dark'),
+        );
+        await page.reload();
+        await page.getByLabel('Email', { exact: true }).fill('owner@local');
+        await page.getByLabel('Mật khẩu').fill('demo');
+        await page.getByRole('button', { name: 'Đăng nhập' }).click();
+        await expect(
+          page.getByRole('button', { name: 'Lưu thay đổi' }),
+        ).toBeEnabled();
+        await expect(page.locator('html')).not.toHaveClass(/dark/);
+      }
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true);
       await page.screenshot({
-        path: testInfo.outputPath(`editor-${width}-${dark}.png`),
+        path: testInfo.outputPath(`editor-${width}-${legacyDark}.png`),
         fullPage: true,
       });
-      const trigger = page.getByRole('button', { name: /Phạm vi khu trọ:/ });
+      const trigger = page.getByRole('combobox', { name: /Phạm vi khu trọ:/ });
       await expect(trigger).toBeInViewport();
       await trigger.click();
-      await page
-        .getByRole('textbox', { name: 'Tìm khu trọ theo mã hoặc tên' })
-        .fill('với tên dài');
-      const long = page.getByRole('button', {
+      const long = page.getByRole('option', {
         name: /B · Khu trọ với tên dài/,
       });
       await expect(long).toBeVisible();

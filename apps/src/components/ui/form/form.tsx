@@ -16,6 +16,7 @@ import {
 } from 'react-hook-form';
 import { ZodType, z } from 'zod';
 
+import { handleSubmitWithFeedback } from '@/lib/form-feedback';
 import { cn } from '@/utils/cn';
 
 import { Label } from './label';
@@ -197,7 +198,7 @@ const Form = <
     <FormProvider {...form}>
       <form
         className={cn('space-y-6', className)}
-        onSubmit={form.handleSubmit(onSubmit)}
+        onSubmit={handleSubmitWithFeedback(form, onSubmit)}
         id={id}
       >
         {children(form)}

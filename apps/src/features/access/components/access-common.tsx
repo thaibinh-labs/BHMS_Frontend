@@ -18,7 +18,12 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { Capability } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
+import { useOperationFeedback } from '@/lib/operation-feedback';
 import { actorQueryKey, usePropertyContext } from '@/lib/property-context';
+import {
+  invalidateQueriesAndWait,
+  withQueryFeedbackOwner,
+} from '@/lib/react-query';
 import { useSession } from '@/lib/session/session-provider';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
@@ -95,13 +100,23 @@ export const QueryState = ({
   pending,
   error,
   retry,
+  notificationOnly = false,
 }: {
   pending: boolean;
   error: unknown;
   retry: () => void;
+  notificationOnly?: boolean;
 }) => {
   if (pending) return <LoadingState />;
-  if (error) return <ApiErrorState error={error as ApiError} onRetry={retry} />;
+  if (error) {
+    if (notificationOnly)
+      return (
+        <Button type="button" variant="outline" onClick={retry}>
+          Thử tải lại
+        </Button>
+      );
+    return <ApiErrorState error={error as ApiError} onRetry={retry} />;
+  }
   return null;
 };
 export const MissingRecord = () => (
@@ -327,78 +342,76 @@ export const AccessDetailLink = ({
   </Button>
 );
 
-export const useMutationFeedback = () => {
+export const useMutationFeedback = (resource: string) => {
   const { actor, context } = useAccessScope();
   const client = useQueryClient();
-  const [error, setError] = React.useState<ApiError | null>(null);
-  const [notice, setNotice] = React.useState('');
-  const afterSave = async () => {
-    setError(null);
-    setNotice('Đã lưu thay đổi.');
-    await client.invalidateQueries({
-      predicate: (query) =>
-        query.queryKey[0] === 'actor' && query.queryKey[1] === actor?.id,
-    });
-    try {
-      await context.revalidate();
-    } catch {
-      setNotice(
-        'Đã lưu thay đổi. Không thể xác thực lại quyền truy cập; hãy tải lại trước khi tiếp tục.',
-      );
-    }
-  };
-  return { error, notice, setError, setNotice, afterSave };
+  return useOperationFeedback({
+    actorId: actor?.id,
+    resource: `access:${context.contextSearch}:${resource}`,
+    refresh: () =>
+      withQueryFeedbackOwner(
+        client,
+        (query) =>
+          query.queryKey[0] === 'actor' && query.queryKey[1] === actor?.id,
+        async () => {
+          // Revalidate even when another read fails; never retain stale authority.
+          const results = await Promise.allSettled([
+            invalidateQueriesAndWait(
+              client,
+              (query) =>
+                query.queryKey[0] === 'actor' &&
+                query.queryKey[1] === actor?.id,
+            ),
+            context.revalidate(),
+          ]);
+          const failed = results.find((result) => result.status === 'rejected');
+          if (failed?.status === 'rejected') throw failed.reason;
+        },
+      ),
+  });
 };
 export const MutationFeedback = ({
   error,
-  notice,
+  refreshFailed = false,
+  recoveryBusy = false,
+  onRecover,
   onReload,
 }: {
   error: ApiError | null;
-  notice: string;
+  refreshFailed?: boolean;
+  recoveryBusy?: boolean;
+  onRecover?: () => Promise<void>;
   onReload: () => void;
 }) => {
   const guard = useOptionalUnsavedChanges();
+  if (error?.kind === 'forbidden') return <ApiErrorState error={error} />;
+  if (error?.kind !== 'concurrency-conflict' && !refreshFailed) return null;
   return (
-    <>
-      {notice && (
-        <p role="status" className="rounded-card border p-3 text-sm">
-          {notice}
-        </p>
-      )}
-      {error && (
-        <div role="alert" className="space-y-2 rounded-card border p-3 text-sm">
-          <p>
-            {error.kind === 'concurrency-conflict'
-              ? 'Dữ liệu đã thay đổi. Bản nháp của bạn vẫn được giữ; tải lại sẽ thay thế bản nháp.'
-              : error.kind === 'validation'
-                ? 'Kiểm tra các trường được đánh dấu.'
-                : error.kind === 'forbidden'
-                  ? 'Bạn không còn quyền thực hiện thao tác này.'
-                  : error.kind === 'not-found'
-                    ? 'Dữ liệu không tồn tại hoặc không còn trong phạm vi truy cập.'
-                    : error.kind === 'lifecycle-conflict'
-                      ? 'Trạng thái hiện tại không cho phép thao tác này.'
-                      : error.kind === 'duplicate-conflict'
-                        ? 'Thông tin đã tồn tại. Hãy kiểm tra và cập nhật thông tin.'
-                        : 'Không thể lưu thay đổi. Hãy thử lại.'}
-          </p>
-          {error.correlationId && <p>Mã tham chiếu: {error.correlationId}</p>}
-          {error.kind === 'concurrency-conflict' && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                if (guard) guard.requestAction(onReload);
-                else onReload();
-              }}
-            >
-              Tải lại dữ liệu
-            </Button>
-          )}
-        </div>
-      )}
-    </>
+    <div
+      role="region"
+      aria-label="Khôi phục dữ liệu"
+      className="flex flex-wrap items-center gap-3 rounded-card border border-warning p-3 text-sm"
+    >
+      <span>
+        {refreshFailed
+          ? 'Cần xác thực lại dữ liệu và quyền truy cập trước khi tiếp tục.'
+          : 'Bản nháp vẫn được giữ. Tải lại dữ liệu để xem phiên bản mới nhất.'}
+      </span>
+      <Button
+        type="button"
+        variant="outline"
+        disabled={recoveryBusy}
+        isLoading={recoveryBusy}
+        onClick={() => {
+          const recover =
+            refreshFailed && onRecover ? () => void onRecover() : onReload;
+          if (guard) guard.requestAction(recover);
+          else recover();
+        }}
+      >
+        Tải lại dữ liệu
+      </Button>
+    </div>
   );
 };
 export const ConfirmChange = ({

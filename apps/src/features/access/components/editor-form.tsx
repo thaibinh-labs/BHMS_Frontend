@@ -8,8 +8,10 @@ import type {
 } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
+import { notifyApiError } from '@/components/ui/notifications';
 import { getPropertyAccess } from '@/features/properties/api/properties';
 import type { ApiError } from '@/lib/api-error';
+import { collectFormErrors } from '@/lib/form-feedback';
 import { actorQueryKey } from '@/lib/property-context';
 
 import { useAccessScope, BackToAccess } from './access-common';
@@ -72,7 +74,13 @@ export const useEditorAuthority = (
         if (active) setChecked(true);
       })
       .catch((cause) => {
-        if (active) setError(cause as ApiError);
+        if (active) {
+          setError(cause as ApiError);
+          notifyApiError(cause, {
+            actorId: scope.actor?.id,
+            resource: `authority:${target}:${scope.propertyId ?? 'global'}`,
+          });
+        }
       });
     return () => {
       active = false;
@@ -89,33 +97,22 @@ export const useEditorAuthority = (
   return { checked, error, verify };
 };
 
-const collectErrors = (
-  errors: FieldErrors,
-  prefix = '',
-): { field: string; message: string }[] =>
-  Object.entries(errors).flatMap(([name, value]) => {
-    if (!value || typeof value !== 'object' || name === 'ref') return [];
-    const field = prefix ? `${prefix}.${name}` : name;
-    if (typeof value.message === 'string')
-      return [{ field, message: value.message }];
-    return collectErrors(value as FieldErrors, field);
-  });
-export const ValidationSummary = ({ errors }: { errors: FieldErrors }) => {
+export const ValidationSummary = ({
+  errors,
+  showInlineError = true,
+}: {
+  errors: FieldErrors;
+  showInlineError?: boolean;
+}) => {
   const ref = React.useRef<HTMLDivElement>(null);
-  const items = collectErrors(errors);
-  const signature = items
-    .map((item) => `${item.field}:${item.message}`)
-    .join('|');
-  React.useEffect(() => {
-    if (signature) ref.current?.focus();
-  }, [signature]);
-  if (!items.length) return null;
+  const items = collectFormErrors(errors);
+  if (!items.length || !showInlineError) return null;
   return (
     <div
       ref={ref}
       tabIndex={-1}
       role="alert"
-      className="space-y-2 rounded-card border border-destructive p-3 focus-visible:ring-2 focus-visible:ring-ring"
+      className="space-y-2 rounded-card border border-destructive bg-destructive-surface p-4 focus-visible:ring-2 focus-visible:ring-ring"
     >
       <h2 className="font-medium">Kiểm tra thông tin trước khi lưu</h2>
       <ul className="list-inside list-disc text-sm">

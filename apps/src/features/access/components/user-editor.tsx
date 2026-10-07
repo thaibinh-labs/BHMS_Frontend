@@ -16,7 +16,9 @@ import {
   type Capability,
 } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
+import { handleSubmitWithFeedback } from '@/lib/form-feedback';
 import { actorQueryKey } from '@/lib/property-context';
+import { refetchQueryData } from '@/lib/react-query';
 import { useDirtyForm } from '@/lib/unsaved-changes';
 
 import { accessApi } from '../api/access';
@@ -230,7 +232,7 @@ const UserForm = ({
   });
   const rows = useFieldArray({ control: form.control, name: 'assignments' });
   const values = form.watch();
-  const feedback = useMutationFeedback();
+  const feedback = useMutationFeedback(`user:${initial.userId}`);
   const [confirmation, setConfirmation] = React.useState<(() => void) | null>(
     null,
   );
@@ -265,7 +267,7 @@ const UserForm = ({
     },
     onError: (error: ApiError) => {
       setConfirmation(null);
-      feedback.setError(error);
+      feedback.fail(error);
       applyServerErrors(form, error);
     },
   });
@@ -277,11 +279,11 @@ const UserForm = ({
     !authority.checked ||
     mutation.isPending ||
     scope.context.isValidating ||
-    feedback.error?.kind === 'forbidden';
-  const submit = form.handleSubmit((input) => {
+    feedback.error?.kind === 'forbidden' ||
+    feedback.refreshFailed;
+  const submit = handleSubmitWithFeedback(form, (input) => {
     if (disabled) return;
     feedback.setError(null);
-    feedback.setNotice('');
     const payload: UserAccessWrite = {
       accessVersion: input.accessVersion,
       isGlobalOwner: input.isGlobalOwner,
@@ -316,7 +318,9 @@ const UserForm = ({
       )}
       <MutationFeedback
         error={feedback.error ?? authority.error}
-        notice={feedback.notice}
+        refreshFailed={feedback.refreshFailed}
+        recoveryBusy={feedback.isRecovering}
+        onRecover={feedback.recover}
         onReload={() =>
           void reload().then((data) => {
             if (data) {
@@ -425,7 +429,7 @@ export const UserEditor = () => {
         <UserForm
           key={userId}
           initial={query.data}
-          reload={async () => (await query.refetch()).data}
+          reload={() => refetchQueryData(query.refetch)}
         />
       ) : (
         <QueryState

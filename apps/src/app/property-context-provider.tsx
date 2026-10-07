@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
+import { normalizeFeedbackError } from '@/components/ui/notifications';
 import {
   getProperties,
   getProperty,
@@ -29,6 +30,10 @@ export const PropertyContextProvider = ({
   const client = useQueryClient();
   const guard = useOptionalUnsavedChanges();
   const [validating, setValidating] = React.useState(false);
+  const [revalidationError, setRevalidationError] = React.useState<{
+    scope: string;
+    error: ApiError;
+  } | null>(null);
   const attemptedRevisionRefresh = React.useRef<string | null>(null);
   const selection: PropertySelection = params.has('scope')
     ? params.get('scope') === 'all' &&
@@ -87,11 +92,13 @@ export const PropertyContextProvider = ({
           await Promise.all([
             client.fetchQuery({
               queryKey: actorQueryKey(actor, 'property', remembered),
+              meta: { feedback: 'silent' },
               queryFn: ({ signal }) => getProperty(remembered!, signal),
               staleTime: 0,
             }),
             client.fetchQuery({
               queryKey: actorQueryKey(actor, 'property-access', remembered),
+              meta: { feedback: 'silent' },
               queryFn: ({ signal }) => getPropertyAccess(remembered!, signal),
               staleTime: 0,
             }),
@@ -160,14 +167,18 @@ export const PropertyContextProvider = ({
     title: 'Phạm vi không hợp lệ',
     fieldErrors: {},
   };
+  const scopeIdentity = `${actor?.id}:${id}`;
   const error =
-    selection.kind === 'invalid'
+    (revalidationError?.scope === scopeIdentity
+      ? revalidationError.error
+      : null) ??
+    (selection.kind === 'invalid'
       ? invalidError
       : ((id
           ? property.error ?? access.error
           : selection.kind === 'none'
             ? discovery.error
-            : null) as ApiError | null);
+            : null) as ApiError | null));
   const status = error
     ? 'error'
     : selection.kind === 'all'
@@ -213,8 +224,12 @@ export const PropertyContextProvider = ({
     setValidating(true);
     try {
       const current = await revalidateActor();
-      if (!current || current.id !== actor?.id) return null;
-      if (!id) return null;
+      if (!current || current.id !== actor?.id)
+        throw new Error('Session changed.');
+      if (!id) {
+        setRevalidationError(null);
+        return null;
+      }
       const fresh = await client.fetchQuery({
         queryKey: actorQueryKey(current, 'property-access', id),
         queryFn: ({ signal }) => getPropertyAccess(id, signal),
@@ -222,7 +237,14 @@ export const PropertyContextProvider = ({
       });
       if (fresh.accessVersion !== current.accessVersion)
         throw new Error('Access revision changed.');
+      setRevalidationError(null);
       return fresh;
+    } catch (cause) {
+      setRevalidationError({
+        scope: scopeIdentity,
+        error: normalizeFeedbackError(cause),
+      });
+      throw cause;
     } finally {
       setValidating(false);
     }

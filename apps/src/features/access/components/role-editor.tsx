@@ -22,6 +22,8 @@ import {
   type Capability,
 } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
+import { handleSubmitWithFeedback } from '@/lib/form-feedback';
+import { refetchQueryData } from '@/lib/react-query';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 import { accessApi } from '../api/access';
@@ -51,7 +53,6 @@ import {
 import {
   applyServerErrors,
   EditorActions,
-  FieldError,
   useEditorAuthority,
   ValidationSummary,
 } from './editor-form';
@@ -382,7 +383,7 @@ const RoleForm = ({
     defaultValues: initial ?? { name: '', isActive: true, capabilities: [] },
   });
   const values = form.watch();
-  const feedback = useMutationFeedback();
+  const feedback = useMutationFeedback(`role:${initial?.id ?? 'new'}`);
   const [confirmation, setConfirmation] = React.useState<RoleFormInput | null>(
     null,
   );
@@ -450,7 +451,7 @@ const RoleForm = ({
     },
     onError: (error: ApiError) => {
       setConfirmation(null);
-      feedback.setError(error);
+      feedback.fail(error);
       applyServerErrors(form, error);
     },
   });
@@ -460,11 +461,11 @@ const RoleForm = ({
     !authority.checked ||
     mutation.isPending ||
     scope.context.isValidating ||
-    feedback.error?.kind === 'forbidden';
-  const submit = form.handleSubmit((input) => {
+    feedback.error?.kind === 'forbidden' ||
+    feedback.refreshFailed;
+  const submit = handleSubmitWithFeedback(form, (input) => {
     if (disabled) return;
     feedback.setError(null);
-    feedback.setNotice('');
     if (initial?.isActive && !input.isActive) setConfirmation(input);
     else mutation.mutate(input);
   });
@@ -481,11 +482,14 @@ const RoleForm = ({
           pending={false}
           error={metadata.error}
           retry={() => void metadata.refetch()}
+          notificationOnly
         />
       )}
       <MutationFeedback
         error={feedback.error ?? authority.error}
-        notice={feedback.notice}
+        refreshFailed={feedback.refreshFailed}
+        recoveryBusy={feedback.isRecovering}
+        onRecover={feedback.recover}
         onReload={() =>
           void reload().then((data) => {
             if (data) {
@@ -495,7 +499,10 @@ const RoleForm = ({
           })
         }
       />
-      <ValidationSummary errors={form.formState.errors} />
+      <ValidationSummary
+        errors={form.formState.errors}
+        showInlineError={false}
+      />
       {!editable && (
         <p className="text-sm">
           Vai trò này chỉ được xem trong phạm vi hiện tại. Vai trò dùng chung
@@ -514,11 +521,6 @@ const RoleForm = ({
             disabled={disabled}
             {...form.register('name')}
             aria-invalid={Boolean(form.formState.errors.name)}
-            aria-describedby="name-error"
-          />
-          <FieldError
-            id="name-error"
-            message={form.formState.errors.name?.message}
           />
         </div>
         <div className="flex min-h-11 items-center gap-4 px-4 py-2 lg:w-52">
@@ -558,10 +560,6 @@ const RoleForm = ({
           }
         />
       </div>
-      <FieldError
-        id="capabilities-error"
-        message={form.formState.errors.capabilities?.message}
-      />
       <EditorActions
         disabled={disabled || (metadata.canCatalog && !metadata.data)}
         busy={mutation.isPending}
@@ -612,7 +610,9 @@ export const RoleEditor = () => {
             key={`${scope.propertyId}:${roleId}`}
             initial={role}
             reload={async () =>
-              (await query.refetch()).data?.find((item) => item.id === roleId)
+              (await refetchQueryData(query.refetch))?.find(
+                (item) => item.id === roleId,
+              )
             }
           />
         ) : (
@@ -623,6 +623,7 @@ export const RoleEditor = () => {
           pending={query.isPending}
           error={query.error}
           retry={() => void query.refetch()}
+          notificationOnly
         />
       )}
     </AccessFrame>

@@ -1,6 +1,12 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'react-router';
 
 import { ApiErrorState, EmptyState, LoadingState } from '@/components/states';
+import { notifyApiError } from '@/components/ui/notifications';
+import {
+  invalidateQueriesAndWait,
+  withQueryFeedbackOwner,
+} from '@/lib/react-query';
 
 import { AccessFrame, MissingRecord, useAccessScope } from './access-common';
 import { AccessList } from './access-list';
@@ -10,11 +16,36 @@ import { UserEditor } from './user-editor';
 
 export const AccessWorkspace = () => {
   const { pathname } = useLocation();
-  const { context } = useAccessScope();
+  const { context, actor } = useAccessScope();
+  const client = useQueryClient();
   if (context.error)
     return (
       <AccessFrame>
-        <ApiErrorState error={context.error} />
+        <ApiErrorState
+          error={context.error}
+          onRetry={() => {
+            void withQueryFeedbackOwner(
+              client,
+              (query) =>
+                query.queryKey[0] === 'actor' &&
+                query.queryKey[1] === actor?.id,
+              async () => {
+                await invalidateQueriesAndWait(
+                  client,
+                  (query) =>
+                    query.queryKey[0] === 'actor' &&
+                    query.queryKey[1] === actor?.id,
+                );
+                await context.revalidate();
+              },
+            ).catch((error) =>
+              notifyApiError(error, {
+                actorId: actor?.id,
+                resource: 'access:context-retry',
+              }),
+            );
+          }}
+        />
       </AccessFrame>
     );
   if (context.status === 'empty')

@@ -1,5 +1,6 @@
 import * as React from 'react';
 
+import { useNotifications } from '@/components/ui/notifications';
 import { api } from '@/lib/api-client';
 
 import { createHttpSessionPort } from './http-session-port';
@@ -38,6 +39,12 @@ export const SessionProvider = ({
   const [actor, setActor] = React.useState<CurrentActor | null>(null);
   const [status, setStatus] = React.useState<SessionState['status']>('loading');
   const generation = React.useRef(0);
+
+  React.useEffect(() => {
+    useNotifications
+      .getState()
+      .setSessionScope(actor?.id ?? null, actor?.accessVersion);
+  }, [actor?.id, actor?.accessVersion]);
 
   const restore = React.useCallback(async () => {
     const requestGeneration = generation.current;
