@@ -42,7 +42,7 @@ and evolve:
   `SessionProvider` / `SessionPort` boundary.
 - a typed route catalogue; route metadata is already used for breadcrumbs,
   capability-filtered navigation, and intentional unavailable states.
-- `AppShell`, `PageContainer`, `PageHeader`, mobile/desktop navigation,
+- `AppShell`, titleless `PageContainer`, mobile/desktop navigation,
   `StateSurface`, a small `DataTable`, operational filters, and form helpers.
 - MSW, Vitest, React Testing Library, Storybook, and Playwright infrastructure.
 
@@ -330,7 +330,7 @@ accessibility review of keyboard/overlay paths.
 **Outcome:** every future BHMS feature lands in the same application frame.
 
 - Preserve `AppProviders` and the router/provider ownership model.
-- Evolve `AppShell`, `PageContainer`, `PageHeader`, desktop/mobile navigation,
+- Evolve `AppShell`, the titleless `PageContainer`, desktop/mobile navigation,
   breadcrumbs, and the route catalogue as one contract.
 - Keep navigation capability-filtered via `can`/`canAny`; add an action guard
   helper only when the first action proves a common need.
@@ -351,9 +351,9 @@ unavailability. This is mock-backed until a real actor contract is available.
 - Harden `StateSurface` and its loading/empty/error/forbidden/conflict/
   unavailable variants; map server failures only through the safe
   ProblemDetails adapter.
-- Keep `PageHeader`, `PageContainer`, `StatusBadge`, form actions, FormSheet,
-  the base table, and `OperationalFilters` as candidates. Promote or reshape
-  their API only after MG-01 uses them.
+- Keep `PageContainer`, `StatusBadge`, form actions, FormSheet, the base table,
+  and `OperationalFilters` as candidates. Promote or reshape their API only
+  after MG-01 uses them.
 - Document URL-query ownership and reset rules for filters. Do not add
   server-side sorting, selections, bulk actions, saved views, or global search
   before a released list/search contract requires them.

@@ -274,9 +274,9 @@ business screen.
   `DashboardLayout`; replace generic branding and sample navigation.
 - Build the dense desktop-first shell: grouped sidebar, responsive mobile
   navigation sheet, header, actor menu, PropertyScope selector container,
-  breadcrumb, page header, main content area, and action slot.
+  breadcrumb, titleless main content area, and action slot.
 - Create reusable layout-level components: `AppShell`, `SidebarNav`,
-  `MobileNav`, `PageContainer`, `PageHeader`, and `SectionCard`.
+  `MobileNav`, `PageContainer`, `SidebarBrand`, and `SectionCard`.
 - Use Vietnamese operational labels while retaining stable English codes/states
   only where the user needs them for traceability.
 

@@ -25,7 +25,7 @@ runtime dependencies into BHMS.
 - Ocean Blue semantic palette, rounded surfaces and controls, restrained blue
   tinted surfaces, and the template's split-panel auth composition.
 - The fixed desktop sidebar, collapsible navigation presentation, responsive
-  drawer, header hierarchy, and distinct page-header/content regions.
+  drawer, header hierarchy, and one continuous titleless content frame.
 - Existing shared primitives and layout components in place; preserve their
   public contracts unless a later gate documents a necessary variant.
 - Theme token values in Gate 1; theme state, toggle, and persistence remain
@@ -54,7 +54,7 @@ runtime dependencies into BHMS.
 | Session and account actions | `apps/src/lib/session` and `apps/src/components/layouts/app-shell.tsx` | Header actor and sign-out continue to use session state. |
 | Mobile navigation | `apps/src/components/layouts/mobile-nav.tsx` | Keep the accessible Sheet and route-change close behavior. |
 | Login workflow | `apps/src/features/auth/components/login-form.tsx` and `apps/src/app/routes/auth/login.tsx` | Keep schema validation, session submission, safe redirect, and mock disclosure. |
-| Shared page frame | `apps/src/components/layouts/page-container.tsx` and `page-header.tsx` | Adapt shared layouts; do not create template-specific feature pages. |
+| Shared page frame | `apps/src/components/layouts/page-container.tsx` | Keep breadcrumbs/actions in the white content frame; do not create template-specific feature pages. |
 | Property scope selector | `apps/src/components/layouts/app-shell.tsx` | Keep disabled until a property-scope contract is available. |
 
 ## Gate 1 visual decisions

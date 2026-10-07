@@ -8,17 +8,19 @@ The current restrained hierarchy is recorded in
 
 The migration described in [design-migration-analysis.md](./design-migration-analysis.md)
 is implemented. [ui-token-reference.md](./ui-token-reference.md) is the current
-application contract; [DESIGN.md](../DESIGN.md) remains the original reference.
+application contract; [DESIGN.md](../DESIGN.md) now defines the Ocean Blue design.
+Results below describe the historical monochrome checkpoint, not current
+verification. See [current UI verification](./current-ui-verification.md).
 
 ## Delivered changes
 
-| Phase | Delivered result |
-| --- | --- |
-| M0 | Reconciled contradictory reference rules in the token contract; marked Ocean Blue as superseded in the foundation plan and inventory. Earlier gate reports remain historical. |
-| M1 | Neutral light palette and application-owned dark extension; RGB/opacity compatibility; 18px control and 24px card tokens; 20px card padding; shared 1280px page width; neutral shadows and 14px operational text. |
-| M2 | Adapted buttons, controls, cards, badges, alerts, overlays, tabs, notifications and form feedback. Registered semantic utilities with tailwind-merge so caller overrides remain effective. |
-| M3 | Restyled login, shell, navigation, page wrappers, operational filters and state surfaces. Rentix uses the original mark with grayscale rendering; the wordmark is neutral. |
-| M4 | Focused and full frontend tests, application and Storybook builds, strict changed-source lint, mock browser journeys, responsive screenshots and selected-story contrast/focus review. |
+| Phase | Delivered result                                                                                                                                                                                                  |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M0    | Reconciled contradictory reference rules in the token contract; marked Ocean Blue as superseded in the foundation plan and inventory. Earlier gate reports remain historical.                                     |
+| M1    | Neutral light palette and application-owned dark extension; RGB/opacity compatibility; 18px control and 24px card tokens; 20px card padding; shared 1280px page width; neutral shadows and 14px operational text. |
+| M2    | Adapted buttons, controls, cards, badges, alerts, overlays, tabs, notifications and form feedback. Registered semantic utilities with tailwind-merge so caller overrides remain effective.                        |
+| M3    | Restyled login, shell, navigation, page wrappers, operational filters and state surfaces. BHMS uses the original mark with grayscale rendering; the wordmark is neutral.                                          |
+| M4    | Focused and full frontend tests, application and Storybook builds, strict changed-source lint, mock browser journeys, responsive screenshots and selected-story contrast/focus review.                            |
 
 Session/API behavior, capability requirements, route availability, filter query
 ownership and primitive public APIs are preserved. Business modules continue to
@@ -30,18 +32,18 @@ was needed.
 
 Commands below run from `apps`.
 
-| Check | Result and evidence boundary |
-| --- | --- |
-| `yarn check-types` | Passed; production builds also run TypeScript. |
-| `yarn build` | Passed after the final runtime token/component changes. |
-| `yarn build-storybook` | Passed. |
-| ESLint on changed source and new `cn.test.ts`, with `--max-warnings 0` | Passed; final story-only adjustment was also linted. |
-| `yarn vitest run` | 26 files, 72 tests passed after semantic class-merging registration. |
-| Affected error/form/notification/state/class-merging tests after the error-text adjustment | 6 files, 18 tests passed. |
-| `PLAYWRIGHT_PORT=3011 yarn playwright test --workers=2 --reporter=list` | 8 tests passed in headless Microsoft Edge, using MSW. |
-| Selected Storybook contrast review | 11 light/dark story views across six stories: zero reported `color-contrast` violations; four textarea results require manual review. This is a limited rule scan, not a full accessibility audit. |
-| Browser focus/shape inspection | Input radius 18px and confirmation container radius 24px verified; confirmation cancel returns focus to the trigger; input focus screenshot captured. |
-| `git diff --check` | Passed. |
+| Check                                                                                      | Result and evidence boundary                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `yarn check-types`                                                                         | Passed; production builds also run TypeScript.                                                                                                                                                     |
+| `yarn build`                                                                               | Passed after the final runtime token/component changes.                                                                                                                                            |
+| `yarn build-storybook`                                                                     | Passed.                                                                                                                                                                                            |
+| ESLint on changed source and new `cn.test.ts`, with `--max-warnings 0`                     | Passed; final story-only adjustment was also linted.                                                                                                                                               |
+| `yarn vitest run`                                                                          | 26 files, 72 tests passed after semantic class-merging registration.                                                                                                                               |
+| Affected error/form/notification/state/class-merging tests after the error-text adjustment | 6 files, 18 tests passed.                                                                                                                                                                          |
+| `PLAYWRIGHT_PORT=3011 yarn playwright test --workers=2 --reporter=list`                    | 8 tests passed in headless Microsoft Edge, using MSW.                                                                                                                                              |
+| Selected Storybook contrast review                                                         | 11 light/dark story views across six stories: zero reported `color-contrast` violations; four textarea results require manual review. This is a limited rule scan, not a full accessibility audit. |
+| Browser focus/shape inspection                                                             | Input radius 18px and confirmation container radius 24px verified; confirmation cancel returns focus to the trigger; input focus screenshot captured.                                              |
+| `git diff --check`                                                                         | Passed.                                                                                                                                                                                            |
 
 The eight browser tests cover anonymous redirect, sign-in, sign-out, capability
 navigation, login/shell at 1440/1024/768/375px, sidebar collapse/expansion,

@@ -1,9 +1,16 @@
 # Foundation B / Gates B2 and B3 verification
 
+Current UI follow-up (2026-10-07): the shell descriptions include the compact
+titleless framing. Gate-specific results below remain historical evidence;
+see [current UI verification](./current-ui-verification.md) for the latest checks.
+
 ## Gate B2 — operational shell and navigation
 
-- Added `AppShell`, `SidebarNav`, `MobileNav`, `PageContainer`, `PageHeader`, and `SectionCard`.
-- All protected module-entry routes now render in `AppShell` and receive a Vietnamese breadcrumb and operational page header.
+- Added `AppShell`, `SidebarNav`, `MobileNav`, titleless `PageContainer`,
+  `SidebarBrand`, and `SectionCard`.
+- All protected module-entry routes now render in `AppShell` and receive a
+  Vietnamese breadcrumb and content-level scope context without a repeated
+  page-title band.
 - The shell provides grouped desktop navigation, a mobile Sheet navigation surface, PropertyScope selector container, and actor menu.
 - Navigation continues to use the route-catalog capability policy; no feature-specific route policy was duplicated.
 
