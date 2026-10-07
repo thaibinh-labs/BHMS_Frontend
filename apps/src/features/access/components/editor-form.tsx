@@ -163,14 +163,16 @@ export const FieldError = ({
 export const EditorActions = ({
   disabled,
   busy,
+  primaryLabel = 'Lưu thay đổi',
 }: {
   disabled: boolean;
   busy: boolean;
+  primaryLabel?: string;
 }) => (
-  <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t bg-background py-3">
+  <div className="flex flex-wrap justify-end gap-3 border-t bg-background pt-5 max-sm:[&>*]:w-full">
     <BackToAccess />
     <Button type="submit" disabled={disabled || busy}>
-      {busy ? 'Đang lưu…' : 'Lưu thay đổi'}
+      {busy ? 'Đang lưu…' : primaryLabel}
     </Button>
   </div>
 );

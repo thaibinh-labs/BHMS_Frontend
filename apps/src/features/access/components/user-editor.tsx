@@ -142,7 +142,7 @@ const AssignmentEditor = ({
       <select
         id={`field-assignments.${index}.roleId`}
         disabled={disabled || !roles.data}
-        className="min-h-11 w-full rounded-control border bg-background px-3 text-sm"
+        className="min-h-11 w-full max-w-xl rounded-control border border-input bg-input-surface px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         value={assignment.roleId}
         onChange={(event) => setRole(event.target.value)}
         aria-describedby={`assignment-role-error-${index}`}
@@ -200,6 +200,8 @@ const AssignmentEditor = ({
       </div>
       <PermissionPreview
         keys={resultingPermissions(role, assignment.extraCapabilities)}
+        inherited={role?.capabilities}
+        additional={assignment.extraCapabilities}
       />
       <Button
         type="button"

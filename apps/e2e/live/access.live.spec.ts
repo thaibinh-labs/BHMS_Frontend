@@ -61,9 +61,9 @@ test.describe('Authenticated live I0–I2 journeys', () => {
   }) => {
     await signIn(page, '/app/access', 'DELEGATE');
     await expect(page).toHaveURL(/propertyId=[a-f\d-]+/);
-    await page.getByRole('button', { name: /Phạm vi khu trọ:/ }).click();
+    await page.getByRole('combobox', { name: /Phạm vi khu trọ:/ }).click();
     await expect(
-      page.getByRole('textbox', { name: 'Tìm khu trọ theo mã hoặc tên' }),
+      page.getByRole('option').first(),
     ).toBeVisible();
     await page.keyboard.press('Escape');
     await page.goto(

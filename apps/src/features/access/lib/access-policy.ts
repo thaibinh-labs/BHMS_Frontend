@@ -12,6 +12,34 @@ export const moduleLabels: Record<string, string> = {
   audit: 'Nhật ký',
   report: 'Báo cáo',
 };
+export const permissionGroupLabels: Record<string, string> = {
+  operations: 'Khu trọ và cư dân',
+  finance: 'Tài chính vận hành',
+  administration: 'Quyền và theo dõi',
+};
+export const permissionGroupModules: Record<string, readonly string[]> = {
+  operations: ['property', 'tenant', 'contract', 'deposit'],
+  finance: ['billing', 'invoice', 'payment'],
+  administration: ['access', 'audit', 'report'],
+};
+const actionLabels: Record<string, string> = {
+  create: 'Tạo',
+  read: 'Xem',
+  manage: 'Quản lý',
+  record: 'Ghi nhận',
+  correct: 'Điều chỉnh',
+  'sensitive.read': 'Xem thông tin nhạy cảm',
+  'users.manage': 'Quản lý người dùng',
+  'roles.manage': 'Quản lý vai trò',
+  'operational.read': 'Xem vận hành',
+  'financial.read': 'Xem tài chính',
+};
+export const capabilityLabel = (capability: Capability) =>
+  actionLabels[capability.action] ?? capability.action;
+export const capabilityGroup = (module: string) =>
+  Object.entries(permissionGroupModules).find(([, modules]) =>
+    modules.includes(module),
+  )?.[0] ?? module;
 const keys = [
   'property.create',
   'property.read',

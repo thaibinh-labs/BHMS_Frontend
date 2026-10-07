@@ -112,7 +112,7 @@ test('global replacement preserves every untouched assignment and loaded revisio
   await waitFor(() => expect(save).toBeEnabled());
   const assignments = screen.getAllByRole('group', { name: /Khu trọ \d/ });
   await user.click(
-    within(assignments[0]).getByRole('checkbox', { name: 'tenant.manage' }),
+    within(assignments[0]).getByRole('checkbox', { name: /tenant\.manage/ }),
   );
   let payload: unknown;
   server.use(
@@ -143,7 +143,7 @@ test('delegated member conflict preserves draft and never automatically resubmit
   );
   const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
   await waitFor(() => expect(save).toBeEnabled());
-  const grant = screen.getByRole('checkbox', { name: 'tenant.manage' });
+  const grant = screen.getByRole('checkbox', { name: /tenant\.manage/ });
   await user.click(grant);
   let writes = 0;
   server.use(
@@ -172,7 +172,7 @@ test('dirty navigation and context switching require discard and strip stale det
   const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
   await waitFor(() => expect(save).toBeEnabled());
   await user.click(
-    screen.getAllByRole('checkbox', { name: 'tenant.manage' })[0],
+    screen.getAllByRole('checkbox', { name: /tenant\.manage/ })[0],
   );
   await user.click(screen.getByRole('link', { name: 'Quay lại danh sách' }));
   await screen.findByRole('alertdialog');
@@ -200,10 +200,10 @@ test('delegates create a local role without requesting the Owner capability cata
     `/app/access/roles/new?propertyId=${P}`,
     'delegate',
   );
-  const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
+  const save = await screen.findByRole('button', { name: 'Tạo vai trò' });
   await waitFor(() => expect(save).toBeEnabled());
   await user.type(screen.getByLabelText('Tên vai trò'), 'Vai trò kiểm thử');
-  await user.click(screen.getByRole('checkbox', { name: 'property.read' }));
+  await user.click(screen.getByRole('checkbox', { name: /property\.read/ }));
   await user.click(save);
   await waitFor(() =>
     expect(router.state.location.pathname).toMatch(
@@ -232,13 +232,13 @@ test('protected Owner activity and critical capabilities cannot be changed', asy
   const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
   await waitFor(() => expect(save).toBeEnabled());
   expect(
-    screen.getByRole('checkbox', { name: 'Vai trò hoạt động' }),
+    screen.getByRole('switch', { name: 'Vai trò hoạt động' }),
   ).toBeDisabled();
   expect(
-    screen.getByRole('checkbox', { name: 'access.users.manage' }),
+    screen.getByRole('checkbox', { name: /access\.users\.manage/ }),
   ).toBeDisabled();
   expect(
-    screen.getByRole('checkbox', { name: 'access.roles.manage' }),
+    screen.getByRole('checkbox', { name: /access\.roles\.manage/ }),
   ).toBeDisabled();
 });
 test('late obsolete Property access cannot overwrite the current URL selection', async () => {
@@ -378,7 +378,7 @@ test('delegated local role changes cannot alter the acting member effective acce
   );
   const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
   await waitFor(() => expect(save).toBeEnabled());
-  await user.click(screen.getByRole('checkbox', { name: 'tenant.read' }));
+  await user.click(screen.getByRole('checkbox', { name: /tenant\.read/ }));
   await user.click(save);
   await screen.findByRole('link', {
     name: 'Không thể thay đổi quyền hiệu lực của chính bạn qua vai trò này.',

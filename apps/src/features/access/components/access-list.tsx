@@ -1,8 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
+import { FilterX, Search } from 'lucide-react';
+import * as React from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { DataTable, StatusBadge } from '@/components/data-display';
 import { EmptyState, ForbiddenState } from '@/components/states';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -10,7 +13,12 @@ import type { AccessRole, AccessUser } from '@/lib/api-contracts';
 
 import { accessApi } from '../api/access';
 
-import { AccessFrame, QueryState, useAccessScope } from './access-common';
+import {
+  AccessDetailLink,
+  AccessFrame,
+  QueryState,
+  useAccessScope,
+} from './access-common';
 
 export const AccessList = () => {
   const { propertyId, global, context, ready, canUsers, canRoles, key } =
@@ -19,8 +27,26 @@ export const AccessList = () => {
   const tab = params.get('tab') === 'roles' || !canUsers ? 'roles' : 'users';
   const rawPage = Number(params.get('page') ?? 1);
   const page = Number.isInteger(rawPage) && rawPage >= 1 ? rawPage : 1;
-  const search = params.get('q') ?? '';
-  const input = { search, page, pageSize: 20 };
+  const querySearch = params.get('q') ?? '';
+  const [search, setSearch] = React.useState(querySearch);
+  const change = React.useCallback(
+    (name: string, value: string) =>
+      setParams((current) => {
+        const next = new URLSearchParams(current);
+        if (value) next.set(name, value);
+        else next.delete(name);
+        if (name !== 'page') next.delete('page');
+        return next;
+      }),
+    [setParams],
+  );
+  React.useEffect(() => setSearch(querySearch), [querySearch]);
+  React.useEffect(() => {
+    if (search === querySearch) return undefined;
+    const timer = window.setTimeout(() => change('q', search), 250);
+    return () => window.clearTimeout(timer);
+  }, [change, querySearch, search]);
+  const input = { search: querySearch, page, pageSize: 20 };
   const users = useQuery({
     queryKey: key('users', input),
     queryFn: ({ signal }) => accessApi.users(propertyId, input, signal),
@@ -32,24 +58,31 @@ export const AccessList = () => {
     enabled:
       ready && (global ? canRoles : canRoles || canUsers) && tab === 'roles',
   });
-  const change = (name: string, value: string) =>
-    setParams((current) => {
-      const next = new URLSearchParams(current);
-      if (value) next.set(name, value);
-      else next.delete(name);
-      if (name !== 'page') next.delete('page');
-      return next;
-    });
   const usersColumns = [
     {
       id: 'identity',
       header: 'Người dùng',
       cell: (user: AccessUser) => (
-        <div>
-          <p className="font-medium">{user.displayName}</p>
-          <p className="text-xs text-muted-foreground">
-            {user.isGlobalOwner ? 'Owner toàn hệ thống' : 'Thành viên'}
-          </p>
+        <div className="flex min-w-0 items-center gap-3">
+          <Avatar aria-hidden="true">
+            <AvatarFallback>
+              {user.displayName
+                .split(/\s+/)
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((part) => part[0])
+                .join('')
+                .toLocaleUpperCase('vi-VN')}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <p className="font-medium">{user.displayName}</p>
+            {user.isGlobalOwner && (
+              <p className="text-xs text-muted-foreground">
+                Owner toàn hệ thống
+              </p>
+            )}
+          </div>
         </div>
       ),
     },
@@ -114,19 +147,39 @@ export const AccessList = () => {
             )}
           </TabsList>
           <TabsContent value="users" className="space-y-4">
-            <div className="flex flex-wrap items-end gap-3">
-              <label htmlFor="access-search" className="grid gap-1 text-sm">
+            <div className="flex w-full flex-wrap items-end gap-3">
+              <label
+                htmlFor="access-search"
+                className="grid w-full gap-2 text-sm sm:max-w-sm"
+              >
                 Tìm tài khoản
-                <Input
-                  id="access-search"
-                  maxLength={100}
-                  value={search}
-                  onChange={(event) => change('q', event.target.value)}
-                />
+                <span className="relative">
+                  <Search
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                  />
+                  <Input
+                    id="access-search"
+                    className="pl-9"
+                    maxLength={100}
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                  />
+                </span>
               </label>
-              <Button variant="outline" onClick={() => change('q', '')}>
-                Xóa bộ lọc
-              </Button>
+              {querySearch && (
+                <Button
+                  variant="outline"
+                  className="shrink-0"
+                  onClick={() => {
+                    setSearch('');
+                    change('q', '');
+                  }}
+                >
+                  <FilterX aria-hidden="true" className="size-4" />
+                  Xóa bộ lọc
+                </Button>
+              )}
             </div>
             <QueryState
               pending={users.isPending}
@@ -150,25 +203,24 @@ export const AccessList = () => {
                 }}
                 onPageChange={(next) => change('page', String(next))}
                 rowActions={(user) => (
-                  <Button asChild variant="outline" size="sm">
-                    <Link
-                      aria-label={`Xem quyền của ${user.displayName}`}
-                      to={`/app/access/${global ? 'users' : 'members'}/${user.id}${context.contextSearch}`}
-                    >
-                      Xem quyền
-                    </Link>
-                  </Button>
+                  <AccessDetailLink
+                    ariaLabel={`Xem quyền của ${user.displayName}`}
+                    label="Xem quyền"
+                    to={`/app/access/${global ? 'users' : 'members'}/${user.id}${context.contextSearch}`}
+                  />
                 )}
               />
             )}
           </TabsContent>
           <TabsContent value="roles" className="space-y-4">
             {propertyId && canRoles && (
-              <Button asChild>
-                <Link to={`/app/access/roles/new${context.contextSearch}`}>
-                  Tạo vai trò khu trọ
-                </Link>
-              </Button>
+              <div className="flex justify-end">
+                <Button asChild>
+                  <Link to={`/app/access/roles/new${context.contextSearch}`}>
+                    Tạo vai trò
+                  </Link>
+                </Button>
+              </div>
             )}
             <QueryState
               pending={roles.isPending}
@@ -183,14 +235,11 @@ export const AccessList = () => {
                   columns={rolesColumns}
                   getRowId={(role) => role.id}
                   rowActions={(role) => (
-                    <Button asChild variant="outline" size="sm">
-                      <Link
-                        aria-label={`Xem vai trò ${role.name}`}
-                        to={`/app/access/roles/${role.id}${context.contextSearch}`}
-                      >
-                        Xem vai trò
-                      </Link>
-                    </Button>
+                    <AccessDetailLink
+                      ariaLabel={`Xem vai trò ${role.name}`}
+                      label="Xem vai trò"
+                      to={`/app/access/roles/${role.id}${context.contextSearch}`}
+                    />
                   )}
                 />
               ) : (

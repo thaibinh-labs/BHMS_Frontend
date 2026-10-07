@@ -178,7 +178,7 @@ const MemberForm = ({
         </label>
         <select
           id="field-roleId"
-          className="min-h-11 w-full rounded-control border bg-background px-3 text-sm"
+          className="min-h-11 w-full max-w-xl rounded-control border border-input bg-input-surface px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           aria-invalid={Boolean(form.formState.errors.roleId)}
           aria-describedby="role-error"
           value={values.roleId ?? ''}
@@ -241,6 +241,8 @@ const MemberForm = ({
             ? resultingPermissions(role, values.extraCapabilities)
             : []
         }
+        inherited={role?.capabilities}
+        additional={values.extraCapabilities}
       />
       <EditorActions
         busy={mutation.isPending}

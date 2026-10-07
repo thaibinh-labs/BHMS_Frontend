@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowRight } from 'lucide-react';
 import * as React from 'react';
 import { Link } from 'react-router';
 
@@ -22,7 +23,14 @@ import { useSession } from '@/lib/session/session-provider';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 import { accessApi } from '../api/access';
-import { localCapabilityMetadata, moduleLabels } from '../lib/access-policy';
+import {
+  capabilityGroup,
+  capabilityLabel,
+  localCapabilityMetadata,
+  moduleLabels,
+  permissionGroupLabels,
+  permissionGroupModules,
+} from '../lib/access-policy';
 
 export const useAccessScope = () => {
   const context = usePropertyContext();
@@ -120,80 +128,203 @@ export const PermissionPicker = ({
   disabled?: boolean;
   onChange: (keys: string[]) => void;
 }) => {
-  const groups = [...new Set(metadata.map((item) => item.module))];
+  const groups = React.useMemo(() => {
+    const modules = [...new Set(metadata.map((item) => item.module))];
+    const configured = Object.keys(permissionGroupModules).flatMap((group) =>
+      modules.some((module) => capabilityGroup(module) === group)
+        ? [group]
+        : [],
+    );
+    const ungrouped = modules.filter(
+      (module) => !configured.includes(capabilityGroup(module)),
+    );
+    return [...configured, ...ungrouped];
+  }, [metadata]);
+  const initiallyOpen = React.useMemo(
+    () =>
+      new Set(
+        groups.filter((group) => {
+          const items = metadata.filter(
+            (item) => capabilityGroup(item.module) === group,
+          );
+          return (
+            items.some(
+              (item) => value.includes(item.key) || baseline.includes(item.key),
+            ) || group === groups[0]
+          );
+        }),
+      ),
+    [baseline, groups, metadata, value],
+  );
+  const [openGroups, setOpenGroups] =
+    React.useState<Set<string>>(initiallyOpen);
+  const groupSignature = groups.join('|');
+  const initializedGroups = React.useRef('');
+  React.useEffect(() => {
+    if (groupSignature && initializedGroups.current !== groupSignature) {
+      initializedGroups.current = groupSignature;
+      setOpenGroups(initiallyOpen);
+    }
+  }, [groupSignature, initiallyOpen]);
   return (
-    <div className="space-y-3">
-      {groups.map((module) => {
-        const items = metadata.filter((item) => item.module === module);
+    <div className="divide-y divide-border">
+      {groups.map((group) => {
+        const items = metadata.filter(
+          (item) => capabilityGroup(item.module) === group,
+        );
         const selected = items.filter(
           (item) => value.includes(item.key) || baseline.includes(item.key),
         ).length;
         return (
-          <fieldset key={module} className="rounded-card border p-3">
-            <legend className="px-1 text-sm font-medium">
-              {moduleLabels[module] ?? module} ({selected}/{items.length})
-            </legend>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {items.map((item) => {
-                const inherited = baseline.includes(item.key);
-                const blocked =
-                  disabled ||
-                  inherited ||
-                  locked.includes(item.key) ||
-                  (!ceiling.includes(item.key) && !value.includes(item.key));
-                return (
-                  <label
-                    key={item.key}
-                    className="flex min-h-11 items-start gap-2 py-2 text-sm"
-                  >
-                    <Checkbox
-                      aria-label={item.key}
-                      checked={inherited || value.includes(item.key)}
-                      disabled={blocked}
-                      onCheckedChange={(checked) =>
-                        onChange(
-                          checked
-                            ? [...new Set([...value, item.key])]
-                            : value.filter((key) => key !== item.key),
-                        )
-                      }
-                    />
-                    <span className="min-w-0 break-words">
-                      <span className="block">{item.key}</span>
-                      {(inherited ||
-                        locked.includes(item.key) ||
-                        !ceiling.includes(item.key)) && (
-                        <span className="text-xs text-muted-foreground">
-                          {inherited ? 'Từ vai trò' : 'Không thể thay đổi'}
-                        </span>
-                      )}
-                    </span>
-                  </label>
-                );
-              })}
+          <details
+            key={group}
+            open={openGroups.has(group)}
+            onToggle={(event) => {
+              const next = new Set(openGroups);
+              if (event.currentTarget.open) next.add(group);
+              else next.delete(group);
+              setOpenGroups(next);
+            }}
+            className="min-w-0 py-3"
+          >
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-control p-2 text-section-title outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              <span className="min-w-0 truncate">
+                {permissionGroupLabels[group] ?? moduleLabels[group] ?? group}
+              </span>
+              <span className="shrink-0 rounded-supporting bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
+                {selected}/{items.length}
+              </span>
+            </summary>
+            <div className="space-y-4 px-2 pb-2 pt-4">
+              {[...new Set(items.map((item) => item.module))].map((module) => (
+                <fieldset key={module} className="min-w-0 border-0 p-0">
+                  <legend className="mb-2 text-sm font-medium">
+                    {moduleLabels[module] ?? module}
+                  </legend>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {items
+                      .filter((item) => item.module === module)
+                      .map((item) => {
+                        const inherited = baseline.includes(item.key);
+                        const blocked =
+                          disabled ||
+                          inherited ||
+                          locked.includes(item.key) ||
+                          (!ceiling.includes(item.key) &&
+                            !value.includes(item.key));
+                        const label = capabilityLabel(item);
+                        const labelId = `permission-${item.key.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
+                        const keyId = `${labelId}-key`;
+                        return (
+                          <label
+                            key={item.key}
+                            className="flex min-h-11 items-start gap-2 rounded-control p-2 text-sm hover:bg-secondary/60"
+                          >
+                            <Checkbox
+                              aria-labelledby={`${labelId} ${keyId}`}
+                              checked={inherited || value.includes(item.key)}
+                              disabled={blocked}
+                              onCheckedChange={(checked) =>
+                                onChange(
+                                  checked
+                                    ? [...new Set([...value, item.key])]
+                                    : value.filter((key) => key !== item.key),
+                                )
+                              }
+                            />
+                            <span className="min-w-0 break-words">
+                              <span id={labelId} className="block font-medium">
+                                {label}
+                              </span>
+                              <code
+                                id={keyId}
+                                className="block break-all text-xs text-muted-foreground"
+                              >
+                                {item.key}
+                              </code>
+                              {(inherited ||
+                                locked.includes(item.key) ||
+                                !ceiling.includes(item.key)) && (
+                                <span className="text-xs text-muted-foreground">
+                                  {inherited
+                                    ? 'Từ vai trò'
+                                    : 'Không thể thay đổi'}
+                                </span>
+                              )}
+                            </span>
+                          </label>
+                        );
+                      })}
+                  </div>
+                </fieldset>
+              ))}
             </div>
-          </fieldset>
+          </details>
         );
       })}
     </div>
   );
 };
-export const PermissionPreview = ({ keys }: { keys: readonly string[] }) => (
-  <div className="rounded-card border bg-muted/30 p-3">
-    <h3 className="text-sm font-medium">
-      Quyền hiệu lực ({new Set(keys).size})
-    </h3>
-    <div className="mt-2 flex flex-wrap gap-2">
-      {[...new Set(keys)].sort().map((key) => (
-        <span
-          key={key}
-          className="break-all rounded-control border px-2 py-1 text-xs"
-        >
-          {key}
+export const PermissionPreview = ({
+  keys,
+  inherited = [],
+  additional = [],
+}: {
+  keys: readonly string[];
+  inherited?: readonly string[];
+  additional?: readonly string[];
+}) => {
+  const effective = [...new Set(keys)];
+  const inheritedKeys = new Set(inherited);
+  const additionalKeys = new Set(additional);
+  return (
+    <div className="rounded-card bg-muted p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-sm font-medium">Quyền hiệu lực</h3>
+        <span className="text-sm font-semibold text-foreground">
+          {effective.length}
         </span>
-      ))}
+      </div>
+      {(inherited.length > 0 || additional.length > 0) && (
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          <span>Từ vai trò: {inheritedKeys.size}</span>
+          <span>Bổ sung: {additionalKeys.size}</span>
+        </div>
+      )}
+      <details className="mt-3">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          Xem mã quyền
+        </summary>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {effective.sort().map((key) => (
+            <code
+              key={key}
+              className="break-all rounded-supporting bg-card px-2 py-1 text-xs text-muted-foreground"
+            >
+              {key}
+            </code>
+          ))}
+        </div>
+      </details>
     </div>
-  </div>
+  );
+};
+
+export const AccessDetailLink = ({
+  to,
+  label,
+  ariaLabel,
+}: {
+  to: string;
+  label: string;
+  ariaLabel: string;
+}) => (
+  <Button asChild variant="link" size="sm">
+    <Link aria-label={ariaLabel} to={to}>
+      <ArrowRight aria-hidden="true" className="size-4" />
+      {label}
+    </Link>
+  </Button>
 );
 
 export const useMutationFeedback = () => {
