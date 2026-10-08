@@ -1,10 +1,44 @@
 import { Meta, StoryObj } from '@storybook/react';
+import { useState } from 'react';
 
-import { Notification } from './notification';
+import { Button } from '../button';
+
+import { Notification, type NotificationProps } from './notification';
+
+const NotificationPreview = ({
+  notification,
+  onDismiss,
+}: NotificationProps) => {
+  const [instance, setInstance] = useState(0);
+  const [visible, setVisible] = useState(true);
+  return (
+    <div className="flex max-w-sm flex-col items-start gap-3">
+      <Button
+        onClick={() => {
+          setInstance((current) => current + 1);
+          setVisible(true);
+        }}
+      >
+        Hiển thị thông báo
+      </Button>
+      {visible && (
+        <Notification
+          key={instance}
+          notification={notification}
+          onDismiss={(id) => {
+            setVisible(false);
+            onDismiss(id);
+          }}
+        />
+      )}
+    </div>
+  );
+};
 
 const meta: Meta<typeof Notification> = {
   title: 'UI/Notifications',
   component: Notification,
+  render: (args) => <NotificationPreview {...args} />,
   parameters: {
     controls: { expanded: true },
   },

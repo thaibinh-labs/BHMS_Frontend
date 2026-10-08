@@ -50,8 +50,17 @@ cached data, which must not replace the user's draft or clear recovery controls.
 The top-right viewport shows three notifications; additional items wait in
 strict FIFO order. Each receives 3,000 visible, active milliseconds. Hover,
 keyboard focus, and hidden tabs pause the remaining duration. The bottom border
-tracks the same clock; reduced motion disables the sweep without shortening the
-lifetime. Duplicates in either list do not restart a timer or add another item.
+tracks the same clock, including when reduced motion is preferred; hover/focus
+pauses still freeze it at the correct remaining time. Duplicates in either list
+do not restart a timer or add another item.
+
+Expiry and progress use the same monotonic `performance.now()` clock. An
+independent timeout handles expiry, while `requestAnimationFrame` paints the
+border using `scaleX` without React renders or a Web Animations dependency.
+Pauses preserve elapsed time; visibility is resynchronized after listener
+registration, window focus, and page restoration. Close remains available while
+paused, cancels pending work, and shares the once-only dismissal path with expiry.
+Storybook examples remove dismissed notifications and offer a show-again button.
 
 Toast expiry never removes field errors, retry controls, conflict reload/draft
 guards, or blocking page states. RoleEditor retains its notification-only
@@ -64,3 +73,13 @@ Unit tests cover queue/session scope, active-time lifecycle, reduced motion,
 StrictMode, focus, terminal query failures, reporting ownership, and committed
 write outcomes. Access/auth integration and mock browser tests verify the actual
 editor flow. These checks do not establish live backend authorization behavior.
+
+Notification browser regressions cover progress before interaction, hover
+pause/resume, expiry, reduced motion, and pointer/keyboard Close in both app and
+Storybook. Embedded-preview acceptance must also be checked in the Codex browser;
+Edge or jsdom results alone do not establish embedded-host behavior.
+
+The 2026-10-08 Codex embedded-preview check reported
+`prefers-reduced-motion: reduce` in both app and Storybook. The progress bar must
+still track the countdown in this environment; reduced motion continues to
+shorten other motion effects across the interface.
