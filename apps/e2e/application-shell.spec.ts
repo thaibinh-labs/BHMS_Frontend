@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const allowedSessionRequests = [
-  'POST /api/Users/login',
-  'POST /api/Users/refresh',
-  'POST /api/Users/logout',
-  'GET /api/Users/me',
+  'POST /api/v1/users/login',
+  'POST /api/v1/users/refresh',
+  'POST /api/v1/users/logout',
+  'GET /api/v1/users/me',
   'GET /api/v1/properties',
 ];
 const apiRequestsByPage = new WeakMap<Page, Set<string>>();
@@ -21,7 +21,7 @@ test.beforeEach(({ page }) => {
 
 test.afterEach(({ page }) => {
   const requests = [...(apiRequestsByPage.get(page) ?? [])];
-  expect(requests).toContain('POST /api/Users/login');
+  expect(requests).toContain('POST /api/v1/users/login');
   for (const request of requests)
     expect(
       allowedSessionRequests.includes(request) ||
@@ -84,9 +84,9 @@ test.describe('Mock access and application shell', () => {
     await expect(page).toHaveURL(/\/login(?:\?|$)/);
     expect([...(apiRequestsByPage.get(page) ?? [])]).toEqual(
       expect.arrayContaining([
-        'POST /api/Users/login',
-        'GET /api/Users/me',
-        'POST /api/Users/logout',
+        'POST /api/v1/users/login',
+        'GET /api/v1/users/me',
+        'POST /api/v1/users/logout',
       ]),
     );
     await page.reload();

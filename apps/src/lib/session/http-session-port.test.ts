@@ -36,11 +36,11 @@ test('signs in with backend credentials, stores tokens, then loads the actor', a
     port.signIn({ email: 'owner@local', password: 'demo' }),
   ).resolves.toEqual(actor);
 
-  expect(anonymousClient.post).toHaveBeenCalledWith('/api/Users/login', {
+  expect(anonymousClient.post).toHaveBeenCalledWith('/api/v1/users/login', {
     email: 'owner@local',
     password: 'demo',
   });
-  expect(client.get).toHaveBeenCalledWith('/api/Users/me');
+  expect(client.get).toHaveBeenCalledWith('/api/v1/users/me');
   expect(tokenStore.read()).toEqual(tokens);
 });
 
@@ -178,7 +178,7 @@ test('concurrent refreshes share a single token request and persist rotated toke
   const first = port.refresh();
   const second = port.refresh();
   expect(anonymousClient.post).toHaveBeenCalledTimes(1);
-  expect(anonymousClient.post).toHaveBeenCalledWith('/api/Users/refresh', {
+  expect(anonymousClient.post).toHaveBeenCalledWith('/api/v1/users/refresh', {
     refreshToken: tokens.refreshToken,
   });
   resolveRefresh(rotatedResponse);
@@ -194,12 +194,12 @@ test('the default port and HTTP 401 retry share the same refresh request', async
     resolveRefresh = resolve;
   });
   server.use(
-    http.get('*/api/Users/me', ({ request }) =>
+    http.get('*/api/v1/users/me', ({ request }) =>
       request.headers.get('authorization') === 'Bearer rotated-access'
         ? HttpResponse.json(actor)
         : new HttpResponse(null, { status: 401 }),
     ),
-    http.post('*/api/Users/refresh', async () => {
+    http.post('*/api/v1/users/refresh', async () => {
       refreshStarted();
       await refreshResponse;
       return HttpResponse.json({
@@ -229,7 +229,7 @@ test.each([false, true])(
       vi.mocked(client.post).mockRejectedValue(new Error('Logout failed'));
     if (fails) await expect(port.signOut()).rejects.toThrow('Logout failed');
     else await expect(port.signOut()).resolves.toBeUndefined();
-    expect(client.post).toHaveBeenCalledWith('/api/Users/logout', {});
+    expect(client.post).toHaveBeenCalledWith('/api/v1/users/logout', {});
     expect(tokenStore.read()).toBeNull();
   },
 );

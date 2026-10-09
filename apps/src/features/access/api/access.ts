@@ -13,11 +13,16 @@ import {
   type RoleWrite,
   type RoleCreate,
 } from '@/lib/api-contracts';
+import { apiRoutes } from '@/lib/api-routes';
 
 const usersPath = (propertyId: string | null) =>
-  propertyId ? `/api/v1/properties/${propertyId}/users` : '/api/v1/users';
+  propertyId
+    ? apiRoutes.properties.users(propertyId)
+    : apiRoutes.users.collection;
 const rolesPath = (propertyId: string | null) =>
-  propertyId ? `/api/v1/properties/${propertyId}/roles` : '/api/v1/roles';
+  propertyId
+    ? apiRoutes.properties.roles(propertyId)
+    : apiRoutes.roles.collection;
 export const accessApi = {
   users: async (
     propertyId: string | null,
@@ -31,19 +36,22 @@ export const accessApi = {
   user: async (id: string, signal?: AbortSignal) =>
     parseContract(
       userAccessSchema,
-      await api.get<unknown>(`${usersPath(null)}/${id}/access`, { signal }),
+      await api.get<unknown>(apiRoutes.users.access(id), { signal }),
     ),
   writeUser: async (id: string, input: UserAccessWrite) =>
     parseContract(
       userAccessSchema,
-      await api.put<unknown>(`${usersPath(null)}/${id}/access`, input),
+      await api.put<unknown>(apiRoutes.users.access(id), input),
     ),
   member: async (propertyId: string, id: string, signal?: AbortSignal) =>
     parseContract(
       propertyAccessSchema,
-      await api.get<unknown>(`${usersPath(propertyId)}/${id}/access`, {
-        signal,
-      }),
+      await api.get<unknown>(
+        apiRoutes.properties.memberAccess(propertyId, id),
+        {
+          signal,
+        },
+      ),
     ),
   writeMember: async (
     propertyId: string,
@@ -52,7 +60,10 @@ export const accessApi = {
   ) =>
     parseContract(
       propertyAccessSchema,
-      await api.put<unknown>(`${usersPath(propertyId)}/${id}/access`, input),
+      await api.put<unknown>(
+        apiRoutes.properties.memberAccess(propertyId, id),
+        input,
+      ),
     ),
   roles: async (propertyId: string | null, signal?: AbortSignal) =>
     parseContract(
@@ -62,7 +73,12 @@ export const accessApi = {
   writeRole: async (propertyId: string | null, id: string, input: RoleWrite) =>
     parseContract(
       roleSchema,
-      await api.put<unknown>(`${rolesPath(propertyId)}/${id}`, input),
+      await api.put<unknown>(
+        propertyId
+          ? apiRoutes.properties.role(propertyId, id)
+          : apiRoutes.roles.detail(id),
+        input,
+      ),
     ),
   createRole: async (propertyId: string, input: RoleCreate) =>
     parseContract(
@@ -72,6 +88,6 @@ export const accessApi = {
   capabilities: async (signal?: AbortSignal) =>
     parseContract(
       capabilitiesSchema,
-      await api.get<unknown>('/api/v1/access/capabilities', { signal }),
+      await api.get<unknown>(apiRoutes.capabilities, { signal }),
     ),
 };

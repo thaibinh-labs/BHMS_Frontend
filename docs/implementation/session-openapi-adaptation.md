@@ -1,7 +1,9 @@
 # Existing session API adaptation
 
 Contract source: the supplied `openapi_backend.json` (OpenAPI 3.1.1,
-`BHMS_Backend.Web | v1`, version 1.0.0), inspected on 2026-10-06.
+`BHMS_Backend.Web | v1`, version 1.0.0), inspected on 2026-10-06. The backend
+endpoint source has since moved these session operations under `/api/v1/users`;
+the frontend follows the current route prefix below.
 
 ## Implemented boundary
 
@@ -9,10 +11,10 @@ The frontend integrates only these existing endpoints:
 
 | Method | Endpoint             | Behavior                                                               |
 | ------ | -------------------- | ---------------------------------------------------------------------- |
-| POST   | `/api/Users/login`   | Send email/password, normalize tokens, then load current user.         |
-| POST   | `/api/Users/refresh` | Send refreshToken, normalize rotated tokens, then reload current user. |
-| POST   | `/api/Users/logout`  | Send `{}` with bearer authentication; always discard local tokens.     |
-| GET    | `/api/Users/me`      | Validate the current-user response before exposing session state.      |
+| POST   | `/api/v1/users/login`   | Send email/password, normalize tokens, then load current user.         |
+| POST   | `/api/v1/users/refresh` | Send refreshToken, normalize rotated tokens, then reload current user. |
+| POST   | `/api/v1/users/logout`  | Send `{}` with bearer authentication; always discard local tokens.     |
+| GET    | `/api/v1/users/me`      | Validate the current-user response before exposing session state.      |
 
 `CurrentActor` contains `id`, `displayName`, `isActive`,
 `hasGlobalPropertyAccess`, `globalCapabilities`, and `accessVersion`.

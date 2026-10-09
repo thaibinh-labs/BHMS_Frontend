@@ -4,6 +4,7 @@ import {
   createHttpClient,
   type RequestOptions,
 } from '@/lib/api-client';
+import { apiRoutes } from '@/lib/api-routes';
 
 import {
   parseCurrentActor,
@@ -28,7 +29,7 @@ const createTokenRefresher = (client: SessionHttpClient) => {
     if (!tokens) return Promise.resolve(null);
 
     refreshInFlight = client
-      .post<unknown>('/api/Users/refresh', {
+      .post<unknown>(apiRoutes.session.refresh, {
         refreshToken: tokens.refreshToken,
       })
       .then((response) => {
@@ -69,7 +70,7 @@ export const createHttpSessionPort = (
   const loadCurrentActor = async () => {
     let response: unknown;
     try {
-      response = await client.get<unknown>('/api/Users/me');
+      response = await client.get<unknown>(apiRoutes.session.currentUser);
     } catch (error) {
       if ((error as { status?: number }).status === 401) tokenStore.clear();
       throw error;
@@ -91,7 +92,7 @@ export const createHttpSessionPort = (
     signIn: async (input: SignInInput) => {
       try {
         const response = await unauthenticatedClient.post<unknown>(
-          '/api/Users/login',
+          apiRoutes.session.login,
           input,
         );
         tokenStore.write(normalizeBearerTokens(response));
@@ -107,7 +108,7 @@ export const createHttpSessionPort = (
     },
     signOut: async () => {
       try {
-        await client.post<void>('/api/Users/logout', {});
+        await client.post<void>(apiRoutes.session.logout, {});
       } finally {
         tokenStore.clear();
       }

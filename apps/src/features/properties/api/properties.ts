@@ -6,6 +6,7 @@ import {
   parseContract,
   type ListInput,
 } from '@/lib/api-contracts';
+import { apiRoutes } from '@/lib/api-routes';
 
 export const getProperties = async (
   input: ListInput & { status?: 'active' | 'inactive' } = {},
@@ -13,12 +14,15 @@ export const getProperties = async (
 ) =>
   parseContract(
     propertyPageSchema,
-    await api.get<unknown>('/api/v1/properties', { params: input, signal }),
+    await api.get<unknown>(apiRoutes.properties.collection, {
+      params: input,
+      signal,
+    }),
   );
 export const getProperty = async (propertyId: string, signal?: AbortSignal) =>
   parseContract(
     propertySchema,
-    await api.get<unknown>(`/api/v1/properties/${propertyId}`, { signal }),
+    await api.get<unknown>(apiRoutes.properties.detail(propertyId), { signal }),
   );
 export const getPropertyAccess = async (
   propertyId: string,
@@ -26,7 +30,7 @@ export const getPropertyAccess = async (
 ) =>
   parseContract(
     propertyAccessSchema,
-    await api.get<unknown>(`/api/v1/properties/${propertyId}/access`, {
+    await api.get<unknown>(apiRoutes.properties.access(propertyId), {
       signal,
     }),
   );

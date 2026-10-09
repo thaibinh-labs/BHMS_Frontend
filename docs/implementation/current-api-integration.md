@@ -17,7 +17,7 @@ integration evidence.
 
 | Operations | Frontend ownership / boundary |
 |---|---|
-| POST `/api/Users/login`, `/refresh`, `/logout`; GET `/api/Users/me` | Existing HTTP SessionPort; I0 extends revalidation and error/cancellation handling |
+| POST `/api/v1/users/login`, `/refresh`, `/logout`; GET `/api/v1/users/me` | Existing HTTP SessionPort; I0 extends revalidation and error/cancellation handling |
 | GET `/api/v1/properties`, `/api/v1/properties/{propertyId}` | `features/properties/api`; read-only discovery/detail used by Header and assignment picker |
 | GET `/api/v1/properties/{propertyId}/access` | I1 current-actor context; never use it as the target member document |
 | GET `/api/v1/users`; GET/PUT `/api/v1/users/{userId}/access` | I2 global users, Owner complete replacement; payload includes untouched assignments |

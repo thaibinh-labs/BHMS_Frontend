@@ -58,7 +58,7 @@ test('Owner replacement preserves untouched Property assignment and loaded revis
 for (const width of [375, 1280]) {
   test(`login failure notification remains keyboard-accessible at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    await page.route('**/api/Users/login', (route) => route.fulfill({
+    await page.route('**/api/v1/users/login', (route) => route.fulfill({
       status: 401, contentType: 'application/json',
       body: JSON.stringify({ title: 'Private server message', code: 'authentication_required' }),
     }));

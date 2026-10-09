@@ -6,6 +6,7 @@ import { nanoid } from 'nanoid';
 
 import { env } from '@/config/env';
 import { toApiError } from '@/lib/api-error';
+import { sessionRequestsWithoutRefresh } from '@/lib/api-routes';
 
 export type SessionAccessPort = {
   getBearerToken?: () => Promise<string | null>;
@@ -48,11 +49,7 @@ export const createHttpClient = (session: SessionAccessPort = {}) => {
         error.response?.status === 401 &&
         config &&
         !config._authenticationRetried &&
-        ![
-          '/api/Users/login',
-          '/api/Users/refresh',
-          '/api/Users/logout',
-        ].includes(requestPath);
+        !sessionRequestsWithoutRefresh.some((path) => path === requestPath);
 
       if (canRefresh && session.refreshBearerToken) {
         config._authenticationRetried = true;

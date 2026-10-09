@@ -8,6 +8,7 @@ import {
   type RoleWrite,
   type UserAccessWrite,
 } from '@/lib/api-contracts';
+import { apiRoutes } from '@/lib/api-routes';
 import { fixtureActors, type FixtureRole } from '@/lib/session/fixture-actors';
 
 import {
@@ -311,7 +312,7 @@ export const createAccessHandlers = (
   };
   return [
     http.get(
-      '*/api/v1/properties',
+      `*${apiRoutes.properties.collection}`,
       handle((request) => {
         const current = actor(request);
         const visible = mockProperties.filter((property) =>
@@ -332,7 +333,7 @@ export const createAccessHandlers = (
       }),
     ),
     http.get(
-      '*/api/v1/properties/:propertyId',
+      `*${apiRoutes.properties.detail(':propertyId')}`,
       handle((request, params) => {
         const id = String(params.propertyId);
         authorize(request, id, 'property.read');
@@ -343,7 +344,7 @@ export const createAccessHandlers = (
       }),
     ),
     http.get(
-      '*/api/v1/properties/:propertyId/access',
+      `*${apiRoutes.properties.access(':propertyId')}`,
       handle(
         (request, params) =>
           mockPropertyAccess(actor(request).id, String(params.propertyId)) ??
@@ -351,24 +352,24 @@ export const createAccessHandlers = (
       ),
     ),
     http.get(
-      '*/api/v1/users',
+      `*${apiRoutes.users.collection}`,
       handle((request) => listUsers(request, null)),
     ),
     http.get(
-      '*/api/v1/properties/:propertyId/users',
+      `*${apiRoutes.properties.users(':propertyId')}`,
       handle((request, params) =>
         listUsers(request, String(params.propertyId)),
       ),
     ),
     http.get(
-      '*/api/v1/users/:userId/access',
+      `*${apiRoutes.users.access(':userId')}`,
       handle((request, params) => {
         authorize(request, null, 'access.users.manage');
         return getTarget(String(params.userId));
       }),
     ),
     http.put(
-      '*/api/v1/users/:userId/access',
+      `*${apiRoutes.users.access(':userId')}`,
       handle(async (request, params) => {
         const current = authorize(request, null, 'access.users.manage');
         const id = String(params.userId),
@@ -423,7 +424,7 @@ export const createAccessHandlers = (
       }),
     ),
     http.get(
-      '*/api/v1/properties/:propertyId/users/:userId/access',
+      `*${apiRoutes.properties.memberAccess(':propertyId', ':userId')}`,
       handle((request, params) => {
         authorize(request, String(params.propertyId), 'access.users.manage');
         return (
@@ -435,7 +436,7 @@ export const createAccessHandlers = (
       }),
     ),
     http.put(
-      '*/api/v1/properties/:propertyId/users/:userId/access',
+      `*${apiRoutes.properties.memberAccess(':propertyId', ':userId')}`,
       handle(async (request, params) => {
         const propertyId = String(params.propertyId),
           id = String(params.userId);
@@ -493,27 +494,27 @@ export const createAccessHandlers = (
       }),
     ),
     http.get(
-      '*/api/v1/roles',
+      `*${apiRoutes.roles.collection}`,
       handle((request) => roleList(request, null)),
     ),
     http.get(
-      '*/api/v1/properties/:propertyId/roles',
+      `*${apiRoutes.properties.roles(':propertyId')}`,
       handle((request, params) => roleList(request, String(params.propertyId))),
     ),
     http.put(
-      '*/api/v1/roles/:roleId',
+      `*${apiRoutes.roles.detail(':roleId')}`,
       handle((request, params) =>
         updateRole(request, String(params.roleId), null),
       ),
     ),
     http.put(
-      '*/api/v1/properties/:propertyId/roles/:roleId',
+      `*${apiRoutes.properties.role(':propertyId', ':roleId')}`,
       handle((request, params) =>
         updateRole(request, String(params.roleId), String(params.propertyId)),
       ),
     ),
     http.post(
-      '*/api/v1/properties/:propertyId/roles',
+      `*${apiRoutes.properties.roles(':propertyId')}`,
       handle(async (request, params) => {
         const propertyId = String(params.propertyId),
           current = authorize(request, propertyId, 'access.roles.manage');
@@ -557,7 +558,7 @@ export const createAccessHandlers = (
       }),
     ),
     http.get(
-      '*/api/v1/access/capabilities',
+      `*${apiRoutes.capabilities}`,
       handle((request) => {
         authorize(request, null, 'access.roles.manage');
         return localCapabilityMetadata;

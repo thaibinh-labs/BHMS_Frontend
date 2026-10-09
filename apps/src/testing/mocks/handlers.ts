@@ -1,5 +1,6 @@
 import { HttpResponse, http } from 'msw';
 
+import { apiRoutes } from '@/lib/api-routes';
 import { type FixtureRole } from '@/lib/session/fixture-actors';
 import type { SignInInput } from '@/lib/session/session-contract';
 
@@ -39,7 +40,7 @@ export const resetMockSession = () => {
 
 /** Mock contract mirrors the backend bearer-token endpoints for UI-only work. */
 export const handlers = [
-  http.get('*/api/Users/me', ({ request }) => {
+  http.get(`*${apiRoutes.session.currentUser}`, ({ request }) => {
     const role = authenticatedRole(request);
     return role
       ? HttpResponse.json(fixtureActor(role))
@@ -51,7 +52,7 @@ export const handlers = [
           { status: 401 },
         );
   }),
-  http.post('*/api/Users/login', async ({ request }) => {
+  http.post(`*${apiRoutes.session.login}`, async ({ request }) => {
     const input = (await request.json()) as SignInInput;
     const role = demoRoles[input.email.trim().toLowerCase()];
     if (!role || input.password !== 'demo') {
@@ -65,7 +66,7 @@ export const handlers = [
     sessionRevision = fixtureActor(role).accessVersion;
     return HttpResponse.json(tokensFor(role));
   }),
-  http.post('*/api/Users/refresh', async ({ request }) => {
+  http.post(`*${apiRoutes.session.refresh}`, async ({ request }) => {
     const body = (await request.json()) as { refreshToken?: string };
     const role = currentFixtureRole;
     return role &&
@@ -80,7 +81,7 @@ export const handlers = [
           { status: 401 },
         );
   }),
-  http.post('*/api/Users/logout', ({ request }) => {
+  http.post(`*${apiRoutes.session.logout}`, ({ request }) => {
     if (!authenticatedRole(request)) {
       return HttpResponse.json(
         {

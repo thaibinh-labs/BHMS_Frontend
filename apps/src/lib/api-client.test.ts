@@ -66,7 +66,7 @@ test('does not refresh a second time when the retried request is still unauthori
   const refreshBearerToken = vi.fn().mockResolvedValue('refreshed-token');
   const requests = vi.fn();
   server.use(
-    http.get('*/api/Users/me', () => {
+    http.get('*/api/v1/users/me', () => {
       requests();
       return new HttpResponse(null, { status: 401 });
     }),
@@ -75,14 +75,14 @@ test('does not refresh a second time when the retried request is still unauthori
     getBearerToken: async () => 'expired-token',
     refreshBearerToken,
   });
-  await expect(client.get('/api/Users/me')).rejects.toMatchObject({
+  await expect(client.get('/api/v1/users/me')).rejects.toMatchObject({
     status: 401,
   });
   expect(refreshBearerToken).toHaveBeenCalledTimes(1);
   expect(requests).toHaveBeenCalledTimes(2);
 });
 
-test.each(['/api/Users/login', '/api/Users/refresh', '/api/Users/logout'])(
+test.each(['/api/v1/users/login', '/api/v1/users/refresh', '/api/v1/users/logout'])(
   'does not attempt token recovery for %s',
   async (path) => {
     const refreshBearerToken = vi.fn();

@@ -7,7 +7,7 @@ import {
 } from './notification-lifecycle.helpers';
 
 const loginFailure = async (page: Page) => {
-  await page.route('**/api/Users/login', (route) =>
+  await page.route('**/api/v1/users/login', (route) =>
     route.fulfill({
       status: 401,
       contentType: 'application/json',
