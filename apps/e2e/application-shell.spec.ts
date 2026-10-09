@@ -111,7 +111,7 @@ test.describe('Mock access and application shell', () => {
         page.getByRole('link', { name: 'Hóa đơn, thanh toán và công nợ' }),
       ).toBeVisible();
       await expect(
-        page.getByRole('link', { name: /Người dùng, quyền/ }),
+        page.getByRole('link', { name: /Người dùng|Phân quyền|Nhật ký/ }),
       ).toHaveCount(0);
       await page
         .getByRole('button', { name: `Tài khoản: ${displayName}` })

@@ -2,6 +2,11 @@
 
 ## Status
 
+D0/D1 administration foundations are implemented as of 2026-10-09. See the
+[implementation and verification record](administration-foundation-verification.md)
+for contract coverage, global versus Property authority, unavailable states, and
+pending D2/D3 work. This updates navigation/account-adapter coverage beyond I0–I2.
+
 I0–I2 are implemented in the current frontend source. The earlier Gate 0-only
 statement is superseded. See [current integration evidence](current-api-integration.md).
 Authenticated live acceptance remains blocked; mock results do not establish

@@ -169,6 +169,21 @@ export const ApiErrorState = ({
       />
     );
 
+  if (error.kind === 'rate-limited')
+    return (
+      <StateSurface
+        role="alert"
+        className={className}
+        title="Bạn thao tác quá nhanh"
+        description={
+          error.retryAfterSeconds !== undefined
+            ? `Hãy chờ ${error.retryAfterSeconds} giây trước khi thử lại.`
+            : 'Hãy chờ một lúc trước khi thử lại.'
+        }
+        icon={<CircleAlert className="size-8" aria-hidden="true" />}
+      />
+    );
+
   if (
     error.kind === 'duplicate-conflict' ||
     error.kind === 'lifecycle-conflict' ||

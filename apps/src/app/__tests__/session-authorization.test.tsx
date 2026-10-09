@@ -73,12 +73,12 @@ test('capability helpers evaluate global grants only', () => {
 });
 
 test.each([
-  ['Owner', ['Người dùng, quyền và nhật ký'], []],
-  ['Manager', ['Khu trọ và phòng'], ['Người dùng, quyền và nhật ký']],
+  ['Owner', ['Người dùng', 'Phân quyền', 'Nhật ký'], []],
+  ['Manager', ['Khu trọ và phòng'], ['Người dùng', 'Phân quyền', 'Nhật ký']],
   [
     'CashierAccountant',
     ['Hóa đơn, thanh toán và công nợ'],
-    ['Người dùng, quyền và nhật ký'],
+    ['Người dùng', 'Phân quyền', 'Nhật ký'],
   ],
 ] as const)(
   '%s fixture sees only its permitted navigation',
@@ -92,7 +92,9 @@ test.each([
     );
 
     await waitFor(() =>
-      expect(screen.getAllByText(visible[0]).length).toBeGreaterThan(0),
+      visible.forEach((label) =>
+        expect(screen.getAllByText(label).length).toBeGreaterThan(0),
+      ),
     );
     hidden.forEach((label) =>
       expect(screen.queryByText(label)).not.toBeInTheDocument(),

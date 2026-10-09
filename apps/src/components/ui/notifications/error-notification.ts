@@ -53,6 +53,13 @@ export const describeApiError = (error: ApiError): ErrorNotification => {
       title: 'Dữ liệu đã thay đổi',
       message: 'Tải lại dữ liệu để xem phiên bản mới nhất trước khi tiếp tục.',
     },
+    'rate-limited': {
+      title: 'Bạn thao tác quá nhanh',
+      message:
+        error.retryAfterSeconds !== undefined
+          ? `Hãy chờ ${error.retryAfterSeconds} giây trước khi thử lại.`
+          : 'Hãy chờ một lúc trước khi thử lại.',
+    },
     unexpected: {
       title: 'Không thể hoàn tất yêu cầu',
       message: 'Hệ thống chưa thể xử lý yêu cầu. Hãy thử lại sau.',

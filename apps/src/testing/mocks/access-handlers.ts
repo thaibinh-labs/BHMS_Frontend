@@ -9,11 +9,12 @@ import {
   type UserAccessWrite,
 } from '@/lib/api-contracts';
 import { apiRoutes } from '@/lib/api-routes';
-import { fixtureActors, type FixtureRole } from '@/lib/session/fixture-actors';
+import { type FixtureRole } from '@/lib/session/fixture-actors';
 
 import {
   fixtureActor,
   mockAccess,
+  mockAccounts,
   mockProperties,
   mockPropertyAccess,
   mockRoles,
@@ -199,7 +200,7 @@ export const createAccessHandlers = (
   };
   const listUsers = (request: Request, propertyId: string | null) => {
     authorize(request, propertyId, 'access.users.manage');
-    const users = Object.values(fixtureActors)
+    const users = Object.values(mockAccounts)
       .filter(
         (user) =>
           !propertyId ||
@@ -214,7 +215,9 @@ export const createAccessHandlers = (
         isGlobalOwner: mockAccess[user.id].isGlobalOwner,
       }));
     return paged(request, users, (user, search) =>
-      user.displayName.toLocaleLowerCase().includes(search),
+      `${user.displayName} ${mockAccounts[user.id].loginIdentifier}`
+        .toLocaleLowerCase()
+        .includes(search),
     );
   };
   const updateRole = async (
@@ -274,6 +277,7 @@ export const createAccessHandlers = (
     }));
     for (const { user, assignments } of nextAssignments) {
       if (
+        mockAccounts[user.userId]?.isActive &&
         !user.isGlobalOwner &&
         user.assignments.some((item) => item.roleId === id)
       ) {
@@ -285,7 +289,10 @@ export const createAccessHandlers = (
             item.roleId === id
               ? body.capabilities
               : assignedRole?.capabilities ?? [];
-          return [...keys, ...item.extraCapabilities].includes('property.read');
+          return (
+            assignedRole?.isActive &&
+            [...keys, ...item.extraCapabilities].includes('property.read')
+          );
         });
         validate(
           readable,
@@ -395,14 +402,20 @@ export const createAccessHandlers = (
           'assignments',
           'Khu trọ không được trùng.',
         );
-        if (target.isGlobalOwner && !body.isGlobalOwner)
+        if (
+          mockAccounts[id].isActive &&
+          target.isGlobalOwner &&
+          !body.isGlobalOwner
+        )
           validate(
-            Object.values(mockAccess).filter((item) => item.isGlobalOwner)
-              .length > 1,
+            Object.values(mockAccess).filter(
+              (item) =>
+                item.isGlobalOwner && mockAccounts[item.userId].isActive,
+            ).length > 1,
             'isGlobalOwner',
             'Phải giữ ít nhất một Owner.',
           );
-        if (!body.isGlobalOwner)
+        if (mockAccounts[id].isActive && !body.isGlobalOwner)
           validate(
             body.assignments.length > 0,
             'assignments',
@@ -472,7 +485,13 @@ export const createAccessHandlers = (
             'Gỡ thành viên phải gỡ quyền bổ sung.',
           );
           validate(
-            other.length > 0,
+            !mockAccounts[id].isActive ||
+              other.some((assignment) =>
+                mockPropertyAccess(
+                  id,
+                  assignment.propertyId,
+                )?.effectiveCapabilities.includes('property.read'),
+              ),
             'assignments',
             'Người dùng phải giữ ít nhất một khu trọ có thể đọc.',
           );

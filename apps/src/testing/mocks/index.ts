@@ -6,7 +6,7 @@ export const enableMocking = (): Promise<void> => {
   if (!env.ENABLE_API_MOCKING) return Promise.resolve();
 
   mockingStartup ??= import('./browser')
-    .then(({ worker }) => worker.start())
+    .then(({ worker }) => worker.start({ quiet: true }))
     .then(() => undefined);
   return mockingStartup;
 };

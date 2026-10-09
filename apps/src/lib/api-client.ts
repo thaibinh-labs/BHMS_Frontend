@@ -68,6 +68,7 @@ export const createHttpClient = (session: SessionAccessPort = {}) => {
           error.response?.status ?? null,
           error.response?.data,
           error.response?.headers?.['x-correlation-id'],
+          error.response?.headers?.['retry-after'],
         ),
       );
     },

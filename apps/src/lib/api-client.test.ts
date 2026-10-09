@@ -5,6 +5,29 @@ import { server } from '@/testing/mocks/server';
 
 import { createHttpClient } from './api-client';
 
+test('preserves rate-limit timing without retrying a command or refreshing the session', async () => {
+  const requests = vi.fn();
+  const refreshBearerToken = vi.fn();
+  server.use(
+    http.post('*/limited-command', () => {
+      requests();
+      return HttpResponse.json(
+        { status: 429 },
+        { status: 429, headers: { 'Retry-After': '45' } },
+      );
+    }),
+  );
+  await expect(
+    createHttpClient({ refreshBearerToken }).post('/limited-command', {}),
+  ).rejects.toMatchObject({
+    kind: 'rate-limited',
+    status: 429,
+    retryAfterSeconds: 45,
+  });
+  expect(requests).toHaveBeenCalledOnce();
+  expect(refreshBearerToken).not.toHaveBeenCalled();
+});
+
 test('refreshes once and retries a protected request after a 401 response', async () => {
   let token = 'expired-token';
   const refreshBearerToken = vi.fn(async () => {
@@ -82,15 +105,16 @@ test('does not refresh a second time when the retried request is still unauthori
   expect(requests).toHaveBeenCalledTimes(2);
 });
 
-test.each(['/api/v1/users/login', '/api/v1/users/refresh', '/api/v1/users/logout'])(
-  'does not attempt token recovery for %s',
-  async (path) => {
-    const refreshBearerToken = vi.fn();
-    server.use(
-      http.post(`*${path}`, () => new HttpResponse(null, { status: 401 })),
-    );
-    const client = createHttpClient({ refreshBearerToken });
-    await expect(client.post(path, {})).rejects.toMatchObject({ status: 401 });
-    expect(refreshBearerToken).not.toHaveBeenCalled();
-  },
-);
+test.each([
+  '/api/v1/users/login',
+  '/api/v1/users/refresh',
+  '/api/v1/users/logout',
+])('does not attempt token recovery for %s', async (path) => {
+  const refreshBearerToken = vi.fn();
+  server.use(
+    http.post(`*${path}`, () => new HttpResponse(null, { status: 401 })),
+  );
+  const client = createHttpClient({ refreshBearerToken });
+  await expect(client.post(path, {})).rejects.toMatchObject({ status: 401 });
+  expect(refreshBearerToken).not.toHaveBeenCalled();
+});

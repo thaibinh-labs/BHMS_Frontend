@@ -3,6 +3,7 @@ import {
   FileText,
   Gauge,
   LayoutDashboard,
+  ScrollText,
   ReceiptText,
   ShieldCheck,
   UsersRound,
@@ -24,7 +25,9 @@ export type AppRouteMetadata = {
     | 'contract-deposit'
     | 'meter-service'
     | 'invoice-payment-debt'
-    | 'user-permission-audit';
+    | 'users'
+    | 'access'
+    | 'audit';
   path: string;
   href: string;
   label: string;
@@ -34,6 +37,7 @@ export type AppRouteMetadata = {
   requiredCapabilities: readonly string[];
   propertyScope: PropertyScopeRequirement;
   availability: RouteAvailability;
+  authorization: 'global' | 'contextual' | 'placeholder';
 };
 
 export const appRouteCatalog: readonly AppRouteMetadata[] = [
@@ -48,6 +52,7 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     requiredCapabilities: ['report.operational.read'],
     propertyScope: 'optional',
     availability: 'unavailable',
+    authorization: 'placeholder',
   },
   {
     id: 'property-room',
@@ -60,6 +65,7 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     requiredCapabilities: ['property.read'],
     propertyScope: 'optional',
     availability: 'unavailable',
+    authorization: 'placeholder',
   },
   {
     id: 'tenant-occupancy',
@@ -72,6 +78,7 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     requiredCapabilities: ['tenant.read'],
     propertyScope: 'required',
     availability: 'unavailable',
+    authorization: 'placeholder',
   },
   {
     id: 'contract-deposit',
@@ -84,6 +91,7 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     requiredCapabilities: ['contract.read'],
     propertyScope: 'required',
     availability: 'unavailable',
+    authorization: 'placeholder',
   },
   {
     id: 'meter-service',
@@ -96,6 +104,7 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     requiredCapabilities: ['property.read'],
     propertyScope: 'required',
     availability: 'unavailable',
+    authorization: 'placeholder',
   },
   {
     id: 'invoice-payment-debt',
@@ -108,18 +117,46 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     requiredCapabilities: ['invoice.read'],
     propertyScope: 'required',
     availability: 'unavailable',
+    authorization: 'placeholder',
   },
   {
-    id: 'user-permission-audit',
+    id: 'users',
+    path: 'users',
+    href: '/app/users',
+    label: 'Người dùng',
+    navigationSection: 'administration',
+    icon: UsersRound,
+    breadcrumb: 'include',
+    requiredCapabilities: ['access.users.manage'],
+    propertyScope: 'none',
+    availability: 'unavailable',
+    authorization: 'global',
+  },
+  {
+    id: 'access',
     path: 'access',
     href: '/app/access',
-    label: 'Người dùng, quyền và nhật ký',
+    label: 'Phân quyền',
     navigationSection: 'administration',
     icon: ShieldCheck,
     breadcrumb: 'include',
     requiredCapabilities: ['access.users.manage', 'access.roles.manage'],
     propertyScope: 'optional',
     availability: 'available',
+    authorization: 'contextual',
+  },
+  {
+    id: 'audit',
+    path: 'audit',
+    href: '/app/audit',
+    label: 'Nhật ký',
+    navigationSection: 'administration',
+    icon: ScrollText,
+    breadcrumb: 'include',
+    requiredCapabilities: ['audit.read'],
+    propertyScope: 'optional',
+    availability: 'unavailable',
+    authorization: 'contextual',
   },
 ] as const;
 
@@ -139,14 +176,31 @@ export const canViewAppRoute = (
   context?: Pick<PropertyContextValue, 'can'> | null,
 ) => {
   if (!actor?.isActive) return false;
-  if (route.propertyScope !== 'none' && route.availability === 'unavailable') {
+  if (
+    route.authorization === 'placeholder' &&
+    route.availability === 'unavailable'
+  ) {
     return true;
+  }
+  if (route.authorization === 'global') {
+    return (
+      actor.hasGlobalPropertyAccess && canAny(actor, route.requiredCapabilities)
+    );
   }
   if (context) return route.requiredCapabilities.some(context.can);
   return (
     actor.hasGlobalPropertyAccess && canAny(actor, route.requiredCapabilities)
   );
 };
+
+export const isUsersRoute = (pathname: string) =>
+  /^\/app\/users(?:\/|$)/.test(pathname);
+
+export const getAppRouteHref = (
+  route: AppRouteMetadata,
+  contextSearch: string,
+) =>
+  `${route.href}${route.authorization === 'global' ? '?scope=all' : contextSearch}`;
 
 export const getBreadcrumbs = (route: AppRouteMetadata) =>
   route.breadcrumb === 'root'

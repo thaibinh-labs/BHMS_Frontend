@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import * as React from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 
 import { PageContainer } from '@/components/layouts';
 import { ApiErrorState, EmptyState, LoadingState } from '@/components/states';
@@ -34,6 +34,7 @@ import { useSession } from '@/lib/session/session-provider';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 import { accessApi } from '../api/access';
+import { accessListHref } from '../lib/access-navigation';
 import {
   capabilityGroup,
   capabilityLabel,
@@ -473,6 +474,8 @@ export const ConfirmChange = ({
 );
 export const BackToAccess = ({ compact = false }: { compact?: boolean }) => {
   const { context } = useAccessScope();
+  const { search } = useLocation();
+  const href = accessListHref(search, context.contextSearch);
   if (compact)
     return (
       <TooltipProvider>
@@ -483,10 +486,7 @@ export const BackToAccess = ({ compact = false }: { compact?: boolean }) => {
               variant="secondary"
               className="size-11 shrink-0 p-0 md:w-auto md:px-3.5"
             >
-              <Link
-                to={`/app/access${context.contextSearch}`}
-                aria-label="Quay lại danh sách"
-              >
+              <Link to={href} aria-label="Quay lại danh sách">
                 <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
                 <span className="hidden md:inline">Quay lại</span>
               </Link>
@@ -498,7 +498,7 @@ export const BackToAccess = ({ compact = false }: { compact?: boolean }) => {
     );
   return (
     <Button asChild variant="secondary">
-      <Link to={`/app/access${context.contextSearch}`}>Quay lại danh sách</Link>
+      <Link to={href}>Quay lại danh sách</Link>
     </Button>
   );
 };

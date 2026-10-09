@@ -18,6 +18,8 @@ import {
 import { useSession } from '@/lib/session/session-provider';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
+import { isUsersRoute } from './route-catalog';
+
 export const PropertyContextProvider = ({
   children,
 }: {
@@ -35,22 +37,27 @@ export const PropertyContextProvider = ({
     error: ApiError;
   } | null>(null);
   const attemptedRevisionRefresh = React.useRef<string | null>(null);
-  const selection: PropertySelection = params.has('scope')
-    ? params.get('scope') === 'all' &&
-      !params.has('propertyId') &&
-      actor?.hasGlobalPropertyAccess
+  const globalUsers = isUsersRoute(location.pathname);
+  const selection: PropertySelection = globalUsers
+    ? actor?.hasGlobalPropertyAccess
       ? { kind: 'all' }
-      : { kind: 'invalid' }
-    : params.has('propertyId')
-      ? uuidSchema.safeParse(params.get('propertyId')).success
-        ? { kind: 'property', propertyId: params.get('propertyId')! }
+      : { kind: 'none' }
+    : params.has('scope')
+      ? params.get('scope') === 'all' &&
+        !params.has('propertyId') &&
+        actor?.hasGlobalPropertyAccess
+        ? { kind: 'all' }
         : { kind: 'invalid' }
-      : { kind: 'none' };
+      : params.has('propertyId')
+        ? uuidSchema.safeParse(params.get('propertyId')).success
+          ? { kind: 'property', propertyId: params.get('propertyId')! }
+          : { kind: 'invalid' }
+        : { kind: 'none' };
   const id = selection.kind === 'property' ? selection.propertyId : null;
   const discovery = useQuery({
     queryKey: actorQueryKey(actor, 'properties', { page: 1, pageSize: 20 }),
     queryFn: ({ signal }) => getProperties({ page: 1, pageSize: 20 }, signal),
-    enabled: Boolean(actor),
+    enabled: Boolean(actor && !globalUsers),
   });
   const property = useQuery({
     queryKey: actorQueryKey(actor, 'property', id),
@@ -65,7 +72,20 @@ export const PropertyContextProvider = ({
   });
   const storageKey = actor ? `bhms.property.${actor.id}` : null;
   React.useEffect(() => {
-    if (selection.kind !== 'none' || !actor) return;
+    if (!globalUsers || !actor?.hasGlobalPropertyAccess) return;
+    if (params.get('scope') === 'all' && !params.has('propertyId')) return;
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete('propertyId');
+        next.set('scope', 'all');
+        return next;
+      },
+      { replace: true },
+    );
+  }, [globalUsers, actor?.hasGlobalPropertyAccess, params, setParams]);
+  React.useEffect(() => {
+    if (globalUsers || selection.kind !== 'none' || !actor) return;
     if (actor.hasGlobalPropertyAccess) {
       setParams(
         (current) => {
@@ -123,7 +143,15 @@ export const PropertyContextProvider = ({
     return () => {
       cancelled = true;
     };
-  }, [selection.kind, actor, discovery.data, storageKey, setParams, client]);
+  }, [
+    globalUsers,
+    selection.kind,
+    actor,
+    discovery.data,
+    storageKey,
+    setParams,
+    client,
+  ]);
   React.useEffect(() => {
     if (!storageKey || !id || !property.data || !access.data) return;
     try {
@@ -193,6 +221,16 @@ export const PropertyContextProvider = ({
     : selection.kind === 'all'
       ? '?scope=all'
       : '';
+  let navigationSearch = contextSearch;
+  if (globalUsers && storageKey) {
+    try {
+      const remembered = sessionStorage.getItem(storageKey);
+      if (uuidSchema.safeParse(remembered).success)
+        navigationSearch = `?propertyId=${remembered}`;
+    } catch {
+      /* Remembered scope is optional and validated on the destination route. */
+    }
+  }
   const switchTo = (nextId: string | null) => {
     if (
       (!nextId && !actor?.hasGlobalPropertyAccess) ||
@@ -207,6 +245,7 @@ export const PropertyContextProvider = ({
         'page',
         'q',
         'tab',
+        'returnTo',
         'buildingId',
         'floorId',
       ].forEach((key) => next.delete(key));
@@ -258,6 +297,7 @@ export const PropertyContextProvider = ({
         access: validatedAccess,
         error: error ?? null,
         contextSearch,
+        navigationSearch,
         switchTo,
         revalidate,
         isValidating: validating || access.isFetching,

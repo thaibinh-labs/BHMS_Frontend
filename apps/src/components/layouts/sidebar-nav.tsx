@@ -3,6 +3,7 @@ import { NavLink } from 'react-router';
 import {
   appRouteCatalog,
   canViewAppRoute,
+  getAppRouteHref,
   type AppRouteMetadata,
   type NavigationSection,
 } from '@/app/route-catalog';
@@ -42,7 +43,7 @@ const SidebarNavItem = ({
   const link = (
     <NavLink
       end={item.path === ''}
-      to={`${item.href}${contextSearch}`}
+      to={getAppRouteHref(item, contextSearch)}
       aria-label={collapsed ? item.label : undefined}
       className={({ isActive }) =>
         cn(
@@ -129,7 +130,9 @@ export const SidebarNav = ({ collapsed = false }: { collapsed?: boolean }) => {
                 {items.map((item) => (
                   <SidebarNavItem
                     collapsed={collapsed}
-                    contextSearch={context?.contextSearch ?? ''}
+                    contextSearch={
+                      context?.navigationSearch ?? context?.contextSearch ?? ''
+                    }
                     item={item}
                     key={item.id}
                   />

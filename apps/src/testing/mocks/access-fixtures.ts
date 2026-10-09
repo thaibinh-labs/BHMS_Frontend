@@ -1,4 +1,5 @@
 import { localCapabilityMetadata } from '@/features/access/lib/access-policy';
+import type { UserAccount } from '@/features/users/api/users';
 import type {
   AccessRole,
   Property,
@@ -22,7 +23,28 @@ export const operationalKeys = localCapabilityMetadata
 export let mockProperties: Property[] = [];
 export let mockRoles: AccessRole[] = [];
 export let mockAccess: Record<string, UserAccess> = {};
+type AccountProfile = Omit<
+  UserAccount,
+  'accessVersion' | 'assignments' | 'isGlobalOwner'
+>;
+/** Profiles contain no password or credential state. Access documents remain authoritative. */
+export let mockAccounts: Record<string, AccountProfile> = {};
 export const resetAccessFixtures = () => {
+  mockAccounts = Object.fromEntries(
+    Object.entries(fixtureActors).map(([name, actor]) => [
+      actor.id,
+      {
+        id: actor.id,
+        loginIdentifier: `${name === 'CashierAccountant' ? 'cashier' : name.toLowerCase()}@local`,
+        displayName: actor.displayName,
+        isActive: actor.isActive,
+        createdAtUtc: null,
+        createdByUserId: null,
+        lastModifiedAtUtc: null,
+        lastModifiedByUserId: null,
+      },
+    ]),
+  );
   mockProperties = [
     {
       id: fixtureIds.propertyA,
@@ -127,6 +149,7 @@ export const fixtureActor = (name: FixtureRole) => {
   const access = mockAccess[actor.id];
   return {
     ...actor,
+    ...mockAccounts[actor.id],
     accessVersion: access.accessVersion,
     hasGlobalPropertyAccess: access.isGlobalOwner,
     globalCapabilities: access.isGlobalOwner
@@ -134,6 +157,30 @@ export const fixtureActor = (name: FixtureRole) => {
       : [],
   };
 };
+
+export const readMockAccount = (id: string): UserAccount | null => {
+  const profile = mockAccounts[id];
+  const access = mockAccess[id];
+  return profile && access
+    ? {
+        ...profile,
+        accessVersion: access.accessVersion,
+        isGlobalOwner: access.isGlobalOwner,
+        assignments: access.assignments,
+      }
+    : null;
+};
+
+export const hasReadableMockAccess = (id: string) =>
+  mockAccess[id]?.isGlobalOwner ||
+  Boolean(
+    mockAccess[id]?.assignments.some((assignment) =>
+      mockPropertyAccess(
+        id,
+        assignment.propertyId,
+      )?.effectiveCapabilities.includes('property.read'),
+    ),
+  );
 export const mockPropertyAccess = (
   userId: string,
   propertyId: string,

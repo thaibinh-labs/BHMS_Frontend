@@ -55,3 +55,24 @@ test('maps forbidden ApiError to the alert state', () => {
     'Không có quyền truy cập',
   );
 });
+
+test('rate limits show safe timing without an immediate retry action', () => {
+  const onRetry = vi.fn();
+  view(
+    <ApiErrorState
+      error={{
+        kind: 'rate-limited',
+        status: 429,
+        title: 'private server content',
+        fieldErrors: {},
+        retryAfterSeconds: 45,
+      }}
+      onRetry={onRetry}
+    />,
+  );
+  expect(screen.getByRole('alert')).toHaveTextContent('45');
+  expect(screen.queryByText('private server content')).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: 'Thử lại' }),
+  ).not.toBeInTheDocument();
+});

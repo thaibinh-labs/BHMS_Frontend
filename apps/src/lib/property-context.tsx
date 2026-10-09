@@ -18,6 +18,8 @@ export type PropertyContextValue = {
   switchTo: (propertyId: string | null) => void;
   revalidate: () => Promise<PropertyAccess | null>;
   contextSearch: string;
+  /** Navigation may restore a remembered Property while a global page is open. */
+  navigationSearch?: string;
   isValidating: boolean;
 };
 export const PropertyContext = React.createContext<PropertyContextValue | null>(

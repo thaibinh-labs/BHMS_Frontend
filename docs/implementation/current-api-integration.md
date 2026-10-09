@@ -1,5 +1,10 @@
 # I0–I2 integration record — 2026-10-06
 
+Update 2026-10-09: [D0/D1 administration foundation](administration-foundation-verification.md)
+adds the frozen account contract, adapters/mocks, and separate Users, Access Control,
+and Audit route foundations. Users forms remain D2 work. The I0–I2 record below is
+historical evidence for its original slice.
+
 The implementation preserves React 18/Vite, existing shared primitives and
 Vietnamese product copy. Starting frontend commit: `d951a87`. Property discovery
 and selected access are prerequisites; Property mutations, hierarchy screens,

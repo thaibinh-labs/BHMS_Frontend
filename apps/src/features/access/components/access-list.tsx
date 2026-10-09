@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { AccessRole, AccessUser } from '@/lib/api-contracts';
 
 import { accessApi } from '../api/access';
+import { accessDetailHref } from '../lib/access-navigation';
 
 import {
   AccessDetailLink,
@@ -139,7 +140,7 @@ export const AccessList = () => {
           <TabsList aria-label="Quản trị quyền">
             {canUsers && (
               <TabsTrigger value="users">
-                {global ? 'Người dùng' : 'Thành viên'}
+                {global ? 'Quyền người dùng' : 'Thành viên'}
               </TabsTrigger>
             )}
             {(global ? canRoles : canRoles || canUsers) && (
@@ -206,7 +207,11 @@ export const AccessList = () => {
                   <AccessDetailLink
                     ariaLabel={`Xem quyền của ${user.displayName}`}
                     label="Xem quyền"
-                    to={`/app/access/${global ? 'users' : 'members'}/${user.id}${context.contextSearch}`}
+                    to={accessDetailHref(
+                      `/app/access/${global ? 'users' : 'members'}/${user.id}`,
+                      context.contextSearch,
+                      params.toString(),
+                    )}
                   />
                 )}
               />
@@ -216,7 +221,13 @@ export const AccessList = () => {
             {propertyId && canRoles && (
               <div className="flex justify-end">
                 <Button asChild>
-                  <Link to={`/app/access/roles/new${context.contextSearch}`}>
+                  <Link
+                    to={accessDetailHref(
+                      '/app/access/roles/new',
+                      context.contextSearch,
+                      params.toString(),
+                    )}
+                  >
                     Tạo vai trò
                   </Link>
                 </Button>
@@ -238,7 +249,11 @@ export const AccessList = () => {
                     <AccessDetailLink
                       ariaLabel={`Xem vai trò ${role.name}`}
                       label="Xem vai trò"
-                      to={`/app/access/roles/${role.id}${context.contextSearch}`}
+                      to={accessDetailHref(
+                        `/app/access/roles/${role.id}`,
+                        context.contextSearch,
+                        params.toString(),
+                      )}
                     />
                   )}
                 />

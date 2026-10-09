@@ -18,14 +18,16 @@ test('registers all P1 module entries from the route catalogue', () => {
   ]);
   expect(routes[2]?.children?.map((route) => route.path)).toEqual(
     appRouteCatalog.flatMap((route) =>
-      route.id === 'user-permission-audit'
+      route.id === 'access'
         ? [
             'access',
             'access/users/:userId',
             'access/members/:userId',
             'access/roles/:roleId',
           ]
-        : [route.path],
+        : route.id === 'users'
+          ? ['users', 'users/new', 'users/:userId']
+          : [route.path],
     ),
   );
 });

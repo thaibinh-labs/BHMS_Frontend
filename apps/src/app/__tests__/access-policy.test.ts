@@ -34,7 +34,7 @@ test('rejects unreadable, protected and wrong-Property assignments', () => {
   expect(canAssignRole(mockRoles[3], fixtureIds.propertyB)).toBe(false);
 });
 test('route authorization never unions global staff grants into Property capabilities', () => {
-  const route = getAppRoute('user-permission-audit');
+  const route = getAppRoute('access');
   const actor = {
     ...fixtureActors.Manager,
     globalCapabilities: ['access.users.manage'],

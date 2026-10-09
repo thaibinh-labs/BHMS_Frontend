@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import * as React from 'react';
 import { useForm } from 'react-hook-form';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { z } from 'zod';
 
 import { ForbiddenState } from '@/components/states';
@@ -27,6 +27,7 @@ import { refetchQueryData } from '@/lib/react-query';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 import { accessApi } from '../api/access';
+import { accessDetailHref, accessListHref } from '../lib/access-navigation';
 import {
   capabilityGroup,
   capabilityLabel,
@@ -419,6 +420,7 @@ const RoleForm = ({
 }) => {
   const scope = useAccessScope();
   const navigate = useNavigate();
+  const location = useLocation();
   const guard = useOptionalUnsavedChanges();
   const metadata = useCapabilities();
   const editable =
@@ -495,9 +497,17 @@ const RoleForm = ({
       form.reset(result);
       await feedback.afterSave();
       if (!initial) {
+        const listSearch =
+          accessListHref(location.search, scope.context.contextSearch).split(
+            '?',
+          )[1] ?? '';
         const go = () =>
           navigate(
-            `/app/access/roles/${result.id}${scope.context.contextSearch}`,
+            accessDetailHref(
+              `/app/access/roles/${result.id}`,
+              scope.context.contextSearch,
+              listSearch,
+            ),
             { replace: true },
           );
         if (guard) guard.approved(go);
@@ -571,7 +581,7 @@ const RoleForm = ({
         ref={toolbarRef}
         role="region"
         aria-label="Thao tác vai trò"
-        className="sticky top-header z-30 flex min-w-0 items-center gap-2 border-b border-border bg-background py-2 md:gap-4 mb-7"
+        className="sticky top-header z-30 mb-7 flex min-w-0 items-center gap-2 border-b border-border bg-background py-2 md:gap-4"
       >
         <div className="flex min-w-0 flex-1 items-center gap-2 md:max-w-[34rem] md:gap-3">
           <label

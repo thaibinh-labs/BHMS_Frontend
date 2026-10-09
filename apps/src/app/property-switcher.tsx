@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useLocation } from 'react-router';
 
 import {
   Select,
@@ -16,13 +17,16 @@ import {
 } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 
+import { isUsersRoute } from './route-catalog';
+
 export const PropertySwitcher = () => {
   const context = useOptionalPropertyContext();
   const { actor } = useSession();
+  const globalUsers = isUsersRoute(useLocation().pathname);
   const query = useQuery({
     queryKey: actorQueryKey(actor, 'properties', { page: 1, pageSize: 100 }),
     queryFn: ({ signal }) => getProperties({ page: 1, pageSize: 100 }, signal),
-    enabled: Boolean(actor && context),
+    enabled: Boolean(actor && context && !globalUsers),
   });
   const properties = query.data?.items ?? [];
   const label =
@@ -43,6 +47,19 @@ export const PropertySwitcher = () => {
   const select = (value: string) => {
     context?.switchTo(value === 'all' ? null : value);
   };
+  if (globalUsers)
+    return (
+      <span
+        aria-label="Phạm vi: Quản trị toàn hệ thống"
+        title="Quản trị toàn hệ thống"
+        className="inline-flex min-h-11 min-w-0 flex-1 items-center rounded-control border bg-card px-2 text-xs font-medium sm:max-w-64 sm:px-3 sm:text-sm"
+      >
+        <span className="truncate sm:hidden">Toàn hệ thống</span>
+        <span className="hidden truncate sm:inline">
+          Quản trị toàn hệ thống
+        </span>
+      </span>
+    );
   return (
     <Select
       disabled={!context}

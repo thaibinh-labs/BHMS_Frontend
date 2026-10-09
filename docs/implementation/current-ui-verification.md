@@ -1,5 +1,9 @@
 # Current UI verification
 
+Update 2026-10-09: [administration foundation verification](administration-foundation-verification.md)
+records the split navigation, fixed global Users scope, authorized Audit unavailable
+state, and new responsive evidence. The checks below retain their original date.
+
 Date: 2026-10-07. Target: `BHMS_Frontend/apps`.
 
 The current implementation uses the light Ocean Blue visual system, a compact

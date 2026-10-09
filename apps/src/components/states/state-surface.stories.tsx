@@ -12,6 +12,19 @@ import {
 const meta: Meta = { title: 'States/StateSurface' };
 export default meta;
 type Story = StoryObj;
+export const RateLimited: Story = {
+  render: () => (
+    <ApiErrorState
+      error={{
+        kind: 'rate-limited',
+        status: 429,
+        title: 'Server wording is not rendered',
+        fieldErrors: {},
+        retryAfterSeconds: 45,
+      }}
+    />
+  ),
+};
 export const StableApiErrors: Story = {
   render: () => (
     <div className="grid max-w-2xl gap-4 p-6">

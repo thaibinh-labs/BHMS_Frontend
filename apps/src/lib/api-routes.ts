@@ -9,9 +9,14 @@ export const apiRoutes = {
     refresh: `${users}/refresh`,
     logout: `${users}/logout`,
     currentUser: `${users}/me`,
+    changePassword: `${users}/change-password`,
   },
   users: {
     collection: users,
+    detail: (userId: string) => `${users}/${userId}`,
+    deactivate: (userId: string) => `${users}/${userId}/deactivate`,
+    reactivate: (userId: string) => `${users}/${userId}/reactivate`,
+    resetPassword: (userId: string) => `${users}/${userId}/reset-password`,
     access: (userId: string) => `${users}/${userId}/access`,
   },
   properties: {

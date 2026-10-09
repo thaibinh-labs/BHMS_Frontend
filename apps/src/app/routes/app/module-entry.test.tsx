@@ -40,7 +40,7 @@ test.each(appRouteCatalog)(
         <RouterProvider router={router} />
       </SessionProvider>,
     );
-    if (route.id !== 'user-permission-audit') {
+    if (route.authorization === 'placeholder') {
       expect(await screen.findByText('Chưa sẵn sàng')).toBeInTheDocument();
       expect(
         screen.queryByText('Không có quyền truy cập'),
@@ -69,9 +69,7 @@ test('placeholder access is limited to active accounts and does not release feat
 });
 
 test('global administration requires a global capability rather than the global Property flag', () => {
-  const route = appRouteCatalog.find(
-    (candidate) => candidate.id === 'user-permission-audit',
-  )!;
+  const route = appRouteCatalog.find((candidate) => candidate.id === 'users')!;
   expect(canViewAppRoute(fixtureActors.Owner, route)).toBe(true);
   expect(
     canViewAppRoute(

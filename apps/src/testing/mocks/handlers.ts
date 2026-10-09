@@ -6,6 +6,7 @@ import type { SignInInput } from '@/lib/session/session-contract';
 
 import { fixtureActor } from './access-fixtures';
 import { createAccessHandlers } from './access-handlers';
+import { createUserHandlers } from './user-handlers';
 
 let currentFixtureRole: FixtureRole | null = null;
 let sessionRevision: string | null = null;
@@ -27,6 +28,7 @@ const tokensFor = (role: FixtureRole) => ({
 const authenticatedRole = (request: Request) => {
   const authorization = request.headers.get('authorization');
   return currentFixtureRole &&
+    fixtureActor(currentFixtureRole).isActive &&
     sessionRevision === fixtureActor(currentFixtureRole).accessVersion &&
     authorization === `Bearer ${tokensFor(currentFixtureRole).accessToken}`
     ? currentFixtureRole
@@ -55,7 +57,7 @@ export const handlers = [
   http.post(`*${apiRoutes.session.login}`, async ({ request }) => {
     const input = (await request.json()) as SignInInput;
     const role = demoRoles[input.email.trim().toLowerCase()];
-    if (!role || input.password !== 'demo') {
+    if (!role || !fixtureActor(role).isActive || input.password !== 'demo') {
       return HttpResponse.json(
         { title: 'Thông tin đăng nhập không hợp lệ.' },
         { status: 401 },
@@ -95,4 +97,9 @@ export const handlers = [
     return HttpResponse.json({});
   }),
   ...createAccessHandlers(authenticatedRole),
+  ...createUserHandlers(authenticatedRole, (userId) => {
+    if (currentFixtureRole && fixtureActor(currentFixtureRole).id === userId) {
+      sessionRevision = fixtureActor(currentFixtureRole).accessVersion;
+    }
+  }),
 ];

@@ -7,6 +7,7 @@ export type ApiErrorKind =
   | 'duplicate-conflict'
   | 'lifecycle-conflict'
   | 'concurrency-conflict'
+  | 'rate-limited'
   | 'unexpected';
 
 export type ApiError = {
@@ -18,6 +19,7 @@ export type ApiError = {
   correlationId?: string;
   code?: string;
   currentVersion?: string;
+  retryAfterSeconds?: number;
 };
 
 type ProblemDetails = {
@@ -35,6 +37,7 @@ const kindForStatus = (
   status: number,
   problem: ProblemDetails,
 ): ApiErrorKind => {
+  if (status === 429) return 'rate-limited';
   switch (problem.code) {
     case 'validation_failed':
       return 'validation';
@@ -63,6 +66,7 @@ export const toApiError = (
   status: number | null,
   body: unknown,
   correlationId?: string,
+  retryAfter?: string,
 ): ApiError => {
   const problem = (
     body && typeof body === 'object' ? body : {}
@@ -76,5 +80,25 @@ export const toApiError = (
     correlationId: correlationId ?? problem.traceId,
     code: problem.code,
     currentVersion: problem.currentVersion,
+    retryAfterSeconds: parseRetryAfter(retryAfter),
   };
+};
+
+const parseRetryAfter = (value?: string): number | undefined => {
+  if (!value?.trim()) return undefined;
+  if (/^\d+$/.test(value.trim())) {
+    const seconds = Number(value);
+    return Number.isSafeInteger(seconds) ? seconds : undefined;
+  }
+  // Only HTTP dates, never permissive Date.parse numeric/date shorthand.
+  if (
+    !/^[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} GMT$/.test(
+      value,
+    )
+  )
+    return undefined;
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp)
+    ? Math.max(0, Math.ceil((timestamp - Date.now()) / 1000))
+    : undefined;
 };

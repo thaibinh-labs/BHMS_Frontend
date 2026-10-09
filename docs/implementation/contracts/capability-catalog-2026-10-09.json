@@ -1,0 +1,133 @@
+{
+  "source": "BHMS_Backend/src/Application/Common/Security/CapabilityCatalog.cs",
+  "inspectedOn": "2026-10-09",
+  "sourceSha256": "BAB913AAAC99BBCCD04AD00782E5C02496048BA09346BBDAE45618569F83AE31",
+  "capabilities": [
+    {
+      "key": "property.create",
+      "module": "property",
+      "action": "create",
+      "propertyEligible": false
+    },
+    {
+      "key": "property.read",
+      "module": "property",
+      "action": "read",
+      "propertyEligible": true
+    },
+    {
+      "key": "property.manage",
+      "module": "property",
+      "action": "manage",
+      "propertyEligible": true
+    },
+    {
+      "key": "tenant.read",
+      "module": "tenant",
+      "action": "read",
+      "propertyEligible": true
+    },
+    {
+      "key": "tenant.manage",
+      "module": "tenant",
+      "action": "manage",
+      "propertyEligible": true
+    },
+    {
+      "key": "tenant.sensitive.read",
+      "module": "tenant",
+      "action": "sensitive.read",
+      "propertyEligible": true
+    },
+    {
+      "key": "contract.read",
+      "module": "contract",
+      "action": "read",
+      "propertyEligible": true
+    },
+    {
+      "key": "contract.manage",
+      "module": "contract",
+      "action": "manage",
+      "propertyEligible": true
+    },
+    {
+      "key": "deposit.record",
+      "module": "deposit",
+      "action": "record",
+      "propertyEligible": true
+    },
+    {
+      "key": "billing.read",
+      "module": "billing",
+      "action": "read",
+      "propertyEligible": true
+    },
+    {
+      "key": "billing.manage",
+      "module": "billing",
+      "action": "manage",
+      "propertyEligible": true
+    },
+    {
+      "key": "invoice.read",
+      "module": "invoice",
+      "action": "read",
+      "propertyEligible": true
+    },
+    {
+      "key": "invoice.manage",
+      "module": "invoice",
+      "action": "manage",
+      "propertyEligible": true
+    },
+    {
+      "key": "invoice.correct",
+      "module": "invoice",
+      "action": "correct",
+      "propertyEligible": false
+    },
+    {
+      "key": "payment.record",
+      "module": "payment",
+      "action": "record",
+      "propertyEligible": true
+    },
+    {
+      "key": "payment.correct",
+      "module": "payment",
+      "action": "correct",
+      "propertyEligible": false
+    },
+    {
+      "key": "access.users.manage",
+      "module": "access",
+      "action": "users.manage",
+      "propertyEligible": true
+    },
+    {
+      "key": "access.roles.manage",
+      "module": "access",
+      "action": "roles.manage",
+      "propertyEligible": true
+    },
+    {
+      "key": "audit.read",
+      "module": "audit",
+      "action": "read",
+      "propertyEligible": true
+    },
+    {
+      "key": "report.operational.read",
+      "module": "report",
+      "action": "operational.read",
+      "propertyEligible": true
+    },
+    {
+      "key": "report.financial.read",
+      "module": "report",
+      "action": "financial.read",
+      "propertyEligible": true
+    }
+  ]
+}
