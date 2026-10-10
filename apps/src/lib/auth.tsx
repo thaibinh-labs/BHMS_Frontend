@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from 'react-router';
 
+import { RecoveryLayout } from '@/components/layouts/recovery-layout';
 import { Spinner } from '@/components/ui/spinner';
 import { paths } from '@/config/paths';
 import { useSession } from '@/lib/session/session-provider';
@@ -10,12 +11,15 @@ export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 
   if (status === 'loading') {
     return (
-      <div
-        className="flex min-h-screen items-center justify-center bg-brand-gradient p-4 text-brand-foreground sm:p-6"
-        role="status"
-      >
-        <Spinner size="lg" />
-      </div>
+      <RecoveryLayout title="Đang xác thực phiên đăng nhập…">
+        <div
+          role="status"
+          aria-label="Đang xác thực phiên đăng nhập…"
+          aria-busy="true"
+        >
+          <Spinner size="lg" />
+        </div>
+      </RecoveryLayout>
     );
   }
 

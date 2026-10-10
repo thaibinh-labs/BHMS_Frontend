@@ -6,7 +6,7 @@ import {
   getAppRoute,
   getBreadcrumbs,
 } from '@/app/route-catalog';
-import { PageContainer, PageShell } from '@/components/layouts';
+import { PageShell } from '@/components/layouts';
 import {
   ApiErrorState,
   EmptyState,
@@ -63,16 +63,9 @@ export const AdministrationRoute = ({
     state = <ForbiddenState />;
   else return <>{children}</>;
 
-  if (routeId === 'users' || routeId === 'access')
-    return (
-      <PageShell
-        title={route.label}
-        breadcrumbs={[{ label: 'BHMS', href: '/app' }, { label: route.label }]}
-      >
-        {state}
-      </PageShell>
-    );
   return (
-    <PageContainer breadcrumbs={getBreadcrumbs(route)}>{state}</PageContainer>
+    <PageShell title={route.label} breadcrumbs={getBreadcrumbs(route)}>
+      {state}
+    </PageShell>
   );
 };

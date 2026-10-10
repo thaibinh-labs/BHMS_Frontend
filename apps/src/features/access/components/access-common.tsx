@@ -437,6 +437,7 @@ export const ConfirmChange = ({
           type="button"
           variant="destructive"
           disabled={busy}
+          isLoading={busy}
           onClick={onConfirm}
         >
           Xác nhận

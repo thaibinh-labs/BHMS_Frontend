@@ -1,8 +1,8 @@
 # BHMS Page System: Detailed Implementation Plan and Tracking Checklist
 
 - **Date:** 2026-10-10
-- **Version:** 1.3
-- **Status:** PS-0 through PS-3 complete. Users/Access use the shared patterns; remaining current surfaces (PS-4) are next.
+- **Version:** 1.4
+- **Status:** PS-0 through PS-4 complete. All current surfaces use the agreed patterns and named shell exceptions; PS-5 future examples/enforcement are next.
 - **Scope:** All current frontend surfaces, plus reusable patterns for future pages.
 - **Application:** `apps` (React 18, Vite, TypeScript, Tailwind 3, Radix).
 
@@ -561,9 +561,9 @@ The feature provides the projection; the helper does not infer domain semantics.
 ## 8. Surface migration tracker
 
 SF-01 through SF-04 are `Done` with EV-006; SF-05 through SF-11 are `Done` with EV-007.
-SF-22–SF-24 are `In progress`: Users/Access guards and related dialogs are verified,
-while the remaining shell/security/dialog coverage belongs to PS-4. Other migrations
-remain `Not started`. Section 9 has 36 of 60 tracked tasks complete.
+SF-12 through SF-26 are `Done` with EV-008. All current surfaces have implementation
+and focused verification evidence. Future pattern examples and final completion
+verification remain pending. Section 9 has 43 of 60 tracked tasks complete.
 Current implementation at the initial audit is the source baseline,
 not evidence that the redesigned surface is complete. Add evidence IDs from
 section 12 as each row advances.
@@ -581,21 +581,21 @@ section 12 as each row advances.
 | SF-09 | Member editor: `/app/access/members/:userId`                | Form                     | Local role/grants, inherited/effective separation, separate removal.                | Done        | EV-007   |
 | SF-10 | Role creation: `/app/access/roles/new`                      | Form                     | Keep URL, contextual create rules, footer, validation.                              | Done        | EV-007   |
 | SF-11 | Role edit: `/app/access/roles/:roleId`                      | Form                     | Grouped permissions, no-op guard, sticky footer, existing protected constraints.    | Done        | EV-007   |
-| SF-12 | Audit: `/app/audit`                                         | State                    | Authorized unavailable surface; zero Audit-history requests.                        | Not started | -        |
-| SF-13 | Dashboard placeholder: `/app`                               | State                    | Keep unavailable; no fabricated dashboard data.                                     | Not started | -        |
-| SF-14 | Property/rooms placeholder: `/app/properties`               | State                    | Keep unavailable; discovery APIs remain separate dependencies.                      | Not started | -        |
-| SF-15 | Tenant placeholder: `/app/tenants`                          | State                    | Consistent unavailable/scope presentation.                                          | Not started | -        |
-| SF-16 | Contract placeholder: `/app/contracts`                      | State                    | Consistent unavailable/scope presentation.                                          | Not started | -        |
-| SF-17 | Meter/service placeholder: `/app/meters`                    | State                    | Consistent unavailable/scope presentation.                                          | Not started | -        |
-| SF-18 | Invoice/payment/debt placeholder: `/app/invoices`           | State                    | Consistent unavailable/scope presentation.                                          | Not started | -        |
-| SF-19 | Login: `/login`                                             | Dedicated auth shell     | Shared foundations, semantic heading, unchanged session workflow.                   | Not started | -        |
-| SF-20 | Startup/session loading/failure and session redirects       | Dedicated recovery shell | Clear status/retry/focus; redirects exempt; no fake authenticated page.             | Not started | -        |
-| SF-21 | Catch-all 404, provider/render and app error boundaries     | Recovery / State         | Correct title and next step; shell depends on available app context.                | Not started | -        |
-| SF-22 | Administration loading/empty/forbidden/error guards         | State                    | One shell, safe metadata, no duplicate frame or heading.                            | In progress | EV-006/EV-007 |
-| SF-23 | Own password and administrative status/password dialogs     | Dialog + Form            | Preserve security semantics, confirmation, focus, and draft handling.               | In progress | EV-006/EV-007 |
-| SF-24 | Member removal, role deactivation, dirty-discard dialogs    | Dialog                   | Accurate target/effect, pending guards, focus return.                               | In progress | EV-006/EV-007 |
-| SF-25 | Root `/` redirect                                           | No content shell         | Preserve redirect; explicitly exempt from page-content checks.                      | Not started | -        |
-| SF-26 | AppShell navigation sheet, account menu and Property picker | Shell composition        | Shared tokens, one main, labelled overlays, focus return and existing scope policy. | Not started | -        |
+| SF-12 | Audit: `/app/audit`                                         | State                    | Authorized unavailable surface; zero Audit-history requests.                        | Done | EV-008 |
+| SF-13 | Dashboard placeholder: `/app`                               | State                    | Keep unavailable; no fabricated dashboard data.                                     | Done | EV-008 |
+| SF-14 | Property/rooms placeholder: `/app/properties`               | State                    | Keep unavailable; discovery APIs remain separate dependencies.                      | Done | EV-008 |
+| SF-15 | Tenant placeholder: `/app/tenants`                          | State                    | Consistent unavailable/scope presentation.                                          | Done | EV-008 |
+| SF-16 | Contract placeholder: `/app/contracts`                      | State                    | Consistent unavailable/scope presentation.                                          | Done | EV-008 |
+| SF-17 | Meter/service placeholder: `/app/meters`                    | State                    | Consistent unavailable/scope presentation.                                          | Done | EV-008 |
+| SF-18 | Invoice/payment/debt placeholder: `/app/invoices`           | State                    | Consistent unavailable/scope presentation.                                          | Done | EV-008 |
+| SF-19 | Login: `/login`                                             | Dedicated auth shell     | Shared foundations, semantic heading, unchanged session workflow.                   | Done | EV-008 |
+| SF-20 | Startup/session loading/failure and session redirects       | Dedicated recovery shell | Clear status/retry/focus; redirects exempt; no fake authenticated page.             | Done | EV-008 |
+| SF-21 | Catch-all 404, provider/render and app error boundaries     | Recovery / State         | Correct title and next step; shell depends on available app context.                | Done | EV-008 |
+| SF-22 | Administration loading/empty/forbidden/error guards         | State                    | One shell, safe metadata, no duplicate frame or heading.                            | Done | EV-008 |
+| SF-23 | Own password and administrative status/password dialogs     | Dialog + Form            | Preserve security semantics, confirmation, focus, and draft handling.               | Done | EV-008 |
+| SF-24 | Member removal, role deactivation, dirty-discard dialogs    | Dialog                   | Accurate target/effect, pending guards, focus return.                               | Done | EV-008 |
+| SF-25 | Root `/` redirect                                           | No content shell         | Preserve redirect; explicitly exempt from page-content checks.                      | Done | EV-008 |
+| SF-26 | AppShell navigation sheet, account menu and Property picker | Shell composition        | Shared tokens, one main, labelled overlays, focus return and existing scope policy. | Done | EV-008 |
 
 Future pattern examples, not production pages:
 
@@ -619,7 +619,7 @@ owners when execution begins without changing technical scope.
 | PS-1: Shared foundations              | Frontend platform         | PS-0                      | Done        | New contracts and canonical base examples pass focused verification. |
 | PS-2: Users reference journey         | Users + platform          | PS-1                      | Done        | SF-01 to SF-04 and relevant dialogs meet the new contract.           |
 | PS-3: Access migration                | Access + platform         | PS-1; PS-2 reuse contract | Done        | SF-05 to SF-11 and relevant dialogs meet the new contract.           |
-| PS-4: Remaining surfaces              | App composition           | PS-1                      | Not started | SF-12 to SF-26 complete without activating deferred features.        |
+| PS-4: Remaining surfaces              | App composition           | PS-1                      | Done        | SF-12 to SF-26 complete without activating deferred features.        |
 | PS-5: Future patterns and enforcement | Platform + maintainers    | PS-1; migrated examples   | Not started | FP-01 to FP-04 and generator/CI checks are usable.                   |
 | PS-6: Completion verification         | Feature owners + reviewer | PS-2 to PS-5              | Not started | All applicable checks pass; evidence and limitations are recorded.   |
 
@@ -739,27 +739,31 @@ authorization and lifecycle constraints.
 
 **Completion:** PS-300–PS-308 delivered; SF-05–SF-11 verified with EV-007.
 AccessFrame, BackToAccess and EditorActions were removed after all consumers moved.
-PS-4 is next; Audit/placeholders/auth/recovery/shell migration is not included here.
+Audit/placeholders/auth/recovery/shell migration is recorded separately in PS-4 (EV-008).
 
 ### 9.7 PS-4: Remaining current surfaces
 
-- [ ] **PS-400** Migrate Audit unavailable page with correct authorization, scope,
+- [x] **PS-400** Migrate Audit unavailable page with correct authorization, scope,
       title, and zero Audit-history API requests.
-- [ ] **PS-401** Migrate all six module placeholders; preserve unavailable state
+- [x] **PS-401** Migrate all six module placeholders; preserve unavailable state
       and current navigation/authorization boundaries without invented data.
-- [ ] **PS-402** Migrate administration loading/empty/forbidden/error branches to
+- [x] **PS-402** Migrate administration loading/empty/forbidden/error branches to
       one shell and stable semantic identity; avoid flashing unauthorized actions.
-- [ ] **PS-403** Align login and startup presentation with new foundations while
+- [x] **PS-403** Align login and startup presentation with new foundations while
       preserving initialization, login, and retry semantics.
-- [ ] **PS-404** Align catch-all 404 and application error recovery, with correct
+- [x] **PS-404** Align catch-all 404 and application error recovery, with correct
       shell exception, browser title, heading, and recovery navigation.
-- [ ] **PS-405** Align password, lifecycle, membership, and discard dialogs with
+- [x] **PS-405** Align password, lifecycle, membership, and discard dialogs with
       common action/feedback/focus rules without weakening pending/secret guards.
-- [ ] **PS-406** Update SF-12 to SF-26; explicitly verify shell overlays, the root redirect and
+- [x] **PS-406** Update SF-12 to SF-26; explicitly verify shell overlays, the root redirect and
       dedicated-shell exceptions rather than adding unnecessary page wrappers.
 
 **Gate PS-4:** every existing non-reference surface is accounted for and deferred
 features remain unavailable and accurately represented.
+
+**Completion:** PS-400–PS-406 delivered; SF-12–SF-26 verified with EV-008.
+All production app pages use PageShell. Auth/recovery, redirects and shell overlays
+retain their named exceptions. PS-5 is next; compatibility cleanup remains PS-6.
 
 ### 9.8 PS-5: Future patterns and enforcement
 
@@ -940,6 +944,7 @@ after checks pass without a new change or unresolved concern.
 | EV-005      | 2026-10-10 | PS-100–PS-110              | Source + unit + browser + builds | [Foundation verification](page-system-foundations-verification.md): 384 unit tests; final 16 focused tests; 2 foundation, 3 Storybook, 10 shell and 7 role-layout browser checks; type/lint/build checks pass. | Shared foundations and synthetic examples; no production journey migration or live backend acceptance. |
 | EV-006      | 2026-10-10 | PS-200–PS-208; SF-01–SF-04 | Source + unit + browser + builds | [Users verification](page-system-users-verification.md): shared Users journey, independent Account/Access saves, draft/revision recovery, responsive layouts and shared Home/action refinements.               | Synthetic MSW evidence; no live backend acceptance. SF-08 framing remains PS-3.                        |
 | EV-007      | 2026-10-10 | PS-300–PS-308; SF-05–SF-11 | Source + unit + browser + builds | [Access verification](page-system-access-verification.md): one shell/footer, semantic guards and revision recovery; 401 unit tests, final 50 focused tests, 50 app browser checks, type/lint/app and Storybook builds. | Synthetic MSW evidence; no live backend acceptance or new Storybook browser acceptance. Remaining surfaces are PS-4. |
+| EV-008 | 2026-10-10 | PS-400–PS-406; SF-12–SF-26 | Source + unit + app/Storybook browser + builds | [Remaining-surface verification](page-system-remaining-verification.md): migrated states and dedicated recovery; dialog focus/hiding fixes; 405 unit tests, 61 app and 8 Storybook browser checks, type/lint/builds pass. | Synthetic MSW evidence; no live backend acceptance. Storybook preview used port 6007 because 6006 was occupied. |
 
 For new entries include the command/spec or observation, commit/PR where available,
 date, outcome, and any environment restriction. Never log secrets in evidence.
@@ -987,6 +992,7 @@ or a shortcut around business authorization.
 | 2026-10-10 | 1.1     | Completed shared foundation tasks PS-100–PS-110, recorded app/Storybook verification and retained production migration boundaries.                                            |
 | 2026-10-10 | 1.2     | Completed Users reference journey PS-200–PS-208, marked SF-01–SF-04 Done, recorded independent-write/draft/revision recovery and responsive verification in EV-006.           |
 | 2026-10-10 | 1.3     | Completed Access migration PS-300–PS-308, marked SF-05–SF-11 Done, removed old Access chrome, and recorded semantic guards, revision recovery and browser evidence in EV-007. |
+| 2026-10-10 | 1.4 | Completed remaining surfaces PS-400–PS-406, marked SF-12–SF-26 Done, aligned dedicated recovery and security dialogs, corrected shared overlay focus/hiding ownership and recorded EV-008. |
 
 ## 13. Reference guidance
 

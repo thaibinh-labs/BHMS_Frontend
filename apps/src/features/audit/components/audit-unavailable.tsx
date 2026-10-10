@@ -5,7 +5,6 @@ export const AuditUnavailable = () => {
   const { property } = usePropertyContext();
   return (
     <>
-      <h1 className="text-page-title">Nhật ký</h1>
       <p aria-label="Phạm vi nhật ký" className="text-sm text-muted-foreground">
         {property
           ? `${property.code} · ${property.name}`

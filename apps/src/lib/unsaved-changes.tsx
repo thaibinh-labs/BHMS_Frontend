@@ -3,6 +3,7 @@ import { useBlocker } from 'react-router';
 
 import {
   AlertDialog,
+  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogHeader,
   AlertDialogTitle,
@@ -122,7 +123,8 @@ export const UnsavedChangesProvider = ({
             if (!pending) return;
             event.preventDefault();
             afterDialogClose.current = null;
-            approved(pending);
+            // Finish releasing this focus scope before closing the underlying dialog.
+            window.requestAnimationFrame(() => approved(pending));
           }}
         >
           <AlertDialogHeader>
@@ -136,9 +138,11 @@ export const UnsavedChangesProvider = ({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <Button variant="secondary" onClick={cancel}>
-              Ở lại
-            </Button>
+            <AlertDialogCancel asChild>
+              <Button type="button" variant="secondary" onClick={cancel}>
+                Ở lại
+              </Button>
+            </AlertDialogCancel>
             <Button
               variant="destructive"
               disabled={busy}

@@ -3,7 +3,10 @@
 Date: 2026-10-10. Scope: PS-300–PS-308, SF-05–SF-11 and their related confirmations.
 Previous work committed as `c0238ae`
 (`feat(users): implement unified account and access page patterns`).
-This Access implementation follows that checkpoint and remains in the working tree.
+This Access implementation was committed as `6deb486`
+(`feat(access): unify access page and editor patterns`).
+Later dialog/shell refinements are recorded in
+[remaining-surface verification](page-system-remaining-verification.md).
 
 ## Delivered behavior
 

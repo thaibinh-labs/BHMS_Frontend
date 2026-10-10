@@ -7,6 +7,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -90,6 +91,7 @@ export const OwnPasswordDialog = ({
       }}
     >
       <DialogContent
+        closeDisabled={command.busy}
         onKeyDown={(event) => {
           if (event.key !== 'Escape') return;
           event.preventDefault();
@@ -99,7 +101,7 @@ export const OwnPasswordDialog = ({
         onCloseAutoFocus={(event) => {
           if (restoreFocus) {
             event.preventDefault();
-            restoreFocus();
+            window.requestAnimationFrame(restoreFocus);
           }
         }}
         onEscapeKeyDown={(event) => {
@@ -115,6 +117,7 @@ export const OwnPasswordDialog = ({
           </DialogDescription>
         </DialogHeader>
         <form
+          aria-busy={command.busy}
           noValidate
           className="space-y-4"
           onSubmit={async (event) => {
@@ -161,6 +164,12 @@ export const OwnPasswordDialog = ({
           }}
         >
           {loading && <p role="status">Đang xác thực tài khoản…</p>}
+          {command.blocked && (
+            <p role="status">
+              Cần xác thực lại dữ liệu và quyền truy cập hoặc chờ hết thời gian
+              giới hạn trước khi tiếp tục.
+            </p>
+          )}
           {loadFailed && (
             <Button type="button" variant="outline" onClick={() => void load()}>
               Thử lại
@@ -198,7 +207,7 @@ export const OwnPasswordDialog = ({
               onChange={(event) => setConfirmation(event.target.value)}
             />
           </fieldset>
-          <div className="flex flex-wrap justify-end gap-3">
+          <DialogFooter className="flex-wrap">
             {command.error && command.error.kind !== 'forbidden' && (
               <Button
                 type="button"
@@ -219,11 +228,13 @@ export const OwnPasswordDialog = ({
             </Button>
             <Button
               type="submit"
+              className="h-auto min-h-touch max-w-full whitespace-normal"
+              isLoading={command.busy}
               disabled={loading || !version || command.busy || command.blocked}
             >
-              {command.busy ? 'Đang xử lý…' : 'Xác nhận đổi mật khẩu'}
+              Xác nhận đổi mật khẩu
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

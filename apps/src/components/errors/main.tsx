@@ -1,5 +1,6 @@
 import { FallbackProps } from 'react-error-boundary';
 
+import { RecoveryLayout } from '../layouts/recovery-layout';
 import { Button } from '../ui/button';
 
 type ErrorFallbackContentProps = {
@@ -7,12 +8,8 @@ type ErrorFallbackContentProps = {
 };
 
 const ErrorFallbackContent = ({ onRetry }: ErrorFallbackContentProps) => (
-  <div className="flex min-h-screen items-center justify-center bg-brand-gradient p-4 sm:p-6">
-    <div
-      className="recovery-surface flex flex-col items-center gap-4 text-center"
-      role="alert"
-    >
-      <h1 className="text-lg font-semibold">Đã xảy ra lỗi khi hiển thị BHMS</h1>
+  <RecoveryLayout title="Đã xảy ra lỗi khi hiển thị BHMS">
+    <div className="flex flex-col items-center gap-4 text-center" role="alert">
       <p className="max-w-md text-sm text-muted-foreground">
         Dữ liệu của bạn không được hiển thị trong thông báo này. Hãy thử lại
         hoặc tải lại trang.
@@ -31,7 +28,7 @@ const ErrorFallbackContent = ({ onRetry }: ErrorFallbackContentProps) => (
         </Button>
       </div>
     </div>
-  </div>
+  </RecoveryLayout>
 );
 
 export const MainErrorFallback = ({ resetErrorBoundary }: FallbackProps) => (

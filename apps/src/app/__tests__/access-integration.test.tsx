@@ -249,7 +249,9 @@ test('role footer disables during save and accepts the successful baseline', asy
   await waitFor(() => expect(pending).toHaveAttribute('aria-busy', 'true'));
   expect(pending).toBeDisabled();
   expect(pending).toHaveAttribute('aria-busy', 'true');
-  expect(within(pending).getByRole('img', { name: 'Loading' })).toBeVisible();
+  expect(
+    within(pending).queryByRole('img', { name: 'Loading' }),
+  ).not.toBeInTheDocument();
   release();
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled(),

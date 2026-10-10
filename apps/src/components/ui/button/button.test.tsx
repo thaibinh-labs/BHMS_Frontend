@@ -11,11 +11,15 @@ test('disables a native button while loading and exposes its busy state', async 
     </Button>,
   );
 
-  const button = screen.getByRole('button', { name: /save changes/i });
+  const button = screen.getByRole('button', {
+    name: 'Save changes',
+  });
 
   expect(button).toBeDisabled();
   expect(button).toHaveAttribute('aria-busy', 'true');
-  expect(screen.getByRole('img', { name: /loading/i })).toBeInTheDocument();
+  expect(
+    screen.queryByRole('img', { name: /loading/i }),
+  ).not.toBeInTheDocument();
 
   await userEvent.click(button);
 

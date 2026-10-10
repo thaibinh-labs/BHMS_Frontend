@@ -81,7 +81,11 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           children
         ) : (
           <>
-            {isLoading && <Spinner size="sm" className="text-current" />}
+            {isLoading && (
+              <span aria-hidden="true" className="inline-flex shrink-0">
+                <Spinner size="sm" className="text-current" />
+              </span>
+            )}
             {!isLoading && icon && <span className="shrink-0">{icon}</span>}
             <span className="inline-flex min-w-0 items-center justify-center gap-2">
               {children}

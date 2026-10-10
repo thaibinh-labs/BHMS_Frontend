@@ -1,5 +1,6 @@
 import * as React from 'react';
 
+import { RecoveryLayout } from '@/components/layouts/recovery-layout';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 
@@ -11,15 +12,17 @@ type AppStartupProps = {
 };
 
 export const StartupLoading = () => (
-  <div className="flex min-h-screen items-center justify-center bg-brand-gradient p-4 sm:p-6">
+  <RecoveryLayout title="Đang khởi động BHMS…">
     <div
-      className="recovery-surface flex flex-col items-center gap-4"
+      className="flex flex-col items-center gap-4"
       role="status"
+      aria-busy="true"
+      aria-label="Đang khởi động BHMS…"
     >
       <Spinner size="xl" />
-      <p>Đang khởi động BHMS…</p>
+      <span className="sr-only">Đang khởi động BHMS…</span>
     </div>
-  </div>
+  </RecoveryLayout>
 );
 
 type StartupFailureProps = {
@@ -27,12 +30,8 @@ type StartupFailureProps = {
 };
 
 export const StartupFailure = ({ onRetry }: StartupFailureProps) => (
-  <div className="flex min-h-screen items-center justify-center bg-brand-gradient p-4 sm:p-6">
-    <div
-      className="recovery-surface flex flex-col items-center gap-4 text-center"
-      role="alert"
-    >
-      <h1 className="text-lg font-semibold">Không thể khởi động BHMS</h1>
+  <RecoveryLayout title="Không thể khởi động BHMS">
+    <div className="flex flex-col items-center gap-4 text-center" role="alert">
       <p className="max-w-md text-sm text-muted-foreground">
         Dịch vụ khởi động ứng dụng chưa sẵn sàng. Vui lòng thử lại hoặc tải lại
         trang.
@@ -51,7 +50,7 @@ export const StartupFailure = ({ onRetry }: StartupFailureProps) => (
         </Button>
       </div>
     </div>
-  </div>
+  </RecoveryLayout>
 );
 
 export const AppStartup = ({ children, initialize }: AppStartupProps) => {

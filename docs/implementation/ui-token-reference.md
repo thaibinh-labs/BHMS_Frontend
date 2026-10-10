@@ -15,7 +15,7 @@ Values: `apps/src/index.css`; utilities: `apps/tailwind.config.cjs`.
 | ----------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------- |
 | Header                        | `h-header`: 64px (applied)                                                               | 64px; shared sticky/scroll offsets                                        | PS-1                      |
 | Content gutter                | 16px / 24px / 32px (applied)                                                             | 16px below 640; 24px from 640; 32px from 1024                             | PS-1                      |
-| Page heading                  | PageShell has one hidden/compact h1; title utility 20/28; legacy frames remain titleless | Required title; one semantic hidden/compact h1; entity 20/28              | PS-1, consumers PS-2–PS-4 |
+| Page heading                  | PageShell has one hidden/compact h1; title utility 20/28; compatibility frames remain titleless; production pages migrated | Required title; one semantic hidden/compact h1; entity 20/28              | PS-1, consumers PS-2–PS-4 |
 | Width                         | PageShell width modes implemented; legacy consumers pending                              | fluid; wide max 1280px; narrow max 768px; prose max 72ch                  | PS-1                      |
 | Form placement                | FormActionBar adopted by Users/Access; old role top toolbar removed                      | Short inline / long sticky footer with reserved space                     | PS-1–PS-3                |
 | Mobile input text             | 16px mobile input token applied to input/select/textarea                                 | 16px text; 44px field height                                              | PS-1                      |
@@ -31,7 +31,7 @@ are adopted by every feature page. Do not compensate for old tokens with feature
 | bg-primary / hover:bg-primary-hover / active:bg-primary-active | #023e8a / #0077b6 / #03045e action states                             |
 | bg-brand-gradient                                              | Intentional full-page brand surfaces such as auth and recovery        |
 | bg-background / bg-card                                        | Opaque white workspace and discrete content                           |
-| data-layout="content" / PageContainer                          | Legacy adapter; new pages use PageShell with required title and width |
+| data-layout="content" / PageContainer                          | Compatibility adapter only; production app pages use PageShell with title and width |
 | text-brand-foreground / text-brand-muted                       | White and soft cyan text on gradient surfaces                         |
 | bg-muted / bg-secondary                                        | Supporting surfaces and tonal secondary buttons                       |
 | text-foreground / text-muted-foreground                        | Primary and secondary text                                            |

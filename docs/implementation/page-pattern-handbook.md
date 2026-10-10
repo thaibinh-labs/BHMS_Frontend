@@ -1,6 +1,6 @@
 # BHMS page-pattern handbook
 
-Version: 1.0 · Contract agreed: 2026-10-10 · Rollout: shared foundations implemented; feature migration pending.
+Version: 1.0 · Contract agreed: 2026-10-10 · Rollout: shared foundations and all current surfaces implemented; future examples/enforcement pending.
 
 This is the implementation contract for page composition and interaction. Use
 [DESIGN.md](../DESIGN.md) for visual foundations, the
@@ -85,6 +85,12 @@ focus and next-step behavior. The root redirect has `shell: none` with an explic
 redirect exemption. AppRoot is a layout parent, not a terminal page. Ordinary
 administration/data states keep the enclosing app shell. A render failure that
 replaces AppRoot cannot assume that AppShell or Property context is available.
+Use the provider-independent `RecoveryLayout` for these full-page states; it owns
+main, title and heading focus. AuthLayout retains the dedicated login composition
+and a 28rem form width within the narrow policy. Do not wrap redirects or shell
+overlays in PageShell. Security dialogs use stable busy labels, shared footer,
+explicit target/effect, protected dismissal and focus return; lifecycle
+confirmation itself counts as a draft.
 
 ## Actions and forms
 

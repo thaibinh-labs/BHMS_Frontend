@@ -1,12 +1,13 @@
 # Page-system surface coverage manifest
 
-Baseline refreshed: 2026-10-10 · Users checkpoint: `c0238ae` · Scope: `apps/src`.
+Baseline refreshed: 2026-10-10 · Users checkpoint: `c0238ae` · Access checkpoint: `6deb486` · Scope: `apps/src`.
 
 This reconciles section 8 of the [rollout plan](page-system-plan.md) against the
 current router, guards, editor modes and dialogs. Coverage is complete for PS-0;
 SF-01 through SF-04 are **Done** with [Users verification](page-system-users-verification.md);
 SF-05 through SF-11 are **Done** with [Access verification](page-system-access-verification.md).
-Remaining surface migrations belong to PS-4. A group ID covers related branches; branch names below make
+SF-12 through SF-26 are **Done** with [remaining-surface verification](page-system-remaining-verification.md).
+All current surfaces are migrated; future examples and final cleanup remain pending. A group ID covers related branches; branch names below make
 those destinations explicit without treating each confirmation as a new page.
 
 ## Routed surfaces
@@ -15,11 +16,13 @@ Every terminal `/app` path is registered once in
 [page-catalog.ts](../../apps/src/app/page-catalog.ts) and passed through to
 `handle.page` by the [router](../../apps/src/app/router.tsx). Navigation,
 availability and authorization remain in
-[route-catalog.ts](../../apps/src/app/route-catalog.ts). The target widths are
-declarations for unmigrated routes. Users/Access consume PageShell/action/form foundations.
+[route-catalog.ts](../../apps/src/app/route-catalog.ts). Current app routes consume PageShell at their declared widths. Users/Access also
+consume the shared action/form foundations.
 AccessPage composes the shared shell with validated back actions and scope metadata;
 AccessFrame and EditorActions have no remaining consumers and were removed.
-Remaining routes retain PageContainer pending migration.
+Audit, module entries and administration guard states use PageShell. Auth/recovery
+retain their dedicated shells; PageContainer remains only in compatibility
+implementation, tests and stories.
 See [foundation verification](page-system-foundations-verification.md).
 
 Base-page paths/default titles derive from the module route catalogue; child
@@ -34,23 +37,23 @@ is a separate concern and is unchanged.
 | SF-02 | `/app/users/new?scope=all`                                                       | [UserCreate](../../apps/src/features/users/components/user-create.tsx); available, four-step atomic onboarding                                                  | wizard / app / narrow                                               | PS-2 Done |
 | SF-03 | `/app/users/:userId?scope=all`                                                   | [UserDetail](../../apps/src/features/users/components/user-detail.tsx); read-first Account tab, bounded profile editing and security dialogs                    | detail / app / wide; default Account tab                            | PS-2 Done |
 | SF-04 | `/app/users/:userId?scope=all&tab=access`                                        | [UserAccessPanel](../../apps/src/features/access/components/user-editor.tsx); mounted independent Access form, shared revision coordination                     | detail containing independent complex Access form / app / wide      | PS-2 Done |
-| SF-05 | `/app/access?scope=all`, effective users tab                                     | [AccessList](../../apps/src/features/access/components/access-list.tsx); available, global access targets                                                       | list / app / fluid                                                  | PS-3      |
-| SF-06 | `/app/access?propertyId=P`, effective users tab                                  | Same AccessList; available, P members                                                                                                                           | list / app / fluid                                                  | PS-3      |
-| SF-07 | `/app/access` with `tab=roles` or capability-selected default; global or P scope | Same AccessList; available, shared or P role list                                                                                                               | list / app / fluid                                                  | PS-3      |
-| SF-08 | `/app/access/users/:userId?scope=all`                                            | [UserEditor](../../apps/src/features/access/components/user-editor.tsx); available, global Access workflow                                                      | form / app / wide; shared SF-04 panel and sticky footer            | PS-3      |
-| SF-09 | `/app/access/members/:userId?propertyId=P`                                       | [MemberEditor](../../apps/src/features/access/components/member-editor.tsx); available, delegated P workflow                                                    | form / app / wide                                                   | PS-3      |
-| SF-10 | `/app/access/roles/new?propertyId=P`                                             | [RoleEditor](../../apps/src/features/access/components/role-editor.tsx); `roleId === 'new'` mode; route remains `access/roles/:roleId`                          | form / app / wide                                                   | PS-3      |
-| SF-11 | `/app/access/roles/:roleId` with explicit scope                                  | Same RoleEditor; update/read-only modes; semantic revision baseline                                                                                             | form / app / wide; common sticky footer                             | PS-3      |
-| SF-12 | `/app/audit` with global/P context                                               | [Audit route](../../apps/src/app/routes/app/audit.tsx); authorized unavailable state, no read API                                                               | state / app / fluid                                                 | PS-4      |
-| SF-13 | `/app`                                                                           | [ModuleEntryRoute](../../apps/src/app/routes/app/module-entry.tsx); dashboard placeholder, unavailable                                                          | state / app / fluid; no dashboard activation                        | PS-4      |
-| SF-14 | `/app/properties`                                                                | Same ModuleEntryRoute; property/room placeholder, unavailable                                                                                                   | state / app / fluid                                                 | PS-4      |
-| SF-15 | `/app/tenants`                                                                   | Same ModuleEntryRoute; tenant/occupancy placeholder, unavailable                                                                                                | state / app / fluid                                                 | PS-4      |
-| SF-16 | `/app/contracts`                                                                 | Same ModuleEntryRoute; contract/deposit placeholder, unavailable                                                                                                | state / app / fluid                                                 | PS-4      |
-| SF-17 | `/app/meters`                                                                    | Same ModuleEntryRoute; meter/service placeholder, unavailable                                                                                                   | state / app / fluid                                                 | PS-4      |
-| SF-18 | `/app/invoices`                                                                  | Same ModuleEntryRoute; invoice/payment/debt placeholder, unavailable                                                                                            | state / app / fluid                                                 | PS-4      |
-| SF-19 | `/login`, including password-change/return query states                          | [Login route](../../apps/src/app/routes/auth/login.tsx), auth layout; login or authenticated redirect                                                           | form / dedicated auth / narrow; redirect branch has no page content | PS-4      |
-| SF-21 | `*` catch-all, including unmatched `/app/...`                                    | [NotFoundRoute](../../apps/src/app/routes/not-found.tsx); standalone 404 outside AppRoot                                                                        | state / dedicated recovery / narrow                                 | PS-4      |
-| SF-25 | `/`                                                                              | [LandingRoute](../../apps/src/app/routes/landing.tsx); redirect to login                                                                                        | no shell; explicit redirect exemption                               | PS-4      |
+| SF-05 | `/app/access?scope=all`, effective users tab                                     | [AccessList](../../apps/src/features/access/components/access-list.tsx); available, global access targets                                                       | list / app / fluid                                                  | PS-3 Done |
+| SF-06 | `/app/access?propertyId=P`, effective users tab                                  | Same AccessList; available, P members                                                                                                                           | list / app / fluid                                                  | PS-3 Done |
+| SF-07 | `/app/access` with `tab=roles` or capability-selected default; global or P scope | Same AccessList; available, shared or P role list                                                                                                               | list / app / fluid                                                  | PS-3 Done |
+| SF-08 | `/app/access/users/:userId?scope=all`                                            | [UserEditor](../../apps/src/features/access/components/user-editor.tsx); available, global Access workflow                                                      | form / app / wide; shared SF-04 panel and sticky footer            | PS-3 Done |
+| SF-09 | `/app/access/members/:userId?propertyId=P`                                       | [MemberEditor](../../apps/src/features/access/components/member-editor.tsx); available, delegated P workflow                                                    | form / app / wide                                                   | PS-3 Done |
+| SF-10 | `/app/access/roles/new?propertyId=P`                                             | [RoleEditor](../../apps/src/features/access/components/role-editor.tsx); `roleId === 'new'` mode; route remains `access/roles/:roleId`                          | form / app / wide                                                   | PS-3 Done |
+| SF-11 | `/app/access/roles/:roleId` with explicit scope                                  | Same RoleEditor; update/read-only modes; semantic revision baseline                                                                                             | form / app / wide; common sticky footer                             | PS-3 Done |
+| SF-12 | `/app/audit` with global/P context                                               | [Audit route](../../apps/src/app/routes/app/audit.tsx); authorized unavailable state, no read API                                                               | state / app / fluid                                                 | PS-4 Done |
+| SF-13 | `/app`                                                                           | [ModuleEntryRoute](../../apps/src/app/routes/app/module-entry.tsx); dashboard placeholder, unavailable                                                          | state / app / fluid; no dashboard activation                        | PS-4 Done |
+| SF-14 | `/app/properties`                                                                | Same ModuleEntryRoute; property/room placeholder, unavailable                                                                                                   | state / app / fluid                                                 | PS-4 Done |
+| SF-15 | `/app/tenants`                                                                   | Same ModuleEntryRoute; tenant/occupancy placeholder, unavailable                                                                                                | state / app / fluid                                                 | PS-4 Done |
+| SF-16 | `/app/contracts`                                                                 | Same ModuleEntryRoute; contract/deposit placeholder, unavailable                                                                                                | state / app / fluid                                                 | PS-4 Done |
+| SF-17 | `/app/meters`                                                                    | Same ModuleEntryRoute; meter/service placeholder, unavailable                                                                                                   | state / app / fluid                                                 | PS-4 Done |
+| SF-18 | `/app/invoices`                                                                  | Same ModuleEntryRoute; invoice/payment/debt placeholder, unavailable                                                                                            | state / app / fluid                                                 | PS-4 Done |
+| SF-19 | `/login`, including password-change/return query states                          | [Login route](../../apps/src/app/routes/auth/login.tsx), auth layout; login or authenticated redirect                                                           | form / dedicated auth / narrow; redirect branch has no page content | PS-4 Done |
+| SF-21 | `*` catch-all, including unmatched `/app/...`                                    | [NotFoundRoute](../../apps/src/app/routes/not-found.tsx); standalone 404 outside AppRoot                                                                        | state / dedicated recovery / narrow                                 | PS-4 Done |
+| SF-25 | `/`                                                                              | [LandingRoute](../../apps/src/app/routes/landing.tsx); redirect to login                                                                                        | no shell; explicit redirect exemption                               | PS-4 Done |
 
 There are 14 terminal app registrations and three standalone terminal routes.
 `/app` also owns the AppRoot layout/protected parent; that parent is not a second
@@ -79,7 +82,7 @@ account does not establish effective Property access or release business feature
 
 | ID    | Sources                                                                                                                                                                                  | Branches                                                                                                                                           | Destination / migration                                                                                            |
 | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| SF-26 | [AppShell](../../apps/src/components/layouts/app-shell.tsx), [MobileNav](../../apps/src/components/layouts/mobile-nav.tsx), [PropertySwitcher](../../apps/src/app/property-switcher.tsx) | Expanded/collapsed rail; mobile navigation sheet; account dropdown; Property select popup and fixed global Users scope; overlay close/focus return | Shell composition, not a terminal page; preserve one main and context policy / PS-1 foundations, PS-4 verification |
+| SF-26 | [AppShell](../../apps/src/components/layouts/app-shell.tsx), [MobileNav](../../apps/src/components/layouts/mobile-nav.tsx), [PropertySwitcher](../../apps/src/app/property-switcher.tsx) | Expanded/collapsed rail; mobile navigation sheet; account dropdown; Property select popup and fixed global Users scope; overlay close/focus return | Shell composition, not a terminal page; preserve one main and context policy / PS-1 foundations, PS-4 verified (EV-008) |
 
 States in the SF-01–SF-11 row are the reconciliation categories across the group;
 they are not a claim that every editor currently implements every recovery state.
@@ -87,7 +90,7 @@ Per-screen gaps remain implementation tasks. SF-26 explicitly adds the shell's
 navigation sheet/menu/picker coverage, which was missing from the original table.
 The protected-session loader and provider error fallback are now explicitly
 included under SF-20/SF-21 rather than being implicit exceptions. There are 26 SF
-destinations plus four future examples; none is marked visually migrated by PS-0.
+destinations plus four future examples; PS-0 established coverage only; EV-006–EV-008 now record current migration evidence.
 
 ## Future pattern coverage
 

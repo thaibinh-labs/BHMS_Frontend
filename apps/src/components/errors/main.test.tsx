@@ -31,6 +31,9 @@ test('renders a safe global fallback and recovers on retry', async () => {
   render(<RecoverableBoundary />);
 
   expect(screen.getByRole('alert')).toHaveTextContent('BHMS-RENDER-ERROR');
+  expect(screen.getAllByRole('main')).toHaveLength(1);
+  expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+  expect(document.title).toBe('Đã xảy ra lỗi khi hiển thị BHMS | BHMS');
   expect(screen.queryByText('sensitive render detail')).not.toBeInTheDocument();
 
   await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }));

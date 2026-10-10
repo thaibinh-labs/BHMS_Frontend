@@ -12,6 +12,9 @@ test('shows startup loading until initialization completes', async () => {
   );
 
   expect(screen.getByRole('status')).toHaveTextContent('Đang khởi động BHMS');
+  expect(screen.getAllByRole('main')).toHaveLength(1);
+  expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+  expect(document.title).toBe('Đang khởi động BHMS… | BHMS');
   expect(screen.queryByText('Application ready')).not.toBeInTheDocument();
 });
 
@@ -30,6 +33,8 @@ test('shows a safe startup failure and retries initialization', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'BHMS-STARTUP-ERROR',
   );
+  expect(document.title).toBe('Không thể khởi động BHMS | BHMS');
+  expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
   expect(
     screen.queryByText('sensitive startup detail'),
   ).not.toBeInTheDocument();

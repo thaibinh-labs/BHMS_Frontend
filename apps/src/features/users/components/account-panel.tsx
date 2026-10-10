@@ -45,6 +45,7 @@ export const AccountPanel = ({
   const [reason, setReason] = React.useState('');
   const [editing, setEditing] = React.useState(false);
   const [actionBusy, setActionBusy] = React.useState(false);
+  const actionTrigger = React.useRef<HTMLButtonElement | null>(null);
   const [action, setAction] = React.useState<'status' | 'password' | null>(
     null,
   );
@@ -273,7 +274,10 @@ export const AccountPanel = ({
               type="button"
               variant={account.isActive ? 'destructive' : 'outline'}
               disabled={dirty || blocked || command.busy}
-              onClick={() => setAction('status')}
+              onClick={(event) => {
+                actionTrigger.current = event.currentTarget;
+                setAction('status');
+              }}
             >
               {account.isActive ? 'Ngưng tài khoản' : 'Kích hoạt lại'}
             </Button>
@@ -281,7 +285,10 @@ export const AccountPanel = ({
               type="button"
               variant="outline"
               disabled={dirty || blocked || command.busy}
-              onClick={() => setAction('password')}
+              onClick={(event) => {
+                actionTrigger.current = event.currentTarget;
+                setAction('password');
+              }}
             >
               Đặt lại mật khẩu
             </Button>
@@ -321,6 +328,7 @@ export const AccountPanel = ({
           onBusyChange={setActionBusy}
           action={action}
           close={() => setAction(null)}
+          restoreFocus={() => actionTrigger.current?.focus()}
           reload={reload}
           committed={async (next) => {
             accept(next, true);

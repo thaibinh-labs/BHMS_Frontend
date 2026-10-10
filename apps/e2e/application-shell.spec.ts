@@ -55,15 +55,13 @@ test.describe('Mock access and application shell', () => {
     await signIn(page);
 
     await expect(page).toHaveURL(/\/app\/properties(?:\?|$)/);
-    await expect(
-      page.getByRole('img', { name: 'BHMS' }).first(),
-    ).toBeVisible();
+    await expect(page.getByRole('img', { name: 'BHMS' }).first()).toBeVisible();
     await expect(
       page.getByRole('navigation', { name: 'Điều hướng chính' }),
     ).toBeVisible();
     await expect(
       page
-        .getByRole('navigation', { name: 'Breadcrumb' })
+        .getByRole('navigation', { name: 'Đường dẫn trang' })
         .locator('[aria-current="page"]'),
     ).toHaveText('Khu trọ và phòng');
     await expect(page.getByText('Chưa sẵn sàng')).toBeVisible();
@@ -161,9 +159,10 @@ test.describe('Mock access and application shell', () => {
       await expect(
         page.getByRole('button', { name: 'Đăng nhập' }),
       ).toBeInViewport();
-      await expect(
-        page.getByRole('button', { name: 'Đăng nhập' }),
-      ).toHaveCSS('background-color', 'rgb(2, 62, 138)');
+      await expect(page.getByRole('button', { name: 'Đăng nhập' })).toHaveCSS(
+        'background-color',
+        'rgb(2, 62, 138)',
+      );
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -177,7 +176,7 @@ test.describe('Mock access and application shell', () => {
       await signIn(page);
       await expect(
         page
-          .getByRole('navigation', { name: 'Breadcrumb' })
+          .getByRole('navigation', { name: 'Đường dẫn trang' })
           .locator('[aria-current="page"]'),
       ).toHaveText('Khu trọ và phòng');
       await expect(

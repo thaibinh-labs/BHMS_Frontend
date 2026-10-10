@@ -20,9 +20,6 @@ module.exports = {
         'src/components/layouts/page-container.tsx',
         'src/components/layouts/layouts.test.tsx',
         'src/components/layouts/layouts.stories.tsx',
-        'src/app/routes/app/module-entry.tsx',
-        'src/app/routes/app/audit.tsx',
-        'src/app/routes/app/administration-route.tsx',
       ],
       rules: {
         'no-restricted-imports': [

@@ -33,6 +33,25 @@ const SessionDisplay = () => {
   );
 };
 
+test('session restoration uses standalone recovery without rendering protected content', () => {
+  const port = createFixtureSessionPort(fixtureActors.Owner);
+  port.restore = vi.fn(() => new Promise<null>(() => undefined));
+  render(
+    <MemoryRouter>
+      <SessionProvider port={port}>
+        <ProtectedRoute>
+          <p>Protected module</p>
+        </ProtectedRoute>
+      </SessionProvider>
+    </MemoryRouter>,
+  );
+  expect(screen.getAllByRole('main')).toHaveLength(1);
+  expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+  expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
+  expect(document.title).toBe('Đang xác thực phiên đăng nhập… | BHMS');
+  expect(screen.queryByText('Protected module')).not.toBeInTheDocument();
+});
+
 test('a failed refresh removes the previous authenticated actor from session state', async () => {
   const user = userEvent.setup();
   const port = createFixtureSessionPort(fixtureActors.Owner);

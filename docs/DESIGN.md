@@ -97,8 +97,8 @@ The target `PageShell` owns breadcrumbs, page actions, width and one semantic h1
 Lists may visually hide that heading; details/forms show compact useful identity
 or task context. Scope and availability belong in content/state surfaces without
 a repeated title band. `AppShell` alone owns the authenticated main landmark.
-Current titleless `PageContainer` is a migration baseline, not the new-page API;
-PS-1 supplies a compatibility adapter and blocks new consumers before migration.
+`PageContainer` remains a deprecated compatibility adapter for tests/stories;
+all current production app pages use PageShell and new consumers are blocked.
 
 Page creation belongs beside navigation, search/filter beside results, item tasks
 beside the entity, and submit/cancel in the form action bar. At most one primary
@@ -111,7 +111,10 @@ forms use the shared sticky footer, semantic no-op guards and persistent recover
 
 Login uses a dedicated auth shell. Startup/session loading, 404 and full-page
 render failures use a recovery shell; ordinary data/authorization states keep the
-app shell. Redirect-only branches have an explicit no-content exemption.
+app shell. RecoveryLayout provides one main, title and focused h1 without
+requiring application providers. The login form retains its dedicated 28rem
+reading width within the narrow policy. Redirect-only branches have an explicit
+no-content exemption.
 Tabs use one underline pattern with selected color and a structural baseline.
 Tables use compact pale headers, 56px operational rows and quiet horizontal
 separators; genuinely wide tables scroll inside their labelled region.

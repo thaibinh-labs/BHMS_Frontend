@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import {
   Sheet,
   SheetContent,
+  SheetDescription,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
@@ -34,9 +35,11 @@ export const MobileNav = () => {
         className="w-72 max-w-[85vw] bg-sidebar p-0 text-sidebar-foreground"
       >
         <SheetHeader className="border-b border-sidebar-border/20 p-4">
-          <SheetTitle>
-            <SidebarBrand compact />
-          </SheetTitle>
+          <SheetTitle className="sr-only">Điều hướng ứng dụng</SheetTitle>
+          <SheetDescription className="sr-only">
+            Chọn phân hệ để tiếp tục.
+          </SheetDescription>
+          <SidebarBrand compact />
         </SheetHeader>
         <div className="max-h-[calc(100vh-4rem)] overflow-y-auto">
           <SidebarNav />

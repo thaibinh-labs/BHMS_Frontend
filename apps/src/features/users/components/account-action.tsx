@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogDescription,
@@ -30,6 +31,7 @@ export const AccountAction = ({
   onBusyChange,
   targetRevision,
   siblingBusy,
+  restoreFocus,
 }: {
   account: UserAccount;
   action: 'status' | 'password';
@@ -40,6 +42,7 @@ export const AccountAction = ({
   onBusyChange?: (busy: boolean) => void;
   targetRevision: string;
   siblingBusy: boolean;
+  restoreFocus?: () => void;
 }) => {
   const command = useUserCommand(`users:${account.id}:${action}`);
   React.useEffect(() => {
@@ -70,11 +73,14 @@ export const AccountAction = ({
       clearSecrets();
       close();
     };
-    if ((reason || password || confirmation) && guard)
+    if ((reason || password || confirmation || confirmed) && guard)
       guard.requestAction(discard, { afterDialogClose: true });
     else discard();
   };
-  useDirtyForm(Boolean(reason || password || confirmation), command.busy);
+  useDirtyForm(
+    Boolean(reason || password || confirmation || confirmed),
+    command.busy,
+  );
   const reloadExplicitly = () => {
     const run = () =>
       void reload().then((next) => {
@@ -97,6 +103,13 @@ export const AccountAction = ({
       }}
     >
       <DialogContent
+        closeDisabled={command.busy}
+        onCloseAutoFocus={(event) => {
+          if (restoreFocus) {
+            event.preventDefault();
+            window.requestAnimationFrame(restoreFocus);
+          }
+        }}
         onKeyDown={(event) => {
           if (event.key !== 'Escape') return;
           event.preventDefault();
@@ -111,7 +124,7 @@ export const AccountAction = ({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            {snapshot.displayName} ·{' '}
+            {snapshot.displayName} · {snapshot.id} ·{' '}
             {action === 'password'
               ? 'Phiên đăng nhập sẽ bị thu hồi. Mật khẩu mới không có thời hạn tạm thời; không gửi email.'
               : snapshot.isActive
@@ -120,6 +133,7 @@ export const AccountAction = ({
           </DialogDescription>
         </DialogHeader>
         <form
+          aria-busy={command.busy}
           noValidate
           className="space-y-4"
           onSubmit={async (event) => {
@@ -161,6 +175,15 @@ export const AccountAction = ({
             <p role="alert">
               Tài khoản đã thay đổi. Tải lại dữ liệu trước khi xác nhận.
             </p>
+          )}
+          {command.blocked && (
+            <p role="status">
+              Cần xác thực lại dữ liệu và quyền truy cập hoặc chờ hết thời gian
+              giới hạn trước khi tiếp tục.
+            </p>
+          )}
+          {siblingBusy && (
+            <p role="status">Chờ thao tác khác hoàn tất trước khi tiếp tục.</p>
           )}
           {command.error?.kind === 'lifecycle-conflict' &&
             !snapshot.isActive && (
@@ -213,7 +236,7 @@ export const AccountAction = ({
               Tôi xác nhận {title.toLocaleLowerCase('vi-VN')} cho tài khoản này.
             </label>
           </fieldset>
-          <div className="flex flex-wrap justify-end gap-3">
+          <DialogFooter className="flex-wrap">
             {(stale ||
               (command.error && command.error.kind !== 'forbidden')) && (
               <Button
@@ -235,14 +258,18 @@ export const AccountAction = ({
             </Button>
             <Button
               type="submit"
-              variant="destructive"
+              className="h-auto min-h-touch max-w-full whitespace-normal"
+              variant={
+                action === 'password' || snapshot.isActive
+                  ? 'destructive'
+                  : 'default'
+              }
+              isLoading={command.busy}
               disabled={!confirmed || command.busy || blocked}
             >
-              {command.busy
-                ? 'Đang xử lý…'
-                : `Xác nhận ${title.toLocaleLowerCase('vi-VN')}`}
+              {`Xác nhận ${title.toLocaleLowerCase('vi-VN')}`}
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

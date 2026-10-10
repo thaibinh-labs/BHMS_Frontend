@@ -1,7 +1,7 @@
 # Page-system shared foundations
 
-Implemented: 2026-10-10. Shared APIs are available and Users/Access are migrated;
-remaining production migrations are assigned to PS-4. See the [handbook](page-pattern-handbook.md)
+Implemented: 2026-10-10. Shared APIs are available and all current production surfaces are migrated.
+Future pattern examples and adoption enforcement remain PS-5. See the [handbook](page-pattern-handbook.md)
 for the design contract and [verification](page-system-foundations-verification.md)
 for evidence and limits.
 
@@ -147,10 +147,34 @@ See [Users verification](page-system-users-verification.md) and
 `PageContainer` delegates framing to the same internal `PageFrame` and preserves
 its titleless API, legacy Breadcrumb4 behavior and arbitrary action nodes. It is
 deprecated. ESLint blocks new named-barrel/direct imports outside a fixed allowlist
-of existing consumers; reduce that allowlist as each surface migrates. General
+of compatibility implementation/test/story files. No production page imports
+PageContainer after the remaining-surface migration. General
 route/generator/adoption enforcement remains PS-5 work.
 
 Canonical Storybook: `Layouts/Page system` → Reference, NoPrimary, EmptyActions,
 Pending, WidthModes. A Vite-only HTML fixture under `e2e/fixtures` mounts the same
 synthetic example inside AppShell. It adds no product route, API or business data.
 Settings/content/dashboard/bulk stories beyond these shared slots remain PS-5.
+
+## Dedicated shells and dialogs
+
+`RecoveryLayout` owns one main, a focused h1 and browser title for startup,
+protected-session loading, 404 and full render/provider/router failures. It uses
+no session, Property, Query or router context, so it works before providers exist.
+Ordinary administration states stay inside AppShell and use one PageShell;
+authorized children own their own shell. Root/authenticated-login redirects
+render no content. AuthLayout keeps its existing 28rem login form width within
+the narrow policy, its dedicated branding and one main/h1.
+
+Security dialogs use DialogFooter, stable pending action labels and disabled
+close controls. Actual dismissal/submit handlers retain pending and revision
+guards; disabling the close icon is presentation only. Account dialogs identify
+the target UUID and restore focus to the initiating control. ConfirmChange keeps
+the safe Cancel focus; discard uses AlertDialogCancel for initial Stay focus.
+Checking the lifecycle confirmation counts as a draft. No dialog owns a page
+shell or adds a main/h1. See [verification](page-system-remaining-verification.md).
+
+Dialog and AlertDialog are pinned to the same Radix version, with one compatible
+`aria-hidden` resolution, so nested focus scopes and hiding counters remain
+shared across menu/dialog/discard transitions. See the dependency correction and
+regression evidence in the remaining-surface verification record.

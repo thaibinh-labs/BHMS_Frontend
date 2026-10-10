@@ -15,8 +15,13 @@ const LoginRoute = () => {
   if (status === 'loading') {
     return (
       <AuthLayout title="Đăng nhập">
-        <div className="flex justify-center py-6" role="status">
+        <div
+          className="flex justify-center gap-3 py-6"
+          role="status"
+          aria-busy="true"
+        >
           <Spinner size="lg" />
+          <span>Đang xác thực phiên đăng nhập…</span>
         </div>
       </AuthLayout>
     );
