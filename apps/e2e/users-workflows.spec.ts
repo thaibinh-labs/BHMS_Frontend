@@ -26,19 +26,19 @@ test('list search, profile no-op, successful edit, and list return state', async
   await page
     .getByRole('link', { name: 'Xem tài khoản Quản lý khu trọ', exact: true })
     .click();
-  await expect(page.getByLabel('Email đăng nhập')).toHaveAttribute(
-    'readonly',
-    '',
-  );
+  await expect(page.getByText('manager@local', { exact: true })).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Chỉnh sửa hồ sơ', exact: true })
+    .click();
   await expect(
-    page.getByRole('button', { name: 'Không có thay đổi', exact: true }),
+    page.getByRole('button', { name: 'Lưu thông tin', exact: true }),
   ).toBeDisabled();
   await page.getByLabel('Lý do chỉnh sửa').fill('Reason only');
   await expect(
-    page.getByRole('button', { name: 'Không có thay đổi', exact: true }),
+    page.getByRole('button', { name: 'Lưu thông tin', exact: true }),
   ).toBeDisabled();
   await page
-    .locator('form')
+    .getByRole('form', { name: 'Chỉnh sửa hồ sơ' })
     .evaluate((form: HTMLFormElement) => form.requestSubmit());
   expect(writes).toHaveLength(0);
   await page.getByLabel('Tên hiển thị').fill('Updated synthetic manager');
@@ -46,8 +46,8 @@ test('list search, profile no-op, successful edit, and list return state', async
     .getByRole('button', { name: 'Lưu thông tin', exact: true })
     .click();
   await expect(
-    page.getByRole('button', { name: 'Không có thay đổi', exact: true }),
-  ).toBeDisabled();
+    page.getByRole('button', { name: 'Chỉnh sửa hồ sơ', exact: true }),
+  ).toBeVisible();
   expect(writes).toEqual([`/api/v1/users/${manager}`]);
   await page
     .getByRole('link', { name: 'Quay lại danh sách', exact: true })
@@ -59,6 +59,9 @@ test('stale profile preserves draft until explicit reload', async ({
   page,
 }) => {
   await signIn(page, `/app/users/${manager}?scope=all`);
+  await page
+    .getByRole('button', { name: 'Chỉnh sửa hồ sơ', exact: true })
+    .click();
   await page.getByLabel('Tên hiển thị').fill('Retained draft');
   await page.getByLabel('Lý do chỉnh sửa').fill('Stale check');
   // A second synthetic editor changes the target's revision through the same MSW API.
@@ -163,6 +166,9 @@ test('self profile remains editable and self lifecycle/reset actions are absent'
   page,
 }) => {
   await signIn(page, `/app/users/${owner}?scope=all`);
+  await page
+    .getByRole('button', { name: 'Chỉnh sửa hồ sơ', exact: true })
+    .click();
   await page.getByLabel('Tên hiển thị').fill('Synthetic Owner');
   await page.getByLabel('Lý do chỉnh sửa').fill('Profile only');
   await page
@@ -218,11 +224,11 @@ test('staff onboarding uses scoped roles and a secret-free review, with one fina
   await page
     .getByRole('button', { name: 'Tạo tài khoản', exact: true })
     .dblclick();
-  await expect(page.getByLabel('Email đăng nhập')).toHaveValue(
-    'synthetic-new@example.test',
-  );
   await expect(
-    page.getByRole('heading', { name: 'Thông tin người dùng', exact: true }),
+    page.getByText('synthetic-new@example.test', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Synthetic staff', exact: true }),
   ).toBeVisible();
   expect(creates).toBe(1);
 });
@@ -293,6 +299,9 @@ for (const width of [375, 768, 1440]) {
   }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await signIn(page, `/app/users/${manager}?scope=all`);
+    await page
+      .getByRole('button', { name: 'Chỉnh sửa hồ sơ', exact: true })
+      .click();
     await expect(page.getByLabel('Tên hiển thị')).toBeVisible();
     await page.getByLabel('Tên hiển thị').fill('Synthetic responsive account');
     await page

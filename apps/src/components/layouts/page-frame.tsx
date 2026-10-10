@@ -25,6 +25,7 @@ export const PageFrame = ({
         if (
           !(target instanceof HTMLElement) ||
           !target.isConnected ||
+          target.closest('[inert], [hidden], [data-state="inactive"]') ||
           target.closest('[data-form-actions]')
         )
           return;

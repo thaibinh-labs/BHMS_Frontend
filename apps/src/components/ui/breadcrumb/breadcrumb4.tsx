@@ -29,12 +29,18 @@ export const Breadcrumb4 = ({
             <BreadcrumbItem>
               {item.href && index !== items.length - 1 ? (
                 <BreadcrumbLink asChild>
-                  <Link to={item.href}>
-                    {index === 0 && (
-                      <HomeIcon aria-hidden="true" className="mr-1 size-3.5" />
+                  <Link
+                    to={item.href}
+                    className="group"
+                    title={item.href === '/app' ? 'Trang chủ' : undefined}
+                  >
+                    {index === 0 && item.href === '/app' && (
+                      <span className="relative mr-1 after:absolute after:inset-x-0 after:-bottom-1 after:border-b after:border-current after:opacity-0 after:transition-opacity group-hover:after:opacity-100 motion-reduce:after:transition-none">
+                        <HomeIcon aria-hidden="true" className="size-3.5" />
+                      </span>
                     )}
-                    {index === 0 ? (
-                      <span className="sr-only">{item.label}</span>
+                    {index === 0 && item.href === '/app' ? (
+                      <span className="sr-only">Trang chủ</span>
                     ) : (
                       item.label
                     )}

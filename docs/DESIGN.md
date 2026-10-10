@@ -2,8 +2,10 @@
 
 **Design authority:** page-system v1.0, agreed 2026-10-10. PS-0 publishes the
 contract; PS-1 now implements shared tokens and page/action/form foundations.
-Existing feature surfaces retain legacy framing until their assigned migration.
+Users list, onboarding and Account/Access detail now use these foundations.
+Remaining feature surfaces retain legacy framing until their assigned migration.
 See [foundation verification](implementation/page-system-foundations-verification.md).
+See [Users verification](implementation/page-system-users-verification.md) for the production reference journey.
 
 Use the [page-pattern handbook](implementation/page-pattern-handbook.md) for
 composition/actions, [coverage manifest](implementation/page-surface-inventory.md)
@@ -101,7 +103,9 @@ PS-1 supplies a compatibility adapter and blocks new consumers before migration.
 Page creation belongs beside navigation, search/filter beside results, item tasks
 beside the entity, and submit/cancel in the form action bar. At most one primary
 action per scope; feature logic owns authorization, revisions and write semantics.
-Global User detail will share Account/Access tabs while retaining independent
+The root breadcrumb uses Home. Repeated back/create page actions use short text
+plus icons from the shared presets while retaining descriptive accessible names.
+Global User detail shares Account/Access tabs while retaining independent
 feature-owned writes. Legacy Access and delegated routes remain valid. Long role
 forms will replace their existing top-submit toolbar with the shared footer.
 

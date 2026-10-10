@@ -1,7 +1,6 @@
 import { useLocation, useParams } from 'react-router';
 
-import { getAppRoute, getBreadcrumbs } from '@/app/route-catalog';
-import { PageContainer } from '@/components/layouts';
+import { PageShell } from '@/components/layouts';
 import { EmptyState } from '@/components/states';
 import { UserCreate } from '@/features/users/components/user-create';
 import { UserDetail } from '@/features/users/components/user-detail';
@@ -15,32 +14,32 @@ const UsersRoute = () => {
   const { userId } = useParams();
   const { actor } = useSession();
   const create = /^\/app\/users\/new\/?$/.test(useLocation().pathname);
-  const title = create
-    ? 'Tạo người dùng'
-    : userId
-      ? 'Thông tin người dùng'
-      : 'Người dùng';
   return (
     <AdministrationRoute routeId="users">
-      <PageContainer breadcrumbs={getBreadcrumbs(getAppRoute('users'))}>
-        <h1 className="text-page-title">{title}</h1>
-        {userId && !uuidSchema.safeParse(userId).success ? (
+      {userId && !uuidSchema.safeParse(userId).success ? (
+        <PageShell
+          title="Không tìm thấy người dùng"
+          breadcrumbs={[
+            { label: 'Người dùng', href: '/app/users?scope=all' },
+            { label: 'Không tìm thấy dữ liệu' },
+          ]}
+        >
           <EmptyState
             title="Không tìm thấy dữ liệu"
             description="Người dùng không hợp lệ hoặc không nằm trong phạm vi truy cập."
           />
-        ) : (
-          <div key={actor?.id}>
-            {create ? (
-              <UserCreate />
-            ) : userId ? (
-              <UserDetail id={userId} />
-            ) : (
-              <UserList />
-            )}
-          </div>
-        )}
-      </PageContainer>
+        </PageShell>
+      ) : (
+        <div key={actor?.id}>
+          {create ? (
+            <UserCreate />
+          ) : userId ? (
+            <UserDetail id={userId} />
+          ) : (
+            <UserList />
+          )}
+        </div>
+      )}
     </AdministrationRoute>
   );
 };

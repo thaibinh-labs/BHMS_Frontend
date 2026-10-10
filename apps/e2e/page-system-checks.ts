@@ -105,15 +105,15 @@ export const pageSystemChecks = (url: string) => {
       exact: true,
     });
     await expect(name).toHaveCSS('font-size', '16px');
-    await page
-      .getByRole('button', { name: 'Xem các trang trước' })
-      .press('Enter');
+    const breadcrumb = page.getByRole('navigation', {
+      name: 'Đường dẫn trang',
+    });
+    await expect(breadcrumb.getByRole('button')).toHaveCount(0);
+    const home = breadcrumb.getByRole('link', { name: 'Trang chủ' });
+    await home.focus();
+    await page.keyboard.press('Tab');
     await expect(
-      page.getByRole('menuitem', { name: 'Quản trị', exact: true }),
-    ).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(
-      page.getByRole('button', { name: 'Xem các trang trước' }),
+      breadcrumb.getByRole('link', { name: 'Quản trị', exact: true }),
     ).toBeFocused();
     await expect(page.locator('[aria-current="page"]')).toHaveText(
       'Nguyễn An — tài khoản vận hành khu trọ có tên dài',

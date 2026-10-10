@@ -12,8 +12,21 @@ import {
 import { Button } from '@/components/ui/button';
 
 type Entry = { dirty: boolean; busy: boolean };
+export type NavigationLocation = {
+  pathname: string;
+  search: string;
+  hash: string;
+};
+type PreserveNavigation = (
+  current: NavigationLocation,
+  next: NavigationLocation,
+) => boolean;
 type Guard = {
   register: (id: string, entry: Entry | null) => void;
+  preserveNavigation: (
+    id: string,
+    predicate: PreserveNavigation | null,
+  ) => void;
   requestAction: (
     action: () => void,
     options?: { afterDialogClose?: boolean },
@@ -34,9 +47,24 @@ export const UnsavedChangesProvider = ({
   } | null>(null);
   const afterDialogClose = React.useRef<(() => void) | null>(null);
   const bypass = React.useRef(false);
+  const preserved = React.useRef(new Map<string, PreserveNavigation>());
   const busy = Object.values(entries).some((entry) => entry.busy);
   const dirty = Object.values(entries).some((entry) => entry.dirty);
-  const blocker = useBlocker(() => !bypass.current && (dirty || busy));
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      !bypass.current &&
+      (dirty || busy) &&
+      !Array.from(preserved.current.values()).some((allow) =>
+        allow(currentLocation, nextLocation),
+      ),
+  );
+  const preserveNavigation = React.useCallback(
+    (id: string, predicate: PreserveNavigation | null) => {
+      if (predicate) preserved.current.set(id, predicate);
+      else preserved.current.delete(id);
+    },
+    [],
+  );
   const register = React.useCallback((id: string, entry: Entry | null) => {
     setEntries((current) => {
       const next = { ...current };
@@ -69,6 +97,7 @@ export const UnsavedChangesProvider = ({
     <Context.Provider
       value={{
         register,
+        preserveNavigation,
         approved,
         requestAction: (callback, options) => {
           if (dirty || busy)
@@ -131,6 +160,15 @@ export const UnsavedChangesProvider = ({
   );
 };
 export const useOptionalUnsavedChanges = () => React.useContext(Context);
+/** Only mounted editors can exempt navigation that preserves their complete draft. */
+export const usePreservedNavigation = (predicate: PreserveNavigation) => {
+  const register = React.useContext(Context)?.preserveNavigation;
+  const id = React.useId();
+  React.useEffect(() => {
+    register?.(id, predicate);
+    return () => register?.(id, null);
+  }, [register, id, predicate]);
+};
 export const useDirtyForm = (dirty: boolean, busy = false) => {
   const register = React.useContext(Context)?.register;
   const id = React.useId();

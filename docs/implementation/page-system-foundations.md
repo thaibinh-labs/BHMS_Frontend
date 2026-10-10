@@ -1,7 +1,7 @@
 # Page-system shared foundations
 
-Implemented: 2026-10-10. Shared APIs are available; production surface migration
-remains assigned to PS-2 through PS-4. See the [handbook](page-pattern-handbook.md)
+Implemented: 2026-10-10. Shared APIs are available and Users is migrated;
+remaining production migrations are assigned to PS-3 and PS-4. See the [handbook](page-pattern-handbook.md)
 for the design contract and [verification](page-system-foundations-verification.md)
 for evidence and limits.
 
@@ -41,8 +41,10 @@ No shared component imports a feature adapter or establishes authorization.
 `title` must be nonempty. Default h1 presentation is visually hidden; pass
 `headingPresentation="compact"` for meaningful entity/task identity. Children
 must not add another h1. Native div attributes are forwarded. Breadcrumbs preserve
-root/immediate parent/current, collapse intervening items into a Radix menu and
-wrap complete labels instead of truncating the only name.
+every ancestor as a plain link and the current page as text. Long trails wrap
+complete labels instead of collapsing into a button/menu or truncating the only name.
+The `/app` root uses a Home icon with accessible name `Trang chủ` in both the
+shared breadcrumb and its legacy compatibility counterpart.
 
 `PagePattern`/`PageWidth` live in shared `page-types.ts`; the app page catalogue
 imports those types. Module base paths/default titles still derive from the route
@@ -51,9 +53,13 @@ catalogue. Migration IDs remain documentation-only.
 ## Actions and measured overflow
 
 `PageAction` is a discriminated link/command union with stable `id`, `label`,
-optional `icon`, `priority`, `tone`, `placement`, `visible`, `disabledReason` and
+optional `shortLabel`, `icon`, `priority`, `tone`, `placement`, `visible`, `disabledReason` and
 `pending`. Features resolve these fields before rendering. A group may have no
 primary; duplicate IDs or multiple visible primaries throw a contract error.
+`shortLabel` affects direct visual text and its measurement only; full `label`
+remains the accessible name and overflow text. Keep visible words in the full
+name for voice-control matching. Shared `backToListAction(to)` and
+`createPageAction({ id, label, to })` provide short text plus decorative icons.
 
 `PageActionBar` measures its container and noninteractive label samples with
 ResizeObserver. The measurement nodes are aria-hidden, unfocusable and clipped
@@ -128,7 +134,9 @@ Create/status/password/removal commands use their own eligibility rules.
 
 Mount a distinct editor identity when entity/scope changes, after the existing
 navigation guard permits it. Do not reuse one baseline across unrelated entities.
-Access editors still use their original dirty behavior until their PS-3 migration.
+The shared global `UserAccessPanel` now uses semantic comparison in both Users
+detail and the legacy global editor. Member/Role editors retain their original
+dirty behavior until their PS-3 migration. See [Users verification](page-system-users-verification.md).
 
 ## Compatibility and examples
 

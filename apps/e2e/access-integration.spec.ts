@@ -17,11 +17,9 @@ test('Owner replacement preserves untouched Property assignment and loaded revis
   await signIn(page, `/app/access/users/${manager}?scope=all`);
   await expect(
     page.getByRole('button', { name: 'Lưu thay đổi' }),
-  ).toBeEnabled();
+  ).toBeDisabled();
   const first = page.getByRole('group', { name: 'Khu trọ 1', exact: true });
-  await first
-    .getByRole('checkbox', { name: /tenant\.manage/ })
-    .check();
+  await first.getByRole('checkbox', { name: /tenant\.manage/ }).check();
   const sent = page.waitForRequest(
     (request) =>
       request.method() === 'PUT' &&
@@ -46,7 +44,8 @@ test('Owner replacement preserves untouched Property assignment and loaded revis
   await expect(toast).toHaveAttribute('data-notification-type', 'success');
   const initialWidth = (await border.boundingBox())!.width;
   expect(initialWidth).toBeGreaterThan(0);
-  await expect.poll(async () => (await border.boundingBox())?.width ?? 0)
+  await expect
+    .poll(async () => (await border.boundingBox())?.width ?? 0)
     .toBeLessThan(initialWidth);
   await toast.hover();
   await page.screenshot({ path: 'test-results/notification-desktop.png' });
@@ -56,18 +55,28 @@ test('Owner replacement preserves untouched Property assignment and loaded revis
   await expect(toast).toHaveCount(0, { timeout: 4_000 });
 });
 for (const width of [375, 1280]) {
-  test(`login failure notification remains keyboard-accessible at ${width}px`, async ({ page }) => {
+  test(`login failure notification remains keyboard-accessible at ${width}px`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height: 800 });
-    await page.route('**/api/v1/users/login', (route) => route.fulfill({
-      status: 401, contentType: 'application/json',
-      body: JSON.stringify({ title: 'Private server message', code: 'authentication_required' }),
-    }));
+    await page.route('**/api/v1/users/login', (route) =>
+      route.fulfill({
+        status: 401,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          title: 'Private server message',
+          code: 'authentication_required',
+        }),
+      }),
+    );
     await page.goto('/login');
     await page.getByLabel('Email', { exact: true }).fill('owner@local');
     await page.getByLabel('Mật khẩu').fill('incorrect');
     await page.getByRole('button', { name: 'Đăng nhập' }).click();
     const toast = page.locator('[data-notification-id]');
-    await expect(toast.getByRole('alert')).toContainText('Đăng nhập không thành công');
+    await expect(toast.getByRole('alert')).toContainText(
+      'Đăng nhập không thành công',
+    );
     await expect(page.getByText('Private server message')).toHaveCount(0);
     const box = (await toast.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(8);
@@ -79,10 +88,14 @@ for (const width of [375, 1280]) {
     await expect(close).toBeFocused();
     await page.waitForTimeout(3_100);
     await expect(close).toBeFocused();
-    await page.screenshot({ path: `test-results/notification-login-${width}.png` });
+    await page.screenshot({
+      path: `test-results/notification-login-${width}.png`,
+    });
     await close.click();
     await expect(toast).toHaveCount(0);
-    await expect(page.getByLabel('Email', { exact: true })).toHaveValue('owner@local');
+    await expect(page.getByLabel('Email', { exact: true })).toHaveValue(
+      'owner@local',
+    );
   });
 }
 test('delegate discovery, local role create/edit/deactivate and immutable name', async ({
@@ -92,22 +105,16 @@ test('delegate discovery, local role create/edit/deactivate and immutable name',
   await expect(page).toHaveURL(new RegExp(`propertyId=${P}`));
   await page.getByRole('tab', { name: 'Vai trò', exact: true }).click();
   await page.getByRole('link', { name: 'Tạo vai trò' }).click();
-  await expect(
-    page.getByRole('button', { name: 'Tạo vai trò' }),
-  ).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Tạo vai trò' })).toBeEnabled();
   await page.getByLabel('Tên vai trò').fill('Vai trò browser');
-  await page
-    .getByRole('checkbox', { name: /property\.read/ })
-    .check();
+  await page.getByRole('checkbox', { name: /property\.read/ }).check();
   await page.getByRole('button', { name: 'Tạo vai trò' }).click();
   await expect(page).toHaveURL(/\/access\/roles\/[a-f\d-]+\?propertyId=/);
   await expect(page.getByLabel('Tên vai trò')).toHaveAttribute('readonly', '');
   await expect(
     page.getByRole('button', { name: 'Lưu thay đổi' }),
   ).toBeEnabled();
-  await page
-    .getByRole('checkbox', { name: /tenant\.read/ })
-    .check();
+  await page.getByRole('checkbox', { name: /tenant\.read/ }).check();
   await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
   await expect(
     page.getByText('Đã lưu thay đổi.', { exact: true }),
@@ -174,9 +181,12 @@ test('conflict error announces itself, retains draft, and explicit reload is gua
     page.getByRole('region', { name: 'Khôi phục dữ liệu' }),
   ).toBeVisible();
   await expect(grant).toBeChecked();
-  await expect(page.getByRole('alert').filter({ hasText: 'Dữ liệu đã thay đổi' }))
-    .toHaveCount(0, { timeout: 4_000 });
-  await expect(page.getByRole('region', { name: 'Khôi phục dữ liệu' })).toBeVisible();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Dữ liệu đã thay đổi' }),
+  ).toHaveCount(0, { timeout: 4_000 });
+  await expect(
+    page.getByRole('region', { name: 'Khôi phục dữ liệu' }),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Tải lại dữ liệu' }).click();
   await expect(page.getByRole('alertdialog')).toBeVisible();
   await page.getByRole('button', { name: 'Ở lại' }).click();
@@ -210,14 +220,14 @@ test('keyboard context switch from dirty detail returns to list and removes targ
   await expect(
     page.getByRole('button', { name: 'Lưu thay đổi' }),
   ).toBeEnabled();
-  await page
-    .getByRole('checkbox', { name: /tenant\.manage/ })
-    .check();
+  await page.getByRole('checkbox', { name: /tenant\.manage/ }).check();
   await page.getByRole('combobox', { name: /Phạm vi khu trọ:/ }).click();
   await expect(
     page.getByRole('option', { name: 'Tất cả khu trọ', exact: true }),
   ).toBeVisible();
-  await page.getByRole('option', { name: 'Tất cả khu trọ', exact: true }).click();
+  await page
+    .getByRole('option', { name: 'Tất cả khu trọ', exact: true })
+    .click();
   await expect(page.getByRole('alertdialog')).toBeVisible();
   await page.getByRole('button', { name: 'Bỏ thay đổi', exact: true }).click();
   await expect(page).toHaveURL(/\/app\/access\?scope=all$/);

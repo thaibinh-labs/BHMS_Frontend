@@ -110,6 +110,10 @@ test.each([
       }),
     );
     const { user } = await mount(path);
+    if (action === 'Lưu thông tin')
+      await user.click(
+        await screen.findByRole('button', { name: 'Chỉnh sửa hồ sơ' }),
+      );
     const name = await screen.findByLabelText('Tên hiển thị');
     if (action === 'Lưu thông tin') await user.type(name, ' changed');
     await user.click(screen.getByRole('button', { name: action }));
@@ -132,6 +136,9 @@ test.each([
 
 test('background detail refetch preserves draft/revision; stale submit is not replayed', async () => {
   const { user, client } = await mount(`/app/users/${manager}?scope=all`);
+  await user.click(
+    await screen.findByRole('button', { name: 'Chỉnh sửa hồ sơ' }),
+  );
   const name = await screen.findByLabelText('Tên hiển thị');
   await user.clear(name);
   await user.type(name, 'Retained draft');
@@ -149,10 +156,10 @@ test('background detail refetch preserves draft/revision; stale submit is not re
     if (request.method === 'PUT') write();
   });
   await user.click(screen.getByRole('button', { name: 'Lưu thông tin' }));
-  await screen.findByText('Dữ liệu đã thay đổi');
+  await screen.findByRole('region', { name: 'Khôi phục tài khoản' });
   expect(name).toHaveValue('Retained draft');
   expect(screen.getByRole('button', { name: 'Lưu thông tin' })).toBeDisabled();
-  expect(write).toHaveBeenCalledTimes(1);
+  expect(write).not.toHaveBeenCalled();
 });
 
 test('unchanged, reason-only, and change-and-revert profile submits send zero writes', async () => {
@@ -164,13 +171,14 @@ test('unchanged, reason-only, and change-and-revert profile submits send zero wr
     }),
   );
   const { user } = await mount(`/app/users/${manager}?scope=all`);
+  await user.click(
+    await screen.findByRole('button', { name: 'Chỉnh sửa hồ sơ' }),
+  );
   const name = await screen.findByLabelText('Tên hiển thị');
   await user.type(screen.getByLabelText('Lý do chỉnh sửa'), 'Reason only');
   await user.type(name, 'x');
   await user.keyboard('{Backspace}');
-  expect(
-    screen.getByRole('button', { name: 'Không có thay đổi' }),
-  ).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Lưu thông tin' })).toBeDisabled();
   fireEvent.submit(screen.getByRole('form', { name: 'Chỉnh sửa hồ sơ' }));
   expect(writes).not.toHaveBeenCalled();
 });
@@ -198,6 +206,9 @@ test('reactivation without readable access remains inactive and offers separate 
 
 test('committed profile with failed follow-up read stays committed and blocks further writes', async () => {
   const { user } = await mount(`/app/users/${manager}?scope=all`);
+  await user.click(
+    await screen.findByRole('button', { name: 'Chỉnh sửa hồ sơ' }),
+  );
   const name = await screen.findByLabelText('Tên hiển thị');
   await user.clear(name);
   await user.type(name, 'Committed name');
@@ -216,7 +227,9 @@ test('committed profile with failed follow-up read stays committed and blocks fu
     { type: 'warning' },
   ]);
   expect(useNotifications.getState().queue).toHaveLength(0);
-  expect(name).toHaveValue('Committed name');
+  expect(
+    screen.getByRole('heading', { name: 'Committed name', level: 1 }),
+  ).toBeVisible();
   expect(mockAccounts[manager].displayName).toBe('Committed name');
 });
 

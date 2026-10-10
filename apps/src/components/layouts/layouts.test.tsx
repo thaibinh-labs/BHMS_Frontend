@@ -98,7 +98,7 @@ test('renders navigable content breadcrumbs and marks the current page', () => {
     </MemoryRouter>,
   );
 
-  expect(screen.getByRole('link', { name: 'BHMS' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: 'Trang chủ' })).toHaveAttribute(
     'href',
     '/app',
   );

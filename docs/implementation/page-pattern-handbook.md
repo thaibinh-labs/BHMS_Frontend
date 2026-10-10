@@ -55,7 +55,8 @@ AppShell → main
 Feature components provide entity/task titles when data is authorized and ready;
 route metadata provides a safe static fallback during loading or denial. Set the
 document title from the same resolved title. Breadcrumb current items use
-`aria-current="page"`; long trails collapse with a keyboard-accessible reveal.
+`aria-current="page"`; ancestor destinations are plain links and long trails wrap.
+Breadcrumbs do not use buttons or overflow menus.
 Do not truncate the only accessible entity name or use IDs as the default heading.
 
 [page-catalog.ts](../../apps/src/app/page-catalog.ts) declares terminal app paths
@@ -86,6 +87,12 @@ administration/data states keep the enclosing app shell. A render failure that
 replaces AppRoot cannot assume that AppShell or Property context is available.
 
 ## Actions and forms
+
+Shared breadcrumb roots use a Home icon with accessible name `Trang chủ`.
+Repeated page actions use the shared `backToListAction` and `createPageAction`
+presets: ArrowLeft + `Quay lại`, Plus + `Tạo`. The action's full `label`
+remains its accessible name and overflow-menu text; `shortLabel` controls only
+the visible direct button text. Keep task-specific names descriptive.
 
 | Scope   | Placement                                            | Ownership and examples                         |
 | ------- | ---------------------------------------------------- | ---------------------------------------------- |
@@ -181,7 +188,9 @@ browser storage.
 ## Unified global user workspace
 
 Target URL: `/app/users/:userId?scope=all&tab=account|access`, default `account`.
-This is a PS-2 presentation change, not current runtime behavior at PS-0.
+Implemented by the Users reference journey; see [verification](page-system-users-verification.md).
+Profile editing is a bounded inline section so its mounted draft survives tab changes;
+status/password commands remain dialogs.
 
 - Resolve one authorized entity identity/status above Account and Access tabs.
   Account remains read-first with bounded profile editing and security dialogs;

@@ -16,10 +16,17 @@ item actions name their target. Long-form submit uses a single sticky footer,
 superseding the existing role top-submit placement. Keep native submit semantics,
 pending/disabled explanations and focused content clear of sticky UI.
 
-The Users responsive record below describes tested D2 runtime. Unified Account
-and Access presentation is scheduled for PS-2; each tab retains separate writes,
-drafts and authority. It does not change the A01 list contract or justify new
-filters, bulk writes or fabricated table data.
+The Users responsive record below retains the tested D2 baseline. The Users
+reference journey now adds unified Account/Access presentation, separate writes,
+mounted drafts and shared revision recovery. See [Users verification](page-system-users-verification.md).
+The A01 list contract remains unchanged; no new filters or bulk writes are added.
+
+Users list now uses a fluid PageShell with page-scoped creation and content-scoped
+server search. No matches, out-of-range pages and invalid page queries have distinct
+recovery states. The account workspace uses a wide PageShell, read-first facts,
+bounded inline profile editing and existing security dialogs. Only the active tab
+exposes its form footer; the inactive mounted panel is hidden and inert. Reference
+browser coverage checks 375px and 1440px layouts with synthetic data.
 
 ## Operational filters
 
@@ -37,23 +44,23 @@ resulting URL query to its released API contract.
 Every released list screen must add a completed record before it uses
 `DataTable`:
 
-| Field | Required decision |
-| --- | --- |
-| Screen and API contract | Name the screen and released list/query contract. |
-| Small-screen strategy | Choose horizontal scroll, selected essential columns, or a feature-specific alternate representation. |
-| Essential information | Identify the cells and row action that remain usable at the smallest supported viewport. |
-| Accessibility | State table caption/label, action label, keyboard path, and focus behaviour. |
-| Evidence | Link focused tests, story state, and any browser verification. |
+| Field                   | Required decision                                                                                     |
+| ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| Screen and API contract | Name the screen and released list/query contract.                                                     |
+| Small-screen strategy   | Choose horizontal scroll, selected essential columns, or a feature-specific alternate representation. |
+| Essential information   | Identify the cells and row action that remain usable at the smallest supported viewport.              |
+| Accessibility           | State table caption/label, action label, keyboard path, and focus behaviour.                          |
+| Evidence                | Link focused tests, story state, and any browser verification.                                        |
 
 At historical Gate U4 no business list screen was released. Later screen-specific
 records below add evidence without moving business decisions into the table primitive.
 
 ## Users account list — D2 responsive record (2026-10-09)
 
-| Field | Decision |
-| --- | --- |
-| Screen and API contract | `/app/users?scope=all`; A01 GET `/api/v1/users`, server-side `search`, `page`, `pageSize=20`. U02 is called only after opening account detail. |
-| Small-screen strategy | Shared keyboard-scrollable table wrapper; retain the complete essential projection, without page-level horizontal overflow. No unsupported status/role filters or current-page-only search. |
-| Essential information | Display name, Owner indicator when applicable, account activity, and labelled account-detail link. Login and assignments are detail-only fields. |
-| Accessibility | Table label `Danh sách tài khoản`; action `Xem tài khoản {displayName}`; shared keyboard scrolling, visible focus, and 44px actions. Search has a visible label. Back from detail validates and restores global search/page context. |
-| Evidence | `apps/e2e/administration-foundation.spec.ts`, `apps/e2e/users-workflows.spec.ts`, and `apps/src/app/__tests__/users-workflows.test.tsx`; see [D2 verification](administration-users-verification.md). |
+| Field                   | Decision                                                                                                                                                                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Screen and API contract | `/app/users?scope=all`; A01 GET `/api/v1/users`, server-side `search`, `page`, `pageSize=20`. U02 is called only after opening account detail.                                                                                       |
+| Small-screen strategy   | Shared keyboard-scrollable table wrapper; retain the complete essential projection, without page-level horizontal overflow. No unsupported status/role filters or current-page-only search.                                          |
+| Essential information   | Display name, Owner indicator when applicable, account activity, and labelled account-detail link. Login and assignments are detail-only fields.                                                                                     |
+| Accessibility           | Table label `Danh sách tài khoản`; action `Xem tài khoản {displayName}`; shared keyboard scrolling, visible focus, and 44px actions. Search has a visible label. Back from detail validates and restores global search/page context. |
+| Evidence                | `apps/e2e/administration-foundation.spec.ts`, `apps/e2e/users-workflows.spec.ts`, and `apps/src/app/__tests__/users-workflows.test.tsx`; see [D2 verification](administration-users-verification.md).                                |

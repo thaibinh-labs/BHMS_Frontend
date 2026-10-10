@@ -15,6 +15,8 @@ export type PageBreadcrumbItem = { label: string; href?: string };
 type ActionPresentation = {
   id: string;
   label: string;
+  /** Visible direct text; keep these words in label for voice-control matching. */
+  shortLabel?: string;
   icon?: ReactNode;
   priority?: 'primary' | 'secondary';
   tone?: 'default' | 'destructive';

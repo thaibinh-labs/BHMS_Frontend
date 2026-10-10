@@ -126,7 +126,7 @@ export const PageActionBar = ({
             )}
           >
             {(action.icon || action.pending) && <span className="size-4" />}
-            {action.label}
+            {action.shortLabel ?? action.label}
           </span>
         ))}
         <span
@@ -148,7 +148,7 @@ export const PageActionBar = ({
               </span>
             )}
             <span className="min-w-0 whitespace-normal break-words">
-              {action.label}
+              {action.shortLabel ?? action.label}
             </span>
           </>
         );
@@ -158,6 +158,7 @@ export const PageActionBar = ({
               reason ? (
                 <span
                   role="link"
+                  aria-label={action.label}
                   aria-disabled="true"
                   tabIndex={0}
                   aria-describedby={descriptionId}
@@ -179,6 +180,7 @@ export const PageActionBar = ({
                 >
                   <Link
                     to={action.to}
+                    aria-label={action.label}
                     data-action-bar={id}
                     data-action-id={action.id}
                   >
@@ -241,14 +243,24 @@ export const PageActionBar = ({
                 action.disabledReason ??
                 (action.pending ? 'Đang xử lý' : undefined);
               const content = (
-                <span className="min-w-0 break-words">
-                  {action.label}
-                  {reason && (
-                    <span className="block text-metadata text-muted-foreground">
-                      {reason}
+                <>
+                  {action.icon && (
+                    <span
+                      aria-hidden="true"
+                      className="size-4 shrink-0 [&>svg]:size-full"
+                    >
+                      {action.icon}
                     </span>
                   )}
-                </span>
+                  <span className="min-w-0 break-words">
+                    {action.label}
+                    {reason && (
+                      <span className="block text-metadata text-muted-foreground">
+                        {reason}
+                      </span>
+                    )}
+                  </span>
+                </>
               );
               const props = {
                 'data-action-bar': id,

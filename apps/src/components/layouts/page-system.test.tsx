@@ -5,6 +5,7 @@ import { screen, userEvent, view, waitFor } from '@/testing/test-utils';
 import { resolveActionLayout } from './action-layout';
 import { FormActionBar } from './form-action-bar';
 import { PageActionBar } from './page-action-bar';
+import { backToListAction } from './page-actions';
 import { PageShell } from './page-shell';
 import type { PageAction } from './page-types';
 
@@ -58,7 +59,7 @@ test('owns one semantic heading and title inside the existing main, forwarding D
   );
 });
 
-test('collapses intermediates with keyboard navigation while keeping one current breadcrumb', async () => {
+test('keeps breadcrumb ancestors as keyboard-accessible links and one current page', async () => {
   const user = userEvent.setup();
   view(
     <MemoryRouter>
@@ -73,6 +74,11 @@ test('collapses intermediates with keyboard navigation while keeping one current
       />
     </MemoryRouter>,
   );
+  expect(screen.getByRole('link', { name: 'Trang chủ' })).toHaveAttribute(
+    'href',
+    '/app',
+  );
+  expect(screen.queryByText('BHMS')).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Người dùng' })).toHaveAttribute(
     'href',
     '/app/users',
@@ -80,14 +86,15 @@ test('collapses intermediates with keyboard navigation while keeping one current
   expect(
     screen.getByText('Tên tài khoản rất dài vẫn được đọc đầy đủ'),
   ).toHaveAttribute('aria-current', 'page');
-  await user.click(screen.getByRole('button', { name: 'Xem các trang trước' }));
-  expect(
-    await screen.findByRole('menuitem', { name: 'Quản trị' }),
-  ).toHaveAttribute('href', '/app/access');
-  await user.keyboard('{Escape}');
-  expect(
-    screen.getByRole('button', { name: 'Xem các trang trước' }),
-  ).toHaveFocus();
+  expect(screen.getByRole('link', { name: 'Quản trị' })).toHaveAttribute(
+    'href',
+    '/app/access',
+  );
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  await user.tab();
+  expect(screen.getByRole('link', { name: 'Trang chủ' })).toHaveFocus();
+  await user.tab();
+  expect(screen.getByRole('link', { name: 'Quản trị' })).toHaveFocus();
 });
 
 test('places actions by measured widths without changing declared order or requiring a primary', () => {
@@ -162,6 +169,36 @@ test('empty and unauthorized action groups produce no action controls', () => {
     </MemoryRouter>,
   );
   expect(screen.queryByRole('button')).not.toBeInTheDocument();
+});
+
+test('common action presets keep short direct text, descriptive overflow links and decorative icons', async () => {
+  const user = userEvent.setup();
+  const { rerender } = view(
+    <MemoryRouter>
+      <PageActionBar actions={[backToListAction('/app/users?scope=all')]} />
+    </MemoryRouter>,
+  );
+  const direct = screen.getByRole('link', { name: 'Quay lại danh sách' });
+  expect(direct).toHaveTextContent('Quay lại');
+  expect(direct.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  rerender(
+    <MemoryRouter>
+      <PageActionBar
+        actions={[
+          {
+            ...backToListAction('/app/users?scope=all'),
+            placement: 'overflow',
+          },
+        ]}
+      />
+    </MemoryRouter>,
+  );
+  await user.click(screen.getByRole('button', { name: 'Thêm thao tác trang' }));
+  const back = await screen.findByRole('menuitem', {
+    name: 'Quay lại danh sách',
+  });
+  expect(back).toHaveAttribute('href', '/app/users?scope=all');
+  expect(back.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
 });
 
 test('external form association keeps native submission and blocks unchanged/pending commands', async () => {

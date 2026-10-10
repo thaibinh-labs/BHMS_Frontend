@@ -1,8 +1,8 @@
 # BHMS Page System: Detailed Implementation Plan and Tracking Checklist
 
 - **Date:** 2026-10-10
-- **Version:** 1.1
-- **Status:** PS-0 and PS-1 complete; shared tokens, page/action/form APIs and verification delivered. Production surface migration starts with PS-2.
+- **Version:** 1.2
+- **Status:** PS-0, PS-1 and PS-2 complete. Users is the reference production journey; Access migration (PS-3) is next.
 - **Scope:** All current frontend surfaces, plus reusable patterns for future pages.
 - **Application:** `apps` (React 18, Vite, TypeScript, Tailwind 3, Radix).
 
@@ -20,7 +20,8 @@ tasks identify delivered work; later phase contracts remain pending.
 now publish the target contract. The [token reference](ui-token-reference.md)
 distinguishes current runtime values, and the [coverage manifest](page-surface-inventory.md)
 maps every destination. See [PS-0 verification](page-system-ps0-verification.md) and
-[foundation verification](page-system-foundations-verification.md).
+[foundation verification](page-system-foundations-verification.md) and
+[Users verification](page-system-users-verification.md).
 
 ### 1.1 Tracking rules
 
@@ -126,6 +127,11 @@ PS-1 refresh: checkpoint `4c58405`, 2026-10-10. Shared PageShell, action/form
 components, semantic form helpers and foundation tokens now exist. The table
 below retains the initial audit baseline; unified Users and production Access
 no-op/footer migration remain pending. See [foundation verification](page-system-foundations-verification.md).
+
+PS-2 refresh: foundation checkpoint `17ea746`, 2026-10-10. Users now uses shared
+page composition and mounted Account/Access tabs with semantic no-op protection,
+independent writes and shared revision recovery. Member/Role and remaining Access
+framing remain pending PS-3. See [Users verification](page-system-users-verification.md).
 
 The source was inspected during planning and rechecked when preparing this file.
 The working tree was clean before this documentation addition.
@@ -248,7 +254,7 @@ composition and route adoption remain assigned to later phases.
 | Component/type      | Contract                                                                                                                      |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `PageShell`         | Required `title`; `breadcrumbs`; optional `actions`; `contentWidth`; `headingPresentation` (`hidden` or `compact`); children. |
-| `PageBreadcrumb`    | Ordered label/link items; current item semantics; accessible intermediate collapse and full-name recovery.                    |
+| `PageBreadcrumb`    | Ordered plain ancestor links; current item semantics; Home icon; complete labels wrap without buttons or overflow menus.      |
 | `PageActionBar`     | Presentation of page-scoped link/command descriptors; no form fields or business authorization.                               |
 | `ContentActionBar`  | Local search/filter/control slots and actions; does not own URL parsing, fetching, or domain filtering.                       |
 | `FormActionBar`     | Native form submit association, cancel behavior, pending state, unchanged/blocked reason, and inline/sticky placement.        |
@@ -285,10 +291,8 @@ centered inside the page without duplicating the page navigation or padding.
   return context rather than guessing from browser history.
 - On list pages the current breadcrumb names the list. On detail/create pages the
   list is a link and the current item identifies the entity or task.
-- Long trails collapse intermediate items into an accessible menu. Preserve root,
-  immediate parent, and current context where space permits.
-- Long current labels can truncate visually only when the complete label remains
-  available accessibly and through a labelled reveal mechanism.
+- Breadcrumb ancestors use plain links; Home uses an icon link. Long trails and
+  complete current labels wrap instead of using buttons, overflow menus or truncation.
 - Use available container width for action reflow; viewport width alone is not
   sufficient when navigation collapses or content is constrained.
 - Tables may scroll inside their labelled region. The entire page must not scroll
@@ -548,16 +552,17 @@ The feature provides the projection; the helper does not infer domain semantics.
 
 ## 8. Surface migration tracker
 
-All statuses begin `Not started`. Current implementation is the source baseline,
+SF-01 through SF-04 are `Done` with EV-006. Other migrations remain `Not started`.
+Current implementation at the initial audit is the source baseline,
 not evidence that the redesigned surface is complete. Add evidence IDs from
 section 12 as each row advances.
 
 | ID    | Surface / route                                             | Target pattern           | Migration requirement                                                               | Status      | Evidence |
 | ----- | ----------------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------- | ----------- | -------- |
-| SF-01 | Users list: `/app/users`                                    | List                     | Move creation to page actions; preserve server search/page and return state.        | Not started | -        |
-| SF-02 | User creation: `/app/users/new`                             | Wizard                   | Four steps, review, atomic final write, common footer, secret safety.               | Not started | -        |
-| SF-03 | User detail: `/app/users/:userId`, Account tab              | Detail + bounded Form    | Entity identity, read-first information, separate profile/security commands.        | Not started | -        |
-| SF-04 | User detail: `/app/users/:userId`, Access tab               | Detail + Form            | Reuse global Access panel, preserve drafts and independent revision recovery.       | Not started | -        |
+| SF-01 | Users list: `/app/users`                                    | List                     | Move creation to page actions; preserve server search/page and return state.        | Done        | EV-006   |
+| SF-02 | User creation: `/app/users/new`                             | Wizard                   | Four steps, review, atomic final write, common footer, secret safety.               | Done        | EV-006   |
+| SF-03 | User detail: `/app/users/:userId`, Account tab              | Detail + bounded Form    | Entity identity, read-first information, separate profile/security commands.        | Done        | EV-006   |
+| SF-04 | User detail: `/app/users/:userId`, Access tab               | Detail + Form            | Reuse global Access panel, preserve drafts and independent revision recovery.       | Done        | EV-006   |
 | SF-05 | Access list: `/app/access`, global Users tab                | List                     | Global scope, correct toolbar/actions, existing API search/pagination.              | Not started | -        |
 | SF-06 | Access list: `/app/access`, Property Members tab            | List                     | Contextual scope, delegated restrictions, validated return state.                   | Not started | -        |
 | SF-07 | Access list: `/app/access`, Roles tab                       | List                     | Global/Property variants; creation only where supported and authorized.             | Not started | -        |
@@ -601,7 +606,7 @@ owners when execution begins without changing technical scope.
 | ------------------------------------- | ------------------------- | ------------------------- | ----------- | -------------------------------------------------------------------- |
 | PS-0: Contract and inventory          | Frontend lead             | This agreed plan          | Done        | Runtime/design baseline and all surface destinations are recorded.   |
 | PS-1: Shared foundations              | Frontend platform         | PS-0                      | Done        | New contracts and canonical base examples pass focused verification. |
-| PS-2: Users reference journey         | Users + platform          | PS-1                      | Not started | SF-01 to SF-04 and relevant dialogs meet the new contract.           |
+| PS-2: Users reference journey         | Users + platform          | PS-1                      | Done        | SF-01 to SF-04 and relevant dialogs meet the new contract.           |
 | PS-3: Access migration                | Access + platform         | PS-1; PS-2 reuse contract | Not started | SF-05 to SF-11 and relevant dialogs meet the new contract.           |
 | PS-4: Remaining surfaces              | App composition           | PS-1                      | Not started | SF-12 to SF-26 complete without activating deferred features.        |
 | PS-5: Future patterns and enforcement | Platform + maintainers    | PS-1; migrated examples   | Not started | FP-01 to FP-04 and generator/CI checks are usable.                   |
@@ -671,24 +676,27 @@ Completed 2026-10-10; evidence: [foundation verification](page-system-foundation
 
 ### 9.5 PS-2: Users reference journey
 
-- [ ] **PS-200** Migrate Users list to List composition; page-scoped create action,
+- [x] **PS-200** Migrate Users list to List composition; page-scoped create action,
       local server search/pagination, labelled results, and preserved return state.
-- [ ] **PS-201** Migrate onboarding to Wizard composition with common footer,
+- [x] **PS-201** Migrate onboarding to Wizard composition with common footer,
       validation/review progression, atomic submit, and uncertain-outcome recovery.
-- [ ] **PS-202** Build unified user identity and Account/Access tab composition;
+- [x] **PS-202** Build unified user identity and Account/Access tab composition;
       extract and reuse Access panel rather than duplicating it.
-- [ ] **PS-203** Make Account read-first with bounded profile edit and contextual
+- [x] **PS-203** Make Account read-first with bounded profile edit and contextual
       status/password dialogs; preserve authorized self-profile behavior.
-- [ ] **PS-204** Add narrow tab-only navigation handling; preserve both drafts,
+- [x] **PS-204** Add narrow tab-only navigation handling; preserve both drafts,
       hide/inert inactive panels, and show only the active editor's footer.
-- [ ] **PS-205** Coordinate shared user revision across independent saves;
+- [x] **PS-205** Coordinate shared user revision across independent saves;
       refresh pristine sibling data and preserve/block stale dirty sibling drafts.
-- [ ] **PS-206** Preserve legacy global Access entry and validated Users/Access
+- [x] **PS-206** Preserve legacy global Access entry and validated Users/Access
       return destinations without widening delegated authority.
-- [ ] **PS-207** Verify successful save, no-op/revert, validation, conflict,
+- [x] **PS-207** Verify successful save, no-op/revert, validation, conflict,
       revalidation failure, authorization loss, and guarded cancellation.
-- [ ] **PS-208** Complete reference browser journey at desktop/narrow widths;
+- [x] **PS-208** Complete reference browser journey at desktop/narrow widths;
       update affected tests/stories/docs and SF-01 to SF-04 evidence.
+
+**Completion:** PS-200–PS-208 delivered; SF-01–SF-04 verified with EV-006. The legacy
+global Access route shares the extracted panel; its frame migration remains PS-3.
 
 **Gate PS-2:** one complete Users journey demonstrates the reusable standard,
 with separate writes, correct revision recovery, and no draft loss.
@@ -833,29 +841,29 @@ review checklist; section 9 remains the single task-completion tracker.
 
 ### 11.1 Meaningful scenarios
 
-| ID    | Scenario                                        | Required assertion                                                                     |
-| ----- | ----------------------------------------------- | -------------------------------------------------------------------------------------- |
-| VT-01 | Page without actions                            | No empty action bar; title, heading, and breadcrumb remain correct.                    |
-| VT-02 | Zero/one/many actions and absent primary        | Stable order; no artificial primary; correct overflow and no duplicates.               |
-| VT-03 | Container narrows or sidebar changes            | Actions reflow before clipping; primary reachable; focus stays usable.                 |
-| VT-04 | Long labels and breadcrumbs                     | Complete accessible name; reveal/collapse works; no page overflow.                     |
-| VT-05 | Link, command, and form submit                  | Correct native semantics, keyboard activation, and form association.                   |
-| VT-06 | Unauthorized vs missing business prerequisite   | Hidden vs disabled-with-reason behavior; no authority inferred by UI.                  |
-| VT-07 | Long form with sticky header/footer             | Focus and first invalid field remain visible, including narrow/zoomed layout.          |
-| VT-08 | Update unchanged, reason-only, edit then revert | Disabled Save and zero writes, including programmatic submit.                          |
-| VT-09 | Dirty background refresh                        | Values and expected revision retained; no automatic baseline acceptance.               |
-| VT-10 | Conflict then reload/cancel                     | Draft retained; further writes blocked; explicit recovery accepts fresh data.          |
-| VT-11 | Save succeeds but refresh fails                 | Write occurs once; saved warning and persistent recovery shown.                        |
-| VT-12 | Account/Access tab switch with two drafts       | Both retained; no discard prompt; inactive panel cannot focus or submit.               |
-| VT-13 | One tab saves while sibling is dirty            | Sibling retained and stale-blocked; no revision token silently advanced.               |
-| VT-14 | Legacy Access entry and list return             | Existing URLs work; validated originating list restored; unsafe return rejected.       |
-| VT-15 | Delegated Property access                       | No global account exposure or cross-Property capability union.                         |
-| VT-16 | Role/member constraints                         | Inherited/additional grants preserved; Owner/self/ceiling/lifecycle rules unchanged.   |
-| VT-17 | Onboarding validation or uncertain result       | Correct repair step, preserved non-secret draft, no blind retry/partial creation.      |
-| VT-18 | Unavailable Audit/modules                       | Correct scope/state/title; zero unsupported history/dashboard requests.                |
-| VT-19 | Settings/content/dashboard/bulk stories         | Synthetic state boundaries explicit; real accessible pattern interaction.              |
-| VT-20 | Generated page and route registry               | Template uses correct shell/pattern; coverage catches missing metadata/legacy imports. |
-| VT-21 | Auth/startup/404/app error                      | Correct dedicated-shell behavior, heading/title, focus, and useful recovery.           |
+| ID    | Scenario                                        | Required assertion                                                                        |
+| ----- | ----------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| VT-01 | Page without actions                            | No empty action bar; title, heading, and breadcrumb remain correct.                       |
+| VT-02 | Zero/one/many actions and absent primary        | Stable order; no artificial primary; correct overflow and no duplicates.                  |
+| VT-03 | Container narrows or sidebar changes            | Actions reflow before clipping; primary reachable; focus stays usable.                    |
+| VT-04 | Long labels and breadcrumbs                     | Complete labels wrap; ancestor links support keyboard focus; no buttons or page overflow. |
+| VT-05 | Link, command, and form submit                  | Correct native semantics, keyboard activation, and form association.                      |
+| VT-06 | Unauthorized vs missing business prerequisite   | Hidden vs disabled-with-reason behavior; no authority inferred by UI.                     |
+| VT-07 | Long form with sticky header/footer             | Focus and first invalid field remain visible, including narrow/zoomed layout.             |
+| VT-08 | Update unchanged, reason-only, edit then revert | Disabled Save and zero writes, including programmatic submit.                             |
+| VT-09 | Dirty background refresh                        | Values and expected revision retained; no automatic baseline acceptance.                  |
+| VT-10 | Conflict then reload/cancel                     | Draft retained; further writes blocked; explicit recovery accepts fresh data.             |
+| VT-11 | Save succeeds but refresh fails                 | Write occurs once; saved warning and persistent recovery shown.                           |
+| VT-12 | Account/Access tab switch with two drafts       | Both retained; no discard prompt; inactive panel cannot focus or submit.                  |
+| VT-13 | One tab saves while sibling is dirty            | Sibling retained and stale-blocked; no revision token silently advanced.                  |
+| VT-14 | Legacy Access entry and list return             | Existing URLs work; validated originating list restored; unsafe return rejected.          |
+| VT-15 | Delegated Property access                       | No global account exposure or cross-Property capability union.                            |
+| VT-16 | Role/member constraints                         | Inherited/additional grants preserved; Owner/self/ceiling/lifecycle rules unchanged.      |
+| VT-17 | Onboarding validation or uncertain result       | Correct repair step, preserved non-secret draft, no blind retry/partial creation.         |
+| VT-18 | Unavailable Audit/modules                       | Correct scope/state/title; zero unsupported history/dashboard requests.                   |
+| VT-19 | Settings/content/dashboard/bulk stories         | Synthetic state boundaries explicit; real accessible pattern interaction.                 |
+| VT-20 | Generated page and route registry               | Template uses correct shell/pattern; coverage catches missing metadata/legacy imports.    |
+| VT-21 | Auth/startup/404/app error                      | Correct dedicated-shell behavior, heading/title, focus, and useful recovery.              |
 
 ### 11.2 Responsive and accessibility matrix
 
@@ -914,6 +922,7 @@ after checks pass without a new change or unresolved concern.
 | EV-003      | 2026-10-10 | PS-DOC-01                  | Documentation                    | Plan/checklist file created; artifact validation recorded in the task handoff.                                                                                                                                 | No runtime implementation.                                                                             |
 | EV-004      | 2026-10-10 | PS-000–PS-005              | Source + focused tests + CLI     | [PS-0 verification](page-system-ps0-verification.md): contract/manifest published; type-check and targeted lint pass; 79 tests pass; document/coverage checks pass.                                            | No UI migration, browser, Storybook or live backend acceptance.                                        |
 | EV-005      | 2026-10-10 | PS-100–PS-110              | Source + unit + browser + builds | [Foundation verification](page-system-foundations-verification.md): 384 unit tests; final 16 focused tests; 2 foundation, 3 Storybook, 10 shell and 7 role-layout browser checks; type/lint/build checks pass. | Shared foundations and synthetic examples; no production journey migration or live backend acceptance. |
+| EV-006      | 2026-10-10 | PS-200–PS-208; SF-01–SF-04 | Source + unit + browser + builds | [Users verification](page-system-users-verification.md): shared Users journey, independent Account/Access saves, draft/revision recovery, responsive layouts and shared Home/action refinements.               | Synthetic MSW evidence; no live backend acceptance. SF-08 framing remains PS-3.                        |
 
 For new entries include the command/spec or observation, commit/PR where available,
 date, outcome, and any environment restriction. Never log secrets in evidence.
@@ -959,6 +968,7 @@ or a shortcut around business authorization.
 | ---------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-10-10 | 1.0     | Captured confirmed redesign decisions, detailed contracts, current/future surface inventory, phased implementation tasks, review checklists, and verification/evidence rules. |
 | 2026-10-10 | 1.1     | Completed shared foundation tasks PS-100–PS-110, recorded app/Storybook verification and retained production migration boundaries.                                            |
+| 2026-10-10 | 1.2     | Completed Users reference journey PS-200–PS-208, marked SF-01–SF-04 Done, recorded independent-write/draft/revision recovery and responsive verification in EV-006.           |
 
 ## 13. Reference guidance
 

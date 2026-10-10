@@ -2,6 +2,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
+import {
+  PageShell,
+  FormActionBar,
+  backToListAction,
+} from '@/components/layouts';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/form/field-error';
 import { notify, notifyApiError } from '@/components/ui/notifications';
@@ -130,332 +135,348 @@ export const UserCreate = () => {
     command.setErrors({});
     setStep(step + 1);
   };
+  const cancel = () => navigate(usersListHref(search));
   return (
-    <form
-      noValidate
-      className="space-y-5"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        if (step < 3) {
-          advance();
-          return;
-        }
-        if (unknown || command.busy || command.blocked || !accessValid())
-          return;
-        if (password !== confirmation) {
-          setStep(1);
-          command.setErrors({
-            'credentials.initialPassword': 'Mật khẩu xác nhận không khớp.',
-          });
-          return;
-        }
-        const input = validateInput(
-          createUserAccountSchema,
-          {
-            profile: { loginIdentifier: login, displayName: name },
-            credentials: { initialPassword: password },
-            access: {
-              isGlobalOwner: owner,
-              assignments: owner
-                ? []
-                : assignments.map(
-                    ({ propertyId, roleId, extraCapabilities }) => ({
-                      propertyId,
-                      roleId,
-                      extraCapabilities,
-                    }),
-                  ),
-            },
-            reason,
-          },
-          command.setErrors,
-        );
-        if (!input) {
-          if (!password) setStep(1);
-          return;
-        }
-        const result = await command.run(async () => {
-          // Recheck every selected Property's role immediately before the single create.
-          const lists = await Promise.all(
-            input.access.assignments.map((row) =>
-              accessApi.roles(row.propertyId),
-            ),
-          );
-          input.access.assignments.forEach((row, index) => {
-            const role = lists[index].find(
-              (role) =>
-                role.id === row.roleId && eligible(role, row.propertyId),
-            );
-            const keys = [
-              ...(role?.capabilities ?? []),
-              ...row.extraCapabilities,
-            ];
-            if (
-              !role ||
-              !keys.includes('property.read') ||
-              !row.extraCapabilities.every((key) =>
-                localCapabilityMetadata.some(
-                  (item) => item.key === key && item.propertyEligible,
-                ),
-              )
-            )
-              throw {
-                kind: 'validation',
-                status: 400,
-                title: 'Quyền ban đầu không hợp lệ',
-                fieldErrors: {
-                  'access.assignments': [
-                    'Vai trò phải hoạt động tại khu trọ và quyền hiệu lực phải có property.read.',
-                  ],
-                },
-              } satisfies ApiError;
-          });
-          const created = await usersApi.create(input);
-          clearSecrets();
-          await feedback.afterSave();
-          return created;
-        });
-        clearSecrets();
-        if (result) {
-          const go = () =>
-            navigate(`/app/users/${result.value.id}?scope=all`, {
-              replace: true,
-            });
-          if (guard) guard.approved(go);
-          else go();
-        }
-      }}
+    <PageShell
+      title="Tạo người dùng"
+      contentWidth="narrow"
+      headingPresentation="compact"
+      breadcrumbs={[
+        { label: 'BHMS', href: '/app' },
+        { label: 'Người dùng', href: usersListHref(search) },
+        { label: 'Tạo người dùng' },
+      ]}
+      actions={[backToListAction(usersListHref(search))]}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Button asChild variant="secondary">
-          <Link to={usersListHref(search)}>Quay lại danh sách</Link>
-        </Button>
+      <form
+        noValidate
+        className="space-y-5"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (step < 3) {
+            advance();
+            return;
+          }
+          if (unknown || command.busy || command.blocked || !accessValid())
+            return;
+          if (password !== confirmation) {
+            setStep(1);
+            command.setErrors({
+              'credentials.initialPassword': 'Mật khẩu xác nhận không khớp.',
+            });
+            return;
+          }
+          const input = validateInput(
+            createUserAccountSchema,
+            {
+              profile: { loginIdentifier: login, displayName: name },
+              credentials: { initialPassword: password },
+              access: {
+                isGlobalOwner: owner,
+                assignments: owner
+                  ? []
+                  : assignments.map(
+                      ({ propertyId, roleId, extraCapabilities }) => ({
+                        propertyId,
+                        roleId,
+                        extraCapabilities,
+                      }),
+                    ),
+              },
+              reason,
+            },
+            command.setErrors,
+          );
+          if (!input) {
+            if (!password) setStep(1);
+            return;
+          }
+          const result = await command.run(async () => {
+            // Recheck every selected Property's role immediately before the single create.
+            const lists = await Promise.all(
+              input.access.assignments.map((row) =>
+                accessApi.roles(row.propertyId),
+              ),
+            );
+            input.access.assignments.forEach((row, index) => {
+              const role = lists[index].find(
+                (role) =>
+                  role.id === row.roleId && eligible(role, row.propertyId),
+              );
+              const keys = [
+                ...(role?.capabilities ?? []),
+                ...row.extraCapabilities,
+              ];
+              if (
+                !role ||
+                !keys.includes('property.read') ||
+                !row.extraCapabilities.every((key) =>
+                  localCapabilityMetadata.some(
+                    (item) => item.key === key && item.propertyEligible,
+                  ),
+                )
+              )
+                throw {
+                  kind: 'validation',
+                  status: 400,
+                  title: 'Quyền ban đầu không hợp lệ',
+                  fieldErrors: {
+                    'access.assignments': [
+                      'Vai trò phải hoạt động tại khu trọ và quyền hiệu lực phải có property.read.',
+                    ],
+                  },
+                } satisfies ApiError;
+            });
+            const created = await usersApi.create(input);
+            clearSecrets();
+            await feedback.afterSave();
+            return created;
+          });
+          clearSecrets();
+          if (result) {
+            const go = () =>
+              navigate(
+                `/app/users/${result.value.id}?${new URLSearchParams({ scope: 'all', returnTo: usersListHref(search) })}`,
+                {
+                  replace: true,
+                },
+              );
+            if (guard) guard.approved(go);
+            else go();
+          }
+        }}
+      >
         <p className="text-sm font-medium" aria-live="polite">
           Bước {step + 1}/4 · {steps[step]}
         </p>
-      </div>
-      <ol
-        className="grid grid-cols-2 gap-2 sm:grid-cols-4"
-        aria-label="Các bước tạo tài khoản"
-      >
-        {steps.map((label, index) => (
-          <li
-            key={label}
-            aria-current={step === index ? 'step' : undefined}
-            className={`rounded-control border p-3 text-sm ${step === index ? 'border-primary bg-accent font-semibold' : 'text-muted-foreground'}`}
-          >
-            {index + 1}. {label}
-          </li>
-        ))}
-      </ol>
-      <CreateFailure
-        command={command}
-        setStep={setStep}
-        login={login}
-        unknown={unknown}
-        setUnknown={setUnknown}
-      />
-      <fieldset
-        name={step === 2 ? 'access.assignments' : undefined}
-        tabIndex={step === 2 ? -1 : undefined}
-        aria-invalid={
-          step === 2 && Boolean(command.errors['access.assignments'])
-        }
-        aria-describedby={
-          step === 2 && command.errors['access.assignments']
-            ? accessErrorId
-            : undefined
-        }
-        disabled={command.busy || command.blocked || unknown}
-        className="min-w-0 space-y-4 rounded-card border bg-card p-card"
-      >
-        <legend className="sr-only">{steps[step]}</legend>
-        {step === 0 && (
-          <>
-            <UserField
-              label="Email đăng nhập"
-              name="profile.loginIdentifier"
-              errors={command.errors}
-              type="email"
-              autoComplete="off"
-              maxLength={256}
-              value={login}
-              onChange={(event) => setLogin(event.target.value)}
-            />
-            <UserField
-              label="Tên hiển thị"
-              name="profile.displayName"
-              errors={command.errors}
-              maxLength={200}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </>
-        )}
-        {step === 1 && (
-          <>
-            <UserField
-              label="Mật khẩu ban đầu"
-              name="credentials.initialPassword"
-              errors={command.errors}
-              type="password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-            <UserField
-              label="Xác nhận mật khẩu"
-              name="confirmation"
-              errors={command.errors}
-              type="password"
-              autoComplete="new-password"
-              value={confirmation}
-              onChange={(event) => setConfirmation(event.target.value)}
-            />
-            <p className="text-sm text-muted-foreground">
-              Máy chủ kiểm tra chính sách mật khẩu. Mật khẩu không được hiển thị
-              ở bước xem lại.
-            </p>
-          </>
-        )}
-        {step === 2 && (
-          <>
-            <label className="flex min-h-11 items-center gap-3 text-sm">
-              <input
-                type="checkbox"
-                checked={owner}
-                onChange={(event) => {
-                  setOwner(event.target.checked);
-                  setAssignments([]);
-                }}
-              />
-              Owner toàn hệ thống
-            </label>
-            {owner ? (
-              <p className="text-sm">
-                Owner không có phân quyền vận hành ban đầu.
-              </p>
-            ) : (
-              <>
-                <p className="text-sm text-muted-foreground">
-                  Mỗi khu trọ cần một vai trò hoạt động và quyền hiệu lực có
-                  property.read.
-                </p>
-                {assignments.map((row, index) => (
-                  <AssignmentRow
-                    key={index}
-                    index={index}
-                    row={row}
-                    disabled={command.busy}
-                    change={(next) =>
-                      setAssignments(
-                        assignments.map((current, position) =>
-                          position === index ? next : current,
-                        ),
-                      )
-                    }
-                    remove={() =>
-                      setAssignments(
-                        assignments.filter((_, position) => position !== index),
-                      )
-                    }
-                  />
-                ))}
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() =>
-                    setAssignments([
-                      ...assignments,
-                      { propertyId: '', roleId: '', extraCapabilities: [] },
-                    ])
-                  }
-                >
-                  Thêm khu trọ
-                </Button>
-              </>
-            )}
-          </>
-        )}
-        {step === 3 && (
-          <>
-            <h2 className="text-section-title">Xác nhận tài khoản mới</h2>
-            <dl className="grid gap-2 break-words text-sm">
-              <dt>Email</dt>
-              <dd>{login.trim()}</dd>
-              <dt>Tên hiển thị</dt>
-              <dd>{name.trim()}</dd>
-              <dt>Quyền ban đầu</dt>
-              <dd>
-                {owner
-                  ? 'Owner toàn hệ thống'
-                  : `${assignments.length} khu trọ`}
-              </dd>
-            </dl>
-            {!owner && (
-              <ul className="space-y-3 text-sm">
-                {assignments.map((row) => (
-                  <li
-                    key={row.propertyId}
-                    className="break-all rounded-control bg-muted p-3"
-                  >
-                    Khu trọ: {row.propertyLabel ?? row.propertyId} · Vai trò:{' '}
-                    {row.roleLabel ?? row.roleId}
-                    <p>
-                      Quyền bổ sung:{' '}
-                      {row.extraCapabilities.join(', ') || 'Không có'}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <UserField
-              label="Lý do tạo tài khoản"
-              name="reason"
-              errors={command.errors}
-              value={reason}
-              maxLength={500}
-              onChange={(event) => setReason(event.target.value)}
-            />
-            <p className="text-sm text-muted-foreground">
-              Tạo tài khoản hoạt động và quyền ban đầu bằng một yêu cầu duy
-              nhất.
-            </p>
-          </>
-        )}
-        {step === 2 && (
-          <FieldError
-            id={accessErrorId}
-            message={command.errors['access.assignments']}
-          />
-        )}
-      </fieldset>
-      <div className="flex flex-wrap justify-end gap-3">
-        {step > 0 && (
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={command.busy || unknown}
-            onClick={() => {
-              command.setErrors({});
-              setStep(step - 1);
-            }}
-          >
-            Bước trước
-          </Button>
-        )}
-        <Button
-          type="submit"
-          disabled={command.busy || command.blocked || unknown}
+        <ol
+          className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+          aria-label="Các bước tạo tài khoản"
         >
-          {command.busy
-            ? 'Đang tạo…'
-            : step === 3
-              ? 'Tạo tài khoản'
-              : 'Tiếp tục'}
-        </Button>
-      </div>
-    </form>
+          {steps.map((label, index) => (
+            <li
+              key={label}
+              aria-current={step === index ? 'step' : undefined}
+              className={`rounded-control border p-3 text-sm ${step === index ? 'border-primary bg-accent font-semibold' : 'text-muted-foreground'}`}
+            >
+              {index + 1}. {label}
+            </li>
+          ))}
+        </ol>
+        <CreateFailure
+          command={command}
+          setStep={setStep}
+          login={login}
+          unknown={unknown}
+          setUnknown={setUnknown}
+        />
+        <fieldset
+          name={step === 2 ? 'access.assignments' : undefined}
+          tabIndex={step === 2 ? -1 : undefined}
+          aria-invalid={
+            step === 2 && Boolean(command.errors['access.assignments'])
+          }
+          aria-describedby={
+            step === 2 && command.errors['access.assignments']
+              ? accessErrorId
+              : undefined
+          }
+          disabled={command.busy || command.blocked || unknown}
+          className="min-w-0 space-y-4 rounded-card border bg-card p-card"
+        >
+          <legend className="sr-only">{steps[step]}</legend>
+          {step === 0 && (
+            <>
+              <UserField
+                label="Email đăng nhập"
+                name="profile.loginIdentifier"
+                errors={command.errors}
+                type="email"
+                autoComplete="off"
+                maxLength={256}
+                value={login}
+                onChange={(event) => setLogin(event.target.value)}
+              />
+              <UserField
+                label="Tên hiển thị"
+                name="profile.displayName"
+                errors={command.errors}
+                maxLength={200}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </>
+          )}
+          {step === 1 && (
+            <>
+              <UserField
+                label="Mật khẩu ban đầu"
+                name="credentials.initialPassword"
+                errors={command.errors}
+                type="password"
+                autoComplete="new-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+              <UserField
+                label="Xác nhận mật khẩu"
+                name="confirmation"
+                errors={command.errors}
+                type="password"
+                autoComplete="new-password"
+                value={confirmation}
+                onChange={(event) => setConfirmation(event.target.value)}
+              />
+              <p className="text-sm text-muted-foreground">
+                Máy chủ kiểm tra chính sách mật khẩu. Mật khẩu không được hiển
+                thị ở bước xem lại.
+              </p>
+            </>
+          )}
+          {step === 2 && (
+            <>
+              <label className="flex min-h-11 items-center gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  checked={owner}
+                  onChange={(event) => {
+                    setOwner(event.target.checked);
+                    setAssignments([]);
+                  }}
+                />
+                Owner toàn hệ thống
+              </label>
+              {owner ? (
+                <p className="text-sm">
+                  Owner không có phân quyền vận hành ban đầu.
+                </p>
+              ) : (
+                <>
+                  <p className="text-sm text-muted-foreground">
+                    Mỗi khu trọ cần một vai trò hoạt động và quyền hiệu lực có
+                    property.read.
+                  </p>
+                  {assignments.map((row, index) => (
+                    <AssignmentRow
+                      key={index}
+                      index={index}
+                      row={row}
+                      disabled={command.busy}
+                      change={(next) =>
+                        setAssignments(
+                          assignments.map((current, position) =>
+                            position === index ? next : current,
+                          ),
+                        )
+                      }
+                      remove={() =>
+                        setAssignments(
+                          assignments.filter(
+                            (_, position) => position !== index,
+                          ),
+                        )
+                      }
+                    />
+                  ))}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      setAssignments([
+                        ...assignments,
+                        { propertyId: '', roleId: '', extraCapabilities: [] },
+                      ])
+                    }
+                  >
+                    Thêm khu trọ
+                  </Button>
+                </>
+              )}
+            </>
+          )}
+          {step === 3 && (
+            <>
+              <h2 className="text-section-title">Xác nhận tài khoản mới</h2>
+              <dl className="grid gap-2 break-words text-sm">
+                <dt>Email</dt>
+                <dd>{login.trim()}</dd>
+                <dt>Tên hiển thị</dt>
+                <dd>{name.trim()}</dd>
+                <dt>Quyền ban đầu</dt>
+                <dd>
+                  {owner
+                    ? 'Owner toàn hệ thống'
+                    : `${assignments.length} khu trọ`}
+                </dd>
+              </dl>
+              {!owner && (
+                <ul className="space-y-3 text-sm">
+                  {assignments.map((row) => (
+                    <li
+                      key={row.propertyId}
+                      className="break-all rounded-control bg-muted p-3"
+                    >
+                      Khu trọ: {row.propertyLabel ?? row.propertyId} · Vai trò:{' '}
+                      {row.roleLabel ?? row.roleId}
+                      <p>
+                        Quyền bổ sung:{' '}
+                        {row.extraCapabilities.join(', ') || 'Không có'}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <UserField
+                label="Lý do tạo tài khoản"
+                name="reason"
+                errors={command.errors}
+                value={reason}
+                maxLength={500}
+                onChange={(event) => setReason(event.target.value)}
+              />
+              <p className="text-sm text-muted-foreground">
+                Tạo tài khoản hoạt động và quyền ban đầu bằng một yêu cầu duy
+                nhất.
+              </p>
+            </>
+          )}
+          {step === 2 && (
+            <FieldError
+              id={accessErrorId}
+              message={command.errors['access.assignments']}
+            />
+          )}
+        </fieldset>
+        <FormActionBar
+          placement="sticky"
+          pending={command.busy}
+          submitLabel={step === 3 ? 'Tạo tài khoản' : 'Tiếp tục'}
+          disabledReason={
+            unknown
+              ? 'Kiểm tra kết quả tạo trước khi tiếp tục.'
+              : command.blocked
+                ? 'Cần khôi phục dữ liệu trước khi tiếp tục.'
+                : undefined
+          }
+          onCancel={cancel}
+          leading={
+            step > 0 && (
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={command.busy || unknown || command.blocked}
+                onClick={() => {
+                  command.setErrors({});
+                  setStep(step - 1);
+                }}
+              >
+                Bước trước
+              </Button>
+            )
+          }
+        />
+      </form>
+    </PageShell>
   );
 };
 

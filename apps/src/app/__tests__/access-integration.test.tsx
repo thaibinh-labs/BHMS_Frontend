@@ -131,7 +131,12 @@ test('global replacement preserves every untouched assignment and loaded revisio
   const before = structuredClone(mockAccess[manager]);
   const { user } = await mount(`/app/access/users/${manager}?scope=all`);
   const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
-  await waitFor(() => expect(save).toBeEnabled());
+  expect(save).toBeDisabled();
+  await waitFor(() =>
+    expect(
+      screen.getByRole('checkbox', { name: 'Owner toàn hệ thống' }),
+    ).toBeEnabled(),
+  );
   const assignments = screen.getAllByRole('group', { name: /Khu trọ \d/ });
   await user.click(
     within(assignments[0]).getByRole('checkbox', { name: /tenant\.manage/ }),
@@ -162,7 +167,12 @@ test('global replacement preserves every untouched assignment and loaded revisio
 test('a committed update with failed refresh reports one warning and can reload without writing again', async () => {
   const { user } = await mount(`/app/access/users/${manager}?scope=all`);
   const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
-  await waitFor(() => expect(save).toBeEnabled());
+  expect(save).toBeDisabled();
+  await waitFor(() =>
+    expect(
+      screen.getByRole('checkbox', { name: 'Owner toàn hệ thống' }),
+    ).toBeEnabled(),
+  );
   const assignments = screen.getAllByRole('group', { name: /Khu trọ \d/ });
   await user.click(
     within(assignments[0]).getByRole('checkbox', { name: /tenant\.manage/ }),
@@ -189,7 +199,9 @@ test('a committed update with failed refresh reports one warning and can reload 
   readsFail = false;
   await user.click(screen.getByRole('button', { name: 'Tải lại dữ liệu' }));
   await waitFor(() =>
-    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeEnabled(),
+    expect(
+      screen.queryByRole('region', { name: 'Khôi phục dữ liệu' }),
+    ).not.toBeInTheDocument(),
   );
 });
 test('role toolbar shows a disabled loading action during save and restores it after success', async () => {
@@ -338,7 +350,12 @@ test('dirty navigation and context switching require discard and strip stale det
     `/app/access/users/${manager}?scope=all`,
   );
   const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
-  await waitFor(() => expect(save).toBeEnabled());
+  expect(save).toBeDisabled();
+  await waitFor(() =>
+    expect(
+      screen.getByRole('checkbox', { name: 'Owner toàn hệ thống' }),
+    ).toBeEnabled(),
+  );
   await user.click(
     screen.getAllByRole('checkbox', { name: /tenant\.manage/ })[0],
   );
@@ -443,7 +460,12 @@ test('Owner onboards a pre-existing unassigned account through the complete assi
   mockAccess[manager].assignments = [];
   const { user } = await mount(`/app/access/users/${manager}?scope=all`);
   const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
-  await waitFor(() => expect(save).toBeEnabled());
+  expect(save).toBeDisabled();
+  await waitFor(() =>
+    expect(
+      screen.getByRole('checkbox', { name: 'Owner toàn hệ thống' }),
+    ).toBeEnabled(),
+  );
   await user.click(screen.getByRole('button', { name: 'Thêm khu trọ' }));
   await user.click(screen.getByLabelText('Khu trọ', { exact: true }));
   await user.click(
@@ -462,7 +484,12 @@ test('Owner onboards a pre-existing unassigned account through the complete assi
 test('Owner conversion confirms before writing and ignores hidden incomplete draft rows', async () => {
   const { user } = await mount(`/app/access/users/${manager}?scope=all`);
   const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
-  await waitFor(() => expect(save).toBeEnabled());
+  expect(save).toBeDisabled();
+  await waitFor(() =>
+    expect(
+      screen.getByRole('checkbox', { name: 'Owner toàn hệ thống' }),
+    ).toBeEnabled(),
+  );
   await user.click(screen.getByRole('button', { name: 'Thêm khu trọ' }));
   await user.click(
     screen.getByRole('checkbox', { name: 'Owner toàn hệ thống' }),
