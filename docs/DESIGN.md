@@ -1,16 +1,25 @@
-# BHMS — Ocean Blue
+# BHMS — Calm enterprise blue page system
 
-**Current implementation direction:** 2026-10-07, Ocean Blue compact shell, one light theme.
+**Design authority:** page-system v1.0, agreed 2026-10-10. PS-0 publishes the
+contract; PS-1 onward migrates the runtime. The current implementation is the
+2026-10-07 Ocean Blue compact shell, with later Users workflows.
+
+Use the [page-pattern handbook](implementation/page-pattern-handbook.md) for
+composition/actions, [coverage manifest](implementation/page-surface-inventory.md)
+for every surface, and [rollout plan](implementation/page-system-plan.md) for
+implementation status. This document governs visual foundations for all current
+and future patterns; no single feature editor overrides it.
 
 This design uses a deep-ocean navigation surface and a white operational
 workspace. Primary actions use `#023E8A`; hover, active, selection and focus
 states use the supplied ocean scale. Typography, whitespace and quiet
 separators organize the working content.
 
-The design applies to members, member access and role creation. The application
-retains its released routes, Vietnamese labels, authorization boundaries and
-API contracts. Access editors use grouped permissions and a separate confirmed
-member-removal action. A replacement home screen remains outside this slice.
+The design applies to lists, details, forms, wizards, settings, static content,
+dashboards and states. Retain BHMS identity, Vietnamese labels, released routes,
+authorization boundaries and API contracts. Settings/content/dashboard/bulk
+examples do not activate deferred production features. Access editors retain
+grouped permissions and a separate confirmed member-removal action.
 
 ## Foundation
 
@@ -37,9 +46,10 @@ full-page brand surfaces. The sidebar and primary actions use solid semantic
 tokens. No component defines palette literals.
 
 The font stack is Inter, Segoe UI and system sans without a font download.
-Actual rendering depends on locally available fonts. Desktop page titles are
-28/34px, mobile titles 25/31px, section headings 17/24px, body/table 14/21px,
-secondary copy 12/18px. Weights are 400, 500 and 600.
+Actual rendering depends on locally available fonts. Target type roles are
+20/28px compact entity identity, 17/24px section headings, 14/21px body/table,
+and 12/18px secondary copy. Mobile input text is 16px. Weights are 400, 500 and 600. Do not add generic large title bands to operational pages. Existing
+28/34px desktop and 25/31px mobile title utilities are unmigrated runtime values.
 
 Spacing follows 4, 8, 12, 16, 20, 24, 32, 36 and 48px.
 Radii are details 2px, supporting 4px, controls 6px, panels 8px and dialogs
@@ -48,17 +58,31 @@ shadow-free; floating overlays use restrained shadows.
 
 ## Layout and responsiveness
 
-The application shell fills the viewport. Content gutters are 36px desktop,
-24px tablet and 16px phone.
-Expanded/collapsed navigation measures 240/72px; the header is 76px.
+The application shell fills the viewport. Target content gutters are 16px below
+640px, 24px from 640px, and 32px from 1024px. Expanded/collapsed navigation
+measures 240/72px; the target header is 64px.
 Navigation becomes the existing drawer below 1024px.
+
+| Width mode | Target use / constraint                                         |
+| ---------- | --------------------------------------------------------------- |
+| `fluid`    | Lists, dashboard, app states; all available inner width         |
+| `wide`     | Detail and complex permission/multi-section editors; max 1280px |
+| `narrow`   | Focused forms and wizard default; max 768px                     |
+| `prose`    | Static reading content; max 72ch                                |
+
+Widths apply inside shared gutters, shrink to fit and never create page-level
+horizontal scrolling. Header, footer offsets and focus/anchor scroll padding use
+the same semantic tokens. Runtime still has a 76px header, 36px desktop gutters
+and no common width-mode API until PS-1; see the token reference migration table.
 
 Breadcrumbs, optional actions and content share one light workspace and aligned gutters.
 Form controls are 40px on desktop and 44px on narrow screens; icon, menu and
 navigation targets remain at least 44px high.
 Search and actions wrap on small screens; identity and status remain table
 columns, with overflow confined to the table. Permission groups stack below
-640px. Editor actions stay in normal document flow and expand on phones.
+640px. Short forms use inline actions; long editors use one sticky footer with
+reserved space and safe-area padding. Actions wrap or use measured overflow as
+specified by the handbook, retaining one accessible interactive copy.
 Long Property names truncate within a shrinking trigger; its chevron remains
 visible, and the existing labelled picker reveals the full choice.
 
@@ -67,10 +91,23 @@ visible, and the existing labelled picker reveals the full choice.
 Reuse existing Radix/RHF components and their APIs. Buttons use a flat #023E8A
 primary fill, outlined secondary actions, transparent ghosts and ocean text
 links. Inputs/selects have white fills and visible control borders.
-PageContainer is the titleless content frame: breadcrumbs and optional actions
-share the same white canvas as the page content. Scope and availability context
-belongs in the page content or state surface; pages do not repeat a standalone
-title band.
+The target `PageShell` owns breadcrumbs, page actions, width and one semantic h1.
+Lists may visually hide that heading; details/forms show compact useful identity
+or task context. Scope and availability belong in content/state surfaces without
+a repeated title band. `AppShell` alone owns the authenticated main landmark.
+Current titleless `PageContainer` is a migration baseline, not the new-page API;
+PS-1 introduces a temporary compatibility adapter before consumers migrate.
+
+Page creation belongs beside navigation, search/filter beside results, item tasks
+beside the entity, and submit/cancel in the form action bar. At most one primary
+action per scope; feature logic owns authorization, revisions and write semantics.
+Global User detail will share Account/Access tabs while retaining independent
+feature-owned writes. Legacy Access and delegated routes remain valid. Long role
+forms will replace their existing top-submit toolbar with the shared footer.
+
+Login uses a dedicated auth shell. Startup/session loading, 404 and full-page
+render failures use a recovery shell; ordinary data/authorization states keep the
+app shell. Redirect-only branches have an explicit no-content exemption.
 Tabs use one underline pattern with selected color and a structural baseline.
 Tables use compact pale headers, 56px operational rows and quiet horizontal
 separators; genuinely wide tables scroll inside their labelled region.
@@ -103,3 +140,15 @@ to reusable utilities. Shared components own variants and states; feature
 components own composition. See [UI token reference](implementation/ui-token-reference.md).
 The single light theme ignores old dark preferences without removing unrelated
 storage. The theme toggle, provider and dark token overrides are removed.
+
+## Supersession and evidence
+
+This contract supersedes earlier titleless-only page framing, 76px/36px target
+shell measurements, large generic page titles, separated-only global user
+presentation, and top role-submit placement. Those remain descriptions of
+unmigrated runtime where applicable, not competing active design rules.
+Unchanged Ocean Blue palette values above remain the default inputs. Adjustments
+require named semantic tokens and measured contrast; do not add feature palette
+literals. PS-0 does not change CSS values, page markup, workflow or accessibility
+behavior. [PS-0 verification](implementation/page-system-ps0-verification.md)
+records the actual checks; later phases must supply visual/browser evidence.

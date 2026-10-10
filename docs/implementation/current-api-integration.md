@@ -1,5 +1,11 @@
 # I0–I2 integration record — 2026-10-06
 
+Page-system update, 2026-10-10: the [handbook](page-pattern-handbook.md) schedules
+unified global User Account/Access tabs with separate writes and a shared long-form
+footer. Descriptions of separate editor navigation below record the D2 runtime,
+not the active target design. PS-0 changes metadata/availability only; the APIs and
+historical verification claims in this record remain unchanged.
+
 Update 2026-10-09: [D0/D1 administration foundation](administration-foundation-verification.md)
 adds the frozen account contract, adapters/mocks, and separate Users, Access Control,
 and Audit route foundations. D2 Users workflows are now implemented; see the

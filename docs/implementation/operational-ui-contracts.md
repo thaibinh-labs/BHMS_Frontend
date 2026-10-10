@@ -2,6 +2,25 @@
 
 **Status:** Gate U4 baseline, 2026-09-26.
 
+## Page-system contract — 2026-10-10
+
+[DESIGN.md](../DESIGN.md) and the [page-pattern handbook](page-pattern-handbook.md)
+now govern page composition. This document retains filter/query ownership and
+per-list responsive decisions. The [surface manifest](page-surface-inventory.md)
+records destinations; PS-0 coverage does not mean runtime pages are migrated.
+
+New target layouts use one shell-owned heading/gutter/width contract: lists are
+fluid, detail/complex editors wide, focused forms narrow, and reading content
+prose. Creation belongs in page actions; filters/search belong beside results;
+item actions name their target. Long-form submit uses a single sticky footer,
+superseding the existing role top-submit placement. Keep native submit semantics,
+pending/disabled explanations and focused content clear of sticky UI.
+
+The Users responsive record below describes tested D2 runtime. Unified Account
+and Access presentation is scheduled for PS-2; each tab retains separate writes,
+drafts and authority. It does not change the A01 list contract or justify new
+filters, bulk writes or fabricated table data.
+
 ## Operational filters
 
 `OperationalFilters` owns only `q`, `propertyId`, `status`, `from`, and `to`.
@@ -26,9 +45,8 @@ Every released list screen must add a completed record before it uses
 | Accessibility | State table caption/label, action label, keyboard path, and focus behaviour. |
 | Evidence | Link focused tests, story state, and any browser verification. |
 
-No business list screen is released at Gate U4, so no screen-specific responsive
-decision is asserted yet. The first such record belongs to MG-01, not to the
-feature-neutral table primitive.
+At historical Gate U4 no business list screen was released. Later screen-specific
+records below add evidence without moving business decisions into the table primitive.
 
 ## Users account list — D2 responsive record (2026-10-09)
 

@@ -1,6 +1,12 @@
 # UI Foundation Inventory
 
 **Status:** Gate U0 baseline, 2026-09-26, with current UI follow-up below.
+
+Page-system update, 2026-10-10: use the [surface coverage manifest](page-surface-inventory.md)
+for current routes/branches/dialogs and migration destinations, and the
+[handbook](page-pattern-handbook.md) for the target contract. The appearance notes
+below are historical/runtime snapshots. Titleless-only framing and the role
+top-submit toolbar are superseded as target rules; migration remains pending.
 **Scope:** the current `apps/src` implementation. This complements the
 historical sample cleanup ledger; it is not approval to remove code. The
 template-specific retain/adapt/exclude audit is recorded in

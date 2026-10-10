@@ -129,7 +129,7 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     breadcrumb: 'include',
     requiredCapabilities: ['access.users.manage'],
     propertyScope: 'none',
-    availability: 'unavailable',
+    availability: 'available',
     authorization: 'global',
   },
   {

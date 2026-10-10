@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { createBrowserRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 
-import { appRouteCatalog } from '@/app/route-catalog';
+import { appPageCatalog, dedicatedPageContracts } from '@/app/page-catalog';
 import { paths } from '@/config/paths';
 import { ProtectedRoute } from '@/lib/auth';
 
@@ -25,10 +25,12 @@ const convert = (queryClient: QueryClient) => (module: any) => {
 export const createAppRoutes = (queryClient: QueryClient) => [
   {
     path: paths.home.path,
+    handle: { page: dedicatedPageContracts.home },
     lazy: () => import('./routes/landing').then(convert(queryClient)),
   },
   {
     path: paths.auth.login.path,
+    handle: { page: dedicatedPageContracts.login },
     lazy: () => import('./routes/auth/login').then(convert(queryClient)),
   },
   {
@@ -39,35 +41,22 @@ export const createAppRoutes = (queryClient: QueryClient) => [
       </ProtectedRoute>
     ),
     ErrorBoundary: AppRootErrorBoundary,
-    children: appRouteCatalog.flatMap((route) =>
-      (route.id === 'access'
-        ? [
-            'access',
-            'access/users/:userId',
-            'access/members/:userId',
-            'access/roles/:roleId',
-          ]
-        : route.id === 'users'
-          ? ['users', 'users/new', 'users/:userId']
-          : [route.path]
-      ).map((path) => ({
-        path,
-        handle: { routeId: route.id },
-        lazy: () =>
-          route.id === 'access'
-            ? import('./routes/app/access').then(convert(queryClient))
-            : route.id === 'users'
-              ? import('./routes/app/users').then(convert(queryClient))
-              : route.id === 'audit'
-                ? import('./routes/app/audit').then(convert(queryClient))
-                : import('./routes/app/module-entry').then(
-                    convert(queryClient),
-                  ),
-      })),
-    ),
+    children: appPageCatalog.map(({ path, routeId, page }) => ({
+      path,
+      handle: { routeId, page },
+      lazy: () =>
+        routeId === 'access'
+          ? import('./routes/app/access').then(convert(queryClient))
+          : routeId === 'users'
+            ? import('./routes/app/users').then(convert(queryClient))
+            : routeId === 'audit'
+              ? import('./routes/app/audit').then(convert(queryClient))
+              : import('./routes/app/module-entry').then(convert(queryClient)),
+    })),
   },
   {
     path: '*',
+    handle: { page: dedicatedPageContracts.notFound },
     lazy: () => import('./routes/not-found').then(convert(queryClient)),
   },
 ];

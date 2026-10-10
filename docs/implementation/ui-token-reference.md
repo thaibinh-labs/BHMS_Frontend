@@ -1,10 +1,29 @@
 # BHMS UI Token Reference
 
-**Current contract:** Ocean Blue compact light shell, implemented 2026-10-07.
-Supersedes the monochrome palette and the previous Ocean Ledger gradient shell.
+**Runtime snapshot:** Ocean Blue compact light shell, implemented 2026-10-07.
+**Target contract:** [DESIGN.md](../DESIGN.md) and the
+[page-pattern handbook](page-pattern-handbook.md), agreed 2026-10-10.
+PS-0 adds contract/metadata only; PS-1 changes semantic values and shared layouts.
+The Ocean Blue palette supersedes monochrome and the earlier gradient shell.
 
 Source: [DESIGN.md](../DESIGN.md).
 Values: `apps/src/index.css`; utilities: `apps/tailwind.config.cjs`.
+
+## Runtime-to-target migration
+
+| Concern                       | Current runtime                                                                       | Target                                                                    | Delivery                  |
+| ----------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------- |
+| Header                        | `h-header`: 76px                                                                      | 64px; shared sticky/scroll offsets                                        | PS-1                      |
+| Content gutter                | 16px / 24px / 36px                                                                    | 16px below 640; 24px from 640; 32px from 1024                             | PS-1                      |
+| Page heading                  | Titleless PageContainer; individual feature h1; large title utilities 28/34 and 25/31 | Required title; one semantic hidden/compact h1; entity 20/28              | PS-1, consumers PS-2–PS-4 |
+| Width                         | No shared page width contract                                                         | fluid; wide max 1280px; narrow max 768px; prose max 72ch                  | PS-1                      |
+| Form placement                | Role top submit toolbar; other inline footers                                         | Short inline / long sticky footer with reserved space                     | PS-1, Access PS-3         |
+| Mobile input text             | Existing per-control styles                                                           | 16px text; 44px field height                                              | PS-1                      |
+| Brand / status                | Existing RGB-channel semantic palette below                                           | Retain by default; any adjustment needs named token and contrast evidence | PS-1                      |
+| Spacing / shape / row targets | Existing scale, 2/4/6/8/12px radii, 56px rows, 44px frequent targets                  | Retain; rows expand for content                                           | PS-1                      |
+
+The following table describes existing utilities, not a claim that target values
+are already applied. Do not compensate for old tokens with feature-local literals.
 
 | Semantic utility                                               | Purpose                                                          |
 | -------------------------------------------------------------- | ---------------------------------------------------------------- |

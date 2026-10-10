@@ -4,6 +4,15 @@ Date: 2026-10-09
 Status: D0, D1, and Users workflows (D2) implemented; Access editor completion (D3) and later release gates remain pending. Authenticated live acceptance is blocked by missing dedicated credentials/dataset. One protected Owner UI preference remains provisional.
 Release boundary: Complete supported Users and Access Control workflows using existing APIs; expose Audit as unavailable and specify its deferred read requirements.
 
+Presentation update, 2026-10-10: the [page-pattern handbook](page-pattern-handbook.md)
+and [DESIGN.md](../DESIGN.md) supersede separated-only global User presentation and
+the role editor's top-submit placement. Target global User detail shares Account
+and Access tabs with independent feature-owned forms/writes; legacy Access and
+delegated routes remain supported. Long editors use one common sticky footer.
+PS-0 records these rules; PS-2/PS-3 implement them. Existing verification records
+describe the earlier runtime. Business/API ownership, DEC-074 and the provisional
+protected Owner policy below are unchanged.
+
 D0/D1 evidence and implementation boundaries: [administration-foundation-verification.md](administration-foundation-verification.md).
 D2 evidence and implementation boundaries: [administration-users-verification.md](administration-users-verification.md).
 
@@ -14,14 +23,14 @@ D2 evidence and implementation boundaries: [administration-users-verification.md
 - Split administration into **Users (Người dùng)**, **Access Control (Phân quyền)**, and **Audit (Nhật ký)**.
 - Users owns global account identity, creation, profile, lifecycle, and administrative password reset.
 - Access Control owns global Owner status, Property membership onboarding/removal, operational roles, role mappings, and additive individual grants.
-- Users may summarize access and link to its editor; do not duplicate access editing inside account detail.
+- Global User detail will compose Account and Access tabs using the same Access editor content; do not duplicate Access business rules or combine its writes with account writes. Until PS-2, runtime summarizes access and links to its separate editor.
 - First release uses existing APIs. New APIs listed in section 9 are a separate backend backlog, not implementation prerequisites unless explicitly identified.
 - Account creation is a four-step guided flow with one final atomic request.
 - Change own password is available from the account menu for every active user, outside administration.
 - Audit is visible only to authorized users, with an explicit unavailable state and no simulated history or API requests.
 - **Confirmed lifecycle decision:** retain current role deactivation semantics. Deactivation removes active memberships and their grants; reactivation does not restore them. Confirm this effect before writing; membership restoration is Owner-controlled.
 - **Provisional UI default, awaiting user preference:** make the protected Owner role read-only in release 1. Shared operational defaults and Property custom roles remain editable. The current backend permits some Owner mapping reductions but provides no API recovery for capabilities removed from every Owner; see AC-06 and section 9. This default is not a confirmed user decision or a backend policy change.
-- Preserve Vietnamese product copy, Ocean Blue tokens, shared accessible controls, compact layouts, and the existing role-editor pattern.
+- Preserve Vietnamese product copy, BHMS semantic tokens, shared accessible controls and compact layouts. Reuse role permission grouping; page framing and submit placement follow the page-pattern handbook, not the existing top toolbar.
 
 ### 1.2 Sources and evidence boundaries
 
@@ -70,7 +79,7 @@ No Property/Building/Floor mutation UI, arbitrary permission creation, individua
 - Access Control defaults to **User access** for actors with `access.users.manage`, otherwise **Roles**. At P, show **Members** instead of global user access. Preserve `tab=roles`, `q`, and `page` in the URL; reset page when search/tab changes, without discarding scope.
 - Switching Property from an access detail/create page returns to `/app/access` in the new scope after the existing unsaved-change guard. Never carry a role/member draft to another Property.
 - Keep existing access URLs compatible. No redirect from the global access editor to account profile is needed: its responsibility remains access editing.
-- Users detail links to global access editing; Access Control links to account detail only when global account authority is present. Returning from detail retains the source list's scope/search/page through a validated internal return location, falling back to its module list.
+- Until PS-2, Users detail links to global access editing; the target embeds that same panel in the Access tab while keeping the legacy entry valid. Access Control links to account detail only when global account authority is present. Returning retains the source Users/Access list's scope/search/page through a validated scope-compatible internal return location, falling back to its module list.
 - Add route-level denial for Users and Audit. Audit must not use the generic unavailable-operational-module bypass.
 
 ### 2.2 Authority matrix
