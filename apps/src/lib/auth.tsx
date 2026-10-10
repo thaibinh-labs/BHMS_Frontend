@@ -6,7 +6,7 @@ import { useSession } from '@/lib/session/session-provider';
 
 export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
-  const { actor, status } = useSession();
+  const { actor, status, sessionEndReason } = useSession();
 
   if (status === 'loading') {
     return (
@@ -22,9 +22,13 @@ export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   if (!actor) {
     return (
       <Navigate
-        to={paths.auth.login.getHref(
-          `${location.pathname}${location.search}${location.hash}`,
-        )}
+        to={
+          sessionEndReason === 'password-changed'
+            ? '/login?passwordChanged=1'
+            : paths.auth.login.getHref(
+                `${location.pathname}${location.search}${location.hash}`,
+              )
+        }
         replace
       />
     );

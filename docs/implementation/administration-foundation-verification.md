@@ -126,8 +126,8 @@ authorization, Identity behavior, PostgreSQL concurrency, or audit atomicity.
 
 ## Remaining implementation
 
-- D2: account list/detail, guided creation, profile/lifecycle/reset workflows, own
-  password dialog, secret cleanup, and revision-safe forms.
+- D2 is now implemented; see [Users verification](administration-users-verification.md)
+  for account workflows, credential handling, and current verification boundaries.
 - D3: complete Access editor policies, deactivation impact/confirmation, protected
   Owner UI preference, semantic no-op handling, and explicit reassignment journeys.
 - Audit history requires a separately agreed read API. The current unavailable

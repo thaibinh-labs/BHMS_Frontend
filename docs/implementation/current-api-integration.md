@@ -2,7 +2,8 @@
 
 Update 2026-10-09: [D0/D1 administration foundation](administration-foundation-verification.md)
 adds the frozen account contract, adapters/mocks, and separate Users, Access Control,
-and Audit route foundations. Users forms remain D2 work. The I0–I2 record below is
+and Audit route foundations. D2 Users workflows are now implemented; see the
+current D2 record below. The I0–I2 record below is
 historical evidence for its original slice.
 
 The implementation preserves React 18/Vite, existing shared primitives and
@@ -10,6 +11,25 @@ Vietnamese product copy. Starting frontend commit: `d951a87`. Property discovery
 and selected access are prerequisites; Property mutations, hierarchy screens,
 account provisioning/lifecycle, audit history, and unsupported modules are excluded.
 Backend and specifications are inspected sources; neither repository is changed.
+
+## D2 Users integration (2026-10-09)
+
+Users now consumes A01 and all seven account/password operations U01–U07.
+`/app/users`, `/app/users/new`, and `/app/users/:userId` require global
+account authority independently of remembered Property state. Account detail
+summarizes assignments and links to the separate global access editor.
+Creation performs one final POST after per-Property role validation. Profile,
+status, and reset use the loaded target revision; conflicts preserve drafts
+until explicit reload. Profile writes preserve sessions. Own-password success
+handles 204, clears tokens/cache locally without logout/refresh, and requires login.
+Credential commands use transient API calls outside mutation history.
+Local validation stays beside fields without a separate summary or notification.
+API command outcomes use the shared notification helpers, while explicit recovery
+controls remain available after notification dismissal.
+
+See [D2 Users verification](administration-users-verification.md) for focused
+tests, responsive decisions, and live/backend evidence limits. D3 Access completion
+and Audit reads are not added by this slice.
 
 ## Inspected contract and ownership
 

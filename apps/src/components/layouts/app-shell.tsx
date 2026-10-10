@@ -34,9 +34,13 @@ import { cn } from '@/utils/cn';
 export const AppShell = ({
   children,
   propertySwitcher,
+  onChangePassword,
+  accountTriggerRef,
 }: {
   children: React.ReactNode;
   propertySwitcher?: React.ReactNode;
+  onChangePassword?: () => void;
+  accountTriggerRef?: React.Ref<HTMLButtonElement>;
 }) => {
   const { actor, signOut } = useSession();
   const guard = useOptionalUnsavedChanges();
@@ -173,6 +177,7 @@ export const AppShell = ({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
+                  ref={accountTriggerRef}
                   aria-label={`Tài khoản: ${actor?.displayName ?? 'Tài khoản'}`}
                   className="min-w-0 max-w-48 md:max-w-56 [&>span]:flex [&>span]:min-w-0 [&>span]:items-center [&>span]:gap-2"
                   variant="ghost"
@@ -191,6 +196,16 @@ export const AppShell = ({
                   {actor?.displayName ?? 'Chưa đăng nhập'}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                {actor?.isActive && onChangePassword && (
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      // Let the menu release its modal focus scope before opening a dialog.
+                      window.setTimeout(onChangePassword, 0);
+                    }}
+                  >
+                    Đổi mật khẩu
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem
                   disabled={isSigningOut}
                   onSelect={() => {

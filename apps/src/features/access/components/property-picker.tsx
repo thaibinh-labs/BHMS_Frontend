@@ -22,7 +22,7 @@ export const PropertyPicker = ({
   id,
 }: {
   value: string;
-  onChange: (id: string) => void;
+  onChange: (id: string, label?: string) => void;
   disabled: boolean;
   id: string;
 }) => {
@@ -90,7 +90,7 @@ export const PropertyPicker = ({
               className="min-h-11 w-full justify-start [&>span]:truncate"
               variant="ghost"
               onClick={() => {
-                onChange(item.id);
+                onChange(item.id, `${item.code} · ${item.name}`);
                 setOpen(false);
               }}
             >

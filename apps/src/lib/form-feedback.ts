@@ -30,6 +30,20 @@ export const collectFormErrors = (
     return collectFormErrors(value as FieldErrors, field);
   });
 
+/** Focus the field itself; controlled forms and RHF share the same fallback. */
+export const focusInvalidField = (field: string) => {
+  const target =
+    document.getElementById(`field-${field}`) ??
+    Array.from(document.getElementsByName(field))
+      .reverse()
+      .find(
+        (element) =>
+          element instanceof HTMLElement &&
+          !element.closest('fieldset[disabled]'),
+      );
+  if (target instanceof HTMLElement) target.focus();
+};
+
 export const reportInvalidForm = <T extends FieldValues>(
   form: UseFormReturn<T>,
   errors: FieldErrors<T>,
@@ -42,7 +56,7 @@ export const reportInvalidForm = <T extends FieldValues>(
   );
   if (items[0]) {
     form.setFocus(items[0].field as Path<T>);
-    document.getElementById(`field-${items[0].field}`)?.focus();
+    focusInvalidField(items[0].field);
   }
 };
 

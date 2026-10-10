@@ -26,7 +26,7 @@ for (const width of [375, 768, 1440]) {
     });
     await signIn(page, '/app/users?propertyId=invalid&q=keep');
     await expect(
-      page.getByText('Quản lý người dùng đang được hoàn thiện'),
+      page.getByRole('heading', { name: 'Người dùng', exact: true }),
     ).toBeVisible();
     await expect(page).toHaveURL(/\/app\/users\?q=keep&scope=all$/);
     await expect(
@@ -57,7 +57,7 @@ for (const width of [375, 768, 1440]) {
       .getByRole('link', { name: 'Người dùng', exact: true })
       .click();
     await expect(
-      page.getByText('Quản lý người dùng đang được hoàn thiện'),
+      page.getByRole('heading', { name: 'Người dùng', exact: true }),
     ).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.screenshot({

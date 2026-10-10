@@ -158,6 +158,7 @@ export const PermissionPicker = ({
   disabled?: boolean;
   onChange: (keys: string[]) => void;
 }) => {
+  const pickerId = React.useId();
   const groups = React.useMemo(() => {
     const modules = [...new Set(metadata.map((item) => item.module))];
     const configured = Object.keys(permissionGroupModules).flatMap((group) =>
@@ -243,7 +244,7 @@ export const PermissionPicker = ({
                           (!ceiling.includes(item.key) &&
                             !value.includes(item.key));
                         const label = capabilityLabel(item);
-                        const labelId = `permission-${item.key.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
+                        const labelId = `${pickerId}-permission-${item.key.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
                         const keyId = `${labelId}-key`;
                         return (
                           <label

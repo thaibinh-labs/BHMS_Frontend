@@ -14,7 +14,10 @@ import { Button } from '@/components/ui/button';
 type Entry = { dirty: boolean; busy: boolean };
 type Guard = {
   register: (id: string, entry: Entry | null) => void;
-  requestAction: (action: () => void) => void;
+  requestAction: (
+    action: () => void,
+    options?: { afterDialogClose?: boolean },
+  ) => void;
   approved: (action: () => void) => void;
 };
 const Context = React.createContext<Guard | null>(null);
@@ -25,7 +28,11 @@ export const UnsavedChangesProvider = ({
   children: React.ReactNode;
 }) => {
   const [entries, setEntries] = React.useState<Record<string, Entry>>({});
-  const [action, setAction] = React.useState<(() => void) | null>(null);
+  const [action, setAction] = React.useState<{
+    run: () => void;
+    afterDialogClose: boolean;
+  } | null>(null);
+  const afterDialogClose = React.useRef<(() => void) | null>(null);
   const bypass = React.useRef(false);
   const busy = Object.values(entries).some((entry) => entry.busy);
   const dirty = Object.values(entries).some((entry) => entry.dirty);
@@ -63,8 +70,12 @@ export const UnsavedChangesProvider = ({
       value={{
         register,
         approved,
-        requestAction: (callback) => {
-          if (dirty || busy) setAction(() => callback);
+        requestAction: (callback, options) => {
+          if (dirty || busy)
+            setAction({
+              run: callback,
+              afterDialogClose: options?.afterDialogClose ?? false,
+            });
           else callback();
         },
       }}
@@ -76,7 +87,15 @@ export const UnsavedChangesProvider = ({
           if (!open) cancel();
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent
+          onCloseAutoFocus={(event) => {
+            const pending = afterDialogClose.current;
+            if (!pending) return;
+            event.preventDefault();
+            afterDialogClose.current = null;
+            approved(pending);
+          }}
+        >
           <AlertDialogHeader>
             <AlertDialogTitle>
               {busy ? 'Đang lưu thay đổi' : 'Bỏ thay đổi chưa lưu?'}
@@ -98,7 +117,9 @@ export const UnsavedChangesProvider = ({
                 const pending = action;
                 setAction(null);
                 if (blocker.state === 'blocked') blocker.proceed();
-                else if (pending) approved(pending);
+                else if (pending?.afterDialogClose)
+                  afterDialogClose.current = pending.run;
+                else if (pending) approved(pending.run);
               }}
             >
               Bỏ thay đổi

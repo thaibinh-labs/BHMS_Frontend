@@ -152,18 +152,7 @@ export const applyServerErrors = <T extends FieldValues>(
     });
   }
 };
-export const FieldError = ({
-  message,
-  id,
-}: {
-  message?: string;
-  id: string;
-}) =>
-  message ? (
-    <p id={id} className="text-sm text-destructive-text" role="alert">
-      {message}
-    </p>
-  ) : null;
+export { FieldError } from '@/components/ui/form/field-error';
 export const EditorActions = ({
   disabled,
   busy,

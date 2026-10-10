@@ -29,3 +29,13 @@ Every released list screen must add a completed record before it uses
 No business list screen is released at Gate U4, so no screen-specific responsive
 decision is asserted yet. The first such record belongs to MG-01, not to the
 feature-neutral table primitive.
+
+## Users account list — D2 responsive record (2026-10-09)
+
+| Field | Decision |
+| --- | --- |
+| Screen and API contract | `/app/users?scope=all`; A01 GET `/api/v1/users`, server-side `search`, `page`, `pageSize=20`. U02 is called only after opening account detail. |
+| Small-screen strategy | Shared keyboard-scrollable table wrapper; retain the complete essential projection, without page-level horizontal overflow. No unsupported status/role filters or current-page-only search. |
+| Essential information | Display name, Owner indicator when applicable, account activity, and labelled account-detail link. Login and assignments are detail-only fields. |
+| Accessibility | Table label `Danh sách tài khoản`; action `Xem tài khoản {displayName}`; shared keyboard scrolling, visible focus, and 44px actions. Search has a visible label. Back from detail validates and restores global search/page context. |
+| Evidence | `apps/e2e/administration-foundation.spec.ts`, `apps/e2e/users-workflows.spec.ts`, and `apps/src/app/__tests__/users-workflows.test.tsx`; see [D2 verification](administration-users-verification.md). |

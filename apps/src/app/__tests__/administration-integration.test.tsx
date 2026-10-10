@@ -94,7 +94,14 @@ test.each(['users', 'users/new', `users/${fixtureActors.Manager.id}`])(
     );
     sessionStorage.setItem(`bhms.property.${fixtureActors.Owner.id}`, P);
     const { router } = await mount(`/app/${path}?propertyId=invalid&q=keep`);
-    await screen.findByText('Quản lý người dùng đang được hoàn thiện');
+    await screen.findByRole('heading', {
+      name:
+        path === 'users/new'
+          ? 'Tạo người dùng'
+          : path === 'users'
+            ? 'Người dùng'
+            : 'Thông tin người dùng',
+    });
     await waitFor(() =>
       expect(router.state.location.search).toBe('?q=keep&scope=all'),
     );
@@ -107,7 +114,9 @@ test.each(['users', 'users/new', `users/${fixtureActors.Manager.id}`])(
       `/app/access?propertyId=${P}`,
     );
     expect(properties).not.toHaveBeenCalled();
-    expect(accounts).not.toHaveBeenCalled();
+    if (path === 'users')
+      await waitFor(() => expect(accounts).toHaveBeenCalled());
+    else expect(accounts).not.toHaveBeenCalled();
   },
 );
 
@@ -201,7 +210,7 @@ test('empty Property discovery does not block global Users but gives contextual 
   unmountCurrent?.();
   await mount('/app/users');
   expect(
-    await screen.findByText('Quản lý người dùng đang được hoàn thiện'),
+    await screen.findByRole('table', { name: 'Danh sách tài khoản' }),
   ).toBeInTheDocument();
 });
 

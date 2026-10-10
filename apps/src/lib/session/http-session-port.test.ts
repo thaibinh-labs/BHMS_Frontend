@@ -220,6 +220,40 @@ test('the default port and HTTP 401 retry share the same refresh request', async
   expect(refreshStarted).toHaveBeenCalledTimes(1);
 });
 
+test('a pending refresh cannot restore credentials after local password-change cleanup', async () => {
+  const { anonymousClient, client, port } = createClients();
+  tokenStore.write(tokens);
+  let resolveRefresh!: (value: unknown) => void;
+  vi.mocked(anonymousClient.post).mockReturnValue(
+    new Promise((resolve) => {
+      resolveRefresh = resolve;
+    }),
+  );
+  const refreshing = port.refresh();
+  tokenStore.clear();
+  resolveRefresh(tokenResponse);
+  await expect(refreshing).resolves.toBeNull();
+  expect(tokenStore.read()).toBeNull();
+  expect(client.get).not.toHaveBeenCalled();
+});
+
+test('failure of an obsolete refresh cannot clear replacement-session credentials', async () => {
+  const { anonymousClient, port } = createClients();
+  tokenStore.write(tokens);
+  let rejectRefresh!: (cause: Error) => void;
+  vi.mocked(anonymousClient.post).mockReturnValue(
+    new Promise((_, reject) => {
+      rejectRefresh = reject;
+    }),
+  );
+  const refreshing = port.refresh();
+  const replacement = { ...tokens, accessToken: 'replacement-session' };
+  tokenStore.write(replacement);
+  rejectRefresh(new Error('Obsolete refresh failed'));
+  await expect(refreshing).resolves.toBeNull();
+  expect(tokenStore.read()).toEqual(replacement);
+});
+
 test.each([false, true])(
   'logout always clears local credentials (request fails: %s)',
   async (fails) => {

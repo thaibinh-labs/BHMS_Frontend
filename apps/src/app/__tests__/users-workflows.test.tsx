@@ -1,0 +1,445 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+
+import AppRoot from '@/app/routes/app/root';
+import UsersRoute from '@/app/routes/app/users';
+import LoginRoute from '@/app/routes/auth/login';
+import { Notifications, useNotifications } from '@/components/ui/notifications';
+import { ProtectedRoute } from '@/lib/auth';
+import { createAppQueryClient } from '@/lib/react-query';
+import { fixtureActors } from '@/lib/session/fixture-actors';
+import { createHttpSessionPort } from '@/lib/session/http-session-port';
+import { SessionCacheBoundary } from '@/lib/session/session-cache-boundary';
+import { SessionProvider } from '@/lib/session/session-provider';
+import { tokenStore } from '@/lib/session/token-store';
+import {
+  mockAccess,
+  mockAccounts,
+  resetAccessFixtures,
+} from '@/testing/mocks/access-fixtures';
+import { resetMockSession } from '@/testing/mocks/handlers';
+import { server } from '@/testing/mocks/server';
+import { view, screen, userEvent, waitFor } from '@/testing/test-utils';
+
+const manager = fixtureActors.Manager.id;
+const NativeRequest = globalThis.Request;
+beforeAll(() =>
+  vi.stubGlobal(
+    'Request',
+    class extends NativeRequest {
+      constructor(input: RequestInfo | URL, init?: RequestInit) {
+        super(input, { ...init, signal: undefined });
+      }
+    },
+  ),
+);
+afterAll(() => vi.stubGlobal('Request', NativeRequest));
+let unmount: (() => void) | undefined;
+beforeEach(() => {
+  resetMockSession();
+  resetAccessFixtures();
+  tokenStore.clear();
+  sessionStorage.clear();
+  useNotifications.setState(useNotifications.getInitialState(), true);
+});
+afterEach(() => {
+  unmount?.();
+  tokenStore.clear();
+});
+const mount = async (path: string, actor = 'owner') => {
+  await createHttpSessionPort().signIn({
+    email: `${actor}@local`,
+    password: 'demo',
+  });
+  const router = createMemoryRouter(
+    [
+      {
+        path: '/app',
+        element: (
+          <ProtectedRoute>
+            <AppRoot />
+          </ProtectedRoute>
+        ),
+        children: ['users', 'users/new', 'users/:userId'].map((path) => ({
+          path,
+          element: <UsersRoute />,
+        })),
+      },
+      { path: '/login', element: <LoginRoute /> },
+    ],
+    { initialEntries: [path] },
+  );
+  const client = createAppQueryClient();
+  unmount = view(
+    <QueryClientProvider client={client}>
+      <SessionProvider>
+        <SessionCacheBoundary />
+        <Notifications />
+        <RouterProvider router={router} />
+      </SessionProvider>
+    </QueryClientProvider>,
+  ).unmount;
+  return { client, router, user: userEvent.setup() };
+};
+
+test.each([
+  {
+    path: '/app/users/new?scope=all',
+    action: 'Tiếp tục',
+    field: 'Email đăng nhập',
+  },
+  {
+    path: `/app/users/${manager}?scope=all`,
+    action: 'Lưu thông tin',
+    field: 'Lý do chỉnh sửa',
+  },
+])(
+  'local validation focuses the inline field without a summary, notification, or write: $path',
+  async ({ path, action, field }) => {
+    const writes = vi.fn();
+    server.use(
+      http.post('*/api/v1/users', () => {
+        writes();
+        return new HttpResponse(null, { status: 500 });
+      }),
+      http.put(`*/api/v1/users/${manager}`, () => {
+        writes();
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    const { user } = await mount(path);
+    const name = await screen.findByLabelText('Tên hiển thị');
+    if (action === 'Lưu thông tin') await user.type(name, ' changed');
+    await user.click(screen.getByRole('button', { name: action }));
+    const invalid = screen.getByLabelText(field);
+    expect(invalid).toHaveAttribute('aria-invalid', 'true');
+    expect(invalid).toHaveFocus();
+    expect(invalid).toHaveAccessibleDescription(
+      'Thông tin chưa hợp lệ. Kiểm tra giá trị bắt buộc và giới hạn ký tự.',
+    );
+    expect(
+      screen.queryByText('Kiểm tra thông tin trước khi tiếp tục'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /Thông tin chưa hợp lệ/ }),
+    ).not.toBeInTheDocument();
+    expect(useNotifications.getState().notifications).toHaveLength(0);
+    expect(writes).not.toHaveBeenCalled();
+  },
+);
+
+test('background detail refetch preserves draft/revision; stale submit is not replayed', async () => {
+  const { user, client } = await mount(`/app/users/${manager}?scope=all`);
+  const name = await screen.findByLabelText('Tên hiển thị');
+  await user.clear(name);
+  await user.type(name, 'Retained draft');
+  await user.type(screen.getByLabelText('Lý do chỉnh sửa'), 'Reason');
+  mockAccounts[manager].displayName = 'Server changed';
+  mockAccess[manager].accessVersion = crypto.randomUUID();
+  await act(() =>
+    client.invalidateQueries({
+      predicate: (query) => query.queryKey.includes('user-account'),
+    }),
+  );
+  expect(name).toHaveValue('Retained draft');
+  const write = vi.fn();
+  server.events.on('request:start', ({ request }) => {
+    if (request.method === 'PUT') write();
+  });
+  await user.click(screen.getByRole('button', { name: 'Lưu thông tin' }));
+  await screen.findByText('Dữ liệu đã thay đổi');
+  expect(name).toHaveValue('Retained draft');
+  expect(screen.getByRole('button', { name: 'Lưu thông tin' })).toBeDisabled();
+  expect(write).toHaveBeenCalledTimes(1);
+});
+
+test('unchanged, reason-only, and change-and-revert profile submits send zero writes', async () => {
+  const writes = vi.fn();
+  server.use(
+    http.put(`*/api/v1/users/${manager}`, () => {
+      writes();
+      return new HttpResponse(null, { status: 500 });
+    }),
+  );
+  const { user } = await mount(`/app/users/${manager}?scope=all`);
+  const name = await screen.findByLabelText('Tên hiển thị');
+  await user.type(screen.getByLabelText('Lý do chỉnh sửa'), 'Reason only');
+  await user.type(name, 'x');
+  await user.keyboard('{Backspace}');
+  expect(
+    screen.getByRole('button', { name: 'Không có thay đổi' }),
+  ).toBeDisabled();
+  fireEvent.submit(screen.getByRole('form', { name: 'Chỉnh sửa hồ sơ' }));
+  expect(writes).not.toHaveBeenCalled();
+});
+
+test('reactivation without readable access remains inactive and offers separate access repair', async () => {
+  mockAccounts[manager].isActive = false;
+  mockAccess[manager].assignments = [];
+  const { user } = await mount(`/app/users/${manager}?scope=all`);
+  await user.click(
+    await screen.findByRole('button', { name: 'Kích hoạt lại' }),
+  );
+  const dialog = screen.getByRole('dialog');
+  await user.type(within(dialog).getByLabelText('Lý do'), 'Restore');
+  await user.click(within(dialog).getByRole('checkbox'));
+  await user.click(
+    within(dialog).getByRole('button', { name: 'Xác nhận kích hoạt lại' }),
+  );
+  expect(
+    await screen.findByRole('link', {
+      name: 'Sửa quyền truy cập rồi quay lại tải mới',
+    }),
+  ).toHaveAttribute('href', `/app/access/users/${manager}?scope=all`);
+  expect(mockAccounts[manager].isActive).toBe(false);
+});
+
+test('committed profile with failed follow-up read stays committed and blocks further writes', async () => {
+  const { user } = await mount(`/app/users/${manager}?scope=all`);
+  const name = await screen.findByLabelText('Tên hiển thị');
+  await user.clear(name);
+  await user.type(name, 'Committed name');
+  await user.type(screen.getByLabelText('Lý do chỉnh sửa'), 'Reason');
+  server.use(
+    http.get(
+      `*/api/v1/users/${manager}`,
+      () => new HttpResponse(null, { status: 500 }),
+    ),
+  );
+  await user.click(screen.getByRole('button', { name: 'Lưu thông tin' }));
+  await screen.findByText(
+    'Không thể xác thực lại dữ liệu và quyền truy cập. Hãy tải lại trước khi tiếp tục.',
+  );
+  expect(useNotifications.getState().notifications).toMatchObject([
+    { type: 'warning' },
+  ]);
+  expect(useNotifications.getState().queue).toHaveLength(0);
+  expect(name).toHaveValue('Committed name');
+  expect(mockAccounts[manager].displayName).toBe('Committed name');
+});
+
+const ownerCreateReview = async () => {
+  const mounted = await mount('/app/users/new?scope=all');
+  const { user } = mounted;
+  await user.type(
+    await screen.findByLabelText('Email đăng nhập'),
+    'synthetic@example.test',
+  );
+  await user.type(screen.getByLabelText('Tên hiển thị'), 'Synthetic owner');
+  await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
+  await user.type(
+    screen.getByLabelText('Mật khẩu ban đầu'),
+    'Synthetic-New-123!',
+  );
+  await user.type(
+    screen.getByLabelText('Xác nhận mật khẩu'),
+    'Synthetic-New-123!',
+  );
+  await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
+  await user.click(
+    screen.getByRole('checkbox', { name: 'Owner toàn hệ thống' }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
+  await user.type(
+    screen.getByLabelText('Lý do tạo tài khoản'),
+    'Synthetic onboarding',
+  );
+  return mounted;
+};
+
+test('successful account creation emits one shared success notification and keeps credentials out of feedback', async () => {
+  const { user, router, client } = await ownerCreateReview();
+  await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
+  await waitFor(() =>
+    expect(router.state.location.pathname).toMatch(/\/app\/users\/[\da-f-]+$/),
+  );
+  expect(useNotifications.getState().notifications).toMatchObject([
+    { type: 'success', title: 'Đã lưu thay đổi.' },
+  ]);
+  expect(useNotifications.getState().queue).toHaveLength(0);
+  expect(
+    JSON.stringify(useNotifications.getState().notifications),
+  ).not.toContain('Synthetic-New-123!');
+  expect(client.getMutationCache().getAll()).toHaveLength(0);
+});
+
+test('duplicate onboarding returns to login field, retains profile, and keeps credentials out of cache', async () => {
+  server.use(
+    http.post('*/api/v1/users', () =>
+      HttpResponse.json({ code: 'duplicate_resource' }, { status: 409 }),
+    ),
+  );
+  const { user, client } = await ownerCreateReview();
+  await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
+  await waitFor(() =>
+    expect(screen.getByLabelText('Email đăng nhập')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    ),
+  );
+  expect(screen.getByLabelText('Email đăng nhập')).toHaveValue(
+    'synthetic@example.test',
+  );
+  expect(screen.getAllByText('Email đăng nhập đã tồn tại.')).toHaveLength(1);
+  expect(useNotifications.getState().notifications).toMatchObject([
+    { type: 'error' },
+  ]);
+  expect(client.getMutationCache().getAll()).toHaveLength(0);
+  expect(
+    JSON.stringify(
+      client
+        .getQueryCache()
+        .getAll()
+        .map((query) => query.state.data),
+    ),
+  ).not.toContain('Synthetic-New-123!');
+});
+
+test('unknown create outcome blocks replay, retains non-secret input, and offers account lookup', async () => {
+  const writes = vi.fn();
+  server.use(
+    http.post('*/api/v1/users', () => {
+      writes();
+      return HttpResponse.error();
+    }),
+  );
+  const { user } = await ownerCreateReview();
+  await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
+  await screen.findByText(/Kết quả tạo tài khoản chưa xác định/);
+  expect(screen.getByRole('button', { name: 'Tạo tài khoản' })).toBeDisabled();
+  expect(
+    screen.getByRole('link', { name: 'Tìm tài khoản bằng email (tab mới)' }),
+  ).toHaveAttribute('href', '/app/users?scope=all&q=synthetic%40example.test');
+  expect(writes).toHaveBeenCalledTimes(1);
+  await user.click(
+    screen.getByRole('button', { name: 'Đã kiểm tra, chuẩn bị lần tạo mới' }),
+  );
+  expect(screen.getByLabelText('Mật khẩu ban đầu')).toHaveValue('');
+});
+
+test('password 429 obeys Retry-After, clears secrets, and does not retry', async () => {
+  const requests = vi.fn();
+  server.use(
+    http.post('*/api/v1/users/change-password', () => {
+      requests();
+      return HttpResponse.json(
+        {},
+        { status: 429, headers: { 'Retry-After': '60' } },
+      );
+    }),
+  );
+  const { user, client } = await mount('/app/users?scope=all');
+  await user.click(await screen.findByRole('button', { name: /Tài khoản:/ }));
+  await user.click(screen.getByRole('menuitem', { name: 'Đổi mật khẩu' }));
+  await user.type(await screen.findByLabelText('Mật khẩu hiện tại'), 'demo');
+  await user.type(screen.getByLabelText('Mật khẩu mới'), 'Synthetic-New-123!');
+  await user.type(
+    screen.getByLabelText('Xác nhận mật khẩu mới'),
+    'Synthetic-New-123!',
+  );
+  await user.click(
+    screen.getByRole('button', { name: 'Xác nhận đổi mật khẩu' }),
+  );
+  await screen.findByText('Hãy chờ 60 giây trước khi thử lại.');
+  expect(screen.getByLabelText('Mật khẩu hiện tại')).toHaveValue('');
+  expect(
+    screen.getByRole('button', { name: 'Xác nhận đổi mật khẩu' }),
+  ).toBeDisabled();
+  expect(requests).toHaveBeenCalledTimes(1);
+  expect(client.getMutationCache().getAll()).toHaveLength(0);
+});
+
+test('own-password explicit reload confirms discard and never submits a retained credential draft', async () => {
+  const requests = vi.fn();
+  server.use(
+    http.post('*/api/v1/users/change-password', () => {
+      requests();
+      return HttpResponse.json(
+        { errors: { currentPassword: ['Wrong password'] } },
+        { status: 400 },
+      );
+    }),
+  );
+  const { user } = await mount('/app/users?scope=all');
+  await user.click(await screen.findByRole('button', { name: /Tài khoản:/ }));
+  await user.click(screen.getByRole('menuitem', { name: 'Đổi mật khẩu' }));
+  const current = await screen.findByLabelText('Mật khẩu hiện tại');
+  await waitFor(() => expect(current).toBeEnabled());
+  await user.type(current, 'incorrect');
+  await user.type(screen.getByLabelText('Mật khẩu mới'), 'Synthetic-New-123!');
+  await user.type(
+    screen.getByLabelText('Xác nhận mật khẩu mới'),
+    'Synthetic-New-123!',
+  );
+  await user.click(
+    screen.getByRole('button', { name: 'Xác nhận đổi mật khẩu' }),
+  );
+  await screen.findByText('Wrong password', { selector: 'form p' });
+  await user.type(current, 'retained draft');
+  await user.click(screen.getByRole('button', { name: 'Tải lại dữ liệu' }));
+  await screen.findByRole('alertdialog');
+  await user.click(screen.getByRole('button', { name: 'Ở lại' }));
+  expect(current).toHaveValue('retained draft');
+  await user.click(screen.getByRole('button', { name: 'Tải lại dữ liệu' }));
+  await user.click(screen.getByRole('button', { name: 'Bỏ thay đổi' }));
+  await waitFor(() => expect(current).toHaveValue(''));
+  expect(requests).toHaveBeenCalledTimes(1);
+});
+
+test('account with no Property options or administration can change own password and locally end its session', async () => {
+  mockAccess[fixtureActors.Delegate.id].assignments = [];
+  const { user, client, router } = await mount(
+    '/app/users?scope=all',
+    'delegate',
+  );
+  await screen.findByText('Không có quyền truy cập');
+  await user.click(screen.getByRole('button', { name: /Tài khoản:/ }));
+  await user.click(screen.getByRole('menuitem', { name: 'Đổi mật khẩu' }));
+  const current = await screen.findByLabelText('Mật khẩu hiện tại');
+  await waitFor(() => expect(current).toBeEnabled());
+  await user.type(current, 'demo');
+  await user.type(screen.getByLabelText('Mật khẩu mới'), 'Synthetic-New-123!');
+  await user.type(
+    screen.getByLabelText('Xác nhận mật khẩu mới'),
+    'Synthetic-New-123!',
+  );
+  await user.click(
+    screen.getByRole('button', { name: 'Xác nhận đổi mật khẩu' }),
+  );
+  await screen.findByText('Đã đổi mật khẩu. Vui lòng đăng nhập lại.');
+  expect(useNotifications.getState().notifications).toMatchObject([
+    { type: 'success', resource: 'users:own-password' },
+  ]);
+  expect(router.state.location.pathname).toBe('/login');
+  expect(tokenStore.read()).toBeNull();
+  await waitFor(() => expect(client.getQueryCache().getAll()).toHaveLength(0));
+  expect(client.getMutationCache().getAll()).toHaveLength(0);
+});
+
+test('closing a dirty own-password dialog uses shared discard confirmation and clears secrets', async () => {
+  const { user } = await mount('/app/users?scope=all');
+  await user.click(await screen.findByRole('button', { name: /Tài khoản:/ }));
+  await user.click(screen.getByRole('menuitem', { name: 'Đổi mật khẩu' }));
+  const password = await screen.findByLabelText('Mật khẩu mới');
+  await waitFor(() => expect(password).toBeEnabled());
+  await user.type(password, 'Synthetic-New-123!');
+  await user.click(screen.getByRole('button', { name: 'Hủy' }));
+  await screen.findByRole('alertdialog');
+  await user.click(screen.getByRole('button', { name: 'Ở lại' }));
+  expect(password).toHaveValue('Synthetic-New-123!');
+  await user.click(screen.getByRole('button', { name: 'Hủy' }));
+  await user.click(screen.getByRole('button', { name: 'Bỏ thay đổi' }));
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+  );
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: /Tài khoản:/ })).not.toHaveStyle(
+      'pointer-events: none',
+    ),
+  );
+  await user.click(screen.getByRole('button', { name: /Tài khoản:/ }));
+  await user.click(screen.getByRole('menuitem', { name: 'Đổi mật khẩu' }));
+  expect(await screen.findByLabelText('Mật khẩu mới')).toHaveValue('');
+});

@@ -62,7 +62,7 @@ test('scope label is hidden for global roles and retained in other access editor
   await expect(page.getByLabel('Phạm vi hiện tại')).toHaveCount(0);
   // Keep the fixture-backed session alive through client-side navigation.
   await page.getByRole('link', { name: 'Quay lại danh sách' }).click();
-  await page.getByRole('tab', { name: 'Người dùng', exact: true }).click();
+  await page.getByRole('tab', { name: 'Quyền người dùng', exact: true }).click();
   await page
     .locator(
       'a[href^="/app/access/users/00000000-0000-4000-8000-000000000002"]',

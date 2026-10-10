@@ -21,6 +21,8 @@ type SessionState = {
   refresh: () => Promise<void>;
   revalidateActor: () => Promise<CurrentActor | null>;
   signOut: () => Promise<void>;
+  endLocalSession: (reason?: 'password-changed') => void;
+  sessionEndReason: 'password-changed' | null;
 };
 
 const SessionContext = React.createContext<SessionState | null>(null);
@@ -38,6 +40,8 @@ export const SessionProvider = ({
 }: SessionProviderProps) => {
   const [actor, setActor] = React.useState<CurrentActor | null>(null);
   const [status, setStatus] = React.useState<SessionState['status']>('loading');
+  const [sessionEndReason, setSessionEndReason] =
+    React.useState<SessionState['sessionEndReason']>(null);
   const generation = React.useRef(0);
 
   React.useEffect(() => {
@@ -79,9 +83,18 @@ export const SessionProvider = ({
     () => ({
       actor,
       status,
+      sessionEndReason,
       can: (capability) => can(actor, capability),
       canAny: (capabilities) => canAny(actor, capabilities),
+      endLocalSession: (reason) => {
+        generation.current += 1;
+        setSessionEndReason(reason ?? null);
+        tokenStore.clear();
+        setActor(null);
+        setStatus('anonymous');
+      },
       signIn: async (input) => {
+        setSessionEndReason(null);
         const requestGeneration = ++generation.current;
         try {
           const signedInActor = await port.signIn(input);
@@ -132,6 +145,7 @@ export const SessionProvider = ({
         }
       },
       signOut: async () => {
+        setSessionEndReason(null);
         generation.current += 1;
         try {
           await port.signOut();
@@ -141,7 +155,7 @@ export const SessionProvider = ({
         }
       },
     }),
-    [actor, port, status],
+    [actor, port, status, sessionEndReason],
   );
 
   return (

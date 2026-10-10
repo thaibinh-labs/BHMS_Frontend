@@ -27,21 +27,28 @@ const createTokenRefresher = (client: SessionHttpClient) => {
 
     const tokens = tokenStore.read();
     if (!tokens) return Promise.resolve(null);
+    // Local password-change cleanup must win over an already pending refresh.
+    let sessionChanged = false;
+    const unsubscribe = tokenStore.subscribe(() => {
+      sessionChanged = true;
+    });
 
     refreshInFlight = client
       .post<unknown>(apiRoutes.session.refresh, {
         refreshToken: tokens.refreshToken,
       })
       .then((response) => {
+        if (sessionChanged) return null;
         const refreshedTokens = normalizeBearerTokens(response);
         tokenStore.write(refreshedTokens);
         return refreshedTokens.accessToken;
       })
       .catch(() => {
-        tokenStore.clear();
+        if (!sessionChanged) tokenStore.clear();
         return null;
       })
       .finally(() => {
+        unsubscribe();
         refreshInFlight = null;
       });
 

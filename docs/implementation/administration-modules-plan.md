@@ -1,10 +1,11 @@
 # Administration modules — implementation plan and checklist
 
 Date: 2026-10-09
-Status: D0 and D1 implemented; Users workflows (D2), Access editor completion (D3), and later release gates remain pending. One protected Owner UI preference remains provisional.
+Status: D0, D1, and Users workflows (D2) implemented; Access editor completion (D3) and later release gates remain pending. Authenticated live acceptance is blocked by missing dedicated credentials/dataset. One protected Owner UI preference remains provisional.
 Release boundary: Complete supported Users and Access Control workflows using existing APIs; expose Audit as unavailable and specify its deferred read requirements.
 
 D0/D1 evidence and implementation boundaries: [administration-foundation-verification.md](administration-foundation-verification.md).
+D2 evidence and implementation boundaries: [administration-users-verification.md](administration-users-verification.md).
 
 ## 1. Decisions, evidence, and scope
 
@@ -39,7 +40,7 @@ Source references:
 - [Default-role seeding and critical Owner restoration](../../../BHMS_Backend/src/Infrastructure/Data/ApplicationDbContextInitialiser.cs).
 - [DEC-074 decision log](../../../BHMS_Specifications/00-foundation/decision-log.md) and [User/Permission/Audit specification](../../../BHMS_Specifications/01-domain/user-permission-audit-specification.md), especially REQ-PERM-001–016 and AC-MG06-007–012.
 
-The current frontend has access lists/editors, Property discovery, and contextual authorization. It has no account creation/profile/lifecycle/password UI, no Audit viewer, and no semantic unchanged-save guard in the access editors. Earlier implementation notes are not evidence that those features exist in this checkout.
+At the original planning baseline, the frontend had access lists/editors, Property discovery, and contextual authorization, without account creation/profile/lifecycle/password UI. D2 now supplies those account workflows, including a profile no-op guard. Audit remains unavailable and Access editor completion remains D3; see the phase-specific verification records for current evidence.
 
 Audit writing/persistence exists, but no Audit read endpoint was found in the supplied OpenAPI or current backend source. OpenAPI also does not fully describe all runtime error codes or business invariants; the endpoint/service implementation and approved specification supply those details.
 
@@ -339,7 +340,8 @@ Audit acceptance remains deferred until a concrete read contract and authenticat
 - Keep A01's minimal account-list query shared between Users and the global access target list, with one cache identity and adapter; it is one endpoint despite two consumers.
 - Keep session operations in the existing session layer; put own-password UI with account self-service, without depending on `useAccessScope`.
 - Extract reusable editor framing, form feedback, revision/no-op/draft utilities, and action controls into appropriate shared UI/lib modules. Do not make Users import access-specific authority hooks just for layout.
-- Add account wire schemas/API route builders, proper 204 handling, and a dedicated rate-limit error presentation. Preserve bearer headers, correlation IDs, abort signals, existing single-flight refresh, and existing bounded authentication recovery.
+- Reuse existing shared form labels/inputs/field errors, `form-feedback` focus handling, `notifyApiError`, and `useOperationFeedback`. Do not introduce a module-specific error summary, API-error banner, notification store, or competing feedback lifecycle. Keep domain command state only where needed for revision, authority, or transient credentials.
+- Add account wire schemas/API route builders and proper 204 handling; reuse the existing notification rate-limit presentation. Preserve bearer headers, correlation IDs, abort signals, existing single-flight refresh, and existing bounded authentication recovery.
 - Freeze the supplied contract as `docs/implementation/contracts/openapi-2026-10-09.json` when implementing the API foundation; retain the older snapshot for history. Update the API coverage/traceability records rather than presenting old notes as current evidence.
 - Model available/unavailable state separately from authorization. Route metadata must express global versus contextual authority, not only a capability array interpreted through whichever Property happens to be selected.
 
@@ -353,9 +355,24 @@ Audit acceptance remains deferred until a concrete read contract and authenticat
 
 ### 7.3 Errors and sensitive data
 
+**Applies to every remaining phase and any revised form:** local form validation
+shows messages only under the associated input or composite control, with
+`aria-invalid` / `aria-describedby` and focus on the first invalid field. Do not
+add `UserErrors`, a top-level validation summary, or a notification for local
+validation. Render group-level assignment/permission errors beside that group.
+
+Report API command success/failure once at the request boundary through the
+existing notification component (`notifyApiError` / `notify`), and reuse
+`useOperationFeedback` for saved-versus-refresh-failed outcomes. Map safe server
+field errors to the inputs as well; do not repeat the API error in a separate
+form panel. Reload, access repair, and unknown-outcome lookup controls must remain
+available after the notification is dismissed, without duplicating its error
+copy. Initial read/authorization/missing-record state surfaces remain applicable.
+
 | Condition | Required behavior |
 | --- | --- |
-| Validation / duplicate role-name validation | Associate safe errors with fields; retain draft; no success notification |
+| Local validation | Inline field/group messages only; focus first invalid field; zero writes and zero notifications |
+| API validation / duplicate role-name validation | One shared error notification plus safe inline field errors; retain draft; no success notification |
 | `duplicate_resource` | Explain collision; map account login collision to its field where known |
 | `lifecycle_conflict` or readable/last-Owner validation | Explain blocked action and actionable repair; do not claim it is stale data |
 | `concurrency_conflict` | Preserve draft and require explicit reload/discard; optional returned current version is informational |
@@ -373,7 +390,7 @@ Audit acceptance remains deferred until a concrete read contract and authenticat
 
 ### 7.4 Accessibility and responsive behavior
 
-- Reuse shared labels, focused validation summaries, accessible dialogs, visible focus, and 44px frequent action targets.
+- Reuse shared labels, inline field errors and invalid-field focus, accessible dialogs, visible focus, and 44px frequent action targets; no separate form validation summary.
 - For account/member lists, keep display name, status, and labelled detail action usable on small screens; use the existing keyboard-scrollable table wrapper if width requires scrolling.
 - Role lists keep name, shared/local ownership, activity, capability count, and labelled detail action. Permission editors retain grouped compact lists and effective-permission explanations.
 - Sticky toolbars must not obscure focused fields; maintain scroll padding. No page-level horizontal overflow at 375px or at 200% zoom.
@@ -382,6 +399,9 @@ Audit acceptance remains deferred until a concrete read contract and authenticat
 ## 8. Delivery checklist and acceptance gates
 
 All unchecked items below are implementation work, not evidence of completed functionality.
+Every form delivered in D2–D5 must follow section 7.3's feedback contract. Review
+existing shared mechanisms before adding helpers; frontend validation and API
+outcomes are separate acceptance cases.
 
 ### D0 — Contract and policy baseline
 
@@ -402,16 +422,18 @@ All unchecked items below are implementation work, not evidence of completed fun
 
 ### D2 — Users
 
-- [ ] US-01: A01/U02 account list/detail, accurate fields, pagination/search, empty/error states, and access links.
-- [ ] US-02: U01 guided atomic onboarding, per-Property role lookup, duplicate/invalid access feedback, and secret-free review.
-- [ ] US-03: U03 revision-safe profile editing and semantic no-op guard.
-- [ ] US-04: U04/U05 explicit lifecycle actions, self/last-Owner/readable guards, and access-repair navigation.
-- [ ] US-05: U06 reset another account, reason/confirmation, inactive-target behavior, and credential cleanup.
-- [ ] US-06: U07 own-password dialog, 204 success, password errors, 429, and mandatory login after success.
-- [ ] Confirm profile editing and status/password/access changes have the correct distinct session effects.
+- [x] US-01: A01/U02 account list/detail, accurate fields, pagination/search, empty/error states, and access links.
+- [x] US-02: U01 guided atomic onboarding, per-Property role lookup, duplicate/invalid access feedback, and secret-free review.
+- [x] US-03: U03 revision-safe profile editing and semantic no-op guard.
+- [x] US-04: U04/U05 explicit lifecycle actions, self/last-Owner/readable guards, and access-repair navigation.
+- [x] US-05: U06 reset another account, reason/confirmation, inactive-target behavior, and credential cleanup.
+- [x] US-06: U07 own-password dialog, 204 success, password errors, 429, and mandatory login after success.
+- [x] Confirm profile editing and status/password/access changes have the correct distinct session effects in frontend handling and mocks; deployed Identity/session enforcement remains a live/backend gate.
+- [x] Apply shared inline-only local validation and notification-owned API feedback to every Users form/dialog; preserve recovery controls after notification dismissal.
 
 ### D3 — Access Control
 
+- [ ] Apply section 7.3 to member, role, and global-access forms: reuse shared mechanisms, remove duplicate form summaries/API-error panels, and keep recovery controls independent of toast visibility.
 - [ ] AC-01: actor/P authority, capability metadata, fail-closed editing, and no cross-Property union.
 - [ ] AC-02: A01/A02/A03 global complete replacement, onboarding/reinstatement, Owner transitions, and untouched-row preservation.
 - [ ] AC-03: A07/A08/A09/A10/A11 contextual member editing, role/grant source separation, full-result ceiling, and self/Owner guards.
@@ -446,7 +468,7 @@ All unchecked items below are implementation work, not evidence of completed fun
 | T18 | Open protected Owner editor; separately exercise server restrictions on deactivation/critical-key removal | UI is read-only and sends zero writes under the provisional default; backend remains responsible for its existing protection rules |
 | T19 | Edit profile then submit stale access draft for same target | Conflict retains draft; no automatic revision substitution |
 | T20 | Background refetch, semantic reorder, change-and-revert, or reason-only profile edit | Draft retained; semantic no-op submits zero writes |
-| T21 | Create/reset/change password validation, wrong password, or 429 | Safe field/action feedback; no automatic credential replay or secret logging |
+| T21 | Local validation; create/reset/change password API validation, wrong password, or 429 | Local errors only below fields/groups with zero writes/toasts; API result reported once by shared notifications, safe server field errors inline; no automatic credential replay or secret logging |
 | T22 | Successful own-password change | 204 handled; tokens/cache cleared; login required |
 | T23 | Reactivate inactive staff with missing access | Rejected; Owner repairs access separately, reloads, and retries |
 | T24 | Successful save followed by refresh failure or transport-unknown create | Distinct recovery states; no false failed-save notification or automatic duplicate write |
@@ -468,6 +490,7 @@ yarn playwright test --workers=1
 Use focused Playwright files while developing; run the relevant regression set once final changes pass. If shared UI changes, also build Storybook and run its relevant smoke/interaction checks. Do not rewrite unrelated code or weaken authorization/rate limiting to make checks pass.
 
 - [ ] Contract and meaningful policy/form tests cover T01–T24; test zero network writes for no-op submissions.
+- [ ] Every changed form has inline-only local validation, first-invalid-field focus, and zero validation notifications; API responses use the shared notification path once, with field errors mapped and recovery usable after dismissal. Review reuse before accepting new helpers/components.
 - [ ] MSW/browser journeys validate supported UI workflows without claiming live server enforcement.
 - [ ] Live journeys use dedicated `BHMS_E2E_*` accounts/dataset and no mocking. Extend the existing live suite deliberately for account creation/status/password scenarios; use only disposable targets and restore supported state where feasible.
 - [ ] Backend functional/integration evidence establishes actual Identity token revocation, Property isolation, shared/local role invalidation, audit atomicity, and PostgreSQL concurrency for T08–T19/T25.
