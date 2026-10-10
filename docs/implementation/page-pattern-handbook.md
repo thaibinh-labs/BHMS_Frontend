@@ -1,13 +1,13 @@
 # BHMS page-pattern handbook
 
-Version: 1.0 · Contract agreed: 2026-10-10 · Rollout: PS-0 complete, UI migration pending.
+Version: 1.0 · Contract agreed: 2026-10-10 · Rollout: shared foundations implemented; feature migration pending.
 
 This is the implementation contract for page composition and interaction. Use
 [DESIGN.md](../DESIGN.md) for visual foundations, the
 [surface coverage manifest](page-surface-inventory.md) for destinations, and the
 [page-system plan](page-system-plan.md) for task status and acceptance evidence.
 Registration in route metadata is a declaration of the target contract, not proof
-that a page has adopted it. PS-1 implements the shared APIs specified below.
+that a page has adopted it. PS-1 supplies the [shared APIs](page-system-foundations.md) specified below; [verification](page-system-foundations-verification.md) records their evidence.
 
 ## Authority and migration
 
@@ -35,7 +35,7 @@ guidance govern operational UI.
 
 ## Page ownership and route metadata
 
-`AppShell` owns the authenticated main landmark. The proposed `PageShell` renders
+`AppShell` owns the authenticated main landmark. `PageShell` renders
 inside it and never adds another main. One page shell owns breadcrumbs, heading,
 width, gutters and page actions; tabs and feature frames must not repeat those.
 
@@ -164,8 +164,7 @@ to current lists without a supported business contract.
 
 ## Drafts, no-op submissions and recovery
 
-Features project editable values into normalized business values; shared comparison
-support will work with RHF and controlled forms. RHF `isDirty` alone cannot establish
+Features project editable values into normalized business values; [shared comparison support](page-system-foundations.md#semantic-change-comparison) works with RHF and controlled forms. RHF `isDirty` alone cannot establish
 a meaningful change. Ignore noneditable/display fields; trim/order/normalize only
 where the domain contract makes those values equivalent. Disable unchanged update
 Save with accessible `Không có thay đổi` and guard the submit path to perform zero

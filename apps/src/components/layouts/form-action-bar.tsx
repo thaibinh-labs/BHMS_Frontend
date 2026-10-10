@@ -1,0 +1,98 @@
+import { useId, useLayoutEffect, type ReactNode } from 'react';
+
+import { Button } from '@/components/ui/button';
+import { cn } from '@/utils/cn';
+
+import { ActionReason } from './action-reason';
+import { useElementSize } from './use-element-size';
+
+const stickyBars = new Map<HTMLElement, number>();
+const updateScrollInset = () => {
+  document.documentElement.style.setProperty(
+    '--sticky-form-height',
+    `${Math.max(0, ...stickyBars.values())}px`,
+  );
+};
+
+export type FormActionBarProps = {
+  form?: string;
+  submitLabel?: string;
+  cancelLabel?: string;
+  onCancel?: () => void;
+  pending?: boolean;
+  unchanged?: boolean;
+  disabledReason?: string;
+  placement?: 'inline' | 'sticky';
+  leading?: ReactNode;
+};
+
+export const FormActionBar = ({
+  form,
+  submitLabel = 'Lưu thay đổi',
+  cancelLabel = 'Hủy',
+  onCancel,
+  pending = false,
+  unchanged = false,
+  disabledReason,
+  placement = 'inline',
+  leading,
+}: FormActionBarProps) => {
+  const id = useId();
+  const { ref, height } = useElementSize<HTMLDivElement>();
+  const reason = pending
+    ? 'Đang lưu thay đổi'
+    : disabledReason ?? (unchanged ? 'Không có thay đổi' : undefined);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (placement !== 'sticky' || !element) return;
+    stickyBars.set(element, height);
+    updateScrollInset();
+    return () => {
+      stickyBars.delete(element);
+      updateScrollInset();
+    };
+  }, [placement, ref, height]);
+  return (
+    <div
+      ref={ref}
+      data-form-actions={placement}
+      role="group"
+      aria-label="Thao tác biểu mẫu"
+      className={cn(
+        'min-w-0 border-t bg-background py-4',
+        placement === 'sticky' && 'form-actions-sticky',
+      )}
+    >
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-toolbar">
+        {leading && <div className="min-w-0 flex-1">{leading}</div>}
+        {onCancel && (
+          <Button
+            type="button"
+            size="lg"
+            variant="outline"
+            disabled={pending}
+            onClick={onCancel}
+          >
+            {cancelLabel}
+          </Button>
+        )}
+        <Button
+          type="submit"
+          aria-label={submitLabel}
+          form={form}
+          size="lg"
+          disabled={Boolean(reason)}
+          isLoading={pending}
+          aria-describedby={reason ? id : undefined}
+        >
+          {submitLabel}
+        </Button>
+      </div>
+      {reason && (
+        <ActionReason id={id} pending={pending} className="text-right">
+          {reason}
+        </ActionReason>
+      )}
+    </div>
+  );
+};

@@ -1,0 +1,144 @@
+# Page-system shared foundations
+
+Implemented: 2026-10-10. Shared APIs are available; production surface migration
+remains assigned to PS-2 through PS-4. See the [handbook](page-pattern-handbook.md)
+for the design contract and [verification](page-system-foundations-verification.md)
+for evidence and limits.
+
+## Composition and ownership
+
+Import public components/types from `@/components/layouts`. `AppShell` owns main;
+`PageShell` owns the page h1, document title, breadcrumbs, actions and content width.
+`PageSection` adds h2/h3 sections, `EntitySummary` accepts identity/status/metadata
+slots, and `PageContent` composes toolbar/results/pagination without fetching data.
+Use `ContentActionBar` for feature-owned search/filter controls and resolved actions.
+No shared component imports a feature adapter or establishes authorization.
+
+```tsx
+<PageShell
+  title="Người dùng"
+  breadcrumbs={[{ label: "BHMS", href: "/app" }, { label: "Người dùng" }]}
+  contentWidth="fluid"
+  actions={[
+    {
+      id: "create",
+      kind: "link",
+      label: "Tạo người dùng",
+      to: "/app/users/new?scope=all",
+      priority: "primary",
+    },
+  ]}
+>
+  <PageContent
+    toolbar={<ContentActionBar controls={searchControls} />}
+    pagination={pagination}
+  >
+    {results}
+  </PageContent>
+</PageShell>
+```
+
+`title` must be nonempty. Default h1 presentation is visually hidden; pass
+`headingPresentation="compact"` for meaningful entity/task identity. Children
+must not add another h1. Native div attributes are forwarded. Breadcrumbs preserve
+root/immediate parent/current, collapse intervening items into a Radix menu and
+wrap complete labels instead of truncating the only name.
+
+`PagePattern`/`PageWidth` live in shared `page-types.ts`; the app page catalogue
+imports those types. Module base paths/default titles still derive from the route
+catalogue. Migration IDs remain documentation-only.
+
+## Actions and measured overflow
+
+`PageAction` is a discriminated link/command union with stable `id`, `label`,
+optional `icon`, `priority`, `tone`, `placement`, `visible`, `disabledReason` and
+`pending`. Features resolve these fields before rendering. A group may have no
+primary; duplicate IDs or multiple visible primaries throw a contract error.
+
+`PageActionBar` measures its container and noninteractive label samples with
+ResizeObserver. The measurement nodes are aria-hidden, unfocusable and clipped
+to zero-sized bounds. The primary (or first eligible action) remains direct and
+wraps when needed; one secondary can remain direct when measured widths plus the
+overflow trigger fit. Explicit overflow placement is respected, declared order is
+retained, and destructive menu runs have separators. Native links remain links.
+
+Relocation renders one interactive action copy and moves focus to its new direct
+control or the overflow trigger. Disabled menu commands remain keyboard-readable
+with a visible reason and guard their selection handler. Disabled direct controls
+have a separately focusable explanation. Pending names remain stable.
+
+## Forms and sticky geometry
+
+```tsx
+<form id="profile-form" onSubmit={handleSubmit}>...</form>
+<FormActionBar
+  form="profile-form"
+  placement="sticky"
+  unchanged={!changes.changed}
+  pending={pending}
+  disabledReason={blockedReason}
+  onCancel={requestGuardedCancel}
+/>
+```
+
+Omit `form` when the bar is inside its form. Short forms default to inline actions.
+Use one action bar per active form; the component does not decide cancel/discard
+policy. `submitLabel`, `cancelLabel` and `leading` support task-specific labels or
+step navigation. Pending state disables both submit and cancel; unchanged updates
+expose `Không có thay đổi`. Feature submit handlers still own pending/authority
+guards and validation.
+
+Sticky footers stay in normal document flow, reserving their measured full height.
+ResizeObserver publishes the largest mounted sticky footer height to the shared
+scroll inset, including wrapped rows and safe-area padding. Header/footer tokens
+also drive scroll margins; the page frame brings an obscured focused control back
+into view. Render only the active tab's footer; do not mount overlapping sticky
+actions in hidden editors. Layering is form 30, shell 40, overlay 50, notifications 70.
+
+## Semantic change comparison
+
+`useFormChanges({ values, initialValues, project })` supports controlled forms.
+`useRHFFormChanges(form, project)` subscribes to RHF values using the same baseline
+contract. The feature projects editable values into plain serializable semantic
+data: trim strings, sort/deduplicate arrays or ignore revisions only when those
+transformations represent business equivalence. Generic comparison stabilizes
+object keys and preserves array order. Unsupported/nonfinite values must be
+normalized explicitly; they are not silently compared as equal.
+
+```tsx
+const changes = useRHFFormChanges(form, (values) => ({
+  name: values.name.trim(),
+}));
+const submit = form.handleSubmit(
+  changes.guardSubmit(async (values) => {
+    const committed = await save(values);
+    changes.acceptCommitted(committed);
+    // Feature-owned reset is safe only if no newer draft was entered while pending.
+  }),
+);
+```
+
+`changed` controls update Save; `guardSubmit` checks the actual submitted values
+against the current baseline so unchanged/reverted data performs zero writes.
+Neither background props/refetch nor RHF `isDirty` replaces the baseline.
+`acceptCommitted` and `acceptReload` accept authoritative values explicitly; these
+operations never reset inputs or adopt revisions themselves. Features retain
+draft/revision ownership, pending-edit preservation and stale-write recovery.
+Create/status/password/removal commands use their own eligibility rules.
+
+Mount a distinct editor identity when entity/scope changes, after the existing
+navigation guard permits it. Do not reuse one baseline across unrelated entities.
+Access editors still use their original dirty behavior until their PS-3 migration.
+
+## Compatibility and examples
+
+`PageContainer` delegates framing to the same internal `PageFrame` and preserves
+its titleless API, legacy Breadcrumb4 behavior and arbitrary action nodes. It is
+deprecated. ESLint blocks new named-barrel/direct imports outside a fixed allowlist
+of existing consumers; reduce that allowlist as each surface migrates. General
+route/generator/adoption enforcement remains PS-5 work.
+
+Canonical Storybook: `Layouts/Page system` → Reference, NoPrimary, EmptyActions,
+Pending, WidthModes. A Vite-only HTML fixture under `e2e/fixtures` mounts the same
+synthetic example inside AppShell. It adds no product route, API or business data.
+Settings/content/dashboard/bulk stories beyond these shared slots remain PS-5.

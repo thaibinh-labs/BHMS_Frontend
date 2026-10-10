@@ -1,8 +1,8 @@
 # BHMS Page System: Detailed Implementation Plan and Tracking Checklist
 
 - **Date:** 2026-10-10
-- **Version:** 1.0
-- **Status:** PS-0 complete; target contracts, coverage and route metadata published. Visual/workflow migration has not started.
+- **Version:** 1.1
+- **Status:** PS-0 and PS-1 complete; shared tokens, page/action/form APIs and verification delivered. Production surface migration starts with PS-2.
 - **Scope:** All current frontend surfaces, plus reusable patterns for future pages.
 - **Application:** `apps` (React 18, Vite, TypeScript, Tailwind 3, Radix).
 
@@ -14,12 +14,13 @@ feedback must be predictable across BHMS. Content remains appropriate to the tas
 a list, detail, form, dashboard, or reading page must not be forced into the same
 internal layout.
 
-This file is the execution and tracking record for the agreed redesign. It does
-not claim that the proposed components, workflows, or verification already exist.
+This file is the execution and tracking record for the agreed redesign. Checked
+tasks identify delivered work; later phase contracts remain pending.
 [DESIGN.md](../DESIGN.md) and the [page-pattern handbook](page-pattern-handbook.md)
 now publish the target contract. The [token reference](ui-token-reference.md)
 distinguishes current runtime values, and the [coverage manifest](page-surface-inventory.md)
-maps every destination. See [PS-0 verification](page-system-ps0-verification.md).
+maps every destination. See [PS-0 verification](page-system-ps0-verification.md) and
+[foundation verification](page-system-foundations-verification.md).
 
 ### 1.1 Tracking rules
 
@@ -120,6 +121,11 @@ comparison baseline; PS-0 corrects Users catalogue availability and adds typed
 target page registrations. Runtime still lacks the proposed PageShell, unified
 User tabs, semantic Access no-op support and common sticky footer. The refreshed
 manifest explicitly includes session/provider recovery and SF-26 shell overlays.
+
+PS-1 refresh: checkpoint `4c58405`, 2026-10-10. Shared PageShell, action/form
+components, semantic form helpers and foundation tokens now exist. The table
+below retains the initial audit baseline; unified Users and production Access
+no-op/footer migration remain pending. See [foundation verification](page-system-foundations-verification.md).
 
 The source was inspected during planning and rechecked when preparing this file.
 The working tree was clean before this documentation addition.
@@ -235,8 +241,9 @@ AppShell: global header, navigation, one main landmark
 
 ### 4.4 Public component contracts
 
-The following describes the intended minimum interface, not an implementation
-already present in the repository.
+The shared core below is implemented in PS-1; [foundation usage](page-system-foundations.md)
+describes the concrete APIs. `BulkActionBar` remains a PS-5 contract. Feature
+composition and route adoption remain assigned to later phases.
 
 | Component/type      | Contract                                                                                                                      |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -593,7 +600,7 @@ owners when execution begins without changing technical scope.
 | Phase                                 | Responsibility            | Dependency                | Status      | Exit gate                                                            |
 | ------------------------------------- | ------------------------- | ------------------------- | ----------- | -------------------------------------------------------------------- |
 | PS-0: Contract and inventory          | Frontend lead             | This agreed plan          | Done        | Runtime/design baseline and all surface destinations are recorded.   |
-| PS-1: Shared foundations              | Frontend platform         | PS-0                      | Not started | New contracts and canonical base examples pass focused verification. |
+| PS-1: Shared foundations              | Frontend platform         | PS-0                      | Done        | New contracts and canonical base examples pass focused verification. |
 | PS-2: Users reference journey         | Users + platform          | PS-1                      | Not started | SF-01 to SF-04 and relevant dialogs meet the new contract.           |
 | PS-3: Access migration                | Access + platform         | PS-1; PS-2 reuse contract | Not started | SF-05 to SF-11 and relevant dialogs meet the new contract.           |
 | PS-4: Remaining surfaces              | App composition           | PS-1                      | Not started | SF-12 to SF-26 complete without activating deferred features.        |
@@ -633,31 +640,34 @@ Completed 2026-10-10; evidence: [PS-0 verification](page-system-ps0-verification
 
 ### 9.4 PS-1: Shared foundations
 
-- [ ] **PS-100** Apply semantic foundation tokens, header/gutters/type scales, and
+- [x] **PS-100** Apply semantic foundation tokens, header/gutters/type scales, and
       matching Storybook token references; measure changed contrast pairs.
-- [ ] **PS-101** Implement `PageShell` with title metadata, one heading, navigation,
+- [x] **PS-101** Implement `PageShell` with title metadata, one heading, navigation,
       width modes, and native DOM attributes.
-- [ ] **PS-102** Implement breadcrumb collapse/reveal and accurate current-item
+- [x] **PS-102** Implement breadcrumb collapse/reveal and accurate current-item
       semantics; support long Vietnamese labels without page overflow.
-- [ ] **PS-103** Implement typed link/command action descriptors and shared direct
+- [x] **PS-103** Implement typed link/command action descriptors and shared direct
       and overflow rendering with priority, tone, pending, and disabled explanation.
-- [ ] **PS-104** Implement measured container-responsive action placement; verify
+- [x] **PS-104** Implement measured container-responsive action placement; verify
       one interactive copy, stable ordering, and focus across width changes.
-- [ ] **PS-105** Implement `FormActionBar` with native submit association, inline
+- [x] **PS-105** Implement `FormActionBar` with native submit association, inline
       and sticky variants, cancel, unchanged/blocked descriptions, and pending guards.
-- [ ] **PS-106** Centralize sticky offsets, safe-area padding, reserved footer
+- [x] **PS-106** Centralize sticky offsets, safe-area padding, reserved footer
       space, stacking, and focus/validation scroll protection.
-- [ ] **PS-107** Add `PageSection`, `EntitySummary`, and slot-based content-pattern
+- [x] **PS-107** Add `PageSection`, `EntitySummary`, and slot-based content-pattern
       composition without importing feature adapters or transport.
-- [ ] **PS-108** Introduce shared semantic change comparison/baseline support for
+- [x] **PS-108** Introduce shared semantic change comparison/baseline support for
       RHF and controlled forms; test meaningful normalization and zero-write guards.
-- [ ] **PS-109** Add a temporary `PageContainer` compatibility adapter and block
+- [x] **PS-109** Add a temporary `PageContainer` compatibility adapter and block
       new consumers; preserve existing callers until migrated.
-- [ ] **PS-110** Add canonical shell/action/form stories and focused tests for
+- [x] **PS-110** Add canonical shell/action/form stories and focused tests for
       empty actions, absent primary, long labels, overflow, disabled, and pending states.
 
 **Gate PS-1:** foundations work independently in Storybook and a test host;
 presentation has no business-policy responsibility or duplicate shared API.
+
+Completed 2026-10-10; evidence: [foundation verification](page-system-foundations-verification.md)
+(EV-005). Production surfaces remain unmigrated; PS-2 is next.
 
 ### 9.5 PS-2: Users reference journey
 
@@ -896,13 +906,14 @@ after checks pass without a new change or unresolved concern.
 
 ### 12.1 Evidence ledger
 
-| Evidence ID | Date       | Tasks/surfaces             | Level                        | Result / reference                                                                                                                                                  | Limitation                                                           |
-| ----------- | ---------- | -------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| EV-000      | 2026-10-10 | Planning baseline          | Source                       | Current routes, page frames, Users/Access editor composition, and existing documents inspected.                                                                     | Source evidence only.                                                |
-| EV-001      | 2026-10-10 | Previous planning baseline | CLI checks                   | `yarn check-types` and `yarn lint` passed during the preceding planning turn.                                                                                       | Not new implementation verification; not rerun by writing this file. |
-| EV-002      | 2026-10-10 | Previous planning baseline | Mock browser                 | Representative Users/Access layout review with synthetic credentials and no business writes.                                                                        | Not a complete responsive audit or live backend acceptance.          |
-| EV-003      | 2026-10-10 | PS-DOC-01                  | Documentation                | Plan/checklist file created; artifact validation recorded in the task handoff.                                                                                      | No runtime implementation.                                           |
-| EV-004      | 2026-10-10 | PS-000–PS-005              | Source + focused tests + CLI | [PS-0 verification](page-system-ps0-verification.md): contract/manifest published; type-check and targeted lint pass; 79 tests pass; document/coverage checks pass. | No UI migration, browser, Storybook or live backend acceptance.      |
+| Evidence ID | Date       | Tasks/surfaces             | Level                            | Result / reference                                                                                                                                                                                             | Limitation                                                                                             |
+| ----------- | ---------- | -------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| EV-000      | 2026-10-10 | Planning baseline          | Source                           | Current routes, page frames, Users/Access editor composition, and existing documents inspected.                                                                                                                | Source evidence only.                                                                                  |
+| EV-001      | 2026-10-10 | Previous planning baseline | CLI checks                       | `yarn check-types` and `yarn lint` passed during the preceding planning turn.                                                                                                                                  | Not new implementation verification; not rerun by writing this file.                                   |
+| EV-002      | 2026-10-10 | Previous planning baseline | Mock browser                     | Representative Users/Access layout review with synthetic credentials and no business writes.                                                                                                                   | Not a complete responsive audit or live backend acceptance.                                            |
+| EV-003      | 2026-10-10 | PS-DOC-01                  | Documentation                    | Plan/checklist file created; artifact validation recorded in the task handoff.                                                                                                                                 | No runtime implementation.                                                                             |
+| EV-004      | 2026-10-10 | PS-000–PS-005              | Source + focused tests + CLI     | [PS-0 verification](page-system-ps0-verification.md): contract/manifest published; type-check and targeted lint pass; 79 tests pass; document/coverage checks pass.                                            | No UI migration, browser, Storybook or live backend acceptance.                                        |
+| EV-005      | 2026-10-10 | PS-100–PS-110              | Source + unit + browser + builds | [Foundation verification](page-system-foundations-verification.md): 384 unit tests; final 16 focused tests; 2 foundation, 3 Storybook, 10 shell and 7 role-layout browser checks; type/lint/build checks pass. | Shared foundations and synthetic examples; no production journey migration or live backend acceptance. |
 
 For new entries include the command/spec or observation, commit/PR where available,
 date, outcome, and any environment restriction. Never log secrets in evidence.
@@ -947,6 +958,7 @@ or a shortcut around business authorization.
 | Date       | Version | Change                                                                                                                                                                        |
 | ---------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-10-10 | 1.0     | Captured confirmed redesign decisions, detailed contracts, current/future surface inventory, phased implementation tasks, review checklists, and verification/evidence rules. |
+| 2026-10-10 | 1.1     | Completed shared foundation tasks PS-100–PS-110, recorded app/Storybook verification and retained production migration boundaries.                                            |
 
 ## 13. Reference guidance
 

@@ -1,8 +1,9 @@
 # BHMS — Calm enterprise blue page system
 
 **Design authority:** page-system v1.0, agreed 2026-10-10. PS-0 publishes the
-contract; PS-1 onward migrates the runtime. The current implementation is the
-2026-10-07 Ocean Blue compact shell, with later Users workflows.
+contract; PS-1 now implements shared tokens and page/action/form foundations.
+Existing feature surfaces retain legacy framing until their assigned migration.
+See [foundation verification](implementation/page-system-foundations-verification.md).
 
 Use the [page-pattern handbook](implementation/page-pattern-handbook.md) for
 composition/actions, [coverage manifest](implementation/page-surface-inventory.md)
@@ -48,8 +49,7 @@ tokens. No component defines palette literals.
 The font stack is Inter, Segoe UI and system sans without a font download.
 Actual rendering depends on locally available fonts. Target type roles are
 20/28px compact entity identity, 17/24px section headings, 14/21px body/table,
-and 12/18px secondary copy. Mobile input text is 16px. Weights are 400, 500 and 600. Do not add generic large title bands to operational pages. Existing
-28/34px desktop and 25/31px mobile title utilities are unmigrated runtime values.
+and 12/18px secondary copy. Mobile input text is 16px. Weights are 400, 500 and 600. Do not add generic large title bands to operational pages. The page-title utility now uses the compact identity scale at every breakpoint.
 
 Spacing follows 4, 8, 12, 16, 20, 24, 32, 36 and 48px.
 Radii are details 2px, supporting 4px, controls 6px, panels 8px and dialogs
@@ -72,8 +72,8 @@ Navigation becomes the existing drawer below 1024px.
 
 Widths apply inside shared gutters, shrink to fit and never create page-level
 horizontal scrolling. Header, footer offsets and focus/anchor scroll padding use
-the same semantic tokens. Runtime still has a 76px header, 36px desktop gutters
-and no common width-mode API until PS-1; see the token reference migration table.
+the same semantic tokens. The shared runtime now has a 64px header, 32px desktop gutters and PageShell
+width modes; legacy feature consumers still await migration.
 
 Breadcrumbs, optional actions and content share one light workspace and aligned gutters.
 Form controls are 40px on desktop and 44px on narrow screens; icon, menu and
@@ -96,7 +96,7 @@ Lists may visually hide that heading; details/forms show compact useful identity
 or task context. Scope and availability belong in content/state surfaces without
 a repeated title band. `AppShell` alone owns the authenticated main landmark.
 Current titleless `PageContainer` is a migration baseline, not the new-page API;
-PS-1 introduces a temporary compatibility adapter before consumers migrate.
+PS-1 supplies a compatibility adapter and blocks new consumers before migration.
 
 Page creation belongs beside navigation, search/filter beside results, item tasks
 beside the entity, and submit/cancel in the form action bar. At most one primary
@@ -145,10 +145,12 @@ storage. The theme toggle, provider and dark token overrides are removed.
 
 This contract supersedes earlier titleless-only page framing, 76px/36px target
 shell measurements, large generic page titles, separated-only global user
-presentation, and top role-submit placement. Those remain descriptions of
-unmigrated runtime where applicable, not competing active design rules.
+presentation, and top role-submit placement. Shell measurements now use the
+shared foundation tokens. Separate User composition and top role submission
+remain unmigrated runtime behavior, not competing active design rules.
 Unchanged Ocean Blue palette values above remain the default inputs. Adjustments
 require named semantic tokens and measured contrast; do not add feature palette
-literals. PS-0 does not change CSS values, page markup, workflow or accessibility
-behavior. [PS-0 verification](implementation/page-system-ps0-verification.md)
-records the actual checks; later phases must supply visual/browser evidence.
+literals. The historical PS-0 slice did not change CSS or markup. PS-1 now applies shared
+foundation values and APIs, while feature workflows remain for later phases. [PS-0 verification](implementation/page-system-ps0-verification.md)
+records that earlier slice; [foundation verification](implementation/page-system-foundations-verification.md)
+records current app/Storybook checks. Later migrations must add feature evidence.

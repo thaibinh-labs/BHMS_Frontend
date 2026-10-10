@@ -14,6 +14,10 @@ export const OperationalDimensions: Story = {
         <h1 className="text-page-title">Sizing tokens</h1>
       </section>
       <section className="space-y-toolbar rounded-card border bg-card p-form shadow-operational">
+        <div className="flex h-header items-center border-b px-content">
+          Global header — 64px; gutters — 16 / 24 / 32px
+        </div>
+        <p>Page widths — fluid / 1280px / 768px / 72ch</p>
         <div className="flex h-control items-center rounded-control bg-secondary px-3 text-body text-secondary-foreground">
           Control height — 40px desktop / 44px narrow screens
         </div>

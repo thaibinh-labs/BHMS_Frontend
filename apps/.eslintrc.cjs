@@ -14,6 +14,42 @@ module.exports = {
   plugins: ['check-file'],
   overrides: [
     {
+      files: ['src/**/*.ts', 'src/**/*.tsx'],
+      excludedFiles: [
+        'src/components/layouts/index.ts',
+        'src/components/layouts/page-container.tsx',
+        'src/components/layouts/layouts.test.tsx',
+        'src/components/layouts/layouts.stories.tsx',
+        'src/app/routes/app/users.tsx',
+        'src/app/routes/app/module-entry.tsx',
+        'src/app/routes/app/audit.tsx',
+        'src/app/routes/app/administration-route.tsx',
+        'src/features/access/components/access-common.tsx',
+      ],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            paths: [
+              {
+                name: '@/components/layouts',
+                importNames: ['PageContainer', 'PageContainerProps'],
+                message:
+                  'Use PageShell; PageContainer is a legacy migration adapter.',
+              },
+            ],
+            patterns: [
+              {
+                group: ['**/page-container'],
+                message:
+                  'Use PageShell; new PageContainer consumers are prohibited.',
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
       files: ['**/*.ts', '**/*.tsx'],
       parser: '@typescript-eslint/parser',
       settings: {

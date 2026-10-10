@@ -15,7 +15,7 @@ Every terminal `/app` path is registered once in
 `handle.page` by the [router](../../apps/src/app/router.tsx). Navigation,
 availability and authorization remain in
 [route-catalog.ts](../../apps/src/app/route-catalog.ts). The target widths are
-declarations only. Runtime still uses `PageContainer`/`AccessFrame`.
+declarations only. Shared PageShell/action/form foundations now exist, while these production routes still use `PageContainer`/`AccessFrame` pending feature migration. See [foundation verification](page-system-foundations-verification.md).
 
 Base-page paths/default titles derive from the module route catalogue; child
 segments and task titles are declared in the page catalogue, using the same owned

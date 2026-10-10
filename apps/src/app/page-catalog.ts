@@ -1,16 +1,8 @@
+import type { PagePattern, PageWidth } from '@/components/layouts/page-types';
+
 import { getAppRoute, type AppRouteMetadata } from './route-catalog';
 
-export type PagePattern =
-  | 'list'
-  | 'detail'
-  | 'form'
-  | 'wizard'
-  | 'settings'
-  | 'content'
-  | 'dashboard'
-  | 'state';
-
-export type PageWidth = 'fluid' | 'wide' | 'narrow' | 'prose';
+export type { PagePattern, PageWidth } from '@/components/layouts/page-types';
 
 /** Target contract only: registration does not certify a migrated PageShell. */
 export type PageContract =

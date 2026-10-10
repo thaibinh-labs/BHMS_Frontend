@@ -130,6 +130,9 @@ module.exports = {
       },
       maxWidth: {
         page: 'var(--page-max-width)',
+        'page-wide': 'var(--page-width-wide)',
+        'page-narrow': 'var(--page-width-narrow)',
+        'page-prose': 'var(--page-width-prose)',
       },
       spacing: {
         content: 'var(--content-gutter)',
@@ -153,6 +156,10 @@ module.exports = {
         'table-row': 'var(--table-row-height)',
       },
       fontSize: {
+        metadata: [
+          'var(--font-size-metadata)',
+          { lineHeight: 'var(--line-height-metadata)' },
+        ],
         'page-title': [
           'var(--font-size-page-title)',
           { lineHeight: 'var(--line-height-page-title)', fontWeight: '600' },

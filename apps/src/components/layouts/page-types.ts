@@ -1,0 +1,31 @@
+import type { ReactNode } from 'react';
+
+export type PagePattern =
+  | 'list'
+  | 'detail'
+  | 'form'
+  | 'wizard'
+  | 'settings'
+  | 'content'
+  | 'dashboard'
+  | 'state';
+export type PageWidth = 'fluid' | 'wide' | 'narrow' | 'prose';
+export type PageBreadcrumbItem = { label: string; href?: string };
+
+type ActionPresentation = {
+  id: string;
+  label: string;
+  icon?: ReactNode;
+  priority?: 'primary' | 'secondary';
+  tone?: 'default' | 'destructive';
+  placement?: 'auto' | 'overflow';
+  visible?: boolean;
+  disabledReason?: string;
+  pending?: boolean;
+};
+
+export type PageAction = ActionPresentation &
+  (
+    | { kind: 'link'; to: string; onSelect?: never }
+    | { kind: 'command'; onSelect: () => void; to?: never }
+  );
