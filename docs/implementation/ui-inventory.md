@@ -6,7 +6,8 @@ Page-system update, 2026-10-10: use the [surface coverage manifest](page-surface
 for current routes/branches/dialogs and migration destinations, and the
 [handbook](page-pattern-handbook.md) for the target contract. The appearance notes
 below are historical/runtime snapshots. Titleless-only framing and the role
-top-submit toolbar are superseded as target rules; migration remains pending.
+top-submit toolbar are superseded as target rules. Users/Access now use PageShell;
+the old role toolbar has been removed. Remaining surface migration is PS-4.
 **Scope:** the current `apps/src` implementation. This complements the
 historical sample cleanup ledger; it is not approval to remove code. The
 template-specific retain/adapt/exclude audit is recorded in

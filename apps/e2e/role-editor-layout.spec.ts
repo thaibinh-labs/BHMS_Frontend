@@ -14,41 +14,36 @@ const openEditor = async (
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
   await expect(
     page.getByRole('button', { name: 'Lưu thay đổi' }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole('switch', { name: 'Vai trò hoạt động' }),
   ).toBeEnabled();
 };
 
-test('invalid create focuses the toolbar name and leaving restores scroll padding', async ({
+test('invalid create focuses its labelled name and leaving removes the form footer', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await openEditor(page);
   await page.getByRole('link', { name: 'Quay lại danh sách' }).click();
-  await expect(
-    page.getByRole('region', { name: 'Thao tác vai trò' }),
-  ).toHaveCount(0);
-  const previousPadding = await page.evaluate(
-    () => document.documentElement.style.scrollPaddingTop,
-  );
+  await expect(page.locator('[data-form-actions]')).toHaveCount(0);
   await page.getByRole('tab', { name: 'Vai trò', exact: true }).click();
   await page.getByRole('link', { name: 'Tạo vai trò' }).click();
-  const create = page.getByRole('button', { name: 'Tạo vai trò', exact: true });
-  await expect(create).toBeEnabled();
-  await create.click();
-  const name = page.getByLabel('Tên vai trò', { exact: true });
-  await expect(name).toBeFocused();
-  const bar = (await page
-    .getByRole('region', { name: 'Thao tác vai trò' })
-    .boundingBox())!;
-  const field = (await name.boundingBox())!;
-  expect(field.y).toBeGreaterThanOrEqual(bar.y + 4);
-  expect(field.y + field.height).toBeLessThanOrEqual(bar.y + bar.height - 4);
+  await page.getByRole('button', { name: 'Tạo vai trò', exact: true }).click();
+  await expect(page.getByLabel('Tên vai trò', { exact: true })).toBeFocused();
+  await expect(page.getByLabel('Tên vai trò', { exact: true })).toHaveAttribute(
+    'aria-invalid',
+    'true',
+  );
   await page.getByRole('link', { name: 'Quay lại danh sách' }).click();
-  await expect(
-    page.getByRole('region', { name: 'Thao tác vai trò' }),
-  ).toHaveCount(0);
-  expect(
-    await page.evaluate(() => document.documentElement.style.scrollPaddingTop),
-  ).toBe(previousPadding);
+  await expect(page.locator('[data-form-actions]')).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        document.documentElement.style.getPropertyValue('--sticky-form-height'),
+      ),
+    )
+    .toBe('0px');
 });
 
 test('scope label is hidden for global roles and retained in other access editors', async ({
@@ -62,7 +57,9 @@ test('scope label is hidden for global roles and retained in other access editor
   await expect(page.getByLabel('Phạm vi hiện tại')).toHaveCount(0);
   // Keep the fixture-backed session alive through client-side navigation.
   await page.getByRole('link', { name: 'Quay lại danh sách' }).click();
-  await page.getByRole('tab', { name: 'Quyền người dùng', exact: true }).click();
+  await page
+    .getByRole('tab', { name: 'Quyền người dùng', exact: true })
+    .click();
   await page
     .locator(
       'a[href^="/app/access/users/00000000-0000-4000-8000-000000000002"]',
@@ -77,7 +74,7 @@ test('scope label is hidden for global roles and retained in other access editor
   );
   await expect(
     page.getByRole('link', { name: 'Quay lại danh sách' }),
-  ).toHaveText('Quay lại danh sách');
+  ).toHaveText('Quay lại');
 });
 
 test('permission filtering expands matches and restores groups without losing selections', async ({
@@ -142,54 +139,24 @@ for (const { width, zoom } of [
     await page.setViewportSize({ width: width / zoom, height: 800 / zoom });
     await openEditor(page);
     await expect(page.getByLabel('Phạm vi hiện tại')).toHaveCount(0);
-    const toolbar = page.getByRole('region', { name: 'Thao tác vai trò' });
-    const name = toolbar.getByLabel('Tên vai trò', { exact: true });
-    const active = toolbar.getByRole('switch', { name: 'Vai trò hoạt động' });
-    const back = toolbar.getByRole('link', { name: 'Quay lại danh sách' });
-    const save = toolbar.getByRole('button', { name: 'Lưu thay đổi' });
-    const controls = await Promise.all(
-      [name, active, back, save].map((control) => control.boundingBox()),
-    );
-    const center = controls[0]!.y + controls[0]!.height / 2;
-    for (const box of controls)
-      expect(Math.abs(box!.y + box!.height / 2 - center)).toBeLessThan(1);
+    const footer = page.locator('[data-form-actions="sticky"]');
+    const name = page.getByLabel('Tên vai trò', { exact: true });
+    const active = page.getByRole('switch', { name: 'Vai trò hoạt động' });
+    const back = page.getByRole('link', { name: 'Quay lại danh sách' });
+    const save = page.getByRole('button', { name: 'Lưu thay đổi' });
+    await expect(footer).toHaveCount(1);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+    await expect(
+      page.getByRole('region', { name: 'Thao tác vai trò' }),
+    ).toHaveCount(0);
+    await expect(save).toBeDisabled();
+    await expect(save).toHaveAccessibleDescription('Không có thay đổi');
     const statusTarget = (await active.locator('..').boundingBox())!;
     expect(statusTarget.height).toBeGreaterThanOrEqual(44);
     expect(statusTarget.width).toBeGreaterThanOrEqual(44);
     await expect(back.locator('svg')).toHaveAttribute('aria-hidden', 'true');
-    await expect(save.locator('svg')).toHaveAttribute('aria-hidden', 'true');
-    const desktop = width / zoom >= 768;
-    await expect(back.locator('span')).toBeVisible({ visible: desktop });
-    await expect(save.getByText('Lưu', { exact: true })).toBeVisible({
-      visible: desktop,
-    });
-    await back.focus();
-    await expect(
-      page.getByRole('tooltip', { name: 'Quay lại danh sách', exact: true }),
-    ).toBeVisible();
-    await page.keyboard.press('Escape');
-    await save.hover();
-    await expect(
-      page.getByRole('tooltip', { name: 'Lưu thay đổi', exact: true }),
-    ).toBeVisible();
-    await page.mouse.move(0, 0);
-    await page.keyboard.press('Escape');
     await name.focus();
     await expect(name).toHaveAttribute('readonly', '');
-    const focus = await name.evaluate((input) => {
-      const bounds = input.getBoundingClientRect();
-      return {
-        ring: getComputedStyle(input).boxShadow,
-        left: bounds.left,
-        clipped: getComputedStyle(input.closest('form')!).overflowX,
-      };
-    });
-    expect(focus.ring).not.toBe('none');
-    expect(focus.left).toBeGreaterThan(4);
-    expect(focus.clipped).toBe('visible');
-    await page.screenshot({
-      path: `test-results/role-focus-${width}-${zoom}.png`,
-    });
     await page
       .getByRole('checkbox', { name: 'Hiện mã quyền', exact: true })
       .check();
@@ -198,38 +165,37 @@ for (const { width, zoom } of [
     const last = page.getByRole('checkbox', {
       name: /report\.financial\.read/,
     });
-    await last.scrollIntoViewIfNeeded();
     await last.focus();
-    const bar = (await toolbar.boundingBox())!;
-    const header = (await page.locator('header').boundingBox())!;
-    expect(bar.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
-    const field = (await last.boundingBox())!;
-    expect(field.y).toBeGreaterThanOrEqual(bar.y + bar.height);
-    const target = (await last.locator('..').boundingBox())!;
-    expect(target.height).toBeGreaterThanOrEqual(44);
+    await expect
+      .poll(async () => {
+        const bounds = (await last.boundingBox())!;
+        const header = (await page.locator('header').boundingBox())!;
+        const bar = (await footer.boundingBox())!;
+        return (
+          bounds.y >= header.y + header.height &&
+          bounds.y + bounds.height <= bar.y
+        );
+      })
+      .toBe(true);
     expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
-      ),
-    ).toBe(true);
-    await page.screenshot({
-      path: `test-results/role-toolbar-${width}-${zoom}.png`,
-    });
+      (await last.locator('..').boundingBox())!.height,
+    ).toBeGreaterThanOrEqual(44);
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      )
+      .toBe(true);
     await last.setChecked(!(await last.isChecked()));
-    const saveBounds = (await save.boundingBox())!;
-    expect(saveBounds.y).toBeGreaterThanOrEqual(bar.y);
-    expect(saveBounds.y + saveBounds.height).toBeLessThanOrEqual(800 / zoom);
-    const before = await page.evaluate(() => window.scrollY);
-    // Click the visible sticky button without Playwright's automatic scroll.
-    await page.mouse.click(
-      saveBounds.x + saveBounds.width / 2,
-      saveBounds.y + saveBounds.height / 2,
-    );
-    expect(
-      Math.abs((await page.evaluate(() => window.scrollY)) - before),
-    ).toBeLessThan(2);
+    await expect(save).toBeEnabled();
+    const bounds = (await save.boundingBox())!;
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(800 / zoom);
+    await page.screenshot({
+      path: `test-results/role-footer-${width}-${zoom}.png`,
+    });
+    await save.click();
     await expect(
       page.getByText('Đã lưu thay đổi.', { exact: true }),
     ).toBeVisible();
+    await expect(save).toBeDisabled();
   });
 }

@@ -1,4 +1,5 @@
-import { within } from '@testing-library/react';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { act, fireEvent, within } from '@testing-library/react';
 import { http, HttpResponse, delay } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 
@@ -36,6 +37,11 @@ beforeAll(() =>
 );
 afterAll(() => vi.stubGlobal('Request', NativeRequest));
 const mount = async (path: string, account = 'owner') => {
+  let client!: QueryClient;
+  const CaptureClient = () => {
+    client = useQueryClient();
+    return null;
+  };
   await createHttpSessionPort().signIn({
     email: `${account}@local`,
     password: 'demo',
@@ -55,8 +61,13 @@ const mount = async (path: string, account = 'owner') => {
     ],
     { initialEntries: [path] },
   );
-  unmountCurrent = render(<RouterProvider router={router} />).unmount;
-  return { router, user: userEvent.setup() };
+  unmountCurrent = render(
+    <>
+      <CaptureClient />
+      <RouterProvider router={router} />
+    </>,
+  ).unmount;
+  return { router, user: userEvent.setup(), client };
 };
 beforeEach(() => {
   resetMockSession();
@@ -204,13 +215,17 @@ test('a committed update with failed refresh reports one warning and can reload 
     ).not.toBeInTheDocument(),
   );
 });
-test('role toolbar shows a disabled loading action during save and restores it after success', async () => {
+test('role footer disables during save and accepts the successful baseline', async () => {
   const { user } = await mount(
     `/app/access/roles/${fixtureIds.localRole}?propertyId=${P}`,
     'delegate',
   );
   const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
-  await waitFor(() => expect(save).toBeEnabled());
+  await waitFor(() =>
+    expect(
+      screen.getByRole('checkbox', { name: /tenant\.manage/ }),
+    ).toBeEnabled(),
+  );
   await user.click(screen.getByRole('checkbox', { name: /tenant\.manage/ }));
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
@@ -230,15 +245,14 @@ test('role toolbar shows a disabled loading action during save and restores it a
     ),
   );
   await user.click(save);
-  const pending = await screen.findByRole('button', {
-    name: 'Đang lưu…',
-  });
+  const pending = screen.getByRole('button', { name: 'Lưu thay đổi' });
+  await waitFor(() => expect(pending).toHaveAttribute('aria-busy', 'true'));
   expect(pending).toBeDisabled();
   expect(pending).toHaveAttribute('aria-busy', 'true');
   expect(within(pending).getByRole('img', { name: 'Loading' })).toBeVisible();
   release();
   await waitFor(() =>
-    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeEnabled(),
+    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled(),
   );
 });
 test('RoleEditor retains guarded conflict recovery after its error notification is dismissed', async () => {
@@ -247,7 +261,11 @@ test('RoleEditor retains guarded conflict recovery after its error notification 
     'delegate',
   );
   const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
-  await waitFor(() => expect(save).toBeEnabled());
+  await waitFor(() =>
+    expect(
+      screen.getByRole('checkbox', { name: /tenant\.manage/ }),
+    ).toBeEnabled(),
+  );
   const grant = screen.getByRole('checkbox', { name: /tenant\.manage/ });
   await user.click(grant);
   let writes = 0;
@@ -300,7 +318,11 @@ test('delegated member conflict preserves draft and never automatically resubmit
     'delegate',
   );
   const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
-  await waitFor(() => expect(save).toBeEnabled());
+  await waitFor(() =>
+    expect(
+      screen.getByRole('checkbox', { name: /tenant\.manage/ }),
+    ).toBeEnabled(),
+  );
   const grant = screen.getByRole('checkbox', { name: /tenant\.manage/ });
   await user.click(grant);
   let writes = 0;
@@ -334,7 +356,7 @@ test('member removal is an explicit destructive action with a scoped confirmatio
   await waitFor(() => expect(remove).toBeEnabled());
   await user.click(remove);
   await screen.findByRole('alertdialog', {
-    name: 'Gỡ thành viên khỏi khu trọ?',
+    name: /Gỡ thành viên khỏi Khu trọ An Bình/,
   });
   await user.click(screen.getByRole('button', { name: 'Xác nhận' }));
   await waitFor(() =>
@@ -344,6 +366,10 @@ test('member removal is an explicit destructive action with a scoped confirmatio
       ),
     ).toBe(false),
   );
+  await screen.findByRole('table', { name: 'Danh sách thành viên' });
+  expect(
+    screen.queryByRole('region', { name: 'Khôi phục dữ liệu' }),
+  ).not.toBeInTheDocument();
 });
 test('dirty navigation and context switching require discard and strip stale detail targets', async () => {
   const { user, router } = await mount(
@@ -414,8 +440,14 @@ test('self access and shared roles in Property context remain read-only', async 
 });
 test('protected Owner activity and critical capabilities cannot be changed', async () => {
   await mount(`/app/access/roles/${fixtureIds.ownerRole}?scope=all`);
-  const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
-  await waitFor(() => expect(save).toBeEnabled());
+  expect(
+    await screen.findByRole('button', { name: 'Lưu thay đổi' }),
+  ).toBeDisabled();
+  await waitFor(() =>
+    expect(
+      screen.getByRole('checkbox', { name: /tenant\.manage/ }),
+    ).toBeEnabled(),
+  );
   expect(
     screen.getByRole('switch', { name: 'Vai trò hoạt động' }),
   ).toBeDisabled();
@@ -515,7 +547,11 @@ test('member editor rejects unreadable role assignments before a write', async (
     'delegate',
   );
   const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
-  await waitFor(() => expect(save).toBeEnabled());
+  await waitFor(() =>
+    expect(
+      screen.getByRole('checkbox', { name: /tenant\.manage/ }),
+    ).toBeEnabled(),
+  );
   await user.selectOptions(
     screen.getByLabelText('Vai trò khu trọ'),
     fixtureIds.localRole,
@@ -551,7 +587,13 @@ test('delegate cannot grant a role whose complete permission set exceeds its cei
     'delegate',
   );
   const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
-  await waitFor(() => expect(save).toBeEnabled());
+  await waitFor(() =>
+    expect(screen.getByLabelText('Vai trò khu trọ')).toBeEnabled(),
+  );
+  await user.selectOptions(
+    screen.getByLabelText('Vai trò khu trọ'),
+    fixtureIds.cashierRole,
+  );
   await user.click(save);
   await screen.findByRole('link', {
     name: 'Quyền sau khi lưu vượt quá quyền của bạn tại khu trọ này.',
@@ -573,7 +615,11 @@ test('delegated local role changes cannot alter the acting member effective acce
     'delegate',
   );
   const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
-  await waitFor(() => expect(save).toBeEnabled());
+  await waitFor(() =>
+    expect(
+      screen.getByRole('checkbox', { name: /tenant\.read/ }),
+    ).toBeEnabled(),
+  );
   await user.click(screen.getByRole('checkbox', { name: /tenant\.read/ }));
   await user.click(save);
   expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -583,3 +629,85 @@ test('delegated local role changes cannot alter the acting member effective acce
     mockRoles.find((role) => role.id === fixtureIds.localRole)!.capabilities,
   ).toEqual(['property.read', 'tenant.read']);
 });
+
+test.each(['role', 'member'] as const)(
+  '%s update rejects no-op, revert and a dirty background revision without a write',
+  async (kind) => {
+    const roleTarget = fixtureIds.localRole;
+    const path =
+      kind === 'role'
+        ? `/app/access/roles/${roleTarget}?propertyId=${P}`
+        : `/app/access/members/${manager}?propertyId=${P}`;
+    const endpoint =
+      kind === 'role'
+        ? `/api/v1/properties/${P}/roles/${roleTarget}`
+        : `/api/v1/properties/${P}/users/${manager}/access`;
+    const { user, client } = await mount(path, 'delegate');
+    const grant = await screen.findByRole('checkbox', {
+      name: /tenant\.manage/,
+    });
+    await waitFor(() => expect(grant).toBeEnabled());
+    const save = screen.getByRole('button', { name: 'Lưu thay đổi' });
+    const form = screen.getByRole('form', {
+      name: kind === 'role' ? 'Chỉnh sửa vai trò' : 'Phân quyền thành viên',
+    });
+    let writes = 0;
+    server.use(
+      http.put(`*${endpoint}`, () => {
+        writes++;
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    expect(save).toBeDisabled();
+    expect(save).toHaveAccessibleDescription('Không có thay đổi');
+    fireEvent.submit(form);
+    await user.click(grant);
+    expect(save).toBeEnabled();
+    await user.click(grant);
+    expect(save).toBeDisabled();
+    fireEvent.submit(form);
+    await user.click(grant);
+    const nextRevision = crypto.randomUUID();
+    await act(async () => {
+      if (kind === 'role') {
+        mockRoles.find((role) => role.id === roleTarget)!.version =
+          nextRevision;
+        const queries = client
+          .getQueryCache()
+          .findAll({ predicate: (query) => query.queryKey.includes('roles') });
+        for (const query of queries)
+          client.setQueryData(
+            query.queryKey,
+            mockRoles.map((role) => ({ ...role })),
+          );
+      } else {
+        mockAccess[manager].accessVersion = nextRevision;
+        const queries = client.getQueryCache().findAll({
+          predicate: (query) =>
+            query.queryKey.includes('member') &&
+            query.queryKey.includes(manager),
+        });
+        for (const query of queries)
+          client.setQueryData(
+            query.queryKey,
+            (current: Record<string, unknown>) => ({
+              ...current,
+              accessVersion: nextRevision,
+            }),
+          );
+      }
+    });
+    await screen.findByRole('region', { name: 'Khôi phục dữ liệu' });
+    expect(grant).toBeChecked();
+    expect(save).toBeDisabled();
+    fireEvent.submit(form);
+    expect(writes).toBe(0);
+    await user.click(screen.getByRole('button', { name: 'Tải lại dữ liệu' }));
+    await user.click(
+      await screen.findByRole('button', { name: 'Bỏ thay đổi' }),
+    );
+    await waitFor(() => expect(grant).not.toBeChecked());
+    expect(save).toBeDisabled();
+    expect(writes).toBe(0);
+  },
+);

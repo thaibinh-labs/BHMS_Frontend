@@ -1,11 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { useForm } from 'react-hook-form';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { z } from 'zod';
 
+import { FormActionBar } from '@/components/layouts';
 import { ForbiddenState } from '@/components/states';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/form/switch';
 import { Input } from '@/components/ui/input';
@@ -24,9 +26,13 @@ import {
 import type { ApiError } from '@/lib/api-error';
 import { handleSubmitWithFeedback } from '@/lib/form-feedback';
 import { refetchQueryData } from '@/lib/react-query';
-import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
+import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 import { accessApi } from '../api/access';
+import {
+  accessRecoveryRequired,
+  useAccessFormState,
+} from '../lib/access-form-state';
 import { accessDetailHref, accessListHref } from '../lib/access-navigation';
 import {
   capabilityGroup,
@@ -41,8 +47,6 @@ import {
 } from '../lib/access-policy';
 
 import {
-  AccessFrame,
-  BackToAccess,
   ConfirmChange,
   MissingRecord,
   MutationFeedback,
@@ -51,9 +55,10 @@ import {
   useCapabilities,
   useMutationFeedback,
 } from './access-common';
+import { AccessPage } from './access-page';
 import {
   applyServerErrors,
-  EditorActions,
+  FieldError,
   useEditorAuthority,
   ValidationSummary,
 } from './editor-form';
@@ -419,6 +424,7 @@ const RoleForm = ({
   reload: () => Promise<AccessRole | undefined>;
 }) => {
   const scope = useAccessScope();
+  const client = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
   const guard = useOptionalUnsavedChanges();
@@ -440,6 +446,7 @@ const RoleForm = ({
     defaultValues: initial ?? { name: '', isActive: true, capabilities: [] },
   });
   const values = form.watch();
+  const [created, setCreated] = React.useState<AccessRole | null>(null);
   const feedback = useMutationFeedback(`role:${initial?.id ?? 'new'}`);
   const [confirmation, setConfirmation] = React.useState<RoleFormInput | null>(
     null,
@@ -494,9 +501,15 @@ const RoleForm = ({
     },
     onSuccess: async (result) => {
       setConfirmation(null);
-      form.reset(result);
-      await feedback.afterSave();
-      if (!initial) {
+      client.setQueryData<AccessRole[]>(scope.key('roles'), (current) =>
+        initial
+          ? current?.map((role) => (role.id === result.id ? result : role))
+          : [...(current ?? []), result],
+      );
+      changes.acceptCommitted(result);
+      if (!initial) setCreated(result);
+      const refreshed = await feedback.afterSave();
+      if (!initial && refreshed) {
         const listSearch =
           accessListHref(location.search, scope.context.contextSearch).split(
             '?',
@@ -520,74 +533,69 @@ const RoleForm = ({
       applyServerErrors(form, error);
     },
   });
-  useDirtyForm(form.formState.isDirty, mutation.isPending);
+  const changes = useAccessFormState({
+    form,
+    initial: created ??
+      initial ?? { name: '', isActive: true, capabilities: [] },
+    pending: mutation.isPending,
+    revision: (value) => value.version,
+    project: (value) => ({
+      ...(initial ? {} : { name: value.name.trim() }),
+      isActive: value.isActive,
+      capabilities: [...new Set(value.capabilities)].sort(),
+    }),
+  });
+  const reloadExplicitly = async () => {
+    const data = await reload();
+    if (data) {
+      changes.acceptReload(data);
+      feedback.setError(null);
+    }
+  };
+  const cancel = () => {
+    const discard = () => {
+      changes.acceptReload(changes.baseline);
+      if (!accessRecoveryRequired(feedback.error?.kind))
+        feedback.setError(null);
+    };
+    if (changes.changed && guard) guard.requestAction(discard);
+    else discard();
+  };
   const disabled =
+    Boolean(created) ||
     !editable ||
     !authority.checked ||
     mutation.isPending ||
     scope.context.isValidating ||
-    feedback.error?.kind === 'forbidden' ||
+    changes.stale ||
+    accessRecoveryRequired(feedback.error?.kind) ||
+    (metadata.canCatalog && !metadata.data) ||
     feedback.refreshFailed;
   const submit = handleSubmitWithFeedback(form, (input) => {
-    if (disabled) return;
+    if (disabled || (initial && !changes.changed)) return;
     feedback.setError(null);
-    if (initial?.isActive && !input.isActive) setConfirmation(input);
+    if (changes.baseline.isActive && initial && !input.isActive)
+      setConfirmation(input);
     else mutation.mutate(input);
   });
   const allowedMetadata = metadata.metadata.filter(
     (item) => initial?.isProtected || item.propertyEligible,
   );
-  const toolbarRef = React.useRef<HTMLDivElement>(null);
-  React.useEffect(() => {
-    const toolbar = toolbarRef.current;
-    if (!toolbar) return undefined;
-    const root = document.documentElement;
-    const previousPadding = root.style.scrollPaddingTop;
-    const measure = () => {
-      root.style.scrollPaddingTop = `calc(var(--header-height) + ${toolbar.getBoundingClientRect().height}px + 1rem)`;
-    };
-    measure();
-    const observer =
-      typeof ResizeObserver === 'undefined'
-        ? undefined
-        : new ResizeObserver(measure);
-    observer?.observe(toolbar);
-    return () => {
-      observer?.disconnect();
-      root.style.scrollPaddingTop = previousPadding;
-    };
-  }, []);
   return (
     <form
-      onSubmit={submit}
-      className="min-w-0 max-w-full space-y-4"
-      onFocusCapture={(event) => {
-        const toolbar = toolbarRef.current;
-        const target = event.target;
-        if (!toolbar || toolbar.contains(target)) return;
-        const toolbarBounds = toolbar.getBoundingClientRect();
-        const targetBounds = target.getBoundingClientRect();
-        if (
-          targetBounds.height > 0 &&
-          targetBounds.top < toolbarBounds.bottom + 8
-        ) {
-          window.scrollBy({
-            top: targetBounds.top - toolbarBounds.bottom - 16,
-          });
+      aria-label="Chỉnh sửa vai trò"
+      onSubmit={(event) => {
+        if (disabled || (initial && !changes.changed)) {
+          event.preventDefault();
+          return;
         }
+        void submit(event);
       }}
+      className="min-w-0 max-w-full space-y-4"
     >
-      <div
-        ref={toolbarRef}
-        role="region"
-        aria-label="Thao tác vai trò"
-        className="sticky top-header z-30 mb-7 flex min-w-0 items-center gap-2 border-b border-border bg-background py-2 md:gap-4"
-      >
-        <div className="flex min-w-0 flex-1 items-center gap-2 md:max-w-[34rem] md:gap-3">
-          <label
-            htmlFor="field-name"
-            className="sr-only shrink-0 text-sm font-medium md:not-sr-only"
-          >
+      <div className="flex min-w-0 flex-wrap items-end gap-form">
+        <div className="grid min-w-0 flex-1 gap-2">
+          <label htmlFor="field-name" className="text-sm font-medium">
             Tên vai trò
           </label>
           <Input
@@ -598,16 +606,18 @@ const RoleForm = ({
             disabled={disabled}
             {...form.register('name')}
             aria-invalid={Boolean(form.formState.errors.name)}
+            aria-describedby="role-name-error"
+          />
+          <FieldError
+            id="role-name-error"
+            message={form.formState.errors.name?.message}
           />
         </div>
         <label
           htmlFor="role-active"
           className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-3 has-[:disabled]:cursor-not-allowed"
         >
-          <span
-            id="role-active-description"
-            className="sr-only text-sm font-medium md:not-sr-only"
-          >
+          <span id="role-active-description" className="text-sm font-medium">
             Trạng thái
           </span>
           <Switch
@@ -621,12 +631,6 @@ const RoleForm = ({
             }
           />
         </label>
-        <EditorActions
-          presentation="toolbar"
-          disabled={disabled || (metadata.canCatalog && !metadata.data)}
-          busy={mutation.isPending}
-          primaryLabel={initial ? undefined : 'Tạo vai trò'}
-        />
       </div>
       {metadata.isError && (
         <QueryState
@@ -637,19 +641,58 @@ const RoleForm = ({
         />
       )}
       <MutationFeedback
-        error={feedback.error ?? authority.error}
+        error={
+          (initial || created || feedback.error?.kind !== 'unexpected'
+            ? feedback.error
+            : null) ??
+          authority.error ??
+          (changes.stale
+            ? {
+                kind: 'concurrency-conflict',
+                status: 409,
+                title: 'Dữ liệu đã thay đổi',
+                fieldErrors: {},
+              }
+            : null)
+        }
         refreshFailed={feedback.refreshFailed}
         recoveryBusy={feedback.isRecovering}
         onRecover={feedback.recover}
-        onReload={() =>
-          void reload().then((data) => {
-            if (data) {
-              form.reset(data);
-              feedback.setError(null);
-            }
-          })
-        }
+        onReload={() => void reloadExplicitly()}
       />
+      {!initial && !created && feedback.error?.kind === 'unexpected' && (
+        <p
+          role="region"
+          aria-label="Kiểm tra kết quả tạo vai trò"
+          className="rounded-card border border-warning p-3 text-sm"
+        >
+          Chưa xác định kết quả tạo vai trò. Quay lại danh sách để kiểm tra
+          trước khi bắt đầu yêu cầu mới.
+        </p>
+      )}
+      {created && !feedback.refreshFailed && (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            const listSearch =
+              accessListHref(
+                location.search,
+                scope.context.contextSearch,
+              ).split('?')[1] ?? '';
+            navigate(
+              accessDetailHref(
+                `/app/access/roles/${created.id}`,
+                scope.context.contextSearch,
+                listSearch,
+              ),
+              { replace: true },
+            );
+          }}
+        >
+          Mở vai trò đã tạo
+        </Button>
+      )}
       <ValidationSummary
         errors={form.formState.errors}
         showInlineError={false}
@@ -681,10 +724,23 @@ const RoleForm = ({
           }
         />
       </div>
+      <FormActionBar
+        placement="sticky"
+        pending={mutation.isPending}
+        unchanged={Boolean(initial && !changes.changed)}
+        submitLabel={initial ? 'Lưu thay đổi' : 'Tạo vai trò'}
+        disabledReason={
+          disabled
+            ? 'Vai trò chỉ được xem hoặc cần khôi phục quyền và dữ liệu trước khi lưu.'
+            : undefined
+        }
+        onCancel={cancel}
+      />
       <ConfirmChange
         open={Boolean(confirmation)}
         busy={mutation.isPending}
-        title="Ngưng hoạt động vai trò?"
+        title={`Ngưng hoạt động vai trò ${changes.baseline.name}?`}
+        description="Ngưng hoạt động sẽ gỡ các thành viên đang dùng vai trò này cùng toàn bộ quyền bổ sung liên quan. Kích hoạt lại vai trò không khôi phục các phân quyền đã gỡ."
         onCancel={() => setConfirmation(null)}
         onConfirm={() => {
           if (confirmation && !disabled) mutation.mutate(confirmation);
@@ -706,13 +762,20 @@ export const RoleEditor = () => {
     queryFn: ({ signal }) => accessApi.roles(scope.propertyId, signal),
     enabled: scope.ready && allowed && !create,
   });
-  const role = query.data?.find((item) => item.id === roleId);
+  const role =
+    allowed &&
+    ![403, 404].includes((query.error as ApiError | null)?.status ?? 0)
+      ? query.data?.find((item) => item.id === roleId)
+      : undefined;
   return (
-    <AccessFrame showScope={false}>
+    <AccessPage
+      title={create ? 'Tạo vai trò' : role?.name ?? 'Thông tin vai trò'}
+      back
+      showScope={false}
+    >
       {!allowed ? (
         <>
           <ForbiddenState />
-          <BackToAccess />
         </>
       ) : create ? (
         <RoleForm
@@ -720,7 +783,8 @@ export const RoleEditor = () => {
           initial={null}
           reload={async () => undefined}
         />
-      ) : query.data ? (
+      ) : query.data &&
+        ![403, 404].includes((query.error as ApiError | null)?.status ?? 0) ? (
         role ? (
           <RoleForm
             key={`${scope.propertyId}:${roleId}`}
@@ -742,6 +806,6 @@ export const RoleEditor = () => {
           notificationOnly
         />
       )}
-    </AccessFrame>
+    </AccessPage>
   );
 };

@@ -120,7 +120,7 @@ keyboard-accessible tooltip. Disabled reasons remain discoverable.
 
 `FormActionBar` must preserve native submission (`type="submit"`, with `form`
 association if outside the form). Long Access editors use one common sticky
-footer, replacing the current role top-submit toolbar in PS-3. Reserve its full
+footer; the Access migration removed the role top-submit toolbar. Reserve its full
 height including wrapped actions and safe-area padding; derive offsets from shared
 shell tokens. Focused fields, errors, anchors and last content must remain visible
 at narrow widths and 200% zoom. Do not duplicate Save at the top and bottom.

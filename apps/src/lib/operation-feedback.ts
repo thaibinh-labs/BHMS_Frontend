@@ -30,6 +30,7 @@ export const useOperationFeedback = ({
       await refresh();
       setRefreshFailed(false);
       notify({ type: 'success', title: 'Đã lưu thay đổi.', ...context });
+      return true;
     } catch {
       setRefreshFailed(true);
       notify({
@@ -39,6 +40,7 @@ export const useOperationFeedback = ({
           'Không thể xác thực lại dữ liệu và quyền truy cập. Hãy tải lại trước khi tiếp tục.',
         ...context,
       });
+      return false;
     }
   };
   const recover = async () => {

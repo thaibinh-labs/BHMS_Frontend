@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { useForm } from 'react-hook-form';
-import { useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { z } from 'zod';
 
+import { FormActionBar } from '@/components/layouts';
 import { ForbiddenState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import {
@@ -19,9 +20,15 @@ import {
   reportInvalidForm,
 } from '@/lib/form-feedback';
 import { refetchQueryData } from '@/lib/react-query';
-import { useDirtyForm } from '@/lib/unsaved-changes';
+import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 import { accessApi } from '../api/access';
+import {
+  accessRecoveryRequired,
+  projectMemberAccess,
+  useAccessFormState,
+} from '../lib/access-form-state';
+import { accessListHref } from '../lib/access-navigation';
 import {
   canAssignRole,
   membershipProblem,
@@ -29,7 +36,6 @@ import {
 } from '../lib/access-policy';
 
 import {
-  AccessFrame,
   QueryState,
   useAccessScope,
   useCapabilities,
@@ -38,11 +44,10 @@ import {
   MutationFeedback,
   ConfirmChange,
   useMutationFeedback,
-  BackToAccess,
 } from './access-common';
+import { AccessPage } from './access-page';
 import {
   applyServerErrors,
-  EditorActions,
   FieldError,
   useEditorAuthority,
   ValidationSummary,
@@ -65,6 +70,11 @@ const MemberForm = ({
   reload: () => Promise<PropertyAccess | undefined>;
 }) => {
   const scope = useAccessScope();
+  const client = useQueryClient();
+  const guard = useOptionalUnsavedChanges();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const removed = React.useRef(false);
   const metadata = useCapabilities();
   const authority = useEditorAuthority(userId, 'access.users.manage');
   const form = useForm<MemberAccessWrite>({
@@ -75,7 +85,11 @@ const MemberForm = ({
       extraCapabilities: initial.extraCapabilities,
     },
   });
-  const feedback = useMutationFeedback(`member:${userId}`);
+  const feedback = useMutationFeedback(
+    `member:${userId}`,
+    // A committed removal has no member document to refetch. Authority still revalidates.
+    (key) => removed.current && key.includes('member') && key.includes(userId),
+  );
   const [confirmation, setConfirmation] =
     React.useState<MemberAccessWrite | null>(null);
   const values = form.watch();
@@ -105,12 +119,24 @@ const MemberForm = ({
     },
     onSuccess: async (result) => {
       setConfirmation(null);
-      form.reset({
-        accessVersion: result.accessVersion,
-        roleId: result.roleId,
-        extraCapabilities: result.extraCapabilities,
-      });
-      await feedback.afterSave();
+      removed.current = result.roleId === null;
+      client.setQueryData(scope.key('member', userId), result);
+      changes.acceptCommitted(result);
+      if (removed.current)
+        await client.invalidateQueries({
+          queryKey: scope.key('member', userId),
+          exact: true,
+          refetchType: 'none',
+        });
+      const refreshed = await feedback.afterSave();
+      if (removed.current && refreshed) {
+        const go = () =>
+          navigate(
+            accessListHref(location.search, scope.context.contextSearch),
+          );
+        if (guard) guard.approved(go);
+        else go();
+      }
     },
     onError: (error: ApiError) => {
       setConfirmation(null);
@@ -118,15 +144,40 @@ const MemberForm = ({
       applyServerErrors(form, error);
     },
   });
-  useDirtyForm(form.formState.isDirty, mutation.isPending);
+  const changes = useAccessFormState({
+    form,
+    initial,
+    pending: mutation.isPending,
+    revision: (value) => value.accessVersion,
+    project: projectMemberAccess,
+  });
+  const reloadExplicitly = async () => {
+    const data = await reload();
+    if (data) {
+      changes.acceptReload(data);
+      feedback.setError(null);
+    }
+  };
+  const cancel = () => {
+    const discard = () => {
+      changes.acceptReload(changes.baseline);
+      if (!accessRecoveryRequired(feedback.error?.kind))
+        feedback.setError(null);
+    };
+    if (changes.changed && guard) guard.requestAction(discard);
+    else discard();
+  };
   const disabled =
+    removed.current ||
     !editable ||
     mutation.isPending ||
     scope.context.isValidating ||
-    feedback.error?.kind === 'forbidden' ||
+    changes.stale ||
+    accessRecoveryRequired(feedback.error?.kind) ||
+    (metadata.canCatalog && !metadata.data) ||
     feedback.refreshFailed;
   const submit = handleSubmitWithFeedback(form, (input) => {
-    if (disabled) return;
+    if (disabled || !changes.changed) return;
     feedback.setError(null);
     if (input.roleId === null) {
       form.setError('roleId', {
@@ -156,7 +207,17 @@ const MemberForm = ({
     mutation.mutate(input);
   });
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form
+      aria-label="Phân quyền thành viên"
+      onSubmit={(event) => {
+        if (disabled || !changes.changed) {
+          event.preventDefault();
+          return;
+        }
+        void submit(event);
+      }}
+      className="min-w-0 space-y-4"
+    >
       {metadata.isError && (
         <QueryState
           pending={false}
@@ -165,24 +226,29 @@ const MemberForm = ({
         />
       )}
       <MutationFeedback
-        error={feedback.error ?? authority.error}
+        error={
+          feedback.error ??
+          authority.error ??
+          (changes.stale
+            ? {
+                kind: 'concurrency-conflict',
+                status: 409,
+                title: 'Dữ liệu đã thay đổi',
+                fieldErrors: {},
+              }
+            : null)
+        }
         refreshFailed={feedback.refreshFailed}
         recoveryBusy={feedback.isRecovering}
         onRecover={feedback.recover}
-        onReload={() =>
-          void reload().then((data) => {
-            if (data) {
-              form.reset({
-                accessVersion: data.accessVersion,
-                roleId: data.roleId,
-                extraCapabilities: data.extraCapabilities,
-              });
-              feedback.setError(null);
-            }
-          })
-        }
+        onReload={() => void reloadExplicitly()}
       />
       <ValidationSummary errors={form.formState.errors} />
+      {removed.current && (
+        <p role="status" className="text-sm">
+          Đã gỡ thành viên khỏi khu trọ. Quay lại danh sách để tiếp tục.
+        </p>
+      )}
       {self && (
         <p className="text-sm">Bạn không thể thay đổi quyền của chính mình.</p>
       )}
@@ -191,13 +257,13 @@ const MemberForm = ({
           Owner được quản trị trong phạm vi toàn hệ thống.
         </p>
       )}
-      <fieldset disabled={disabled} className="space-y-3">
+      <fieldset disabled={disabled} className="min-w-0 space-y-3">
         <label htmlFor="field-roleId" className="block text-sm font-medium">
           Vai trò khu trọ
         </label>
         <select
           id="field-roleId"
-          className="min-h-11 w-full max-w-xl rounded-control border border-input bg-input-surface px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="min-h-11 w-full min-w-0 max-w-xl rounded-control border border-input bg-input-surface px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           aria-invalid={Boolean(form.formState.errors.roleId)}
           aria-describedby="role-error"
           value={values.roleId ?? ''}
@@ -279,14 +345,28 @@ const MemberForm = ({
         inherited={role?.capabilities}
         additional={values.extraCapabilities}
       />
-      <EditorActions
-        busy={mutation.isPending}
-        disabled={disabled || (metadata.canCatalog && !metadata.data)}
+      <FormActionBar
+        placement="sticky"
+        pending={mutation.isPending}
+        unchanged={!changes.changed}
+        disabledReason={
+          disabled
+            ? 'Cần quyền hợp lệ và dữ liệu hiện tại trước khi lưu.'
+            : undefined
+        }
+        onCancel={cancel}
       />
       <ConfirmChange
         open={Boolean(confirmation)}
         busy={mutation.isPending}
-        title="Gỡ thành viên khỏi khu trọ?"
+        title={`Gỡ thành viên khỏi ${scope.context.property?.name ?? 'khu trọ'}?`}
+        description={
+          <>
+            Người dùng <span className="break-all">{userId}</span> sẽ mất vai
+            trò và toàn bộ quyền bổ sung tại khu trọ này. Quyền tại khu trọ khác
+            được giữ nguyên.
+          </>
+        }
         onCancel={() => setConfirmation(null)}
         onConfirm={() => {
           if (confirmation && !disabled) mutation.mutate(confirmation);
@@ -315,13 +395,14 @@ export const MemberEditor = () => {
     enabled,
   });
   return (
-    <AccessFrame>
+    <AccessPage title="Phân quyền thành viên" back>
       {!enabled ? (
         <>
           <ForbiddenState />
-          <BackToAccess />
         </>
-      ) : member.data && roles.data ? (
+      ) : member.data &&
+        roles.data &&
+        ![403, 404].includes((member.error as ApiError | null)?.status ?? 0) ? (
         <MemberForm
           key={`${scope.propertyId}:${userId}`}
           initial={member.data}
@@ -339,6 +420,6 @@ export const MemberEditor = () => {
           }}
         />
       )}
-    </AccessFrame>
+    </AccessPage>
   );
 };

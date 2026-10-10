@@ -31,8 +31,6 @@ import {
 } from '../lib/access-policy';
 
 import {
-  AccessFrame,
-  BackToAccess,
   ConfirmChange,
   MutationFeedback,
   PermissionPicker,
@@ -42,9 +40,9 @@ import {
   useCapabilities,
   useMutationFeedback,
 } from './access-common';
+import { AccessPage } from './access-page';
 import {
   applyServerErrors,
-  EditorActions,
   FieldError,
   useEditorAuthority,
   ValidationSummary,
@@ -247,7 +245,6 @@ const UserForm = ({
   active = true,
   targetRevision,
   siblingBusy = false,
-  embedded = false,
   onBusyChange,
   onCommitted,
 }: PanelProps & {
@@ -378,6 +375,7 @@ const UserForm = ({
     !authority.checked ||
     mutation.isPending ||
     scope.context.isValidating ||
+    (metadata.canCatalog && !metadata.data) ||
     ['forbidden', 'concurrency-conflict', 'unexpected'].includes(
       feedback.error?.kind ?? '',
     ) ||
@@ -434,7 +432,7 @@ const UserForm = ({
         onRecover={feedback.recover}
         onReload={() => void acceptReload()}
       />
-      {(stale || feedback.error?.kind === 'unexpected') && (
+      {stale && (
         <div
           role="region"
           aria-label="Phân quyền cần tải lại"
@@ -517,31 +515,21 @@ const UserForm = ({
           />
         </div>
       )}
-      {active &&
-        (embedded ? (
-          <FormActionBar
-            placement="sticky"
-            pending={mutation.isPending}
-            unchanged={!changes.changed}
-            disabledReason={
-              disabled || (metadata.canCatalog && !metadata.data)
-                ? self
-                  ? 'Bạn không thể thay đổi quyền của chính mình.'
-                  : 'Cần hoàn tất thao tác hoặc khôi phục dữ liệu trước khi lưu.'
-                : undefined
-            }
-            onCancel={cancel}
-          />
-        ) : (
-          <EditorActions
-            busy={mutation.isPending}
-            disabled={
-              disabled ||
-              !changes.changed ||
-              (metadata.canCatalog && !metadata.data)
-            }
-          />
-        ))}
+      {active && (
+        <FormActionBar
+          placement="sticky"
+          pending={mutation.isPending}
+          unchanged={!changes.changed}
+          disabledReason={
+            disabled || (metadata.canCatalog && !metadata.data)
+              ? self
+                ? 'Bạn không thể thay đổi quyền của chính mình.'
+                : 'Cần hoàn tất thao tác hoặc khôi phục dữ liệu trước khi lưu.'
+              : undefined
+          }
+          onCancel={cancel}
+        />
+      )}
       <ConfirmChange
         open={active && Boolean(confirmation)}
         busy={mutation.isPending}
@@ -576,7 +564,6 @@ export const UserAccessPanel = ({
   return !enabled ? (
     <>
       <ForbiddenState />
-      {!props.embedded && <BackToAccess />}
     </>
   ) : query.data && !denied ? (
     <UserForm
@@ -592,15 +579,14 @@ export const UserAccessPanel = ({
         error={query.error}
         retry={() => void query.refetch()}
       />
-      {!props.embedded && <BackToAccess />}
     </>
   );
 };
 export const UserEditor = () => {
   const { userId = '' } = useParams();
   return (
-    <AccessFrame>
+    <AccessPage title="Quyền người dùng" back>
       <UserAccessPanel userId={userId} />
-    </AccessFrame>
+    </AccessPage>
   );
 };

@@ -1,7 +1,7 @@
 # Page-system shared foundations
 
-Implemented: 2026-10-10. Shared APIs are available and Users is migrated;
-remaining production migrations are assigned to PS-3 and PS-4. See the [handbook](page-pattern-handbook.md)
+Implemented: 2026-10-10. Shared APIs are available and Users/Access are migrated;
+remaining production migrations are assigned to PS-4. See the [handbook](page-pattern-handbook.md)
 for the design contract and [verification](page-system-foundations-verification.md)
 for evidence and limits.
 
@@ -135,8 +135,12 @@ Create/status/password/removal commands use their own eligibility rules.
 Mount a distinct editor identity when entity/scope changes, after the existing
 navigation guard permits it. Do not reuse one baseline across unrelated entities.
 The shared global `UserAccessPanel` now uses semantic comparison in both Users
-detail and the legacy global editor. Member/Role editors retain their original
-dirty behavior until their PS-3 migration. See [Users verification](page-system-users-verification.md).
+detail and the legacy global editor. Member/Role editors use the feature-owned
+`useAccessFormState` revision baseline with semantic permission-set comparison,
+zero-write update guards, authoritative commit acceptance and explicit recovery.
+Only pristine forms follow a newer read; dirty forms retain their accepted revision.
+See [Users verification](page-system-users-verification.md) and
+[Access verification](page-system-access-verification.md).
 
 ## Compatibility and examples
 

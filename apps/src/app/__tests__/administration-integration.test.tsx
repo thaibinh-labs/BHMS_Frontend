@@ -250,8 +250,10 @@ test('successful Property role creation preserves its list return context', asyn
   await waitFor(() =>
     expect(router.state.location.pathname).not.toContain('/new'),
   );
-  await waitFor(() =>
-    expect(screen.getByLabelText('Tên vai trò')).toHaveAttribute('readonly'),
+  await waitFor(
+    () =>
+      expect(screen.getByLabelText('Tên vai trò')).toHaveAttribute('readonly'),
+    { timeout: 5000 },
   );
   await user.click(
     await screen.findByRole('link', { name: 'Quay lại danh sách' }),

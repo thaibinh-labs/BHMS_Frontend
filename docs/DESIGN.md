@@ -107,7 +107,7 @@ The root breadcrumb uses Home. Repeated back/create page actions use short text
 plus icons from the shared presets while retaining descriptive accessible names.
 Global User detail shares Account/Access tabs while retaining independent
 feature-owned writes. Legacy Access and delegated routes remain valid. Long role
-forms will replace their existing top-submit toolbar with the shared footer.
+forms use the shared sticky footer, semantic no-op guards and persistent recovery.
 
 Login uses a dedicated auth shell. Startup/session loading, 404 and full-page
 render failures use a recovery shell; ordinary data/authorization states keep the

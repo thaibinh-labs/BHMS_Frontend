@@ -1,8 +1,8 @@
 # BHMS Page System: Detailed Implementation Plan and Tracking Checklist
 
 - **Date:** 2026-10-10
-- **Version:** 1.2
-- **Status:** PS-0, PS-1 and PS-2 complete. Users is the reference production journey; Access migration (PS-3) is next.
+- **Version:** 1.3
+- **Status:** PS-0 through PS-3 complete. Users/Access use the shared patterns; remaining current surfaces (PS-4) are next.
 - **Scope:** All current frontend surfaces, plus reusable patterns for future pages.
 - **Application:** `apps` (React 18, Vite, TypeScript, Tailwind 3, Radix).
 
@@ -21,7 +21,8 @@ now publish the target contract. The [token reference](ui-token-reference.md)
 distinguishes current runtime values, and the [coverage manifest](page-surface-inventory.md)
 maps every destination. See [PS-0 verification](page-system-ps0-verification.md) and
 [foundation verification](page-system-foundations-verification.md) and
-[Users verification](page-system-users-verification.md).
+[Users verification](page-system-users-verification.md) and
+[Access verification](page-system-access-verification.md).
 
 ### 1.1 Tracking rules
 
@@ -132,6 +133,13 @@ PS-2 refresh: foundation checkpoint `17ea746`, 2026-10-10. Users now uses shared
 page composition and mounted Account/Access tabs with semantic no-op protection,
 independent writes and shared revision recovery. Member/Role and remaining Access
 framing remain pending PS-3. See [Users verification](page-system-users-verification.md).
+
+PS-3 refresh: Users checkpoint `c0238ae`, 2026-10-10. Global/Property Access lists,
+legacy user editor, Member and Role editors now use one shared page composition.
+Long editors use one sticky footer; semantic no-op guards, revision/draft recovery
+and separate scoped removal retain feature-owned authority. See
+[Access verification](page-system-access-verification.md). The audit table below
+remains the historical planning baseline.
 
 The source was inspected during planning and rechecked when preparing this file.
 The working tree was clean before this documentation addition.
@@ -552,7 +560,10 @@ The feature provides the projection; the helper does not infer domain semantics.
 
 ## 8. Surface migration tracker
 
-SF-01 through SF-04 are `Done` with EV-006. Other migrations remain `Not started`.
+SF-01 through SF-04 are `Done` with EV-006; SF-05 through SF-11 are `Done` with EV-007.
+SF-22–SF-24 are `In progress`: Users/Access guards and related dialogs are verified,
+while the remaining shell/security/dialog coverage belongs to PS-4. Other migrations
+remain `Not started`. Section 9 has 36 of 60 tracked tasks complete.
 Current implementation at the initial audit is the source baseline,
 not evidence that the redesigned surface is complete. Add evidence IDs from
 section 12 as each row advances.
@@ -563,13 +574,13 @@ section 12 as each row advances.
 | SF-02 | User creation: `/app/users/new`                             | Wizard                   | Four steps, review, atomic final write, common footer, secret safety.               | Done        | EV-006   |
 | SF-03 | User detail: `/app/users/:userId`, Account tab              | Detail + bounded Form    | Entity identity, read-first information, separate profile/security commands.        | Done        | EV-006   |
 | SF-04 | User detail: `/app/users/:userId`, Access tab               | Detail + Form            | Reuse global Access panel, preserve drafts and independent revision recovery.       | Done        | EV-006   |
-| SF-05 | Access list: `/app/access`, global Users tab                | List                     | Global scope, correct toolbar/actions, existing API search/pagination.              | Not started | -        |
-| SF-06 | Access list: `/app/access`, Property Members tab            | List                     | Contextual scope, delegated restrictions, validated return state.                   | Not started | -        |
-| SF-07 | Access list: `/app/access`, Roles tab                       | List                     | Global/Property variants; creation only where supported and authorized.             | Not started | -        |
-| SF-08 | Legacy global editor: `/app/access/users/:userId`           | Form                     | Valid existing URL, shared panel, no duplicated business behavior.                  | Not started | -        |
-| SF-09 | Member editor: `/app/access/members/:userId`                | Form                     | Local role/grants, inherited/effective separation, separate removal.                | Not started | -        |
-| SF-10 | Role creation: `/app/access/roles/new`                      | Form                     | Keep URL, contextual create rules, footer, validation.                              | Not started | -        |
-| SF-11 | Role edit: `/app/access/roles/:roleId`                      | Form                     | Grouped permissions, no-op guard, sticky footer, existing protected constraints.    | Not started | -        |
+| SF-05 | Access list: `/app/access`, global Users tab                | List                     | Global scope, correct toolbar/actions, existing API search/pagination.              | Done        | EV-007   |
+| SF-06 | Access list: `/app/access`, Property Members tab            | List                     | Contextual scope, delegated restrictions, validated return state.                   | Done        | EV-007   |
+| SF-07 | Access list: `/app/access`, Roles tab                       | List                     | Global/Property variants; creation only where supported and authorized.             | Done        | EV-007   |
+| SF-08 | Legacy global editor: `/app/access/users/:userId`           | Form                     | Valid existing URL, shared panel, no duplicated business behavior.                  | Done        | EV-007   |
+| SF-09 | Member editor: `/app/access/members/:userId`                | Form                     | Local role/grants, inherited/effective separation, separate removal.                | Done        | EV-007   |
+| SF-10 | Role creation: `/app/access/roles/new`                      | Form                     | Keep URL, contextual create rules, footer, validation.                              | Done        | EV-007   |
+| SF-11 | Role edit: `/app/access/roles/:roleId`                      | Form                     | Grouped permissions, no-op guard, sticky footer, existing protected constraints.    | Done        | EV-007   |
 | SF-12 | Audit: `/app/audit`                                         | State                    | Authorized unavailable surface; zero Audit-history requests.                        | Not started | -        |
 | SF-13 | Dashboard placeholder: `/app`                               | State                    | Keep unavailable; no fabricated dashboard data.                                     | Not started | -        |
 | SF-14 | Property/rooms placeholder: `/app/properties`               | State                    | Keep unavailable; discovery APIs remain separate dependencies.                      | Not started | -        |
@@ -580,9 +591,9 @@ section 12 as each row advances.
 | SF-19 | Login: `/login`                                             | Dedicated auth shell     | Shared foundations, semantic heading, unchanged session workflow.                   | Not started | -        |
 | SF-20 | Startup/session loading/failure and session redirects       | Dedicated recovery shell | Clear status/retry/focus; redirects exempt; no fake authenticated page.             | Not started | -        |
 | SF-21 | Catch-all 404, provider/render and app error boundaries     | Recovery / State         | Correct title and next step; shell depends on available app context.                | Not started | -        |
-| SF-22 | Administration loading/empty/forbidden/error guards         | State                    | One shell, safe metadata, no duplicate frame or heading.                            | Not started | -        |
-| SF-23 | Own password and administrative status/password dialogs     | Dialog + Form            | Preserve security semantics, confirmation, focus, and draft handling.               | Not started | -        |
-| SF-24 | Member removal, role deactivation, dirty-discard dialogs    | Dialog                   | Accurate target/effect, pending guards, focus return.                               | Not started | -        |
+| SF-22 | Administration loading/empty/forbidden/error guards         | State                    | One shell, safe metadata, no duplicate frame or heading.                            | In progress | EV-006/EV-007 |
+| SF-23 | Own password and administrative status/password dialogs     | Dialog + Form            | Preserve security semantics, confirmation, focus, and draft handling.               | In progress | EV-006/EV-007 |
+| SF-24 | Member removal, role deactivation, dirty-discard dialogs    | Dialog                   | Accurate target/effect, pending guards, focus return.                               | In progress | EV-006/EV-007 |
 | SF-25 | Root `/` redirect                                           | No content shell         | Preserve redirect; explicitly exempt from page-content checks.                      | Not started | -        |
 | SF-26 | AppShell navigation sheet, account menu and Property picker | Shell composition        | Shared tokens, one main, labelled overlays, focus return and existing scope policy. | Not started | -        |
 
@@ -607,7 +618,7 @@ owners when execution begins without changing technical scope.
 | PS-0: Contract and inventory          | Frontend lead             | This agreed plan          | Done        | Runtime/design baseline and all surface destinations are recorded.   |
 | PS-1: Shared foundations              | Frontend platform         | PS-0                      | Done        | New contracts and canonical base examples pass focused verification. |
 | PS-2: Users reference journey         | Users + platform          | PS-1                      | Done        | SF-01 to SF-04 and relevant dialogs meet the new contract.           |
-| PS-3: Access migration                | Access + platform         | PS-1; PS-2 reuse contract | Not started | SF-05 to SF-11 and relevant dialogs meet the new contract.           |
+| PS-3: Access migration                | Access + platform         | PS-1; PS-2 reuse contract | Done        | SF-05 to SF-11 and relevant dialogs meet the new contract.           |
 | PS-4: Remaining surfaces              | App composition           | PS-1                      | Not started | SF-12 to SF-26 complete without activating deferred features.        |
 | PS-5: Future patterns and enforcement | Platform + maintainers    | PS-1; migrated examples   | Not started | FP-01 to FP-04 and generator/CI checks are usable.                   |
 | PS-6: Completion verification         | Feature owners + reviewer | PS-2 to PS-5              | Not started | All applicable checks pass; evidence and limitations are recorded.   |
@@ -696,34 +707,39 @@ Completed 2026-10-10; evidence: [foundation verification](page-system-foundation
       update affected tests/stories/docs and SF-01 to SF-04 evidence.
 
 **Completion:** PS-200–PS-208 delivered; SF-01–SF-04 verified with EV-006. The legacy
-global Access route shares the extracted panel; its frame migration remains PS-3.
+global Access route shares the extracted panel; its frame migration was delivered
+subsequently in PS-3 (EV-007).
 
 **Gate PS-2:** one complete Users journey demonstrates the reusable standard,
 with separate writes, correct revision recovery, and no draft loss.
 
 ### 9.6 PS-3: Access migration
 
-- [ ] **PS-300** Migrate global/Property Access lists and Roles tab to one shell,
+- [x] **PS-300** Migrate global/Property Access lists and Roles tab to one shell,
       local toolbars, correct contextual creation, and preserved list query state.
-- [ ] **PS-301** Migrate legacy global user access editor to the shared panel/form
+- [x] **PS-301** Migrate legacy global user access editor to the shared panel/form
       presentation with existing global authority and complete-replacement semantics.
-- [ ] **PS-302** Migrate delegated member editor; preserve role/additional/effective
+- [x] **PS-302** Migrate delegated member editor; preserve role/additional/effective
       separation, Property scope, target restrictions, and explicit removal.
-- [ ] **PS-303** Migrate role create/edit; keep grouped permissions and local
+- [x] **PS-303** Migrate role create/edit; keep grouped permissions and local
       filters, move submission to the footer, and remove obsolete top-submit behavior.
-- [ ] **PS-304** Apply semantic no-op comparison and submit guards to all Access
+- [x] **PS-304** Apply semantic no-op comparison and submit guards to all Access
       update forms; keep creation and removal independent.
-- [ ] **PS-305** Standardize persistent conflict/revalidation recovery and block
+- [x] **PS-305** Standardize persistent conflict/revalidation recovery and block
       stale writes until explicit reload; never let background reads overwrite drafts.
-- [ ] **PS-306** Preserve protected Owner, self-edit, full capability ceiling,
+- [x] **PS-306** Preserve protected Owner, self-edit, full capability ceiling,
       lifecycle confirmation, and indirect self-change constraints.
-- [ ] **PS-307** Verify global/Property/delegate/read-only variants, role creation,
+- [x] **PS-307** Verify global/Property/delegate/read-only variants, role creation,
       membership removal, dirty navigation, and long permission-label responsiveness.
-- [ ] **PS-308** Update SF-05 to SF-11 and related-dialog evidence; remove obsolete
+- [x] **PS-308** Update SF-05 to SF-11 and related-dialog evidence; remove obsolete
       Access page chrome only after all consuming surfaces migrate.
 
 **Gate PS-3:** Access forms share the standard and retain their domain-specific
 authorization and lifecycle constraints.
+
+**Completion:** PS-300–PS-308 delivered; SF-05–SF-11 verified with EV-007.
+AccessFrame, BackToAccess and EditorActions were removed after all consumers moved.
+PS-4 is next; Audit/placeholders/auth/recovery/shell migration is not included here.
 
 ### 9.7 PS-4: Remaining current surfaces
 
@@ -923,6 +939,7 @@ after checks pass without a new change or unresolved concern.
 | EV-004      | 2026-10-10 | PS-000–PS-005              | Source + focused tests + CLI     | [PS-0 verification](page-system-ps0-verification.md): contract/manifest published; type-check and targeted lint pass; 79 tests pass; document/coverage checks pass.                                            | No UI migration, browser, Storybook or live backend acceptance.                                        |
 | EV-005      | 2026-10-10 | PS-100–PS-110              | Source + unit + browser + builds | [Foundation verification](page-system-foundations-verification.md): 384 unit tests; final 16 focused tests; 2 foundation, 3 Storybook, 10 shell and 7 role-layout browser checks; type/lint/build checks pass. | Shared foundations and synthetic examples; no production journey migration or live backend acceptance. |
 | EV-006      | 2026-10-10 | PS-200–PS-208; SF-01–SF-04 | Source + unit + browser + builds | [Users verification](page-system-users-verification.md): shared Users journey, independent Account/Access saves, draft/revision recovery, responsive layouts and shared Home/action refinements.               | Synthetic MSW evidence; no live backend acceptance. SF-08 framing remains PS-3.                        |
+| EV-007      | 2026-10-10 | PS-300–PS-308; SF-05–SF-11 | Source + unit + browser + builds | [Access verification](page-system-access-verification.md): one shell/footer, semantic guards and revision recovery; 401 unit tests, final 50 focused tests, 50 app browser checks, type/lint/app and Storybook builds. | Synthetic MSW evidence; no live backend acceptance or new Storybook browser acceptance. Remaining surfaces are PS-4. |
 
 For new entries include the command/spec or observation, commit/PR where available,
 date, outcome, and any environment restriction. Never log secrets in evidence.
@@ -969,6 +986,7 @@ or a shortcut around business authorization.
 | 2026-10-10 | 1.0     | Captured confirmed redesign decisions, detailed contracts, current/future surface inventory, phased implementation tasks, review checklists, and verification/evidence rules. |
 | 2026-10-10 | 1.1     | Completed shared foundation tasks PS-100–PS-110, recorded app/Storybook verification and retained production migration boundaries.                                            |
 | 2026-10-10 | 1.2     | Completed Users reference journey PS-200–PS-208, marked SF-01–SF-04 Done, recorded independent-write/draft/revision recovery and responsive verification in EV-006.           |
+| 2026-10-10 | 1.3     | Completed Access migration PS-300–PS-308, marked SF-05–SF-11 Done, removed old Access chrome, and recorded semantic guards, revision recovery and browser evidence in EV-007. |
 
 ## 13. Reference guidance
 

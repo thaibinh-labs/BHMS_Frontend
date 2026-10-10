@@ -8,8 +8,9 @@ import {
   withQueryFeedbackOwner,
 } from '@/lib/react-query';
 
-import { AccessFrame, MissingRecord, useAccessScope } from './access-common';
+import { MissingRecord, useAccessScope } from './access-common';
 import { AccessList } from './access-list';
+import { AccessPage } from './access-page';
 import { MemberEditor } from './member-editor';
 import { RoleEditor } from './role-editor';
 import { UserEditor } from './user-editor';
@@ -20,7 +21,7 @@ export const AccessWorkspace = () => {
   const client = useQueryClient();
   if (context.error)
     return (
-      <AccessFrame>
+      <AccessPage width="fluid">
         <ApiErrorState
           error={context.error}
           onRetry={() => {
@@ -46,27 +47,27 @@ export const AccessWorkspace = () => {
             );
           }}
         />
-      </AccessFrame>
+      </AccessPage>
     );
   if (context.status === 'empty')
     return (
-      <AccessFrame>
+      <AccessPage width="fluid">
         <EmptyState title="Chưa có khu trọ được phân quyền" />
-      </AccessFrame>
+      </AccessPage>
     );
   if (context.status === 'loading')
     return (
-      <AccessFrame>
+      <AccessPage width="fluid">
         <LoadingState />
-      </AccessFrame>
+      </AccessPage>
     );
   if (/\/access\/users\/[^/]+\/?$/.test(pathname)) return <UserEditor />;
   if (/\/access\/members\/[^/]+\/?$/.test(pathname)) return <MemberEditor />;
   if (/\/access\/roles\/[^/]+\/?$/.test(pathname)) return <RoleEditor />;
   if (/\/access\/?$/.test(pathname)) return <AccessList />;
   return (
-    <AccessFrame>
+    <AccessPage width="fluid">
       <MissingRecord />
-    </AccessFrame>
+    </AccessPage>
   );
 };

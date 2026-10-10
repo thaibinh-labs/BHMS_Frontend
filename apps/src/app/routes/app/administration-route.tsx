@@ -63,7 +63,7 @@ export const AdministrationRoute = ({
     state = <ForbiddenState />;
   else return <>{children}</>;
 
-  if (routeId === 'users')
+  if (routeId === 'users' || routeId === 'access')
     return (
       <PageShell
         title={route.label}

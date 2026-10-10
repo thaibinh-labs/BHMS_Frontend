@@ -23,7 +23,6 @@ module.exports = {
         'src/app/routes/app/module-entry.tsx',
         'src/app/routes/app/audit.tsx',
         'src/app/routes/app/administration-route.tsx',
-        'src/features/access/components/access-common.tsx',
       ],
       rules: {
         'no-restricted-imports': [

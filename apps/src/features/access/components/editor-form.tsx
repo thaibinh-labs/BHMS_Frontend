@@ -1,5 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Plus, Save } from 'lucide-react';
 import * as React from 'react';
 import type {
   FieldErrors,
@@ -8,20 +7,13 @@ import type {
   UseFormReturn,
 } from 'react-hook-form';
 
-import { Button } from '@/components/ui/button';
 import { notifyApiError } from '@/components/ui/notifications';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
 import { getPropertyAccess } from '@/features/properties/api/properties';
 import type { ApiError } from '@/lib/api-error';
 import { collectFormErrors } from '@/lib/form-feedback';
 import { actorQueryKey } from '@/lib/property-context';
 
-import { useAccessScope, BackToAccess } from './access-common';
+import { useAccessScope } from './access-common';
 
 export const useEditorAuthority = (
   target: string,
@@ -153,59 +145,3 @@ export const applyServerErrors = <T extends FieldValues>(
   }
 };
 export { FieldError } from '@/components/ui/form/field-error';
-export const EditorActions = ({
-  disabled,
-  busy,
-  primaryLabel = 'Lưu thay đổi',
-  presentation = 'footer',
-}: {
-  disabled: boolean;
-  busy: boolean;
-  primaryLabel?: string;
-  presentation?: 'footer' | 'toolbar';
-}) => (
-  <div
-    className={
-      presentation === 'toolbar'
-        ? 'ml-auto flex shrink-0 items-center gap-2'
-        : 'flex flex-wrap justify-end gap-3 border-t bg-background pt-5 max-sm:[&>*]:w-full'
-    }
-  >
-    <BackToAccess compact={presentation === 'toolbar'} />
-    {presentation === 'toolbar' ? (
-      <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              type="submit"
-              disabled={disabled || busy}
-              isLoading={busy}
-              aria-label={busy ? 'Đang lưu…' : primaryLabel}
-              className="size-11 shrink-0 gap-0 p-0 md:w-auto md:gap-2 md:px-3.5"
-              icon={
-                primaryLabel === 'Tạo vai trò' ? (
-                  <Plus className="size-4" aria-hidden="true" />
-                ) : (
-                  <Save className="size-4" aria-hidden="true" />
-                )
-              }
-            >
-              <span className="hidden md:inline">
-                {busy
-                  ? 'Đang lưu…'
-                  : primaryLabel === 'Tạo vai trò'
-                    ? 'Tạo'
-                    : 'Lưu'}
-              </span>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{busy ? 'Đang lưu…' : primaryLabel}</TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-    ) : (
-      <Button type="submit" disabled={disabled || busy}>
-        {busy ? 'Đang lưu…' : primaryLabel}
-      </Button>
-    )}
-  </div>
-);

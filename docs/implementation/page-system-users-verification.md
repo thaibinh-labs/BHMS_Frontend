@@ -2,7 +2,7 @@
 
 Date: 2026-10-10. Scope: PS-200–PS-208, SF-01–SF-04.
 Foundation checkpoint: `17ea746` (`feat(ui): implement shared page and form foundations`).
-This implementation follows that commit and remains in the working tree.
+Implementation checkpoint: `c0238ae` (`feat(users): implement unified account and access page patterns`).
 
 ## Delivered behavior
 
@@ -49,8 +49,9 @@ This implementation follows that commit and remains in the working tree.
 | `lib/unsaved-changes.tsx`                    | Mounted navigation-preservation registration; existing discard/busy/unload guards.                  |
 
 The shared layout does not resolve authorization or combine endpoint writes.
-The legacy SF-08 route already reuses the form; its AccessFrame/toolbar migration,
-Member/Role semantic comparison and SF-05–SF-11 presentation remain PS-3.
+At this checkpoint the legacy SF-08 route reused the form; its framing and the
+Member/Role migration were still pending. The subsequent
+[Access verification](page-system-access-verification.md) records their delivery.
 
 ## Verification record
 
@@ -97,6 +98,6 @@ acceptance, full WCAG conformance or Codex embedded-preview behavior. No backend
 contract changed. Existing Browserslist, bundle-size, Storybook addon/CJS and test
 environment warnings do not invalidate the passing checks.
 
-PS-3 migrates Access lists, legacy editor framing, Member and Role forms. Preserve
-DEC-074 Property authority, protected Owner/self rules and independent removal;
-reuse this panel and the shared form/page contracts rather than copying them.
+The subsequent Access migration reuses this panel and the shared contracts while
+preserving DEC-074 Property authority, protected Owner/self rules and independent
+removal. Its evidence is recorded separately in Access verification.

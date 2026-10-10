@@ -1,11 +1,12 @@
 # Page-system surface coverage manifest
 
-Baseline refreshed: 2026-10-10 · Foundation checkpoint: `17ea746` · Scope: `apps/src`.
+Baseline refreshed: 2026-10-10 · Users checkpoint: `c0238ae` · Scope: `apps/src`.
 
 This reconciles section 8 of the [rollout plan](page-system-plan.md) against the
 current router, guards, editor modes and dialogs. Coverage is complete for PS-0;
-SF-01 through SF-04 are **Done** with [Users verification](page-system-users-verification.md).
-Other surface migrations remain **Not started**. A group ID covers related branches; branch names below make
+SF-01 through SF-04 are **Done** with [Users verification](page-system-users-verification.md);
+SF-05 through SF-11 are **Done** with [Access verification](page-system-access-verification.md).
+Remaining surface migrations belong to PS-4. A group ID covers related branches; branch names below make
 those destinations explicit without treating each confirmation as a new page.
 
 ## Routed surfaces
@@ -15,8 +16,10 @@ Every terminal `/app` path is registered once in
 `handle.page` by the [router](../../apps/src/app/router.tsx). Navigation,
 availability and authorization remain in
 [route-catalog.ts](../../apps/src/app/route-catalog.ts). The target widths are
-declarations for unmigrated routes. Users now consumes PageShell/action/form foundations;
-Access and remaining routes retain `PageContainer`/`AccessFrame` pending feature migration.
+declarations for unmigrated routes. Users/Access consume PageShell/action/form foundations.
+AccessPage composes the shared shell with validated back actions and scope metadata;
+AccessFrame and EditorActions have no remaining consumers and were removed.
+Remaining routes retain PageContainer pending migration.
 See [foundation verification](page-system-foundations-verification.md).
 
 Base-page paths/default titles derive from the module route catalogue; child
@@ -34,10 +37,10 @@ is a separate concern and is unchanged.
 | SF-05 | `/app/access?scope=all`, effective users tab                                     | [AccessList](../../apps/src/features/access/components/access-list.tsx); available, global access targets                                                       | list / app / fluid                                                  | PS-3      |
 | SF-06 | `/app/access?propertyId=P`, effective users tab                                  | Same AccessList; available, P members                                                                                                                           | list / app / fluid                                                  | PS-3      |
 | SF-07 | `/app/access` with `tab=roles` or capability-selected default; global or P scope | Same AccessList; available, shared or P role list                                                                                                               | list / app / fluid                                                  | PS-3      |
-| SF-08 | `/app/access/users/:userId?scope=all`                                            | [UserEditor](../../apps/src/features/access/components/user-editor.tsx); available, global Access workflow                                                      | form / app / wide; shared SF-04 panel; legacy frame pending         | PS-3      |
+| SF-08 | `/app/access/users/:userId?scope=all`                                            | [UserEditor](../../apps/src/features/access/components/user-editor.tsx); available, global Access workflow                                                      | form / app / wide; shared SF-04 panel and sticky footer            | PS-3      |
 | SF-09 | `/app/access/members/:userId?propertyId=P`                                       | [MemberEditor](../../apps/src/features/access/components/member-editor.tsx); available, delegated P workflow                                                    | form / app / wide                                                   | PS-3      |
 | SF-10 | `/app/access/roles/new?propertyId=P`                                             | [RoleEditor](../../apps/src/features/access/components/role-editor.tsx); `roleId === 'new'` mode; route remains `access/roles/:roleId`                          | form / app / wide                                                   | PS-3      |
-| SF-11 | `/app/access/roles/:roleId` with explicit scope                                  | Same RoleEditor; update/read-only modes; existing top submit toolbar                                                                                            | form / app / wide; common sticky footer                             | PS-3      |
+| SF-11 | `/app/access/roles/:roleId` with explicit scope                                  | Same RoleEditor; update/read-only modes; semantic revision baseline                                                                                             | form / app / wide; common sticky footer                             | PS-3      |
 | SF-12 | `/app/audit` with global/P context                                               | [Audit route](../../apps/src/app/routes/app/audit.tsx); authorized unavailable state, no read API                                                               | state / app / fluid                                                 | PS-4      |
 | SF-13 | `/app`                                                                           | [ModuleEntryRoute](../../apps/src/app/routes/app/module-entry.tsx); dashboard placeholder, unavailable                                                          | state / app / fluid; no dashboard activation                        | PS-4      |
 | SF-14 | `/app/properties`                                                                | Same ModuleEntryRoute; property/room placeholder, unavailable                                                                                                   | state / app / fluid                                                 | PS-4      |

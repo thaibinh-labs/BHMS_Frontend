@@ -68,7 +68,7 @@ export const PropertySwitcher = () => {
     >
       <SelectTrigger
         aria-label={`Phạm vi khu trọ: ${label}`}
-        className="min-h-11 min-w-0 max-w-full flex-1 sm:max-w-64"
+        className="min-h-11 min-w-0 max-w-full flex-1 sm:max-w-64 [&>span]:truncate [&>svg]:shrink-0"
       >
         <SelectValue placeholder={label} />
       </SelectTrigger>

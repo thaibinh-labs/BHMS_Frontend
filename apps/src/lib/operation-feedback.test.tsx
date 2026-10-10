@@ -44,7 +44,7 @@ test('afterSave clears the local error and emits exactly one scoped success toas
   act(() => result.current.setError(failure));
 
   await act(async () => {
-    await expect(result.current.afterSave()).resolves.toBeUndefined();
+    await expect(result.current.afterSave()).resolves.toBe(true);
   });
 
   expect(refresh).toHaveBeenCalledTimes(1);
@@ -81,7 +81,7 @@ test('afterSave resolves a failed refresh with exactly one warning and no failur
   act(() => result.current.setError(failure));
 
   await act(async () => {
-    await expect(result.current.afterSave()).resolves.toBeUndefined();
+    await expect(result.current.afterSave()).resolves.toBe(false);
   });
 
   expect(refresh).toHaveBeenCalledTimes(1);

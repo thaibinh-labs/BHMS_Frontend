@@ -1,9 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import * as React from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link } from 'react-router';
 
-import { PageContainer } from '@/components/layouts';
 import { ApiErrorState, EmptyState, LoadingState } from '@/components/states';
 import {
   AlertDialog,
@@ -16,12 +15,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
 import type { Capability } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
 import { useOperationFeedback } from '@/lib/operation-feedback';
@@ -34,7 +27,6 @@ import { useSession } from '@/lib/session/session-provider';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 import { accessApi } from '../api/access';
-import { accessListHref } from '../lib/access-navigation';
 import {
   capabilityGroup,
   capabilityLabel,
@@ -80,36 +72,6 @@ export const useCapabilities = () => {
     metadata: canCatalog ? query.data ?? [] : localCapabilityMetadata,
     canCatalog,
   };
-};
-export const AccessFrame = ({
-  children,
-  showScope = true,
-}: {
-  children: React.ReactNode;
-  showScope?: boolean;
-}) => {
-  const { context } = useAccessScope();
-  const scopeLabel = context.property
-    ? `${context.property.code} · ${context.property.name}`
-    : 'Quản trị toàn hệ thống';
-  return (
-    <PageContainer>
-      {showScope && (
-        <div
-          aria-label="Phạm vi hiện tại"
-          className="flex min-w-0 flex-wrap items-center gap-2"
-        >
-          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Phạm vi
-          </span>
-          <span className="min-w-0 max-w-full rounded-supporting bg-accent px-2.5 py-1 text-sm font-medium text-foreground">
-            {scopeLabel}
-          </span>
-        </div>
-      )}
-      {children}
-    </PageContainer>
-  );
 };
 export const QueryState = ({
   pending,
@@ -358,7 +320,10 @@ export const AccessDetailLink = ({
   </Button>
 );
 
-export const useMutationFeedback = (resource: string) => {
+export const useMutationFeedback = (
+  resource: string,
+  skipRead?: (queryKey: readonly unknown[]) => boolean,
+) => {
   const { actor, context } = useAccessScope();
   const client = useQueryClient();
   return useOperationFeedback({
@@ -376,7 +341,8 @@ export const useMutationFeedback = (resource: string) => {
               client,
               (query) =>
                 query.queryKey[0] === 'actor' &&
-                query.queryKey[1] === actor?.id,
+                query.queryKey[1] === actor?.id &&
+                !skipRead?.(query.queryKey),
             ),
             context.revalidate(),
           ]);
@@ -401,7 +367,11 @@ export const MutationFeedback = ({
 }) => {
   const guard = useOptionalUnsavedChanges();
   if (error?.kind === 'forbidden') return <ApiErrorState error={error} />;
-  if (error?.kind !== 'concurrency-conflict' && !refreshFailed) return null;
+  if (
+    !['concurrency-conflict', 'unexpected'].includes(error?.kind ?? '') &&
+    !refreshFailed
+  )
+    return null;
   return (
     <div
       role="region"
@@ -434,12 +404,14 @@ export const ConfirmChange = ({
   open,
   busy,
   title,
+  description,
   onCancel,
   onConfirm,
 }: {
   open: boolean;
   busy: boolean;
   title: string;
+  description?: React.ReactNode;
   onCancel: () => void;
   onConfirm: () => void;
 }) => (
@@ -453,8 +425,8 @@ export const ConfirmChange = ({
       <AlertDialogHeader>
         <AlertDialogTitle>{title}</AlertDialogTitle>
         <AlertDialogDescription>
-          Thay đổi có thể thu hồi quyền truy cập và yêu cầu người dùng đăng nhập
-          lại.
+          {description ??
+            'Thay đổi có thể thu hồi quyền truy cập và yêu cầu người dùng đăng nhập lại.'}
         </AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>
@@ -473,33 +445,3 @@ export const ConfirmChange = ({
     </AlertDialogContent>
   </AlertDialog>
 );
-export const BackToAccess = ({ compact = false }: { compact?: boolean }) => {
-  const { context } = useAccessScope();
-  const { search } = useLocation();
-  const href = accessListHref(search, context.contextSearch);
-  if (compact)
-    return (
-      <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              asChild
-              variant="secondary"
-              className="size-11 shrink-0 p-0 md:w-auto md:px-3.5"
-            >
-              <Link to={href} aria-label="Quay lại danh sách">
-                <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
-                <span className="hidden md:inline">Quay lại</span>
-              </Link>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Quay lại danh sách</TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-    );
-  return (
-    <Button asChild variant="secondary">
-      <Link to={href}>Quay lại danh sách</Link>
-    </Button>
-  );
-};

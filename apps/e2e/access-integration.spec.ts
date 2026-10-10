@@ -113,7 +113,7 @@ test('delegate discovery, local role create/edit/deactivate and immutable name',
   await expect(page.getByLabel('Tên vai trò')).toHaveAttribute('readonly', '');
   await expect(
     page.getByRole('button', { name: 'Lưu thay đổi' }),
-  ).toBeEnabled();
+  ).toBeDisabled();
   await page.getByRole('checkbox', { name: /tenant\.read/ }).check();
   await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
   await expect(
@@ -122,7 +122,9 @@ test('delegate discovery, local role create/edit/deactivate and immutable name',
   await page.getByRole('switch', { name: 'Vai trò hoạt động' }).click();
   await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
   await expect(
-    page.getByRole('alertdialog', { name: 'Ngưng hoạt động vai trò?' }),
+    page.getByRole('alertdialog', {
+      name: /Ngưng hoạt động vai trò Vai trò browser/,
+    }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
   await expect(
@@ -138,11 +140,12 @@ test('conflict error announces itself, retains draft, and explicit reload is gua
     'delegate',
   );
   const save = page.getByRole('button', { name: 'Lưu thay đổi' });
-  await expect(save).toBeEnabled();
+  await expect(save).toBeDisabled();
   const grant = page.getByRole('checkbox', {
     name: /tenant\.manage/,
     exact: true,
   });
+  await expect(grant).toBeEnabled();
   await grant.check();
   // A second client changes the server revision while this editor keeps its draft.
   const updated = await page.evaluate(
@@ -219,6 +222,9 @@ test('keyboard context switch from dirty detail returns to list and removes targ
   await signIn(page, `/app/access/roles/${localRole}?propertyId=${P}`);
   await expect(
     page.getByRole('button', { name: 'Lưu thay đổi' }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole('checkbox', { name: /tenant\.manage/ }),
   ).toBeEnabled();
   await page.getByRole('checkbox', { name: /tenant\.manage/ }).check();
   await page.getByRole('combobox', { name: /Phạm vi khu trọ:/ }).click();
@@ -244,6 +250,9 @@ for (const width of [375, 768, 1024, 1440]) {
       await signIn(page, `/app/access/roles/${localRole}?propertyId=${P}`);
       await expect(
         page.getByRole('button', { name: 'Lưu thay đổi' }),
+      ).toBeDisabled();
+      await expect(
+        page.getByRole('switch', { name: 'Vai trò hoạt động' }),
       ).toBeEnabled();
       if (legacyDark) {
         await page.evaluate(() =>
@@ -255,6 +264,9 @@ for (const width of [375, 768, 1024, 1440]) {
         await page.getByRole('button', { name: 'Đăng nhập' }).click();
         await expect(
           page.getByRole('button', { name: 'Lưu thay đổi' }),
+        ).toBeDisabled();
+        await expect(
+          page.getByRole('switch', { name: 'Vai trò hoạt động' }),
         ).toBeEnabled();
         await expect(page.locator('html')).not.toHaveClass(/dark/);
       }
