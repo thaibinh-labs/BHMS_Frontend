@@ -1,0 +1,97 @@
+import { uuidSchema } from '@/lib/api-contracts';
+
+export const propertyRoot = '/app/properties';
+export const propertyHref = (id: string, returnTo?: string) => {
+  const params = new URLSearchParams({ propertyId: id });
+  if (returnTo) params.set('returnTo', returnTo);
+  return `${propertyRoot}/${id}?${params}`;
+};
+
+/** Path identity is authoritative. An explicit contradictory scope is never repaired. */
+export const propertyRouteContext = (pathname: string, search: string) => {
+  if (!/^\/app\/properties(?:\/|$)/.test(pathname))
+    return { kind: 'other' } as const;
+  const segments = pathname
+    .replace(/\/$/, '')
+    .slice(propertyRoot.length)
+    .split('/')
+    .filter(Boolean);
+  if (!segments.length) return { kind: 'directory' } as const;
+  if (segments.length === 1 && segments[0] === 'new')
+    return { kind: 'create' } as const;
+  const [propertyId, buildingSegment, buildingId, floorSegment, floorId] =
+    segments;
+  const valid =
+    uuidSchema.safeParse(propertyId).success &&
+    (segments.length === 1 ||
+      (buildingSegment === 'buildings' &&
+        segments.length === 3 &&
+        (buildingId === 'new' || uuidSchema.safeParse(buildingId).success)) ||
+      (buildingSegment === 'buildings' &&
+        uuidSchema.safeParse(buildingId).success &&
+        floorSegment === 'floors' &&
+        segments.length === 5 &&
+        (floorId === 'new' || uuidSchema.safeParse(floorId).success)));
+  const params = new URLSearchParams(search);
+  if (
+    !valid ||
+    params.has('scope') ||
+    (params.has('propertyId') &&
+      (params.getAll('propertyId').length !== 1 ||
+        params.get('propertyId') !== propertyId))
+  )
+    return { kind: 'invalid' } as const;
+  return {
+    kind: 'selected',
+    propertyId,
+    canonical: params.has('propertyId'),
+    future: segments.length > 1,
+  } as const;
+};
+
+export const propertyReturnHref = (
+  search: string,
+  fallback = propertyRoot,
+  propertyId?: string,
+) => {
+  const value = new URLSearchParams(search).get('returnTo');
+  if (!value || !value.startsWith('/') || value.startsWith('//'))
+    return fallback;
+  try {
+    const url = new URL(value, 'https://bhms.local');
+    const context = propertyRouteContext(url.pathname, url.search);
+    if (
+      url.origin !== 'https://bhms.local' ||
+      url.hash ||
+      context.kind === 'invalid' ||
+      context.kind === 'other' ||
+      context.kind === 'create'
+    )
+      return fallback;
+    if (
+      context.kind === 'selected' &&
+      propertyId &&
+      context.propertyId !== propertyId
+    )
+      return fallback;
+    if (
+      [...url.searchParams.keys()].some(
+        (key) =>
+          ![
+            'propertyId',
+            'q',
+            'status',
+            'page',
+            'pageSize',
+            'returnTo',
+          ].includes(key),
+      )
+    )
+      return fallback;
+    if (context.kind === 'directory' && url.searchParams.has('propertyId'))
+      return fallback;
+    return `${url.pathname}${url.search}`;
+  } catch {
+    return fallback;
+  }
+};

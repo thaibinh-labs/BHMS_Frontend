@@ -1,7 +1,7 @@
 # Missing API integration — module workflows and delivery checklist
 
 - Date: 2026-10-11.
-- Status: Contract baseline implemented; navigation and Property workflows are next.
+- Status: Contract and navigation foundations implemented; Property workflows are next.
 - Release target: All 42 operations in the supplied OpenAPI have supported frontend usage and documented acceptance.
 - Current gap: 16 unintegrated operations, plus missing Property/Building/Floor management UI and outstanding live acceptance for existing modules.
 
@@ -451,12 +451,12 @@ Exit: all 42 operations are accounted for; no speculative operation or payload f
 
 ### I1 — Directory, context, and route foundation
 
-- [ ] I1.1 Register hierarchy routes/page patterns and replace only the Property management placeholder.
-- [ ] I1.2 Add collection and global-create route policies; directory/create remain independent of selected P failures.
-- [ ] I1.3 Implement path/query canonicalization, invalid-scope denial, authorized nested loading, and safe return locations.
-- [ ] I1.4 Add fixed directory/create Header indicators and guarded nested Property switching.
-- [ ] I1.5 Adapt Header picker to paginated search, selected-item resolution, and inactive readable recovery without changing assignment-picker rules.
-- [ ] I1.6 Verify no-global-capability staff, zero Properties, revoked remembered P, and records beyond first discovery pages.
+- [x] I1.1 Register hierarchy routes/page patterns and replace only the Property management placeholder.
+- [x] I1.2 Add collection and global-create route policies; directory/create remain independent of selected P failures.
+- [x] I1.3 Implement path/query canonicalization, invalid-scope denial, authorized nested loading, and safe return locations.
+- [x] I1.4 Add fixed directory/create Header indicators and guarded nested Property switching.
+- [x] I1.5 Adapt Header picker to paginated search, selected-item resolution, and inactive readable recovery without changing assignment-picker rules.
+- [x] I1.6 Verify no-global-capability staff, zero Properties, revoked remembered P, and records beyond first discovery pages.
 
 Exit: authorized actors can reach the correct context without accidental global authority or branch leakage.
 

@@ -45,13 +45,17 @@ export const createAppRoutes = (queryClient: QueryClient) => [
       path,
       handle: { routeId, page },
       lazy: () =>
-        routeId === 'access'
-          ? import('./routes/app/access').then(convert(queryClient))
-          : routeId === 'users'
-            ? import('./routes/app/users').then(convert(queryClient))
-            : routeId === 'audit'
-              ? import('./routes/app/audit').then(convert(queryClient))
-              : import('./routes/app/module-entry').then(convert(queryClient)),
+        routeId === 'property-room'
+          ? import('./routes/app/properties').then(convert(queryClient))
+          : routeId === 'access'
+            ? import('./routes/app/access').then(convert(queryClient))
+            : routeId === 'users'
+              ? import('./routes/app/users').then(convert(queryClient))
+              : routeId === 'audit'
+                ? import('./routes/app/audit').then(convert(queryClient))
+                : import('./routes/app/module-entry').then(
+                    convert(queryClient),
+                  ),
     })),
   },
   {

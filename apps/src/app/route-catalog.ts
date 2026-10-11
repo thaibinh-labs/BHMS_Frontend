@@ -37,7 +37,7 @@ export type AppRouteMetadata = {
   requiredCapabilities: readonly string[];
   propertyScope: PropertyScopeRequirement;
   availability: RouteAvailability;
-  authorization: 'global' | 'contextual' | 'placeholder';
+  authorization: 'global' | 'contextual' | 'placeholder' | 'collection';
 };
 
 export const appRouteCatalog: readonly AppRouteMetadata[] = [
@@ -64,8 +64,8 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     breadcrumb: 'include',
     requiredCapabilities: ['property.read'],
     propertyScope: 'optional',
-    availability: 'unavailable',
-    authorization: 'placeholder',
+    availability: 'available',
+    authorization: 'collection',
   },
   {
     id: 'tenant-occupancy',
@@ -176,6 +176,7 @@ export const canViewAppRoute = (
   context?: Pick<PropertyContextValue, 'can'> | null,
 ) => {
   if (!actor?.isActive) return false;
+  if (route.authorization === 'collection') return true;
   if (
     route.authorization === 'placeholder' &&
     route.availability === 'unavailable'

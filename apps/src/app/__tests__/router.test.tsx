@@ -29,7 +29,17 @@ test('registers all P1 module entries from the route catalogue', () => {
           ]
         : route.id === 'users'
           ? ['users', 'users/new', 'users/:userId']
-          : [route.path],
+          : route.id === 'property-room'
+            ? [
+                'properties',
+                'properties/new',
+                'properties/:propertyId',
+                'properties/:propertyId/buildings/new',
+                'properties/:propertyId/buildings/:buildingId',
+                'properties/:propertyId/buildings/:buildingId/floors/new',
+                'properties/:propertyId/buildings/:buildingId/floors/:floorId',
+              ]
+            : [route.path],
     ),
   );
 });
@@ -62,10 +72,10 @@ test('covers each navigation entry with one base page and keeps deferred entries
     appRouteCatalog
       .filter((route) => route.availability === 'available')
       .map((route) => route.id),
-  ).toEqual(['users', 'access']);
+  ).toEqual(['property-room', 'users', 'access']);
   expect(
     appRouteCatalog.filter((route) => route.authorization === 'placeholder'),
-  ).toHaveLength(6);
+  ).toHaveLength(5);
 });
 
 test.each([
@@ -79,7 +89,7 @@ test.each([
   ['/app/access/roles/example', 'form'],
   ['/app/audit', 'state'],
   ['/app', 'state'],
-  ['/app/properties', 'state'],
+  ['/app/properties', 'list'],
   ['/app/tenants', 'state'],
   ['/app/contracts', 'state'],
   ['/app/meters', 'state'],

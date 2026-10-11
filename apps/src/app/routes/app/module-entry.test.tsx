@@ -45,6 +45,13 @@ test.each(appRouteCatalog)(
       expect(
         screen.queryByText('Không có quyền truy cập'),
       ).not.toBeInTheDocument();
+    } else if (route.authorization === 'collection') {
+      expect(
+        await screen.findByText('Khu trọ và phòng', { selector: 'h1' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText('Không có quyền truy cập'),
+      ).not.toBeInTheDocument();
     } else {
       expect(
         await screen.findByText('Không có quyền truy cập'),
@@ -55,7 +62,7 @@ test.each(appRouteCatalog)(
 );
 
 test('placeholder access is limited to active accounts and does not release features', () => {
-  const route = appRouteCatalog[1];
+  const route = appRouteCatalog[0];
   expect(canViewAppRoute(null, route)).toBe(false);
   expect(
     canViewAppRoute({ ...fixtureActors.Manager, isActive: false }, route),

@@ -53,7 +53,37 @@ const childPage = (
 /** One registration per terminal app route; migration IDs live only in documentation. */
 export const appPageCatalog = [
   basePage('dashboard', 'state', 'fluid'),
-  basePage('property-room', 'state', 'fluid'),
+  basePage('property-room', 'list', 'fluid'),
+  childPage('property-room', 'new', {
+    pattern: 'form',
+    title: 'Tạo khu trọ',
+    width: 'narrow',
+  }),
+  childPage('property-room', ':propertyId', {
+    pattern: 'detail',
+    title: 'Chi tiết khu trọ',
+    width: 'wide',
+  }),
+  childPage('property-room', ':propertyId/buildings/new', {
+    pattern: 'form',
+    title: 'Tạo tòa nhà',
+    width: 'narrow',
+  }),
+  childPage('property-room', ':propertyId/buildings/:buildingId', {
+    pattern: 'detail',
+    title: 'Chi tiết tòa nhà',
+    width: 'wide',
+  }),
+  childPage('property-room', ':propertyId/buildings/:buildingId/floors/new', {
+    pattern: 'form',
+    title: 'Tạo tầng',
+    width: 'narrow',
+  }),
+  childPage(
+    'property-room',
+    ':propertyId/buildings/:buildingId/floors/:floorId',
+    { pattern: 'detail', title: 'Chi tiết tầng', width: 'wide' },
+  ),
   basePage('tenant-occupancy', 'state', 'fluid'),
   basePage('contract-deposit', 'state', 'fluid'),
   basePage('meter-service', 'state', 'fluid'),

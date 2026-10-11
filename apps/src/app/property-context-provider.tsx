@@ -8,6 +8,10 @@ import {
   getProperty,
   getPropertyAccess,
 } from '@/features/properties/api/properties';
+import {
+  propertyHref,
+  propertyRouteContext,
+} from '@/features/properties/lib/property-navigation';
 import { uuidSchema, type PropertyAccess } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
 import {
@@ -38,26 +42,40 @@ export const PropertyContextProvider = ({
   } | null>(null);
   const attemptedRevisionRefresh = React.useRef<string | null>(null);
   const globalUsers = isUsersRoute(location.pathname);
-  const selection: PropertySelection = globalUsers
-    ? actor?.hasGlobalPropertyAccess
-      ? { kind: 'all' }
-      : { kind: 'none' }
-    : params.has('scope')
-      ? params.get('scope') === 'all' &&
-        !params.has('propertyId') &&
-        actor?.hasGlobalPropertyAccess
-        ? { kind: 'all' }
-        : { kind: 'invalid' }
-      : params.has('propertyId')
-        ? uuidSchema.safeParse(params.get('propertyId')).success
-          ? { kind: 'property', propertyId: params.get('propertyId')! }
-          : { kind: 'invalid' }
-        : { kind: 'none' };
+  const management = React.useMemo(
+    () => propertyRouteContext(location.pathname, location.search),
+    [location.pathname, location.search],
+  );
+  const detached =
+    management.kind === 'directory' || management.kind === 'create';
+  const selection: PropertySelection = detached
+    ? { kind: 'none' }
+    : management.kind === 'invalid'
+      ? { kind: 'invalid' }
+      : management.kind === 'selected'
+        ? management.canonical
+          ? { kind: 'property', propertyId: management.propertyId }
+          : { kind: 'none' }
+        : globalUsers
+          ? actor?.hasGlobalPropertyAccess
+            ? { kind: 'all' }
+            : { kind: 'none' }
+          : params.has('scope')
+            ? params.get('scope') === 'all' &&
+              !params.has('propertyId') &&
+              actor?.hasGlobalPropertyAccess
+              ? { kind: 'all' }
+              : { kind: 'invalid' }
+            : params.has('propertyId')
+              ? uuidSchema.safeParse(params.get('propertyId')).success
+                ? { kind: 'property', propertyId: params.get('propertyId')! }
+                : { kind: 'invalid' }
+              : { kind: 'none' };
   const id = selection.kind === 'property' ? selection.propertyId : null;
   const discovery = useQuery({
     queryKey: actorQueryKey(actor, 'properties', { page: 1, pageSize: 20 }),
     queryFn: ({ signal }) => getProperties({ page: 1, pageSize: 20 }, signal),
-    enabled: Boolean(actor && !globalUsers),
+    enabled: Boolean(actor && !globalUsers && management.kind === 'other'),
   });
   const property = useQuery({
     queryKey: actorQueryKey(actor, 'property', id),
@@ -72,6 +90,22 @@ export const PropertyContextProvider = ({
   });
   const storageKey = actor ? `bhms.property.${actor.id}` : null;
   React.useEffect(() => {
+    if (management.kind === 'other' || management.kind === 'invalid') return;
+    if (management.kind === 'selected' && management.canonical) return;
+    if (detached && !params.has('propertyId') && !params.has('scope')) return;
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete('scope');
+        next.delete('propertyId');
+        if (management.kind === 'selected')
+          next.set('propertyId', management.propertyId);
+        return next;
+      },
+      { replace: true },
+    );
+  }, [management, detached, params, setParams]);
+  React.useEffect(() => {
     if (!globalUsers || !actor?.hasGlobalPropertyAccess) return;
     if (params.get('scope') === 'all' && !params.has('propertyId')) return;
     setParams(
@@ -85,7 +119,13 @@ export const PropertyContextProvider = ({
     );
   }, [globalUsers, actor?.hasGlobalPropertyAccess, params, setParams]);
   React.useEffect(() => {
-    if (globalUsers || selection.kind !== 'none' || !actor) return;
+    if (
+      globalUsers ||
+      management.kind !== 'other' ||
+      selection.kind !== 'none' ||
+      !actor
+    )
+      return;
     if (actor.hasGlobalPropertyAccess) {
       setParams(
         (current) => {
@@ -145,6 +185,7 @@ export const PropertyContextProvider = ({
     };
   }, [
     globalUsers,
+    management.kind,
     selection.kind,
     actor,
     discovery.data,
@@ -209,7 +250,7 @@ export const PropertyContextProvider = ({
             : null) as ApiError | null));
   const status = error
     ? 'error'
-    : selection.kind === 'all'
+    : detached || selection.kind === 'all'
       ? 'ready'
       : selection.kind === 'none' && discovery.data?.items.length === 0
         ? 'empty'
@@ -222,7 +263,7 @@ export const PropertyContextProvider = ({
       ? '?scope=all'
       : '';
   let navigationSearch = contextSearch;
-  if (globalUsers && storageKey) {
+  if ((globalUsers || detached) && storageKey) {
     try {
       const remembered = sessionStorage.getItem(storageKey);
       if (uuidSchema.safeParse(remembered).success)
@@ -238,6 +279,10 @@ export const PropertyContextProvider = ({
     )
       return;
     const apply = () => {
+      if (management.kind !== 'other') {
+        navigate(nextId ? propertyHref(nextId) : '/app/properties');
+        return;
+      }
       const next = new URLSearchParams(location.search);
       [
         'scope',
@@ -248,6 +293,8 @@ export const PropertyContextProvider = ({
         'returnTo',
         'buildingId',
         'floorId',
+        'status',
+        'pageSize',
       ].forEach((key) => next.delete(key));
       if (nextId) next.set('propertyId', nextId);
       else next.set('scope', 'all');
@@ -303,8 +350,12 @@ export const PropertyContextProvider = ({
         isValidating: validating || access.isFetching,
         can: (capability) =>
           status === 'ready' &&
-          (selection.kind === 'all'
-            ? Boolean(actor?.globalCapabilities.includes(capability))
+          (selection.kind === 'all' ||
+          (detached && actor?.hasGlobalPropertyAccess)
+            ? Boolean(
+                actor?.hasGlobalPropertyAccess &&
+                  actor.globalCapabilities.includes(capability),
+              )
             : Boolean(
                 validatedAccess?.effectiveCapabilities.includes(capability),
               )),
