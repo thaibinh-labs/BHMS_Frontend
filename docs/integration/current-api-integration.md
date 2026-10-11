@@ -1,6 +1,14 @@
 # I0–I2 integration record — 2026-10-06
 
-Property update, 2026-10-11: the supplied 42-operation contract is frozen and
+Hierarchy update, 2026-10-11: all 42 frozen operations have supported frontend
+consumers. Building/Floor list/detail/create/edit/lifecycle workflows extend the
+Property baseline below. Scoped identity checks, accepted revisions, ancestor
+rules and explicit recovery are covered by focused tests and frontend acceptance.
+See [hierarchy acceptance](../evidence/hierarchy-frontend-acceptance.md) and
+[operation coverage](hierarchy-api-coverage.md). This does not close authenticated
+live, database/audit or Room-dependent acceptance.
+
+Property checkpoint, 2026-10-11: the supplied 42-operation contract is frozen and
 exhaustively inventoried. Property directory/detail, create, edit and lifecycle
 workflows are implemented, plus the nested Building read list (31 operations
 with frontend usage total). Hierarchy navigation no longer depends on the first

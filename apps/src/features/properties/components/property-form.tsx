@@ -455,7 +455,7 @@ export const PropertyDialog = ({
   useDirtyForm(dirty, command.busy);
   const requestClose = () => {
     if (command.busy) return;
-    if (dirty && guard) guard.requestAction(close, { afterDialogClose: true });
+    if (guard) guard.requestAction(close, { afterDialogClose: true });
     else close();
   };
   const title =

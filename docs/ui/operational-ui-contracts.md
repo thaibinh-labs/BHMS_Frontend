@@ -83,7 +83,21 @@ records below add evidence without moving business decisions into the table prim
 | --- | --- |
 | Screen and API contract | PR-01 directory uses S05 GET Properties; Property detail uses S06/A07 and M05 GET Buildings scoped to P. Server `search`, `status`, `page`, `pageSize` map from owned URL keys `q`, `status`, `page`, `pageSize`. Default 20; supported range 1–100. |
 | Small-screen strategy | Shared focusable horizontal table wrapper; full code/name/status projection retained. Property address may scroll horizontally inside the table. Page itself must not overflow. |
-| Essential information | Property code/name is the labelled 44px detail link; status is textual. Building rows expose code/name/status, without commands or links to unfinished detail pages. |
+| Essential information | Property code/name is the labelled 44px detail link; status is textual. Building rows expose code/name/status and scoped detail links; eligible creation is a section action. |
 | Accessibility | Table labels `Danh sách khu trọ` / `Danh sách tòa nhà`; visibly labelled native search/status controls; shared pagination and keyboard scrolling. Dialogs use labelled fields, inline errors and first-invalid focus; shared draft-discard guard protects exits. |
 | State/ownership | Directory ignores Header selection and retains remembered Property. Nested routes validate path/query scope. Filter edits reset page, reset removes only owned filter keys. Invalid, empty, no-match, out-of-range, loading and retry states are distinct. Creation is global; selected facts/Building queries use actor and P keys. |
 | Evidence | [Property verification](../evidence/property-management-verification.md); browser journeys at 375/768/1440px with synthetic MSW state. Real-backend acceptance remains pending. |
+
+
+## Building and Floor hierarchy — 2026-10-11
+
+| Field | Decision |
+| --- | --- |
+| Screen/API | Property detail lists Buildings (M05); Building detail lists Floors (M11). Both use server `search`, `status`, `page`, `pageSize` through owned URL keys, with default 20 and range 1–100. Entity detail uses M06/M12. |
+| Small-screen strategy | Shared keyboard-scrollable table container retains full essential columns. Building: code/name link and textual status. Floor: code/name link, textual status and nullable order. Internal table scrolling is allowed; page-level overflow is rejected. |
+| Ordering | Preserve backend normalized-code then ID ordering; display order is a nullable fact, not an invented client sort. |
+| Context/return | Parent pages own child list filters. Native labelled detail links carry a validated return location for their immediate parent; return restores search/status/page. No broad fan-out reads or synthetic child counts. |
+| Commands | Parent section owns eligible Create action. Details expose bounded edit/lifecycle dialogs. Fixed ancestor summaries link to authorized parents; immutable codes are read-only. Editing/create requires active ancestors, while lifecycle distinguishes deactivation from reactivation. |
+| Validation/recovery | Blank order sends null; invalid, fractional, negative and out-of-int32 values focus inline errors without writes/toasts. Equivalent numeric text is unchanged. Accepted versions remain isolated from background facts; reload/discard is explicit. Failed target/parent reads suppress writable entry actions, while mounted drafts retain recovery. |
+| Accessibility | Labelled table/search/status/pagination, 44px links/actions, keyboard entry, dialog focus containment/return and shared draft-discard guard. Parent links and Header scope changes use that guard. |
+| Verification | [Hierarchy acceptance](../evidence/hierarchy-frontend-acceptance.md): 375/768/1440px journeys, read-only navigation, conflict preservation, keyboard discard/focus and 200% equivalent reflow at 720 CSS px / DPR 2. Native browser zoom controls and screen-reader certification are outside this automated evidence. |

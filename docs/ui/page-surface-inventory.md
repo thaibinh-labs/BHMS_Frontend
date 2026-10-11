@@ -58,18 +58,19 @@ is a separate concern and is unchanged.
 | ID | Current route / variant | Runtime owner and availability | Target pattern / shell / width | Migration |
 | --- | --- | --- | --- | --- |
 | SF-27 | `/app/properties/new` | PropertyCreate; global property.create, isolated creation with uncertain-result recovery | form / app / narrow | Frontend done; live pending |
-| SF-28 | `/app/properties/:propertyId` | PropertyDetail; read-first facts, read-only Building list, bounded edit and lifecycle dialogs | detail / app / wide | Frontend done; live pending |
-| SF-29 | `/app/properties/:propertyId/buildings/new` and `.../buildings/:buildingId` | Registered hierarchy route; guarded preparation state only | planned form/detail / app / narrow/wide | Building workflows pending |
-| SF-30 | `/app/properties/:propertyId/buildings/:buildingId/floors/new` and `.../floors/:floorId` | Registered hierarchy route; guarded preparation state only | planned form/detail / app / narrow/wide | Floor workflows pending |
+| SF-28 | `/app/properties/:propertyId` | PropertyDetail; read-first facts, scoped Building list/create navigation, bounded edit and lifecycle dialogs | detail / app / wide | Frontend done; live pending |
+| SF-29 | `/app/properties/:propertyId/buildings/new` and `.../buildings/:buildingId` | BuildingCreate/BuildingDetail; fixed P, immutable code, revisioned edit/lifecycle and scoped Floor list | form/detail / app / narrow/wide | Frontend verified; live pending |
+| SF-30 | `/app/properties/:propertyId/buildings/:buildingId/floors/new` and `.../floors/:floorId` | FloorCreate/FloorDetail; fixed P/B, nullable order, revisioned edit/lifecycle and authorized ancestors | form/detail / app / narrow/wide | Frontend verified; live pending |
 
-Property surfaces supersede SF-14's historical unavailable placeholder. See
-[Property verification](../evidence/property-management-verification.md).
+Property and hierarchy surfaces supersede SF-14's historical unavailable placeholder. See
+[Property verification](../evidence/property-management-verification.md) and
+[hierarchy acceptance](../evidence/hierarchy-frontend-acceptance.md).
 
 There are 20 terminal app registrations and three standalone terminal routes.
 `/app` also owns the AppRoot layout/protected parent; that parent is not a second
 terminal page. The five placeholders remain unavailable, and Audit remains
 unavailable behind its existing authorization. Users, Access and Property catalogue
-entries are available; Building/Floor workflow registration is preparatory. Viewing an unavailable operational placeholder as an active
+entries are available, including Building/Floor workflows. Viewing an unavailable operational placeholder as an active
 account does not establish effective Property access or release business features.
 
 ## Non-route states, branches and dialogs

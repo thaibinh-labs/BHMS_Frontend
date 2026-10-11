@@ -88,7 +88,10 @@ export const FloorDetail = ({
       ]}
       actions={[
         backToListAction(back),
-        ...(item && context.can('property.manage')
+        ...(item &&
+        !query.isError &&
+        !parent.isError &&
+        context.can('property.manage')
           ? [
               {
                 id: 'edit-floor',

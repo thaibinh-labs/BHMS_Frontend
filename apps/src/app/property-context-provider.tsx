@@ -92,10 +92,19 @@ export const PropertyContextProvider = ({
   React.useEffect(() => {
     if (management.kind === 'other' || management.kind === 'invalid') return;
     if (management.kind === 'selected' && management.canonical) return;
-    if (detached && !params.has('propertyId') && !params.has('scope')) return;
+    if (
+      detached &&
+      !params.has('propertyId') &&
+      !params.has('scope') &&
+      !params.has('buildingId') &&
+      !params.has('floorId')
+    )
+      return;
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
+        next.delete('buildingId');
+        next.delete('floorId');
         next.delete('scope');
         next.delete('propertyId');
         if (management.kind === 'selected')

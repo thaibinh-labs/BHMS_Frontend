@@ -1,9 +1,9 @@
 # Missing API integration — module workflows and delivery checklist
 
 - Date: 2026-10-11.
-- Status: I0–I4 frontend implementation complete; cross-module frontend and live acceptance remain pending.
+- Status: I0–I5 frontend implementation and acceptance complete; I6 live acceptance remains pending.
 - Release target: All 42 operations in the supplied OpenAPI have supported frontend usage and documented acceptance.
-- Current gap: All 42 operations have frontend consumers; cross-module frontend and live acceptance remain pending.
+- Current gap: All 42 operations have frontend consumers and frontend acceptance; authenticated live acceptance remains pending.
 
 This document plans implementation. Creating it does not implement an API adapter,
 enable a route, complete a specification requirement, or establish live acceptance.
@@ -492,14 +492,18 @@ Exit: all 16 missing operations are integrated; hierarchy UI has no unsupported 
 
 ### I5 — Cross-module and frontend acceptance
 
-- [ ] I5.1 Verify inline-only local validation, zero invalid/no-op writes, one API notification, pending guards, persistent recovery, and draft-safe refresh.
-- [ ] I5.2 Verify Users/Access discovery reuse, assignment preservation, separate writes, scope independence, and existing protected Owner presentation.
-- [ ] I5.3 Run meaningful contract/unit/integration tests serially; resolve affected failures without weakening contracts.
-- [ ] I5.4 Run mock-backed browser journeys for hierarchy and affected Session/Users/Access regressions.
-- [ ] I5.5 Check keyboard, focus, dialogs, 375/768/1440px, 200% zoom, and shared Storybook hosts when shared controls change.
-- [ ] I5.6 Update surface manifest, operational list records, integration/traceability docs, and dated evidence without rewriting historical results.
+- [x] I5.1 Verify inline-only local validation, zero invalid/no-op writes, one API notification, pending guards, persistent recovery, and draft-safe refresh.
+- [x] I5.2 Verify Users/Access discovery reuse, assignment preservation, separate writes, scope independence, and existing protected Owner presentation.
+- [x] I5.3 Run meaningful contract/unit/integration tests serially; resolve affected failures without weakening contracts.
+- [x] I5.4 Run mock-backed browser journeys for hierarchy and affected Session/Users/Access regressions.
+- [x] I5.5 Check keyboard, focus, dialogs, 375/768/1440px, 200% zoom-equivalent reflow, and shared Storybook hosts when shared controls change.
+- [x] I5.6 Update surface manifest, operational list records, integration/traceability docs, and dated evidence without rewriting historical results.
 
 Exit: frontend acceptance passes; release remains pending I6 live acceptance.
+
+Evidence: [Hierarchy frontend acceptance](../../evidence/hierarchy-frontend-acceptance.md)
+records 486 unit/integration tests, 102 application browser tests, 13 Storybook
+browser tests, type/lint/build checks and the zoom-equivalent verification limit.
 
 ### I6 — Authenticated live acceptance and release closure
 

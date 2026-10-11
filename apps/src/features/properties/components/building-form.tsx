@@ -124,6 +124,10 @@ const BuildingForm = ({
   const needsActive = mode !== 'lifecycle' || snapshot?.status === 'inactive';
   const allowed =
     context.can('property.manage') &&
+    (!snapshot ||
+      client.getQueryState(
+        actorQueryKey(actor, 'building', propertyId, snapshot.id),
+      )?.status !== 'error') &&
     (!needsActive || context.property?.status === 'active');
   const latest = snapshot
     ? client.getQueryData<Building>(
@@ -147,7 +151,7 @@ const BuildingForm = ({
       if (path) navigate(path);
     };
     if (busy) return;
-    if (dirty && guard)
+    if (guard)
       guard.requestAction(action, { afterDialogClose: Boolean(close) });
     else action();
   };

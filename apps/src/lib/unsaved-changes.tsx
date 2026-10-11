@@ -42,6 +42,7 @@ export const UnsavedChangesProvider = ({
   children: React.ReactNode;
 }) => {
   const [entries, setEntries] = React.useState<Record<string, Entry>>({});
+  const currentEntries = React.useRef<Record<string, Entry>>({});
   const [action, setAction] = React.useState<{
     run: () => void;
     afterDialogClose: boolean;
@@ -54,7 +55,9 @@ export const UnsavedChangesProvider = ({
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       !bypass.current &&
-      (dirty || busy) &&
+      Object.values(currentEntries.current).some(
+        (entry) => entry.dirty || entry.busy,
+      ) &&
       !Array.from(preserved.current.values()).some((allow) =>
         allow(currentLocation, nextLocation),
       ),
@@ -67,12 +70,12 @@ export const UnsavedChangesProvider = ({
     [],
   );
   const register = React.useCallback((id: string, entry: Entry | null) => {
-    setEntries((current) => {
-      const next = { ...current };
-      if (entry) next[id] = entry;
-      else delete next[id];
-      return next;
-    });
+    const next = { ...currentEntries.current };
+    if (entry) next[id] = entry;
+    else delete next[id];
+    // Event callbacks must see registration before the provider's next render.
+    currentEntries.current = next;
+    setEntries(next);
   }, []);
   const approved = React.useCallback((callback: () => void) => {
     bypass.current = true;
@@ -101,7 +104,11 @@ export const UnsavedChangesProvider = ({
         preserveNavigation,
         approved,
         requestAction: (callback, options) => {
-          if (dirty || busy)
+          if (
+            Object.values(currentEntries.current).some(
+              (entry) => entry.dirty || entry.busy,
+            )
+          )
             setAction({
               run: callback,
               afterDialogClose: options?.afterDialogClose ?? false,
@@ -176,7 +183,7 @@ export const usePreservedNavigation = (predicate: PreserveNavigation) => {
 export const useDirtyForm = (dirty: boolean, busy = false) => {
   const register = React.useContext(Context)?.register;
   const id = React.useId();
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     register?.(id, { dirty, busy });
     return () => register?.(id, null);
   }, [register, id, dirty, busy]);

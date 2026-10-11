@@ -156,6 +156,10 @@ const FloorForm = ({
   const needsActive = mode !== 'lifecycle' || snapshot?.status === 'inactive';
   const allowed =
     context.can('property.manage') &&
+    (!snapshot ||
+      client.getQueryState(
+        actorQueryKey(actor, 'floor', propertyId, buildingId, snapshot.id),
+      )?.status !== 'error') &&
     !parentQuery.isError &&
     Boolean(parentQuery.data) &&
     (!needsActive ||
@@ -183,7 +187,7 @@ const FloorForm = ({
       if (path) navigate(path);
     };
     if (busy) return;
-    if (dirty && guard)
+    if (guard)
       guard.requestAction(action, { afterDialogClose: Boolean(close) });
     else action();
   };

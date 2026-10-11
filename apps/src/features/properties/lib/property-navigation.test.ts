@@ -64,3 +64,19 @@ test('nested returns preserve only the immediate parent list and its query state
     ),
   ).toBe(parent);
 });
+
+test('nested identity comes only from the path; legacy query branch markers are rejected', () => {
+  const building = '30000000-0000-4000-8000-000000000001';
+  expect(
+    propertyRouteContext(
+      `/app/properties/${id}/buildings/${building}`,
+      `?propertyId=${id}&buildingId=${building}`,
+    ).kind,
+  ).toBe('invalid');
+  expect(
+    propertyRouteContext(
+      `/app/properties/${id}`,
+      `?propertyId=${id}&floorId=other`,
+    ).kind,
+  ).toBe('invalid');
+});

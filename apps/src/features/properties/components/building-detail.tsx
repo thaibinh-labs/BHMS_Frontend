@@ -73,7 +73,7 @@ export const BuildingDetail = ({
       ]}
       actions={[
         backToListAction(back),
-        ...(item && context.can('property.manage')
+        ...(item && !query.isError && context.can('property.manage')
           ? [
               {
                 id: 'edit-building',
@@ -142,7 +142,7 @@ export const BuildingDetail = ({
               </div>
             </dl>
           </PageSection>
-          <FloorList building={item} />
+          {!query.isError && <FloorList building={item} />}
           {mode && (
             <BuildingDialog
               initial={item}

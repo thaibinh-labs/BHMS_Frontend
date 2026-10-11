@@ -211,6 +211,9 @@ test('Floor uniqueness is scoped to Building and cross-branch response identity 
 test('Floor wire numeric strings normalize without changing server ordering', async () => {
   seed();
   await mount(createPath());
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Tạo tầng' })).toBeEnabled(),
+  );
   server.use(
     http.get(
       `*${apiRoutes.floors.detail(':propertyId', ':buildingId', ':floorId')}`,

@@ -8,7 +8,8 @@ Contract coverage is not adapter/UI/live coverage. The exhaustive method/path
 set is checked in `apps/src/lib/administration-contract.test.ts`; it contains
 exactly the 42 frozen operations. Request schemas are checked against required
 wire fields; hierarchy tests additionally verify normalization, numeric bounds,
-and response parent identity. Property commands and the nested Building list now have adapters and frontend workflows.
+and response parent identity. Property, Building and Floor management now have
+adapters and frontend workflows.
 The statuses below distinguish this from real-backend acceptance.
 
 | Operations | Workflow / ownership | Specification | Integration status |
@@ -37,3 +38,8 @@ Room-dependent acceptance remains deferred. All live results remain pending.
 
 See [Building verification](../evidence/building-management-verification.md) and
 [Floor verification](../evidence/floor-management-verification.md).
+The subsequent [cross-module frontend acceptance](../evidence/hierarchy-frontend-acceptance.md)
+adds responsive browser evidence for all Building/Floor management workflows,
+shared draft recovery and existing Session/Users/Access regressions. This upgrades
+the focused/mock checkpoints above to frontend/browser verified; all live gates
+remain pending.

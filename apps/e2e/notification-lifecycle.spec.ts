@@ -20,6 +20,7 @@ const loginFailure = async (page: Page) => {
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
   const toast = page.locator('[data-notification-id]');
   await expect(toast).toBeVisible();
+  await expect(toast).toHaveAttribute('data-notification-phase', 'visible');
   return toast;
 };
 
@@ -35,7 +36,7 @@ test('app progress starts before interaction, pauses on hover, and resumes to ex
   await page.waitForTimeout(3100);
   await expect(toast).toBeVisible();
   expect(await progressScale(line)).toBe(paused);
-  await page.mouse.move(0, 0);
+  await page.getByLabel('Email', { exact: true }).hover();
   await expect(toast).toHaveCount(0, { timeout: 3500 });
 });
 

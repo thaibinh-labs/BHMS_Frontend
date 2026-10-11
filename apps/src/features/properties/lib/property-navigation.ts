@@ -36,6 +36,8 @@ export const propertyRouteContext = (pathname: string, search: string) => {
   if (
     !valid ||
     params.has('scope') ||
+    params.has('buildingId') ||
+    params.has('floorId') ||
     (params.has('propertyId') &&
       (params.getAll('propertyId').length !== 1 ||
         params.get('propertyId') !== propertyId))
