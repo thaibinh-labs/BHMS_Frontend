@@ -169,7 +169,9 @@ export const usePropertyCommand = (
       setErrors(
         Object.fromEntries(
           Object.entries(fields).map(([key, messages]) => [
-            key.split('.').pop()!.toLowerCase(),
+            key.split('.').pop()!.toLowerCase() === 'displayorder'
+              ? 'displayOrder'
+              : key.split('.').pop()!.toLowerCase(),
             messages.join(' '),
           ]),
         ),

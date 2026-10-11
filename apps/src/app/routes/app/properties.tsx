@@ -5,6 +5,8 @@ import { ForbiddenState, UnavailableState } from '@/components/states';
 import { QueryState } from '@/features/access/components/access-common';
 import { BuildingDetail } from '@/features/properties/components/building-detail';
 import { BuildingCreate } from '@/features/properties/components/building-form';
+import { FloorDetail } from '@/features/properties/components/floor-detail';
+import { FloorCreate } from '@/features/properties/components/floor-form';
 import { PropertyDetail } from '@/features/properties/components/property-detail';
 import { PropertyCreate } from '@/features/properties/components/property-form';
 import { PropertyList } from '@/features/properties/components/property-list';
@@ -45,6 +47,28 @@ const PropertiesRoute = () => {
           id={buildingId}
         />
       );
+  }
+  if (!denied && route.kind === 'selected' && route.canonical && route.future) {
+    const segments = location.pathname.split('/').filter(Boolean);
+    if (segments.length === 7) {
+      const buildingId = segments[4];
+      const floorId = segments[6];
+      const key = `${actor?.id}:${route.propertyId}:${buildingId}:${floorId}`;
+      return floorId === 'new' ? (
+        <FloorCreate
+          key={key}
+          propertyId={route.propertyId}
+          buildingId={buildingId}
+        />
+      ) : (
+        <FloorDetail
+          key={key}
+          propertyId={route.propertyId}
+          buildingId={buildingId}
+          id={floorId}
+        />
+      );
+    }
   }
   return (
     <PageShell

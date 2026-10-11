@@ -3,6 +3,8 @@ import { z } from 'zod';
 
 import {
   propertyCreateSchema,
+  floorCreateSchema,
+  floorUpdateSchema,
   buildingCreateSchema,
   buildingUpdateSchema,
   propertyUpdateSchema,
@@ -116,6 +118,22 @@ export const createPropertyHandlers = (
     const property = mockProperties.find((entry) => entry.id === propertyId);
     if (!property) return fail(404, 'resource_not_found');
     if (property.status !== 'active') return fail(409, 'lifecycle_conflict');
+  };
+  const floorTarget = (p: string, b: string, id: string, version?: number) => {
+    buildingTarget(p, b);
+    const item = mockFloors.find(
+      (entry) =>
+        entry.propertyId === p && entry.buildingId === b && entry.id === id,
+    );
+    if (!item) return fail(404, 'resource_not_found');
+    if (version !== undefined && item.version !== version)
+      return fail(409, 'concurrency_conflict', undefined, item.version);
+    return item;
+  };
+  const activeBuilding = (p: string, b: string) => {
+    activeProperty(p);
+    if (buildingTarget(p, b).status !== 'active')
+      return fail(409, 'lifecycle_conflict');
   };
   return [
     http.post(`*${apiRoutes.properties.collection}`, ({ request }) =>
@@ -268,6 +286,138 @@ export const createPropertyHandlers = (
                 ))
             )
               return fail(409, 'lifecycle_conflict');
+            item.status = status;
+            item.version++;
+            return item;
+          }),
+      ),
+    ),
+    http.get(
+      `*${apiRoutes.floors.collection(':propertyId', ':buildingId')}`,
+      ({ request, params }) =>
+        execute(() => {
+          const p = String(params.propertyId),
+            b = String(params.buildingId);
+          authorized(request, p, 'property.read');
+          buildingTarget(p, b);
+          const query = new URL(request.url).searchParams;
+          const page = Number(query.get('page') ?? 1),
+            pageSize = Number(query.get('pageSize') ?? 20),
+            search = (query.get('search') ?? '').trim().toUpperCase(),
+            status = query.get('status');
+          if (
+            !Number.isSafeInteger(page) ||
+            page < 1 ||
+            !Number.isInteger(pageSize) ||
+            pageSize < 1 ||
+            pageSize > 100 ||
+            search.length > 100 ||
+            (status && !['active', 'inactive'].includes(status))
+          )
+            return fail(400, 'validation_failed');
+          const items = mockFloors
+            .filter(
+              (item) =>
+                item.propertyId === p &&
+                item.buildingId === b &&
+                (!status || item.status === status) &&
+                `${item.code} ${item.name}`.toUpperCase().includes(search),
+            )
+            .sort((a, b) =>
+              a.code.toUpperCase() < b.code.toUpperCase()
+                ? -1
+                : a.code.toUpperCase() > b.code.toUpperCase()
+                  ? 1
+                  : a.id.localeCompare(b.id),
+            );
+          return {
+            items: items.slice((page - 1) * pageSize, page * pageSize),
+            totalCount: items.length,
+            page,
+            pageSize,
+          };
+        }),
+    ),
+    http.get(
+      `*${apiRoutes.floors.detail(':propertyId', ':buildingId', ':floorId')}`,
+      ({ request, params }) =>
+        execute(() => {
+          const p = String(params.propertyId);
+          authorized(request, p, 'property.read');
+          return floorTarget(
+            p,
+            String(params.buildingId),
+            String(params.floorId),
+          );
+        }),
+    ),
+    http.post(
+      `*${apiRoutes.floors.collection(':propertyId', ':buildingId')}`,
+      ({ request, params }) =>
+        execute(async () => {
+          const p = String(params.propertyId),
+            b = String(params.buildingId);
+          authorized(request, p, 'property.manage');
+          activeBuilding(p, b);
+          const input = validate(floorCreateSchema, await request.json());
+          if (
+            mockFloors.some(
+              (item) =>
+                item.propertyId === p &&
+                item.buildingId === b &&
+                item.code.toUpperCase() === input.code.toUpperCase(),
+            )
+          )
+            return fail(409, 'duplicate_resource', {
+              Code: ['Mã tầng đã tồn tại.'],
+            });
+          const item = {
+            ...input,
+            id: crypto.randomUUID(),
+            propertyId: p,
+            buildingId: b,
+            status: 'active' as const,
+            version: 1,
+          };
+          mockFloors.push(item);
+          return HttpResponse.json(item, { status: 201 });
+        }),
+    ),
+    http.put(
+      `*${apiRoutes.floors.detail(':propertyId', ':buildingId', ':floorId')}`,
+      ({ request, params }) =>
+        execute(async () => {
+          const p = String(params.propertyId),
+            b = String(params.buildingId);
+          authorized(request, p, 'property.manage');
+          activeBuilding(p, b);
+          const input = validate(floorUpdateSchema, await request.json());
+          const item = floorTarget(p, b, String(params.floorId), input.version);
+          Object.assign(item, input, { version: item.version + 1 });
+          return item;
+        }),
+    ),
+    ...(['deactivate', 'reactivate'] as const).map((action) =>
+      http.post(
+        `*${apiRoutes.floors[action](':propertyId', ':buildingId', ':floorId')}`,
+        ({ request, params }) =>
+          execute(async () => {
+            const p = String(params.propertyId),
+              b = String(params.buildingId);
+            authorized(request, p, 'property.manage');
+            const input = validate(
+              hierarchyLifecycleSchema,
+              await request.json(),
+            );
+            const item = floorTarget(
+              p,
+              b,
+              String(params.floorId),
+              input.version,
+            );
+            if (action === 'reactivate') activeBuilding(p, b);
+            const status = action === 'deactivate' ? 'inactive' : 'active';
+            if (item.status === status) return fail(409, 'lifecycle_conflict');
             item.status = status;
             item.version++;
             return item;

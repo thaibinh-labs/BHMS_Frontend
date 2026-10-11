@@ -1,9 +1,9 @@
 # Missing API integration — module workflows and delivery checklist
 
 - Date: 2026-10-11.
-- Status: I0–I3 frontend implementation complete; Floor workflows and frontend/live acceptance remain pending.
+- Status: I0–I4 frontend implementation complete; cross-module frontend and live acceptance remain pending.
 - Release target: All 42 operations in the supplied OpenAPI have supported frontend usage and documented acceptance.
-- Current gap: 6 unintegrated operations; Floor UI and outstanding live acceptance remain pending.
+- Current gap: All 42 operations have frontend consumers; cross-module frontend and live acceptance remain pending.
 
 This document plans implementation. Creating it does not implement an API adapter,
 enable a route, complete a specification requirement, or establish live acceptance.
@@ -482,11 +482,11 @@ Exit: six Building operations have real workflow consumers and verified frontend
 
 ### I4 — Floor workflows
 
-- [ ] I4.1 Implement M11–M16 adapters and P/B-scoped query/cache policies.
-- [ ] I4.2 Deliver FL-01 list/detail and resolve authorized parent breadcrumbs.
-- [ ] I4.3 Deliver FL-02/FL-03 create/edit with nullable display order, immutable branch/code, active-ancestor rules, and semantic comparison.
-- [ ] I4.4 Deliver FL-04 lifecycle/recovery without unsupported Room assumptions.
-- [ ] I4.5 Add mocks/tests for nullable/string integers, invalid display order, cross-B/P targets, stale versions, and inactive ancestors.
+- [x] I4.1 Implement M11–M16 adapters and P/B-scoped query/cache policies.
+- [x] I4.2 Deliver FL-01 list/detail and resolve authorized parent breadcrumbs.
+- [x] I4.3 Deliver FL-02/FL-03 create/edit with nullable display order, immutable branch/code, active-ancestor rules, and semantic comparison.
+- [x] I4.4 Deliver FL-04 lifecycle/recovery without unsupported Room assumptions.
+- [x] I4.5 Add mocks/tests for nullable/string integers, invalid display order, cross-B/P targets, stale versions, and inactive ancestors.
 
 Exit: all 16 missing operations are integrated; hierarchy UI has no unsupported Room behavior.
 

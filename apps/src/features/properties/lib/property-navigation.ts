@@ -118,3 +118,14 @@ export const hierarchyParentReturnHref = (
     ? candidate
     : parent;
 };
+
+export const floorHref = (
+  propertyId: string,
+  buildingId: string,
+  id: string,
+  returnTo?: string,
+) => {
+  const params = new URLSearchParams({ propertyId });
+  if (returnTo) params.set('returnTo', returnTo);
+  return `${propertyRoot}/${propertyId}/buildings/${buildingId}/floors/${id}?${params}`;
+};

@@ -14,6 +14,7 @@ import {
 } from '../lib/property-navigation';
 
 import { BuildingDialog } from './building-form';
+import { FloorList } from './floor-list';
 import { PropertyStatus } from './property-list';
 
 export const BuildingDetail = ({
@@ -141,9 +142,7 @@ export const BuildingDetail = ({
               </div>
             </dl>
           </PageSection>
-          <PageSection title="Tầng">
-            <p>Chức năng danh sách và quản lý tầng đang được chuẩn bị.</p>
-          </PageSection>
+          <FloorList building={item} />
           {mode && (
             <BuildingDialog
               initial={item}
