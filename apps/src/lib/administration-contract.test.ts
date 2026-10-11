@@ -2,6 +2,15 @@ import type { z } from 'zod';
 
 import { localCapabilityMetadata } from '@/features/access/lib/access-policy';
 import {
+  buildingCreateSchema,
+  buildingUpdateSchema,
+  floorCreateSchema,
+  floorUpdateSchema,
+  hierarchyLifecycleSchema,
+  propertyCreateSchema,
+  propertyUpdateSchema,
+} from '@/features/properties/api/hierarchy-contracts';
+import {
   changeOwnPasswordSchema,
   createUserAccountSchema,
   resetUserPasswordSchema,
@@ -46,7 +55,44 @@ const operations = [
   ['get', routes.session.currentUser, '200'],
   ['get', routes.properties.collection, '200'],
   ['get', routes.properties.detail(property), '200'],
+  ['post', routes.properties.collection, '201'],
+  ['put', routes.properties.detail(property), '200'],
+  ['post', routes.properties.deactivate(property), '200'],
+  ['post', routes.properties.reactivate(property), '200'],
+  ['get', routes.buildings.collection(property), '200'],
+  ['get', routes.buildings.detail(property, '{buildingId}'), '200'],
+  ['post', routes.buildings.collection(property), '201'],
+  ['put', routes.buildings.detail(property, '{buildingId}'), '200'],
+  ['post', routes.buildings.deactivate(property, '{buildingId}'), '200'],
+  ['post', routes.buildings.reactivate(property, '{buildingId}'), '200'],
+  ['get', routes.floors.collection(property, '{buildingId}'), '200'],
+  ['get', routes.floors.detail(property, '{buildingId}', '{floorId}'), '200'],
+  ['post', routes.floors.collection(property, '{buildingId}'), '201'],
+  ['put', routes.floors.detail(property, '{buildingId}', '{floorId}'), '200'],
+  [
+    'post',
+    routes.floors.deactivate(property, '{buildingId}', '{floorId}'),
+    '200',
+  ],
+  [
+    'post',
+    routes.floors.reactivate(property, '{buildingId}', '{floorId}'),
+    '200',
+  ],
 ] as const;
+
+test('every frozen operation has exactly one route contract entry', () => {
+  const frozen = Object.entries(contract.paths).flatMap(([path, item]) =>
+    Object.keys(item)
+      .filter((method) =>
+        ['get', 'post', 'put', 'delete', 'patch'].includes(method),
+      )
+      .map((method) => `${method} ${path}`),
+  );
+  expect(
+    operations.map(([method, path]) => `${method} ${path}`).sort(),
+  ).toEqual(frozen.sort());
+});
 
 test.each(operations)(
   'frozen contract supports %s %s with status %s',
@@ -76,6 +122,15 @@ test.each([
   ['UserStatusRequest', userStatusSchema],
   ['ResetUserPasswordRequest', resetUserPasswordSchema],
   ['ChangeOwnPasswordCommand', changeOwnPasswordSchema],
+  ['CreatePropertyRequest', propertyCreateSchema],
+  ['UpdatePropertyRequest', propertyUpdateSchema],
+  ['PropertyLifecycleRequest', hierarchyLifecycleSchema],
+  ['CreateBuildingRequest', buildingCreateSchema],
+  ['UpdateBuildingRequest', buildingUpdateSchema],
+  ['BuildingLifecycleRequest', hierarchyLifecycleSchema],
+  ['CreateFloorRequest', floorCreateSchema],
+  ['UpdateFloorRequest', floorUpdateSchema],
+  ['FloorLifecycleRequest', hierarchyLifecycleSchema],
 ] as const)(
   'account schema %s exposes exactly the frozen required fields',
   (name, schema: z.AnyZodObject) => {

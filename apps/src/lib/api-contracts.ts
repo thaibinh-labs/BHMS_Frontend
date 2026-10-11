@@ -5,7 +5,9 @@ export const integerSchema = z
   .union([z.number(), z.string().regex(/^-?\d+$/)])
   .transform(Number)
   .pipe(z.number().int().safe());
-const versionSchema = integerSchema.pipe(z.number().min(1).max(4294967295));
+export const versionSchema = integerSchema.pipe(
+  z.number().min(1).max(4294967295),
+);
 
 export const propertySchema = z.object({
   id: uuidSchema,

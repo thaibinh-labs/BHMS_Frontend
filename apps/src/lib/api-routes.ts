@@ -2,6 +2,10 @@ const apiV1 = '/api/v1';
 const users = `${apiV1}/users`;
 const properties = `${apiV1}/properties`;
 const roles = `${apiV1}/roles`;
+const buildings = (propertyId: string) =>
+  `${properties}/${propertyId}/buildings`;
+const floors = (propertyId: string, buildingId: string) =>
+  `${buildings(propertyId)}/${buildingId}/floors`;
 
 export const apiRoutes = {
   session: {
@@ -22,6 +26,10 @@ export const apiRoutes = {
   properties: {
     collection: properties,
     detail: (propertyId: string) => `${properties}/${propertyId}`,
+    deactivate: (propertyId: string) =>
+      `${properties}/${propertyId}/deactivate`,
+    reactivate: (propertyId: string) =>
+      `${properties}/${propertyId}/reactivate`,
     access: (propertyId: string) => `${properties}/${propertyId}/access`,
     users: (propertyId: string) => `${properties}/${propertyId}/users`,
     memberAccess: (propertyId: string, userId: string) =>
@@ -29,6 +37,24 @@ export const apiRoutes = {
     roles: (propertyId: string) => `${properties}/${propertyId}/roles`,
     role: (propertyId: string, roleId: string) =>
       `${properties}/${propertyId}/roles/${roleId}`,
+  },
+  buildings: {
+    collection: buildings,
+    detail: (propertyId: string, buildingId: string) =>
+      `${buildings(propertyId)}/${buildingId}`,
+    deactivate: (propertyId: string, buildingId: string) =>
+      `${buildings(propertyId)}/${buildingId}/deactivate`,
+    reactivate: (propertyId: string, buildingId: string) =>
+      `${buildings(propertyId)}/${buildingId}/reactivate`,
+  },
+  floors: {
+    collection: floors,
+    detail: (propertyId: string, buildingId: string, floorId: string) =>
+      `${floors(propertyId, buildingId)}/${floorId}`,
+    deactivate: (propertyId: string, buildingId: string, floorId: string) =>
+      `${floors(propertyId, buildingId)}/${floorId}/deactivate`,
+    reactivate: (propertyId: string, buildingId: string, floorId: string) =>
+      `${floors(propertyId, buildingId)}/${floorId}/reactivate`,
   },
   roles: {
     collection: roles,

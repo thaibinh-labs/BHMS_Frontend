@@ -1,0 +1,34 @@
+# Hierarchy API integration coverage
+
+Date: 2026-10-11. Authority: [contract](contracts/openapi-2026-10-09.json),
+[delivery plan](../implementation/plans/missing-api-integration-plan.md),
+and [administration operation inventory](../implementation/plans/administration-modules-plan.md#3-complete-api-coverage).
+
+Contract coverage is not adapter/UI/live coverage. The exhaustive method/path
+set is checked in `apps/src/lib/administration-contract.test.ts`; it contains
+exactly the 42 frozen operations. Request schemas are checked against required
+wire fields; hierarchy tests additionally verify normalization, numeric bounds,
+and response parent identity. All new operations are contract-tested only at
+this baseline; subsequent implementation updates the status below.
+
+| Operations | Workflow / ownership | Specification | Integration status |
+| --- | --- | --- | --- |
+| S01–S04 (4) | Session login/refresh/logout/me | WF-AUTH-001, DEC-074 | Existing integration; live acceptance pending |
+| A01–A13 (13) | Existing Users/Access; A07 supplies target-P actor context | REQ-PERM-001–016 | Existing integration; D4/D5 acceptance pending |
+| U01–U07 (7) | Account creation/detail/profile/status/password | Existing administration plan US-01–06 | Existing integration; D4/D5 acceptance pending |
+| S05/S06 (2) | PR-01 Property discovery/detail | REQ-PROP-001, REQ-PROP-005 | Discovery integrated; management UI pending |
+| M01 | PR-02 Property create | REQ-PROP-001, BR-PROP-001, WF-PROP-001 | Contract-tested; adapter/UI pending |
+| M02 | PR-03 Property edit | REQ-PROP-001, WF-PROP-001, S2-D13 | Contract-tested; adapter/UI pending |
+| M03/M04 (2) | PR-04 Property lifecycle | REQ-PROP-004, BR-PROP-006–007 | Contract-tested; adapter/UI pending |
+| M05/M06 (2) | BL-01 Building list/detail | REQ-PROP-002–003, REQ-PROP-005 | Contract-tested; adapter/UI pending |
+| M07 | BL-02 Building create | REQ-PROP-002–003, BR-PROP-002 | Contract-tested; adapter/UI pending |
+| M08 | BL-03 Building edit | REQ-PROP-003, WF-PROP-001, S2-D13 | Contract-tested; adapter/UI pending |
+| M09/M10 (2) | BL-04 Building lifecycle | REQ-PROP-004, BR-PROP-006–007 | Contract-tested; adapter/UI pending |
+| M11/M12 (2) | FL-01 Floor list/detail | REQ-PROP-002–003, REQ-PROP-005 | Contract-tested; adapter/UI pending |
+| M13 | FL-02 Floor create | REQ-PROP-002–003, BR-PROP-002–003 | Contract-tested; adapter/UI pending |
+| M14 | FL-03 Floor edit | REQ-PROP-003, WF-PROP-001, S2-D13 | Contract-tested; adapter/UI pending |
+| M15/M16 (2) | FL-04 Floor lifecycle | REQ-PROP-004, BR-PROP-006–007 | Contract-tested; adapter/UI pending |
+
+Hierarchy schemas live in `features/properties/api/hierarchy-contracts.ts`.
+No Building/Floor adapter or UI is delivered by contract registration.
+Room-dependent acceptance remains deferred. All live results remain pending.

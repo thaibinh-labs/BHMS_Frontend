@@ -90,6 +90,7 @@ Work tracking and decisions; read each document status before implementation.
 
 - [administration-modules-plan](implementation/plans/administration-modules-plan.md)
 - [frontend-implementation-strategy](implementation/plans/frontend-implementation-strategy.md)
+- [missing-api-integration-plan](implementation/plans/missing-api-integration-plan.md) — current OpenAPI gaps, Property/Building/Floor workflows, and staged acceptance checklist.
 - [page-system-plan](implementation/plans/page-system-plan.md)
 - [ui-foundation-plan](implementation/plans/ui-foundation-plan.md)
 
