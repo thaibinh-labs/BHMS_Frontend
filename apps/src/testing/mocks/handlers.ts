@@ -6,6 +6,7 @@ import type { SignInInput } from '@/lib/session/session-contract';
 
 import { fixtureActor } from './access-fixtures';
 import { createAccessHandlers } from './access-handlers';
+import { createPropertyHandlers } from './property-handlers';
 import { createUserHandlers } from './user-handlers';
 
 let currentFixtureRole: FixtureRole | null = null;
@@ -97,6 +98,7 @@ export const handlers = [
     return HttpResponse.json({});
   }),
   ...createAccessHandlers(authenticatedRole),
+  ...createPropertyHandlers(authenticatedRole),
   ...createUserHandlers(authenticatedRole, (userId) => {
     if (currentFixtureRole && fixtureActor(currentFixtureRole).id === userId) {
       sessionRevision = fixtureActor(currentFixtureRole).accessVersion;

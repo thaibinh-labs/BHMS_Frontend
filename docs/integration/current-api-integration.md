@@ -1,5 +1,14 @@
 # I0–I2 integration record — 2026-10-06
 
+Property update, 2026-10-11: the supplied 42-operation contract is frozen and
+exhaustively inventoried. Property directory/detail, create, edit and lifecycle
+workflows are implemented, plus the nested Building read list (31 operations
+with frontend usage total). Hierarchy navigation no longer depends on the first
+100 discovery records. See [Property verification](../evidence/property-management-verification.md)
+and [operation coverage](hierarchy-api-coverage.md). Building commands/detail,
+Floor workflows and required live acceptance remain pending. This supersedes
+Property mutation exclusions in the historical integration slice below.
+
 Current update, 2026-10-11: page-system PS-0–PS-4 is implemented, including the
 unified Account/Access workspace with separate writes. D3 completes Access feedback,
 protected Owner read-only presentation, unknown-permission blocking, local Role

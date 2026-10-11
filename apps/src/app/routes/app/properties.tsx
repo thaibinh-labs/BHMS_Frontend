@@ -3,6 +3,9 @@ import { useLocation } from 'react-router';
 import { PageShell } from '@/components/layouts';
 import { ForbiddenState, UnavailableState } from '@/components/states';
 import { QueryState } from '@/features/access/components/access-common';
+import { PropertyDetail } from '@/features/properties/components/property-detail';
+import { PropertyCreate } from '@/features/properties/components/property-form';
+import { PropertyList } from '@/features/properties/components/property-list';
 import { propertyRouteContext } from '@/features/properties/lib/property-navigation';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
@@ -12,11 +15,18 @@ const PropertiesRoute = () => {
   const route = propertyRouteContext(location.pathname, location.search);
   const context = usePropertyContext();
   const { actor } = useSession();
-  const denied =
-    route.kind === 'invalid' ||
-    (route.kind === 'create' &&
-      (!actor?.hasGlobalPropertyAccess ||
-        !actor.globalCapabilities.includes('property.create')));
+  const denied = route.kind === 'invalid';
+  if (!denied && route.kind === 'directory')
+    return <PropertyList key={actor?.id} />;
+  if (!denied && route.kind === 'create')
+    return <PropertyCreate key={actor?.id} />;
+  if (!denied && route.kind === 'selected' && !route.future && route.canonical)
+    return (
+      <PropertyDetail
+        key={`${actor?.id}:${route.propertyId}`}
+        id={route.propertyId}
+      />
+    );
   return (
     <PageShell
       title="Quản lý khu trọ"

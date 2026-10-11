@@ -1,4 +1,8 @@
 import { localCapabilityMetadata } from '@/features/access/lib/access-policy';
+import type {
+  Building,
+  Floor,
+} from '@/features/properties/api/hierarchy-contracts';
 import type { UserAccount } from '@/features/users/api/users';
 import type {
   AccessRole,
@@ -21,6 +25,8 @@ export const operationalKeys = localCapabilityMetadata
   .filter((item) => item.propertyEligible)
   .map((item) => item.key);
 export let mockProperties: Property[] = [];
+export let mockBuildings: Building[] = [];
+export let mockFloors: Floor[] = [];
 export let mockRoles: AccessRole[] = [];
 export let mockAccess: Record<string, UserAccess> = {};
 type AccountProfile = Omit<
@@ -30,6 +36,17 @@ type AccountProfile = Omit<
 /** Profiles contain no password or credential state. Access documents remain authoritative. */
 export let mockAccounts: Record<string, AccountProfile> = {};
 export const resetAccessFixtures = () => {
+  mockBuildings = [
+    {
+      id: '30000000-0000-4000-8000-000000000001',
+      propertyId: fixtureIds.propertyA,
+      code: 'B1',
+      name: 'Tòa nhà A',
+      status: 'active',
+      version: 1,
+    },
+  ];
+  mockFloors = [];
   mockAccounts = Object.fromEntries(
     Object.entries(fixtureActors).map(([name, actor]) => [
       actor.id,

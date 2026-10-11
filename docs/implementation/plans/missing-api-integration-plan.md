@@ -1,9 +1,9 @@
 # Missing API integration — module workflows and delivery checklist
 
 - Date: 2026-10-11.
-- Status: Contract and navigation foundations implemented; Property workflows are next.
+- Status: I0–I2 frontend implementation complete; Building/Floor workflows and live acceptance remain pending.
 - Release target: All 42 operations in the supplied OpenAPI have supported frontend usage and documented acceptance.
-- Current gap: 16 unintegrated operations, plus missing Property/Building/Floor management UI and outstanding live acceptance for existing modules.
+- Current gap: 11 unintegrated operations; Building management/Floor UI and outstanding live acceptance remain pending.
 
 This document plans implementation. Creating it does not implement an API adapter,
 enable a route, complete a specification requirement, or establish live acceptance.
@@ -462,11 +462,11 @@ Exit: authorized actors can reach the correct context without accidental global 
 
 ### I2 — Property workflows
 
-- [ ] I2.1 Deliver PR-01 directory/detail using S05/S06/A07, server filters/page, required states, and read-first facts.
-- [ ] I2.2 Deliver PR-02 creation and M01, including validation, duplicate recovery, 201 navigation, and discovery refresh.
-- [ ] I2.3 Deliver PR-03 edit and M02 with accepted revision, semantic no-op guard, and explicit conflict recovery.
-- [ ] I2.4 Deliver PR-04 lifecycle and M03/M04 with global authority, required reason, safe partial response handling, and no cascade.
-- [ ] I2.5 Add stateful mocks, focused workflow tests, responsive list record, and dated frontend evidence.
+- [x] I2.1 Deliver PR-01 directory/detail using S05/S06/A07, server filters/page, required states, and read-first facts.
+- [x] I2.2 Deliver PR-02 creation and M01, including validation, duplicate recovery, 201 navigation, and discovery refresh.
+- [x] I2.3 Deliver PR-03 edit and M02 with accepted revision, semantic no-op guard, and explicit conflict recovery.
+- [x] I2.4 Deliver PR-04 lifecycle and M03/M04 with global authority, required reason, safe partial response handling, and no cascade.
+- [x] I2.5 Add stateful mocks, focused workflow tests, responsive list record, and dated frontend evidence.
 
 Exit: Property workflows work end to end in contract/mock checks, with live status reported separately.
 

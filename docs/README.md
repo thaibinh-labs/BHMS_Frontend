@@ -120,6 +120,9 @@ Dated results and limitations; historical passes do not establish current live a
 - [page-system-ps0-verification](evidence/page-system-ps0-verification.md)
 - [page-system-remaining-verification](evidence/page-system-remaining-verification.md)
 - [page-system-users-verification](evidence/page-system-users-verification.md)
+- [hierarchy-contract-verification](evidence/hierarchy-contract-verification.md)
+- [property-navigation-verification](evidence/property-navigation-verification.md)
+- [property-management-verification](evidence/property-management-verification.md)
 - [shape-refinement-verification](evidence/shape-refinement-verification.md)
 
 ### Historical records — `archive/`

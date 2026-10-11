@@ -1,6 +1,6 @@
 # Page-system surface coverage manifest
 
-Baseline refreshed: 2026-10-10 · Users checkpoint: `c0238ae` · Access checkpoint: `6deb486` · Scope: `apps/src`.
+Baseline refreshed: 2026-10-11 · Users checkpoint: `c0238ae` · Access checkpoint: `6deb486` · Scope: `apps/src`.
 
 This reconciles section 8 of the [rollout plan](../implementation/plans/page-system-plan.md) against the
 current router, guards, editor modes and dialogs. Coverage is complete for PS-0;
@@ -46,7 +46,7 @@ is a separate concern and is unchanged.
 | SF-11 | `/app/access/roles/:roleId` with explicit scope                                  | Same RoleEditor; update/read-only modes; semantic revision baseline                                                                                             | form / app / wide; common sticky footer                             | PS-3 Done |
 | SF-12 | `/app/audit` with global/P context                                               | [Audit route](../../apps/src/app/routes/app/audit.tsx); authorized unavailable state, no read API                                                               | state / app / fluid                                                 | PS-4 Done |
 | SF-13 | `/app`                                                                           | [ModuleEntryRoute](../../apps/src/app/routes/app/module-entry.tsx); dashboard placeholder, unavailable                                                          | state / app / fluid; no dashboard activation                        | PS-4 Done |
-| SF-14 | `/app/properties`                                                                | Same ModuleEntryRoute; property/room placeholder, unavailable                                                                                                   | state / app / fluid                                                 | PS-4 Done |
+| SF-14 | `/app/properties` | [PropertyList](../../apps/src/features/properties/components/property-list.tsx); available authenticated collection, independent of selected P | list / app / fluid | Property frontend done; live pending |
 | SF-15 | `/app/tenants`                                                                   | Same ModuleEntryRoute; tenant/occupancy placeholder, unavailable                                                                                                | state / app / fluid                                                 | PS-4 Done |
 | SF-16 | `/app/contracts`                                                                 | Same ModuleEntryRoute; contract/deposit placeholder, unavailable                                                                                                | state / app / fluid                                                 | PS-4 Done |
 | SF-17 | `/app/meters`                                                                    | Same ModuleEntryRoute; meter/service placeholder, unavailable                                                                                                   | state / app / fluid                                                 | PS-4 Done |
@@ -55,11 +55,21 @@ is a separate concern and is unchanged.
 | SF-21 | `*` catch-all, including unmatched `/app/...`                                    | [NotFoundRoute](../../apps/src/app/routes/not-found.tsx); standalone 404 outside AppRoot                                                                        | state / dedicated recovery / narrow                                 | PS-4 Done |
 | SF-25 | `/`                                                                              | [LandingRoute](../../apps/src/app/routes/landing.tsx); redirect to login                                                                                        | no shell; explicit redirect exemption                               | PS-4 Done |
 
-There are 14 terminal app registrations and three standalone terminal routes.
+| ID | Current route / variant | Runtime owner and availability | Target pattern / shell / width | Migration |
+| --- | --- | --- | --- | --- |
+| SF-27 | `/app/properties/new` | PropertyCreate; global property.create, isolated creation with uncertain-result recovery | form / app / narrow | Frontend done; live pending |
+| SF-28 | `/app/properties/:propertyId` | PropertyDetail; read-first facts, read-only Building list, bounded edit and lifecycle dialogs | detail / app / wide | Frontend done; live pending |
+| SF-29 | `/app/properties/:propertyId/buildings/new` and `.../buildings/:buildingId` | Registered hierarchy route; guarded preparation state only | planned form/detail / app / narrow/wide | Building workflows pending |
+| SF-30 | `/app/properties/:propertyId/buildings/:buildingId/floors/new` and `.../floors/:floorId` | Registered hierarchy route; guarded preparation state only | planned form/detail / app / narrow/wide | Floor workflows pending |
+
+Property surfaces supersede SF-14's historical unavailable placeholder. See
+[Property verification](../evidence/property-management-verification.md).
+
+There are 20 terminal app registrations and three standalone terminal routes.
 `/app` also owns the AppRoot layout/protected parent; that parent is not a second
-terminal page. The six placeholders remain unavailable, and Audit remains
-unavailable behind its existing authorization. Only Users and Access catalogue
-entries are available. Viewing an unavailable operational placeholder as an active
+terminal page. The five placeholders remain unavailable, and Audit remains
+unavailable behind its existing authorization. Users, Access and Property catalogue
+entries are available; Building/Floor workflow registration is preparatory. Viewing an unavailable operational placeholder as an active
 account does not establish effective Property access or release business features.
 
 ## Non-route states, branches and dialogs

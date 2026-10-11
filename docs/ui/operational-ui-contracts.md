@@ -75,3 +75,15 @@ records below add evidence without moving business decisions into the table prim
 | Essential information | User/member display name, Owner indicator, account activity and labelled access link; role name, shared/local ownership, activity, capability count and labelled role link. |
 | Accessibility | Existing table labels, visible filter labels/focus and 44px actions. Validated detail return retains scope/tab/search/page and role status. |
 | Evidence | Existing Access pattern/integration and Role layout browser suites plus `access-d3.spec.ts`; [D3 verification](../evidence/administration-access-verification.md). Native zoom and live backend enforcement remain separate gates. |
+
+
+## Property directory and nested Building list — 2026-10-11
+
+| Field | Decision |
+| --- | --- |
+| Screen and API contract | PR-01 directory uses S05 GET Properties; Property detail uses S06/A07 and M05 GET Buildings scoped to P. Server `search`, `status`, `page`, `pageSize` map from owned URL keys `q`, `status`, `page`, `pageSize`. Default 20; supported range 1–100. |
+| Small-screen strategy | Shared focusable horizontal table wrapper; full code/name/status projection retained. Property address may scroll horizontally inside the table. Page itself must not overflow. |
+| Essential information | Property code/name is the labelled 44px detail link; status is textual. Building rows expose code/name/status, without commands or links to unfinished detail pages. |
+| Accessibility | Table labels `Danh sách khu trọ` / `Danh sách tòa nhà`; visibly labelled native search/status controls; shared pagination and keyboard scrolling. Dialogs use labelled fields, inline errors and first-invalid focus; shared draft-discard guard protects exits. |
+| State/ownership | Directory ignores Header selection and retains remembered Property. Nested routes validate path/query scope. Filter edits reset page, reset removes only owned filter keys. Invalid, empty, no-match, out-of-range, loading and retry states are distinct. Creation is global; selected facts/Building queries use actor and P keys. |
+| Evidence | [Property verification](../evidence/property-management-verification.md); browser journeys at 375/768/1440px with synthetic MSW state. Real-backend acceptance remains pending. |
