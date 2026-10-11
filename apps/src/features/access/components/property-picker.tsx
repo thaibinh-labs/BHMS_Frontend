@@ -20,11 +20,15 @@ export const PropertyPicker = ({
   onChange,
   disabled,
   id,
+  invalid,
+  describedBy,
 }: {
   value: string;
   onChange: (id: string, label?: string) => void;
   disabled: boolean;
   id: string;
+  invalid?: boolean;
+  describedBy?: string;
 }) => {
   const { actor } = useSession();
   const [open, setOpen] = React.useState(false);
@@ -51,6 +55,8 @@ export const PropertyPicker = ({
       <PopoverTrigger asChild>
         <Button
           id={id}
+          aria-invalid={invalid}
+          aria-describedby={describedBy}
           type="button"
           variant="outline"
           disabled={disabled}

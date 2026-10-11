@@ -30,12 +30,15 @@ import {
 } from '../lib/access-form-state';
 import { accessListHref } from '../lib/access-navigation';
 import {
+  capabilityProblem,
+  unknownCapabilities,
   canAssignRole,
   membershipProblem,
   resultingPermissions,
 } from '../lib/access-policy';
 
 import {
+  UnknownPermissions,
   QueryState,
   useAccessScope,
   useCapabilities,
@@ -50,7 +53,6 @@ import {
   applyServerErrors,
   FieldError,
   useEditorAuthority,
-  ValidationSummary,
 } from './editor-form';
 
 const schema = z.object({
@@ -94,6 +96,14 @@ const MemberForm = ({
     React.useState<MemberAccessWrite | null>(null);
   const values = form.watch();
   const role = roles.find((candidate) => candidate.id === values.roleId);
+  const unknown = unknownCapabilities(
+    [
+      ...initial.roleCapabilities,
+      ...initial.extraCapabilities,
+      ...(role?.capabilities ?? []),
+    ],
+    metadata.metadata,
+  );
   const self = scope.actor?.id === userId;
   const editable =
     scope.canUsers && !self && !initial.hasGlobalAccess && authority.checked;
@@ -152,6 +162,7 @@ const MemberForm = ({
     project: projectMemberAccess,
   });
   const reloadExplicitly = async () => {
+    if (!(await authority.recheck())) return;
     const data = await reload();
     if (data) {
       changes.acceptReload(data);
@@ -168,44 +179,75 @@ const MemberForm = ({
     else discard();
   };
   const disabled =
+    unknown.length > 0 ||
     removed.current ||
     !editable ||
     mutation.isPending ||
     scope.context.isValidating ||
     changes.stale ||
     accessRecoveryRequired(feedback.error?.kind) ||
-    (metadata.canCatalog && !metadata.data) ||
+    (metadata.canCatalog && (!metadata.data || metadata.isError)) ||
     feedback.refreshFailed;
-  const submit = handleSubmitWithFeedback(form, (input) => {
-    if (disabled || !changes.changed) return;
-    feedback.setError(null);
-    if (input.roleId === null) {
-      form.setError('roleId', {
-        message: 'Chọn vai trò đang hoạt động trong khu trọ.',
-      });
-      reportInvalidForm(form, {
-        roleId: {
-          type: 'validate',
+  const submit = handleSubmitWithFeedback(
+    form,
+    (input) => {
+      if (disabled || !changes.changed) return;
+      feedback.setError(null);
+      if (input.roleId === null) {
+        form.setError('roleId', {
           message: 'Chọn vai trò đang hoạt động trong khu trọ.',
-        },
-      });
-      return;
-    }
-    const problem = membershipProblem(
-      role,
-      input.extraCapabilities,
-      scope.context.access?.effectiveCapabilities ?? [],
-      Boolean(scope.actor?.hasGlobalPropertyAccess),
-    );
-    if (problem) {
-      form.setError('roleId', { message: problem });
-      reportInvalidForm(form, {
-        roleId: { type: 'validate', message: problem },
-      });
-      return;
-    }
-    mutation.mutate(input);
-  });
+        });
+        reportInvalidForm(
+          form,
+          {
+            roleId: {
+              type: 'validate',
+              message: 'Chọn vai trò đang hoạt động trong khu trọ.',
+            },
+          },
+          { inlineOnly: true },
+        );
+        return;
+      }
+      const grantsProblem = capabilityProblem(
+        input.extraCapabilities,
+        metadata.metadata,
+      );
+      if (grantsProblem) {
+        form.setError('extraCapabilities', { message: grantsProblem });
+        reportInvalidForm(
+          form,
+          {
+            extraCapabilities: { type: 'validate', message: grantsProblem },
+          },
+          { inlineOnly: true },
+        );
+        return;
+      }
+      const problem =
+        role && !canAssignRole(role, scope.propertyId!)
+          ? 'Chọn vai trò đang hoạt động trong khu trọ.'
+          : membershipProblem(
+              role,
+              input.extraCapabilities,
+              scope.context.access?.effectiveCapabilities ?? [],
+              Boolean(scope.actor?.hasGlobalPropertyAccess),
+            );
+      if (problem) {
+        form.setError('roleId', { message: problem });
+        reportInvalidForm(
+          form,
+          {
+            roleId: { type: 'validate', message: problem },
+          },
+          { inlineOnly: true },
+        );
+        return;
+      }
+      mutation.mutate(input);
+    },
+    { inlineOnly: true },
+  );
   return (
     <form
       aria-label="Phân quyền thành viên"
@@ -243,7 +285,6 @@ const MemberForm = ({
         onRecover={feedback.recover}
         onReload={() => void reloadExplicitly()}
       />
-      <ValidationSummary errors={form.formState.errors} />
       {removed.current && (
         <p role="status" className="text-sm">
           Đã gỡ thành viên khỏi khu trọ. Quay lại danh sách để tiếp tục.
@@ -257,6 +298,7 @@ const MemberForm = ({
           Owner được quản trị trong phạm vi toàn hệ thống.
         </p>
       )}
+      <UnknownPermissions keys={unknown} />
       <fieldset disabled={disabled} className="min-w-0 space-y-3">
         <label htmlFor="field-roleId" className="block text-sm font-medium">
           Vai trò khu trọ
@@ -313,8 +355,16 @@ const MemberForm = ({
           Gỡ thành viên khỏi khu trọ
         </Button>
         <h2 className="text-base font-medium">Quyền bổ sung</h2>
-        <div id="field-extraCapabilities" tabIndex={-1}>
+        <div
+          id="field-extraCapabilities"
+          tabIndex={-1}
+          role="group"
+          aria-label="Quyền bổ sung"
+          aria-describedby="grants-error"
+        >
           <PermissionPicker
+            invalid={Boolean(form.formState.errors.extraCapabilities)}
+            describedBy="grants-error"
             metadata={metadata.metadata.filter((item) => item.propertyEligible)}
             value={values.extraCapabilities}
             baseline={role?.capabilities}

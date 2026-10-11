@@ -24,7 +24,10 @@ import {
   type Capability,
 } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
-import { handleSubmitWithFeedback } from '@/lib/form-feedback';
+import {
+  handleSubmitWithFeedback,
+  reportInvalidForm,
+} from '@/lib/form-feedback';
 import { refetchQueryData } from '@/lib/react-query';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
@@ -35,6 +38,8 @@ import {
 } from '../lib/access-form-state';
 import { accessDetailHref, accessListHref } from '../lib/access-navigation';
 import {
+  capabilityProblem,
+  unknownCapabilities,
   capabilityGroup,
   capabilityLabel,
   fitsCeiling,
@@ -47,6 +52,7 @@ import {
 } from '../lib/access-policy';
 
 import {
+  UnknownPermissions,
   ConfirmChange,
   MissingRecord,
   MutationFeedback,
@@ -60,7 +66,6 @@ import {
   applyServerErrors,
   FieldError,
   useEditorAuthority,
-  ValidationSummary,
 } from './editor-form';
 
 const RolePermissionMatrix = ({
@@ -69,6 +74,7 @@ const RolePermissionMatrix = ({
   ceiling,
   locked = [],
   disabled = false,
+  invalid,
   onChange,
 }: {
   metadata: readonly Capability[];
@@ -76,6 +82,7 @@ const RolePermissionMatrix = ({
   ceiling: readonly string[];
   locked?: readonly string[];
   disabled?: boolean;
+  invalid?: boolean;
   onChange: (keys: string[]) => void;
 }) => {
   const modules = React.useMemo(
@@ -352,9 +359,19 @@ const RolePermissionMatrix = ({
                             className="flex min-h-11 min-w-0 max-w-full cursor-pointer items-center gap-2 rounded-control border border-transparent p-2 text-sm transition-colors hover:bg-secondary/60 has-[:disabled]:cursor-not-allowed"
                           >
                             <Checkbox
+                              aria-invalid={invalid}
                               aria-labelledby={`role-module-${module} ${labelId} ${keyId}`}
                               aria-describedby={
-                                constraint ? `${labelId}-constraint` : undefined
+                                [
+                                  invalid
+                                    ? 'role-capabilities-error'
+                                    : undefined,
+                                  constraint
+                                    ? `${labelId}-constraint`
+                                    : undefined,
+                                ]
+                                  .filter(Boolean)
+                                  .join(' ') || undefined
                               }
                               checked={granted}
                               disabled={blocked}
@@ -430,6 +447,7 @@ const RoleForm = ({
   const guard = useOptionalUnsavedChanges();
   const metadata = useCapabilities();
   const editable =
+    !initial?.isProtected &&
     scope.canRoles &&
     (initial
       ? scope.global
@@ -463,7 +481,7 @@ const RoleForm = ({
             capabilities: ['Không thể cấp quyền ngoài quyền hiệu lực của bạn.'],
           },
         } as ApiError;
-      const own = scope.context.access;
+      const own = fresh.access;
       if (
         !fresh.global &&
         initial &&
@@ -546,6 +564,7 @@ const RoleForm = ({
     }),
   });
   const reloadExplicitly = async () => {
+    if (!(await authority.recheck())) return;
     const data = await reload();
     if (data) {
       changes.acceptReload(data);
@@ -561,7 +580,12 @@ const RoleForm = ({
     if (changes.changed && guard) guard.requestAction(discard);
     else discard();
   };
+  const unknown = unknownCapabilities(
+    initial?.capabilities ?? [],
+    metadata.metadata,
+  );
   const disabled =
+    unknown.length > 0 ||
     Boolean(created) ||
     !editable ||
     !authority.checked ||
@@ -569,15 +593,56 @@ const RoleForm = ({
     scope.context.isValidating ||
     changes.stale ||
     accessRecoveryRequired(feedback.error?.kind) ||
-    (metadata.canCatalog && !metadata.data) ||
+    (metadata.canCatalog && (!metadata.data || metadata.isError)) ||
     feedback.refreshFailed;
-  const submit = handleSubmitWithFeedback(form, (input) => {
-    if (disabled || (initial && !changes.changed)) return;
-    feedback.setError(null);
-    if (changes.baseline.isActive && initial && !input.isActive)
-      setConfirmation(input);
-    else mutation.mutate(input);
-  });
+  const submit = handleSubmitWithFeedback(
+    form,
+    (input) => {
+      if (disabled || (initial && !changes.changed)) return;
+      feedback.setError(null);
+      const problem =
+        capabilityProblem(
+          input.capabilities,
+          metadata.metadata,
+          !initial?.isProtected,
+        ) ??
+        (!fitsCeiling(
+          input.capabilities,
+          scope.global
+            ? scope.actor?.globalCapabilities ?? []
+            : scope.context.access?.effectiveCapabilities ?? [],
+        )
+          ? 'Không thể cấp quyền ngoài quyền hiệu lực của bạn.'
+          : null) ??
+        (!scope.actor?.hasGlobalPropertyAccess &&
+        initial?.id === scope.context.access?.roleId &&
+        (!input.isActive ||
+          !samePermissions(
+            resultingPermissions(
+              { ...initial!, capabilities: input.capabilities },
+              scope.context.access?.extraCapabilities ?? [],
+            ),
+            scope.context.access?.effectiveCapabilities ?? [],
+          ))
+          ? 'Không thể thay đổi quyền hiệu lực của chính bạn qua vai trò này.'
+          : null);
+      if (problem) {
+        form.setError('capabilities', { type: 'validate', message: problem });
+        reportInvalidForm(
+          form,
+          {
+            capabilities: { type: 'validate', message: problem },
+          },
+          { inlineOnly: true },
+        );
+        return;
+      }
+      if (changes.baseline.isActive && initial && !input.isActive)
+        setConfirmation(input);
+      else mutation.mutate(input);
+    },
+    { inlineOnly: true },
+  );
   const allowedMetadata = metadata.metadata.filter(
     (item) => initial?.isProtected || item.propertyEligible,
   );
@@ -693,11 +758,8 @@ const RoleForm = ({
           Mở vai trò đã tạo
         </Button>
       )}
-      <ValidationSummary
-        errors={form.formState.errors}
-        showInlineError={false}
-      />
-      {!editable && (
+      <UnknownPermissions keys={unknown} />
+      {!editable && !initial?.isProtected && (
         <p className="text-sm">
           Vai trò này chỉ được xem trong phạm vi hiện tại. Vai trò dùng chung
           được sửa tại phạm vi toàn hệ thống.
@@ -705,11 +767,19 @@ const RoleForm = ({
       )}
       {initial?.isProtected && (
         <p className="text-sm text-muted-foreground">
-          Owner phải hoạt động và giữ hai quyền quản trị được bảo vệ.
+          Vai trò Owner được bảo vệ chỉ được xem. Quyền bị gỡ khỏi mọi Owner
+          hiện chưa có API khôi phục an toàn.
         </p>
       )}
-      <div id="field-capabilities" tabIndex={-1}>
+      <div
+        id="field-capabilities"
+        tabIndex={-1}
+        role="group"
+        aria-label="Quyền của vai trò"
+        aria-describedby="role-capabilities-error"
+      >
         <RolePermissionMatrix
+          invalid={Boolean(form.formState.errors.capabilities)}
           metadata={allowedMetadata}
           value={values.capabilities}
           ceiling={
@@ -724,18 +794,60 @@ const RoleForm = ({
           }
         />
       </div>
-      <FormActionBar
-        placement="sticky"
-        pending={mutation.isPending}
-        unchanged={Boolean(initial && !changes.changed)}
-        submitLabel={initial ? 'Lưu thay đổi' : 'Tạo vai trò'}
-        disabledReason={
-          disabled
-            ? 'Vai trò chỉ được xem hoặc cần khôi phục quyền và dữ liệu trước khi lưu.'
-            : undefined
-        }
-        onCancel={cancel}
+      <FieldError
+        id="role-capabilities-error"
+        message={form.formState.errors.capabilities?.message}
       />
+      {initial && changes.changed && (
+        <section
+          aria-label="Ảnh hưởng thay đổi vai trò"
+          className="space-y-2 rounded-card border p-3 text-sm"
+        >
+          <h2 className="font-medium">Ảnh hưởng thay đổi</h2>
+          <p>
+            {initial.propertyId
+              ? 'Áp dụng cho thành viên dùng vai trò tại khu trọ này.'
+              : 'Áp dụng cho người dùng vai trò dùng chung trên các khu trọ.'}
+          </p>
+          <p>
+            Thêm:{' '}
+            {values.capabilities
+              .filter((key) => !changes.baseline.capabilities.includes(key))
+              .join(', ') || 'Không có'}
+          </p>
+          <p>
+            Gỡ:{' '}
+            {changes.baseline.capabilities
+              .filter((key) => !values.capabilities.includes(key))
+              .join(', ') || 'Không có'}
+          </p>
+          {values.isActive !== changes.baseline.isActive && (
+            <p>
+              {values.isActive
+                ? 'Kích hoạt lại định nghĩa vai trò; không khôi phục thành viên hoặc quyền bổ sung đã gỡ.'
+                : 'Ngưng hoạt động sẽ gỡ thành viên và quyền bổ sung liên quan.'}
+            </p>
+          )}
+          <p>
+            Số người bị ảnh hưởng và điều kiện giữ quyền đọc được kiểm tra khi
+            lưu; API chưa cung cấp bản xem trước.
+          </p>
+        </section>
+      )}
+      {!initial?.isProtected && (
+        <FormActionBar
+          placement="sticky"
+          pending={mutation.isPending}
+          unchanged={Boolean(initial && !changes.changed)}
+          submitLabel={initial ? 'Lưu thay đổi' : 'Tạo vai trò'}
+          disabledReason={
+            disabled
+              ? 'Vai trò chỉ được xem hoặc cần khôi phục quyền và dữ liệu trước khi lưu.'
+              : undefined
+          }
+          onCancel={cancel}
+        />
+      )}
       <ConfirmChange
         open={Boolean(confirmation)}
         busy={mutation.isPending}

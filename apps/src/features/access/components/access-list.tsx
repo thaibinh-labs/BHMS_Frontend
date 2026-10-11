@@ -13,6 +13,13 @@ import { EmptyState, ForbiddenState } from '@/components/states';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { AccessRole, AccessUser } from '@/lib/api-contracts';
 
@@ -65,6 +72,18 @@ export const AccessList = () => {
     enabled:
       ready && (global ? canRoles : canRoles || canUsers) && tab === 'roles',
   });
+  const roleStatus = params.get('status') ?? 'all';
+  const visibleRoles = roles.data?.filter(
+    (role) =>
+      role.name
+        .toLocaleLowerCase('vi-VN')
+        .includes(querySearch.toLocaleLowerCase('vi-VN')) &&
+      (roleStatus === 'active'
+        ? role.isActive
+        : roleStatus === 'inactive'
+          ? !role.isActive
+          : true),
+  );
   const usersColumns = [
     {
       id: 'identity',
@@ -301,6 +320,49 @@ export const AccessList = () => {
           </TabsContent>
           <TabsContent value="roles">
             <PageContent>
+              <ContentActionBar
+                controls={
+                  <div className="flex w-full min-w-0 max-w-xl items-end gap-3">
+                    <label
+                      className="grid min-w-0 flex-1 gap-2 text-sm"
+                      htmlFor="role-search"
+                    >
+                      Tìm vai trò
+                      <Input
+                        id="role-search"
+                        className="min-h-11"
+                        maxLength={100}
+                        value={search}
+                        onChange={(event) => setSearch(event.target.value)}
+                      />
+                    </label>
+                    <div className="grid w-36 shrink-0 gap-2 text-sm sm:w-44">
+                      <label htmlFor="role-status-filter">
+                        Trạng thái vai trò
+                      </label>
+                      <Select
+                        value={roleStatus}
+                        onValueChange={(value) => change('status', value)}
+                      >
+                        <SelectTrigger
+                          id="role-status-filter"
+                          className="min-h-11"
+                          aria-label="Trạng thái vai trò"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">Tất cả</SelectItem>
+                          <SelectItem value="active">Hoạt động</SelectItem>
+                          <SelectItem value="inactive">
+                            Ngưng hoạt động
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                }
+              />
               <QueryState
                 pending={roles.isPending}
                 error={roles.error}
@@ -308,10 +370,10 @@ export const AccessList = () => {
               />
               {roles.data &&
                 !roles.isError &&
-                (roles.data.length ? (
+                (visibleRoles?.length ? (
                   <DataTable
                     label="Danh sách vai trò"
-                    data={roles.data}
+                    data={visibleRoles}
                     columns={rolesColumns}
                     getRowId={(role) => role.id}
                     rowActions={(role) => (
@@ -327,7 +389,10 @@ export const AccessList = () => {
                     )}
                   />
                 ) : (
-                  <EmptyState />
+                  <EmptyState
+                    title="Không có vai trò phù hợp"
+                    description="Thử từ khóa hoặc trạng thái khác."
+                  />
                 ))}
             </PageContent>
           </TabsContent>

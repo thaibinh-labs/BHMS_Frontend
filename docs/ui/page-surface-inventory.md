@@ -112,3 +112,10 @@ bulk writes. In particular, FP-03 does not change SF-13's unavailable status.
 3. For an internal branch/dialog, record the entry, shell owner and parent SF ID.
 4. Track actual migration separately from coverage. Add evidence before changing
    a surface or phase to Done; see [PS-0 verification](../evidence/page-system-ps0-verification.md).
+
+
+D3 follow-up, 2026-10-11: SF-04–SF-11 retain their existing page contracts and
+PS migration status. Role lists add local name/activity filtering; Access editors
+add inline feedback, unknown-key blocking and change previews. Protected Owner
+is wholly read-only. No destination, runtime migration ID or authorization policy
+is added. See [D3 verification](../evidence/administration-access-verification.md).

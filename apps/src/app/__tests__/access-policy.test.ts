@@ -1,5 +1,8 @@
 import { canViewAppRoute, getAppRoute } from '@/app/route-catalog';
 import {
+  capabilityProblem,
+  unknownCapabilities,
+  localCapabilityMetadata,
   canAssignRole,
   membershipProblem,
   resultingPermissions,
@@ -45,4 +48,26 @@ test('route authorization never unions global staff grants into Property capabil
   expect(
     canViewAppRoute(fixtureActors.Owner, route, { can: () => false }),
   ).toBe(false);
+});
+
+test('replacement keys must be known, unique and eligible for operational roles and grants', () => {
+  expect(
+    unknownCapabilities(
+      ['future.read', 'property.read', 'future.read'],
+      localCapabilityMetadata,
+    ),
+  ).toEqual(['future.read']);
+  expect(capabilityProblem(['future.read'], localCapabilityMetadata)).toMatch(
+    /chưa được nhận diện/,
+  );
+  expect(
+    capabilityProblem(
+      ['property.read', 'property.read'],
+      localCapabilityMetadata,
+    ),
+  ).toMatch(/một lần/);
+  expect(
+    capabilityProblem(['property.create'], localCapabilityMetadata),
+  ).toMatch(/vận hành/);
+  expect(capabilityProblem([], localCapabilityMetadata)).toBeNull();
 });

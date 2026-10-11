@@ -107,3 +107,31 @@ export const membershipProblem = (
     return 'Quyền sau khi lưu vượt quá quyền của bạn tại khu trọ này.';
   return null;
 };
+
+/** Retain returned identifiers; incomplete metadata must never drive replacement. */
+export const unknownCapabilities = (
+  keys: readonly string[],
+  metadata: readonly Capability[],
+) =>
+  [...new Set(keys)].filter(
+    (key) => !metadata.some((item) => item.key === key),
+  );
+
+export const capabilityProblem = (
+  keys: readonly string[],
+  metadata: readonly Capability[],
+  propertyEligible = true,
+) => {
+  if (new Set(keys).size !== keys.length)
+    return 'Mỗi quyền chỉ được chọn một lần.';
+  if (unknownCapabilities(keys, metadata).length)
+    return 'Có quyền chưa được nhận diện. Cần đồng bộ danh mục quyền trước khi lưu.';
+  if (
+    propertyEligible &&
+    keys.some(
+      (key) => !metadata.find((item) => item.key === key)?.propertyEligible,
+    )
+  )
+    return 'Chỉ được chọn quyền vận hành hợp lệ trong khu trọ.';
+  return null;
+};

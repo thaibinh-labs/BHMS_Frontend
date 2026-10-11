@@ -1,5 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import * as React from 'react';
 import { useFieldArray, useForm, type UseFormReturn } from 'react-hook-form';
 import { useParams } from 'react-router';
@@ -18,19 +23,25 @@ import {
 } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
 import { useRHFFormChanges } from '@/lib/form-changes';
-import { handleSubmitWithFeedback } from '@/lib/form-feedback';
+import {
+  handleSubmitWithFeedback,
+  reportInvalidForm,
+} from '@/lib/form-feedback';
 import { actorQueryKey } from '@/lib/property-context';
 import { refetchQueryData } from '@/lib/react-query';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 import { accessApi } from '../api/access';
 import {
+  capabilityProblem,
+  unknownCapabilities,
   canAssignRole,
   membershipProblem,
   resultingPermissions,
 } from '../lib/access-policy';
 
 import {
+  UnknownPermissions,
   ConfirmChange,
   MutationFeedback,
   PermissionPicker,
@@ -45,7 +56,6 @@ import {
   applyServerErrors,
   FieldError,
   useEditorAuthority,
-  ValidationSummary,
 } from './editor-form';
 import { PropertyPicker } from './property-picker';
 
@@ -125,6 +135,8 @@ const AssignmentEditor = ({
       <PropertyPicker
         id={`field-assignments.${index}.propertyId`}
         disabled={disabled}
+        invalid={Boolean(fieldError?.propertyId)}
+        describedBy={`assignment-property-error-${index}`}
         value={assignment.propertyId}
         onChange={(propertyId) => {
           form.setValue(
@@ -187,8 +199,16 @@ const AssignmentEditor = ({
         message={fieldError?.roleId?.message}
       />
       <h3 className="text-sm font-medium">Quyền bổ sung</h3>
-      <div id={`field-assignments.${index}.extraCapabilities`} tabIndex={-1}>
+      <div
+        id={`field-assignments.${index}.extraCapabilities`}
+        tabIndex={-1}
+        role="group"
+        aria-label="Quyền bổ sung"
+        aria-describedby={`assignment-grants-error-${index}`}
+      >
         <PermissionPicker
+          invalid={Boolean(fieldError?.extraCapabilities)}
+          describedBy={`assignment-grants-error-${index}`}
           metadata={metadata.filter((item) => item.propertyEligible)}
           value={assignment.extraCapabilities}
           baseline={role?.capabilities}
@@ -203,6 +223,10 @@ const AssignmentEditor = ({
           }
         />
       </div>
+      <FieldError
+        id={`assignment-grants-error-${index}`}
+        message={fieldError?.extraCapabilities?.message}
+      />
       <PermissionPreview
         keys={resultingPermissions(role, assignment.extraCapabilities)}
         inherited={role?.capabilities}
@@ -267,6 +291,30 @@ const UserForm = ({
     Boolean(targetRevision && targetRevision !== baseline.accessVersion);
   const rows = useFieldArray({ control: form.control, name: 'assignments' });
   const values = form.watch();
+  const assignmentRoles = useQueries({
+    queries: values.assignments.map((assignment) => ({
+      queryKey: actorQueryKey(
+        scope.actor,
+        'access',
+        assignment.propertyId,
+        'roles',
+      ),
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        accessApi.roles(assignment.propertyId, signal),
+      enabled:
+        !values.isGlobalOwner &&
+        uuidSchema.safeParse(assignment.propertyId).success,
+    })),
+  });
+  const unknown = unknownCapabilities(
+    values.assignments.flatMap((assignment, index) => [
+      ...assignment.extraCapabilities,
+      ...(assignmentRoles[index]?.data?.find(
+        (role) => role.id === assignment.roleId,
+      )?.capabilities ?? []),
+    ]),
+    metadata.metadata,
+  );
   const feedback = useMutationFeedback(`user:${initial.userId}`);
   const [confirmation, setConfirmation] = React.useState<(() => void) | null>(
     null,
@@ -307,7 +355,18 @@ const UserForm = ({
     onError: (error: ApiError) => {
       setConfirmation(null);
       feedback.fail(error);
-      applyServerErrors(form, error);
+      applyServerErrors(form, {
+        ...error,
+        fieldErrors: Object.fromEntries(
+          Object.entries(error.fieldErrors).map(([key, messages]) =>
+            ['propertyId', 'roleId', 'extraCapabilities'].includes(
+              key.charAt(0).toLowerCase() + key.slice(1),
+            )
+              ? ['assignments', messages]
+              : [key, messages],
+          ),
+        ),
+      });
     },
   });
   React.useEffect(() => {
@@ -342,6 +401,7 @@ const UserForm = ({
   ]);
   useDirtyForm(changes.changed, mutation.isPending);
   const acceptReload = async () => {
+    if (!(await authority.recheck())) return;
     const data = await reload();
     if (data) {
       form.reset(data);
@@ -366,6 +426,7 @@ const UserForm = ({
     else discard();
   };
   const disabled =
+    unknown.length > 0 ||
     !active ||
     stale ||
     siblingBusy ||
@@ -375,37 +436,75 @@ const UserForm = ({
     !authority.checked ||
     mutation.isPending ||
     scope.context.isValidating ||
-    (metadata.canCatalog && !metadata.data) ||
+    (metadata.canCatalog && (!metadata.data || metadata.isError)) ||
     ['forbidden', 'concurrency-conflict', 'unexpected'].includes(
       feedback.error?.kind ?? '',
     ) ||
     feedback.refreshFailed;
-  const submit = handleSubmitWithFeedback(form, (input) => {
-    if (disabled || !changes.changed) return;
-    feedback.setError(null);
-    const payload: UserAccessWrite = {
-      accessVersion: input.accessVersion,
-      isGlobalOwner: input.isGlobalOwner,
-      assignments: input.isGlobalOwner
-        ? []
-        : input.assignments.map((item) => ({
-            ...item,
-            extraCapabilities: [...item.extraCapabilities],
-          })),
-    };
-    const save = () => mutation.mutate(payload);
-    if (
-      payload.isGlobalOwner !== baseline.isGlobalOwner ||
-      baseline.assignments.some(
-        (item) =>
-          !payload.assignments.some(
-            (next) => next.propertyId === item.propertyId,
-          ),
+  const submit = handleSubmitWithFeedback(
+    form,
+    (input) => {
+      if (disabled || !changes.changed) return;
+      feedback.setError(null);
+      if (!input.isGlobalOwner) {
+        for (const [index, assignment] of input.assignments.entries()) {
+          const role = assignmentRoles[index]?.data?.find(
+            (item) => item.id === assignment.roleId,
+          );
+          const problem =
+            capabilityProblem(
+              assignment.extraCapabilities,
+              metadata.metadata,
+            ) ??
+            (role && !canAssignRole(role, assignment.propertyId)
+              ? 'Chọn vai trò hợp lệ trong khu trọ.'
+              : membershipProblem(
+                  role,
+                  assignment.extraCapabilities,
+                  [],
+                  true,
+                ));
+          if (problem) {
+            const field = `assignments.${index}.roleId` as const;
+            form.setError(field, { type: 'validate', message: problem });
+            reportInvalidForm(
+              form,
+              {
+                assignments: {
+                  [index]: { roleId: { type: 'validate', message: problem } },
+                },
+              },
+              { inlineOnly: true },
+            );
+            return;
+          }
+        }
+      }
+      const payload: UserAccessWrite = {
+        accessVersion: input.accessVersion,
+        isGlobalOwner: input.isGlobalOwner,
+        assignments: input.isGlobalOwner
+          ? []
+          : input.assignments.map((item) => ({
+              ...item,
+              extraCapabilities: [...item.extraCapabilities],
+            })),
+      };
+      const save = () => mutation.mutate(payload);
+      if (
+        payload.isGlobalOwner !== baseline.isGlobalOwner ||
+        baseline.assignments.some(
+          (item) =>
+            !payload.assignments.some(
+              (next) => next.propertyId === item.propertyId,
+            ),
+        )
       )
-    )
-      setConfirmation(() => save);
-    else save();
-  });
+        setConfirmation(() => save);
+      else save();
+    },
+    { inlineOnly: true },
+  );
   return (
     <form
       aria-label="Chỉnh sửa phân quyền"
@@ -456,7 +555,7 @@ const UserForm = ({
           </Button>
         </div>
       )}
-      <ValidationSummary errors={form.formState.errors} />
+      <UnknownPermissions keys={unknown} />
       {self && (
         <p className="text-sm">Bạn không thể thay đổi quyền của chính mình.</p>
       )}
@@ -469,21 +568,35 @@ const UserForm = ({
           disabled={disabled}
           checked={values.isGlobalOwner}
           aria-label="Owner toàn hệ thống"
-          onCheckedChange={(checked) =>
+          aria-invalid={Boolean(form.formState.errors.isGlobalOwner)}
+          aria-describedby="owner-error"
+          onCheckedChange={(checked) => {
             form.setValue('isGlobalOwner', checked === true, {
               shouldDirty: true,
-            })
-          }
+            });
+            if (checked === true) rows.replace([]);
+          }}
         />
         Owner toàn hệ thống
       </label>
+      <FieldError
+        id="owner-error"
+        message={form.formState.errors.isGlobalOwner?.message}
+      />
       {values.isGlobalOwner ? (
         <p className="text-sm text-muted-foreground">
           Owner có phạm vi toàn hệ thống. Phân quyền vận hành theo khu trọ sẽ
           được gỡ khi lưu.
         </p>
       ) : (
-        <div id="field-assignments" tabIndex={-1} className="space-y-4">
+        <div
+          id="field-assignments"
+          tabIndex={-1}
+          className="space-y-4"
+          role="group"
+          aria-label="Phân quyền khu trọ"
+          aria-describedby="assignments-error"
+        >
           {rows.fields.map((field, index) => (
             <AssignmentEditor
               key={field.id}
@@ -514,6 +627,65 @@ const UserForm = ({
             message={form.formState.errors.assignments?.message}
           />
         </div>
+      )}
+      {changes.changed && (
+        <section
+          aria-label="Ảnh hưởng thay đổi phân quyền"
+          className="space-y-2 rounded-card border p-3 text-sm"
+        >
+          <h2 className="font-medium">Ảnh hưởng thay đổi</h2>
+          {values.isGlobalOwner !== baseline.isGlobalOwner && (
+            <p>
+              {values.isGlobalOwner
+                ? 'Chuyển thành Owner toàn hệ thống và gỡ phân quyền vận hành.'
+                : 'Gỡ trạng thái Owner; áp dụng các phân quyền khu trọ bên dưới.'}
+            </p>
+          )}
+          <ul className="space-y-2">
+            {baseline.assignments
+              .filter(
+                (item) =>
+                  !values.assignments.some(
+                    (next) => next.propertyId === item.propertyId,
+                  ),
+              )
+              .map((item) => (
+                <li key={item.propertyId} className="break-all">
+                  Gỡ khu trọ: {item.propertyId}
+                </li>
+              ))}
+            {values.assignments.map((item) => {
+              const before = baseline.assignments.find(
+                (next) => next.propertyId === item.propertyId,
+              );
+              if (
+                before &&
+                JSON.stringify(
+                  projectUserAccess({ ...values, assignments: [before] }),
+                ) ===
+                  JSON.stringify(
+                    projectUserAccess({ ...values, assignments: [item] }),
+                  )
+              )
+                return null;
+              return (
+                <li key={item.propertyId} className="break-all">
+                  {before ? 'Cập nhật' : 'Thêm'} khu trọ:{' '}
+                  {item.propertyId || 'Chưa chọn'}. Vai trò:{' '}
+                  {item.roleId || 'Chưa chọn'}. Thêm quyền:{' '}
+                  {item.extraCapabilities
+                    .filter((key) => !before?.extraCapabilities.includes(key))
+                    .join(', ') || 'Không có'}
+                  . Gỡ quyền:{' '}
+                  {before?.extraCapabilities
+                    .filter((key) => !item.extraCapabilities.includes(key))
+                    .join(', ') || 'Không có'}
+                  .
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
       {active && (
         <FormActionBar

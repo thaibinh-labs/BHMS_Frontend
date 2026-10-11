@@ -110,6 +110,8 @@ export const PermissionPicker = ({
   ceiling,
   locked = [],
   disabled,
+  invalid,
+  describedBy,
   onChange,
 }: {
   metadata: readonly Capability[];
@@ -118,6 +120,8 @@ export const PermissionPicker = ({
   ceiling: readonly string[];
   locked?: readonly string[];
   disabled?: boolean;
+  invalid?: boolean;
+  describedBy?: string;
   onChange: (keys: string[]) => void;
 }) => {
   const pickerId = React.useId();
@@ -209,43 +213,62 @@ export const PermissionPicker = ({
                         const labelId = `${pickerId}-permission-${item.key.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
                         const keyId = `${labelId}-key`;
                         return (
-                          <label
-                            key={item.key}
-                            className="flex min-h-11 items-start gap-2 rounded-control p-2 text-sm hover:bg-secondary/60"
-                          >
-                            <Checkbox
-                              aria-labelledby={`${labelId} ${keyId}`}
-                              checked={inherited || value.includes(item.key)}
-                              disabled={blocked}
-                              onCheckedChange={(checked) =>
-                                onChange(
-                                  checked
-                                    ? [...new Set([...value, item.key])]
-                                    : value.filter((key) => key !== item.key),
-                                )
-                              }
-                            />
-                            <span className="min-w-0 break-words">
-                              <span id={labelId} className="block font-medium">
-                                {label}
-                              </span>
-                              <code
-                                id={keyId}
-                                className="block break-all text-xs text-muted-foreground"
-                              >
-                                {item.key}
-                              </code>
-                              {(inherited ||
-                                locked.includes(item.key) ||
-                                !ceiling.includes(item.key)) && (
-                                <span className="text-xs text-muted-foreground">
-                                  {inherited
-                                    ? 'Từ vai trò'
-                                    : 'Không thể thay đổi'}
+                          <div key={item.key}>
+                            <label className="flex min-h-11 items-start gap-2 rounded-control p-2 text-sm hover:bg-secondary/60">
+                              <Checkbox
+                                aria-invalid={invalid}
+                                aria-describedby={describedBy}
+                                aria-labelledby={`${labelId} ${keyId}`}
+                                checked={inherited || value.includes(item.key)}
+                                disabled={blocked}
+                                onCheckedChange={(checked) =>
+                                  onChange(
+                                    checked
+                                      ? [...new Set([...value, item.key])]
+                                      : value.filter((key) => key !== item.key),
+                                  )
+                                }
+                              />
+                              <span className="min-w-0 break-words">
+                                <span
+                                  id={labelId}
+                                  className="block font-medium"
+                                >
+                                  {label}
                                 </span>
-                              )}
-                            </span>
-                          </label>
+                                <code
+                                  id={keyId}
+                                  className="block break-all text-xs text-muted-foreground"
+                                >
+                                  {item.key}
+                                </code>
+                                {(inherited ||
+                                  locked.includes(item.key) ||
+                                  !ceiling.includes(item.key)) && (
+                                  <span className="text-xs text-muted-foreground">
+                                    {inherited
+                                      ? 'Từ vai trò'
+                                      : 'Không thể thay đổi'}
+                                  </span>
+                                )}
+                              </span>
+                            </label>
+                            {inherited && value.includes(item.key) && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                disabled={disabled}
+                                aria-label={`Gỡ quyền bổ sung ${item.key}`}
+                                onClick={() =>
+                                  onChange(
+                                    value.filter((key) => key !== item.key),
+                                  )
+                                }
+                              >
+                                Gỡ quyền bổ sung
+                              </Button>
+                            )}
+                          </div>
                         );
                       })}
                   </div>
@@ -258,6 +281,26 @@ export const PermissionPicker = ({
     </div>
   );
 };
+export const UnknownPermissions = ({ keys }: { keys: readonly string[] }) =>
+  keys.length ? (
+    <div
+      role="status"
+      className="space-y-2 rounded-card border border-warning p-3 text-sm"
+    >
+      <p>
+        Có quyền chưa được nhận diện. Chỉ được xem cho đến khi danh mục quyền
+        được đồng bộ.
+      </p>
+      <ul className="space-y-1">
+        {keys.map((key) => (
+          <li key={key}>
+            <code className="break-all">{key}</code>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ) : null;
+
 export const PermissionPreview = ({
   keys,
   inherited = [],
@@ -366,7 +409,19 @@ export const MutationFeedback = ({
   onReload: () => void;
 }) => {
   const guard = useOptionalUnsavedChanges();
-  if (error?.kind === 'forbidden') return <ApiErrorState error={error} />;
+  if (error?.kind === 'forbidden')
+    return (
+      <div role="region" aria-label="Khôi phục quyền truy cập">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={recoveryBusy}
+          onClick={() => (guard ? guard.requestAction(onReload) : onReload())}
+        >
+          Tải lại quyền và dữ liệu
+        </Button>
+      </div>
+    );
   if (
     !['concurrency-conflict', 'unexpected'].includes(error?.kind ?? '') &&
     !refreshFailed

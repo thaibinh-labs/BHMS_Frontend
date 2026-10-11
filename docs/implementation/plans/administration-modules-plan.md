@@ -1,20 +1,27 @@
 # Administration modules — implementation plan and checklist
 
-Date: 2026-10-09
-Status: D0, D1, and Users workflows (D2) implemented; Access editor completion (D3) and later release gates remain pending. Authenticated live acceptance is blocked by missing dedicated credentials/dataset. One protected Owner UI preference remains provisional.
+Date: 2026-10-09; updated: 2026-10-11
+Status: D0–D3 frontend workflows implemented; D4/D5 release gates remain pending. Authenticated live acceptance is blocked by missing dedicated credentials/dataset. One protected Owner UI preference remains provisional.
 Release boundary: Complete supported Users and Access Control workflows using existing APIs; expose Audit as unavailable and specify its deferred read requirements.
 
-Presentation update, 2026-10-10: the [page-pattern handbook](../../ui/page-pattern-handbook.md)
-and [DESIGN.md](../../DESIGN.md) supersede separated-only global User presentation and
-the role editor's top-submit placement. Target global User detail shares Account
-and Access tabs with independent feature-owned forms/writes; legacy Access and
-delegated routes remain supported. Long editors use one common sticky footer.
-PS-0 records these rules; PS-2/PS-3 implement them. Existing verification records
-describe the earlier runtime. Business/API ownership, DEC-074 and the provisional
-protected Owner policy below are unchanged.
+Page-system reconciliation, 2026-10-11: current surfaces have completed PS-0–PS-4.
+The [page-pattern handbook](../../ui/page-pattern-handbook.md),
+[shared APIs](../../ui/page-system-foundations.md), and [DESIGN.md](../../DESIGN.md)
+govern presentation. Global User detail already composes Account and Access tabs;
+legacy Access and delegated routes remain supported. Access lists/editors already
+use shared shells, sticky form actions, semantic no-op guards and persistent
+recovery. D3 extends and verifies this baseline rather than repeating migration.
+Business/API ownership, DEC-074 and the provisional protected Owner policy remain
+unchanged. Page-system completion does not certify all D3 policy gates.
 
-D0/D1 evidence and implementation boundaries: ../../evidence/administration-foundation-verification.md (legacy reference: `administration-foundation-verification.md`; unavailable in this checkout).
-D2 evidence and implementation boundaries: ../../evidence/administration-users-verification.md (legacy reference: `administration-users-verification.md`; unavailable in this checkout).
+Evidence and implementation boundaries:
+
+- [D0/D1 foundation](../../evidence/administration-foundation-verification.md).
+- [D2 Users](../../evidence/administration-users-verification.md).
+- [Unified Users workspace](../../evidence/page-system-users-verification.md).
+- [Access migration](../../evidence/page-system-access-verification.md).
+- [Remaining surfaces/dialogs](../../evidence/page-system-remaining-verification.md).
+- [Page-system closure](../../evidence/page-system-completion-verification.md): basic checks passed; expanded browser/accessibility and live/backend acceptance remain separate gates.
 
 ## 1. Decisions, evidence, and scope
 
@@ -23,14 +30,14 @@ D2 evidence and implementation boundaries: ../../evidence/administration-users-v
 - Split administration into **Users (Người dùng)**, **Access Control (Phân quyền)**, and **Audit (Nhật ký)**.
 - Users owns global account identity, creation, profile, lifecycle, and administrative password reset.
 - Access Control owns global Owner status, Property membership onboarding/removal, operational roles, role mappings, and additive individual grants.
-- Global User detail will compose Account and Access tabs using the same Access editor content; do not duplicate Access business rules or combine its writes with account writes. Until PS-2, runtime summarizes access and links to its separate editor.
+- Global User detail composes Account and Access tabs using the shared `UserAccessPanel`, with independent feature-owned forms, writes and drafts. Preserve sibling-editor revision blocking and active-tab-only actions; do not duplicate Access business rules or combine account/access writes.
 - First release uses existing APIs. New APIs listed in section 9 are a separate backend backlog, not implementation prerequisites unless explicitly identified.
 - Account creation is a four-step guided flow with one final atomic request.
 - Change own password is available from the account menu for every active user, outside administration.
 - Audit is visible only to authorized users, with an explicit unavailable state and no simulated history or API requests.
 - **Confirmed lifecycle decision:** retain current role deactivation semantics. Deactivation removes active memberships and their grants; reactivation does not restore them. Confirm this effect before writing; membership restoration is Owner-controlled.
 - **Provisional UI default, awaiting user preference:** make the protected Owner role read-only in release 1. Shared operational defaults and Property custom roles remain editable. The current backend permits some Owner mapping reductions but provides no API recovery for capabilities removed from every Owner; see AC-06 and section 9. This default is not a confirmed user decision or a backend policy change.
-- Preserve Vietnamese product copy, BHMS semantic tokens, shared accessible controls and compact layouts. Reuse role permission grouping; page framing and submit placement follow the page-pattern handbook, not the existing top toolbar.
+- Preserve Vietnamese product copy, BHMS semantic tokens, shared accessible controls and compact layouts. Reuse role permission grouping, existing page framing and the shared sticky footer according to the page-pattern handbook.
 
 ### 1.2 Sources and evidence boundaries
 
@@ -79,7 +86,7 @@ No Property/Building/Floor mutation UI, arbitrary permission creation, individua
 - Access Control defaults to **User access** for actors with `access.users.manage`, otherwise **Roles**. At P, show **Members** instead of global user access. Preserve `tab=roles`, `q`, and `page` in the URL; reset page when search/tab changes, without discarding scope.
 - Switching Property from an access detail/create page returns to `/app/access` in the new scope after the existing unsaved-change guard. Never carry a role/member draft to another Property.
 - Keep existing access URLs compatible. No redirect from the global access editor to account profile is needed: its responsibility remains access editing.
-- Until PS-2, Users detail links to global access editing; the target embeds that same panel in the Access tab while keeping the legacy entry valid. Access Control links to account detail only when global account authority is present. Returning retains the source Users/Access list's scope/search/page through a validated scope-compatible internal return location, falling back to its module list.
+- Users detail embeds the shared global Access panel in its Access tab; the legacy global editor remains a supported entry to the same feature content. Access Control links to account detail only when global account authority is present. Returning retains the source Users/Access list's scope/search/page through a validated scope-compatible internal return location, falling back to its module list.
 - Add route-level denial for Users and Audit. Audit must not use the generic unavailable-operational-module bypass.
 
 ### 2.2 Authority matrix
@@ -345,14 +352,24 @@ Audit acceptance remains deferred until a concrete read contract and authenticat
 
 ### 7.1 Frontend responsibility boundaries
 
-- Introduce `features/users` for account API contracts/adapters and Users screens. Keep role/member/global-access workflows in `features/access`; introduce `features/audit` only for its authorized unavailable page in this release.
+- Retain `features/users` for account API contracts/adapters and Users screens. Keep role/member/global-access workflows in `features/access`; retain `features/audit` only for its authorized unavailable page in this release.
 - Keep A01's minimal account-list query shared between Users and the global access target list, with one cache identity and adapter; it is one endpoint despite two consumers.
 - Keep session operations in the existing session layer; put own-password UI with account self-service, without depending on `useAccessScope`.
-- Extract reusable editor framing, form feedback, revision/no-op/draft utilities, and action controls into appropriate shared UI/lib modules. Do not make Users import access-specific authority hooks just for layout.
+- Reuse the implemented page-system framing, form feedback, revision/no-op/draft utilities, and action controls; extract further helpers only for an identified gap. Do not make Users import access-specific authority hooks just for layout.
 - Reuse existing shared form labels/inputs/field errors, `form-feedback` focus handling, `notifyApiError`, and `useOperationFeedback`. Do not introduce a module-specific error summary, API-error banner, notification store, or competing feedback lifecycle. Keep domain command state only where needed for revision, authority, or transient credentials.
-- Add account wire schemas/API route builders and proper 204 handling; reuse the existing notification rate-limit presentation. Preserve bearer headers, correlation IDs, abort signals, existing single-flight refresh, and existing bounded authentication recovery.
-- Freeze the supplied contract as `docs/integration/contracts/openapi-2026-10-09.json` when implementing the API foundation; retain the older snapshot for history. Update the API coverage/traceability records rather than presenting old notes as current evidence.
+- Retain the implemented account wire schemas/API route builders and proper 204 handling; reuse the existing notification rate-limit presentation. Preserve bearer headers, correlation IDs, abort signals, existing single-flight refresh, and existing bounded authentication recovery.
+- Keep the frozen contract at `docs/integration/contracts/openapi-2026-10-09.json`; retain the older snapshot for history. Update the API coverage/traceability records rather than presenting old notes as current evidence.
 - Model available/unavailable state separately from authorization. Route metadata must express global versus contextual authority, not only a capability array interpreted through whichever Property happens to be selected.
+
+### 7.1.1 D3 page-system integration contract
+
+- `route-catalog.ts` owns module paths, navigation, authority and scope; `page-catalog.ts` owns terminal registration and static shell/pattern/title/width contracts. Keep dynamic data and policy in features. Role creation remains `roleId === 'new'` on the existing role route; no new route or endpoint is needed.
+- Reuse `AccessPage` for standalone Access framing and `UserAccessPanel` inside Users detail. AppShell owns main; one PageShell owns h1, breadcrumbs, title and width. Embedded panels must not add a second shell. Lists remain fluid; standalone editors remain wide. Preserve Member/User scope metadata and the existing hidden Role scope metadata.
+- Reuse public `@/components/layouts` components, action presets, `PageContent`/`ContentActionBar`, and one native sticky `FormActionBar` per active long form. Do not reintroduce PageContainer, AccessFrame, BackToAccess, EditorActions or a top-submit toolbar. Features resolve action authority, pending state and disabled reasons.
+- Preserve `useFormChanges` for global access and `useAccessFormState` for Member/Role revisions. Accept authoritative commits/reloads explicitly; pristine reads may advance a baseline, dirty reads must retain draft and revision. Cancel cannot clear conflict, forbidden, uncertain-write or saved-refresh-failed protections.
+- Keep Account/Access drafts mounted and inactive content hidden/inert, with only the active form's footer rendered. Verify profile/access writes stale the sibling editor safely in both directions.
+- Preserve validated scope-compatible return locations, guarded scope changes, independent create/removal commands, and recovery controls after toast dismissal. Extend existing security confirmations and shared focus/scroll geometry.
+- Update the [surface manifest](../../ui/page-surface-inventory.md) and verification records for changed surfaces. Migration IDs stay documentation-only. Deferred PS-5 examples/enforcement and PS-6 expanded checks are not prerequisites for D3 unless its changes require them.
 
 ### 7.2 Cache and mutation outcomes
 
@@ -442,16 +459,24 @@ outcomes are separate acceptance cases.
 
 ### D3 — Access Control
 
-- [ ] Apply section 7.3 to member, role, and global-access forms: reuse shared mechanisms, remove duplicate form summaries/API-error panels, and keep recovery controls independent of toast visibility.
-- [ ] AC-01: actor/P authority, capability metadata, fail-closed editing, and no cross-Property union.
-- [ ] AC-02: A01/A02/A03 global complete replacement, onboarding/reinstatement, Owner transitions, and untouched-row preservation.
-- [ ] AC-03: A07/A08/A09/A10/A11 contextual member editing, role/grant source separation, full-result ceiling, and self/Owner guards.
-- [ ] AC-04: explicit removal with null role/empty grants, last-readable rejection, and post-removal list navigation.
-- [ ] AC-05: A11/A12 P-owned role discovery/creation, name validation, empty-capability support, 200 handling, and no automatic assignment.
-- [ ] AC-06: A04/A05/A11/A13 scope-correct role edits, provisional protected Owner read-only UI, full capability replacement, impact summary, and indirect self protection; reconcile the pending preference before changing that default.
-- [ ] AC-07: role deactivation clears memberships/grants; reactivation restores only definition; Owner reassigns explicitly.
-- [ ] AC-08: semantic no-op guards, distinct revisions, draft retention, explicit reload, and background-refresh safety across all editors.
-- [ ] Existing writes contain no fabricated reason, role-name, Property-owner, or affected-user fields.
+Completed against the implemented PS-2/PS-3 baseline. See
+[D3 verification](../../evidence/administration-access-verification.md) for current
+source/frontend checks and AC-01–AC-08 mapping. Checked items establish frontend
+implementation and mock-supported behavior, not live Identity, PostgreSQL,
+audit atomicity, readable-access enforcement or deployment acceptance. D4/D5
+remain separate release gates; the protected Owner default remains provisional.
+
+- [x] Confirm section 7.1.1 reuse and preserve the unified workspace, legacy/delegated entries, catalog ownership and active-form footer behavior.
+- [x] Verify section 7.3 across member, role, and global-access forms, fixing remaining gaps: shared inline validation/focus, one API notification, no duplicate summaries/panels, and persistent recovery controls.
+- [x] AC-01: actor/P authority, capability metadata, fail-closed editing, and no cross-Property union.
+- [x] AC-02: A01/A02/A03 global complete replacement, onboarding/reinstatement, Owner transitions, and untouched-row preservation.
+- [x] AC-03: A07/A08/A09/A10/A11 contextual member editing, role/grant source separation, full-result ceiling, and self/Owner guards.
+- [x] AC-04: explicit removal with null role/empty grants, last-readable rejection, and post-removal list navigation.
+- [x] AC-05: A11/A12 P-owned role discovery/creation, name validation, empty-capability support, 200 handling, and no automatic assignment.
+- [x] AC-06: A04/A05/A11/A13 scope-correct role edits, provisional protected Owner read-only UI, full capability replacement, impact summary, and indirect self protection; reconcile the pending preference before changing that default.
+- [x] AC-07: role deactivation clears memberships/grants; reactivation restores only definition; Owner reassigns explicitly.
+- [x] AC-08: semantic no-op guards, distinct revisions, draft retention, explicit reload, and background-refresh safety across all editors.
+- [x] Existing writes contain no fabricated reason, role-name, Property-owner, or affected-user fields.
 
 ### D4 — Focused behavior scenarios
 
@@ -498,6 +523,7 @@ yarn playwright test --workers=1
 
 Use focused Playwright files while developing; run the relevant regression set once final changes pass. If shared UI changes, also build Storybook and run its relevant smoke/interaction checks. Do not rewrite unrelated code or weaken authorization/rate limiting to make checks pass.
 
+- [ ] Reuse/extend `access-integration.spec.ts`, `access-patterns.spec.ts`, `role-editor-layout.spec.ts` and `users-workspace.spec.ts` for affected behavior; retain page-system shell, footer/focus, return-context and sibling-revision regressions. Record newly run evidence separately from historical results.
 - [ ] Contract and meaningful policy/form tests cover T01–T24; test zero network writes for no-op submissions.
 - [ ] Every changed form has inline-only local validation, first-invalid-field focus, and zero validation notifications; API responses use the shared notification path once, with field errors mapped and recovery usable after dismissal. Review reuse before accepting new helpers/components.
 - [ ] MSW/browser journeys validate supported UI workflows without claiming live server enforcement.

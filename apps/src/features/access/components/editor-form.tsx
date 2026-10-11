@@ -1,16 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
-import type {
-  FieldErrors,
-  FieldValues,
-  Path,
-  UseFormReturn,
-} from 'react-hook-form';
+import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 
 import { notifyApiError } from '@/components/ui/notifications';
 import { getPropertyAccess } from '@/features/properties/api/properties';
 import type { ApiError } from '@/lib/api-error';
-import { collectFormErrors } from '@/lib/form-feedback';
 import { actorQueryKey } from '@/lib/property-context';
 
 import { useAccessScope } from './access-common';
@@ -44,7 +38,11 @@ export const useEditorAuthority = (
         !actor.globalCapabilities.includes(capability)
       )
         return deny();
-      return { global: true, capabilities: actor.globalCapabilities };
+      return {
+        global: true,
+        capabilities: actor.globalCapabilities,
+        access: null,
+      };
     }
     if (!currentScope.propertyId) return deny();
     const access = await getPropertyAccess(currentScope.propertyId);
@@ -61,6 +59,7 @@ export const useEditorAuthority = (
     return {
       global: actor.hasGlobalPropertyAccess,
       capabilities: access.effectiveCapabilities,
+      access,
     };
   }, [capability, client]);
   React.useEffect(() => {
@@ -93,51 +92,43 @@ export const useEditorAuthority = (
     verify,
     enabled,
   ]);
-  return { checked, error, verify };
+  const recheck = async () => {
+    setChecked(false);
+    setError(null);
+    try {
+      await verify();
+      setChecked(true);
+      return true;
+    } catch (cause) {
+      setError(cause as ApiError);
+      notifyApiError(cause, {
+        actorId: scope.actor?.id,
+        resource: `authority:${target}:${scope.propertyId ?? 'global'}`,
+      });
+      return false;
+    }
+  };
+  return { checked, error, verify, recheck };
 };
 
-export const ValidationSummary = ({
-  errors,
-  showInlineError = true,
-}: {
-  errors: FieldErrors;
-  showInlineError?: boolean;
-}) => {
-  const ref = React.useRef<HTMLDivElement>(null);
-  const items = collectFormErrors(errors);
-  if (!items.length || !showInlineError) return null;
-  return (
-    <div
-      ref={ref}
-      tabIndex={-1}
-      role="alert"
-      className="space-y-2 rounded-card border border-destructive bg-destructive-surface p-4 focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <h2 className="font-medium">Kiểm tra thông tin trước khi lưu</h2>
-      <ul className="list-inside list-disc text-sm">
-        {items.map((item) => (
-          <li key={item.field}>
-            <a
-              href={`#field-${item.field}`}
-              onClick={(event) => {
-                event.preventDefault();
-                document.getElementById(`field-${item.field}`)?.focus();
-              }}
-            >
-              {item.message}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-};
 export const applyServerErrors = <T extends FieldValues>(
   form: UseFormReturn<T>,
   error: ApiError,
 ) => {
   for (const [key, messages] of Object.entries(error.fieldErrors ?? {})) {
-    const field = key.charAt(0).toLowerCase() + key.slice(1);
+    const field = key
+      .replace(/\[(\d+)\]/g, '.$1')
+      .split('.')
+      .map((part) => part.charAt(0).toLowerCase() + part.slice(1))
+      .join('.');
+    // Map only editable contract fields; arbitrary server paths cannot create form state.
+    if (
+      !Object.prototype.hasOwnProperty.call(
+        form.getValues(),
+        field.split('.')[0],
+      )
+    )
+      continue;
     form.setError(field as Path<T>, {
       type: 'server',
       message: messages.join(' '),

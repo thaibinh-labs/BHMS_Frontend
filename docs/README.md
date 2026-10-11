@@ -97,6 +97,7 @@ Work tracking and decisions; read each document status before implementation.
 
 Dated results and limitations; historical passes do not establish current live acceptance.
 
+- [administration-access-verification](evidence/administration-access-verification.md)
 - [administration-foundation-verification](evidence/administration-foundation-verification.md)
 - [administration-users-verification](evidence/administration-users-verification.md)
 - [current-ui-verification](evidence/current-ui-verification.md)

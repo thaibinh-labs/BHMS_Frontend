@@ -85,3 +85,18 @@ test('private form feedback is removed on logout and repeated messages are compa
   act(() => useNotifications.getState().setSessionScope(null));
   expect(useNotifications.getState().notifications).toHaveLength(0);
 });
+
+test('inline-only validation focuses the first nested field without notifications or writes', async () => {
+  const { result } = renderHook(() => useForm({ defaultValues: { name: '' } }));
+  result.current.register('name', { required: 'Nhập tên.' });
+  const save = vi.fn();
+  const focus = vi.spyOn(result.current, 'setFocus');
+  await act(async () => {
+    await handleSubmitWithFeedback(result.current, save, {
+      inlineOnly: true,
+    })();
+  });
+  expect(save).not.toHaveBeenCalled();
+  expect(focus).toHaveBeenCalledWith('name');
+  expect(useNotifications.getState().notifications).toHaveLength(0);
+});

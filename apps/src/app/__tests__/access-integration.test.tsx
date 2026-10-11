@@ -12,6 +12,7 @@ import { tokenStore } from '@/lib/session/token-store';
 import {
   fixtureIds,
   mockAccess,
+  mockPropertyAccess,
   mockRoles,
   resetAccessFixtures,
 } from '@/testing/mocks/access-fixtures';
@@ -440,25 +441,26 @@ test('self access and shared roles in Property context remain read-only', async 
   await screen.findByText(/Vai trò này chỉ được xem/);
   expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
 });
-test('protected Owner activity and critical capabilities cannot be changed', async () => {
-  await mount(`/app/access/roles/${fixtureIds.ownerRole}?scope=all`);
-  expect(
-    await screen.findByRole('button', { name: 'Lưu thay đổi' }),
-  ).toBeDisabled();
-  await waitFor(() =>
-    expect(
-      screen.getByRole('checkbox', { name: /tenant\.manage/ }),
-    ).toBeEnabled(),
+test('protected Owner is entirely read-only and cannot submit a write', async () => {
+  let writes = 0;
+  server.use(
+    http.put(`*/api/v1/roles/${fixtureIds.ownerRole}`, () => {
+      writes++;
+      return new HttpResponse(null, { status: 500 });
+    }),
   );
+  await mount(`/app/access/roles/${fixtureIds.ownerRole}?scope=all`);
+  await screen.findByText(/Vai trò Owner được bảo vệ chỉ được xem/);
+  expect(
+    screen.queryByRole('button', { name: 'Lưu thay đổi' }),
+  ).not.toBeInTheDocument();
+  for (const control of screen.getAllByRole('checkbox', { name: /\./ }))
+    expect(control).toBeDisabled();
   expect(
     screen.getByRole('switch', { name: 'Vai trò hoạt động' }),
   ).toBeDisabled();
-  expect(
-    screen.getByRole('checkbox', { name: /access\.users\.manage/ }),
-  ).toBeDisabled();
-  expect(
-    screen.getByRole('checkbox', { name: /access\.roles\.manage/ }),
-  ).toBeDisabled();
+  fireEvent.submit(screen.getByRole('form', { name: 'Chỉnh sửa vai trò' }));
+  expect(writes).toBe(0);
 });
 test('late obsolete Property access cannot overwrite the current URL selection', async () => {
   server.use(
@@ -566,14 +568,14 @@ test('member editor rejects unreadable role assignments before a write', async (
     }),
   );
   await user.click(save);
-  await screen.findByRole('heading', {
-    name: 'Kiểm tra thông tin trước khi lưu',
-  });
   expect(
-    screen.getByRole('link', {
-      name: 'Thành viên phải giữ quyền property.read.',
-    }),
-  ).toBeInTheDocument();
+    await screen.findByText('Thành viên phải giữ quyền property.read.'),
+  ).toBeVisible();
+  expect(screen.getByLabelText('Vai trò khu trọ')).toHaveFocus();
+  expect(
+    screen.queryByText('Kiểm tra thông tin trước khi lưu'),
+  ).not.toBeInTheDocument();
+  expect(useNotifications.getState().notifications).toHaveLength(0);
   expect(writes).toBe(0);
 });
 test('delegate cannot grant a role whose complete permission set exceeds its ceiling', async () => {
@@ -597,9 +599,10 @@ test('delegate cannot grant a role whose complete permission set exceeds its cei
     fixtureIds.cashierRole,
   );
   await user.click(save);
-  await screen.findByRole('link', {
-    name: 'Quyền sau khi lưu vượt quá quyền của bạn tại khu trọ này.',
-  });
+  await screen.findByText(
+    'Quyền sau khi lưu vượt quá quyền của bạn tại khu trọ này.',
+  );
+  expect(useNotifications.getState().notifications).toHaveLength(0);
   expect(mockAccess[manager].accessVersion).toBe(
     fixtureActors.Manager.accessVersion,
   );
@@ -624,9 +627,15 @@ test('delegated local role changes cannot alter the acting member effective acce
   );
   await user.click(screen.getByRole('checkbox', { name: /tenant\.read/ }));
   await user.click(save);
-  expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Không thể thay đổi quyền hiệu lực của chính bạn qua vai trò này.',
-  );
+  expect(
+    await screen.findByText(
+      'Không thể thay đổi quyền hiệu lực của chính bạn qua vai trò này.',
+    ),
+  ).toBeVisible();
+  expect(
+    screen.getByRole('group', { name: 'Quyền của vai trò' }),
+  ).toHaveFocus();
+  expect(useNotifications.getState().notifications).toHaveLength(0);
   expect(
     mockRoles.find((role) => role.id === fixtureIds.localRole)!.capabilities,
   ).toEqual(['property.read', 'tenant.read']);
@@ -713,3 +722,192 @@ test.each(['role', 'member'] as const)(
     expect(writes).toBe(0);
   },
 );
+
+test.each(['role', 'member', 'user'] as const)(
+  'unknown returned permissions keep %s read-only without dropping identifiers',
+  async (kind) => {
+    const key = 'future.permission';
+    if (kind === 'role')
+      mockRoles
+        .find((role) => role.id === fixtureIds.localRole)!
+        .capabilities.push(key);
+    else mockAccess[manager].assignments[0].extraCapabilities.push(key);
+    const path =
+      kind === 'role'
+        ? `/app/access/roles/${fixtureIds.localRole}?propertyId=${P}`
+        : kind === 'member'
+          ? `/app/access/members/${manager}?propertyId=${P}`
+          : `/app/access/users/${manager}?scope=all`;
+    let writes = 0;
+    server.use(
+      http.put('*/api/v1/*', () => {
+        writes++;
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    await mount(path);
+    await screen.findByText(/Có quyền chưa được nhận diện/);
+    expect(screen.getAllByText(key).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
+    fireEvent.submit(
+      screen.getByRole('form', {
+        name:
+          kind === 'role'
+            ? 'Chỉnh sửa vai trò'
+            : kind === 'member'
+              ? 'Phân quyền thành viên'
+              : 'Chỉnh sửa phân quyền',
+      }),
+    );
+    expect(writes).toBe(0);
+  },
+);
+
+test('removing an overlapping explicit grant retains role-derived access', async () => {
+  mockAccess[manager].assignments[0].extraCapabilities = ['tenant.read'];
+  const { user } = await mount(
+    `/app/access/members/${manager}?propertyId=${P}`,
+  );
+  const remove = await screen.findByRole('button', {
+    name: 'Gỡ quyền bổ sung tenant.read',
+  });
+  await waitFor(() => expect(remove).toBeEnabled());
+  await user.click(remove);
+  expect(screen.getByRole('checkbox', { name: /tenant\.read/ })).toBeChecked();
+  await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+  await waitFor(() =>
+    expect(mockAccess[manager].assignments[0].extraCapabilities).toEqual([]),
+  );
+  expect(mockAccess[manager].assignments[0].roleId).toBe(managerRole);
+});
+
+test('role search and activity filters use the complete scoped response and retain return context', async () => {
+  mockRoles.find((role) => role.id === fixtureIds.localRole)!.isActive = false;
+  const { user, router } = await mount(`/app/access?propertyId=${P}&tab=roles`);
+  await screen.findByRole('table', { name: 'Danh sách vai trò' });
+  await user.click(
+    screen.getByRole('combobox', { name: 'Trạng thái vai trò' }),
+  );
+  await user.click(screen.getByRole('option', { name: 'Ngưng hoạt động' }));
+  await user.type(screen.getByLabelText('Tìm vai trò'), 'Tra cứu');
+  await waitFor(() => expect(router.state.location.search).toContain('q=Tra'));
+  const table = screen.getByRole('table', { name: 'Danh sách vai trò' });
+  expect(within(table).queryByText('Manager')).not.toBeInTheDocument();
+  await user.click(
+    within(table).getByRole('link', { name: 'Xem vai trò Tra cứu khu trọ' }),
+  );
+  await user.click(screen.getByRole('link', { name: 'Quay lại danh sách' }));
+  await waitFor(() =>
+    expect(router.state.location.search).toContain('status=inactive'),
+  );
+  expect(
+    screen.getByRole('combobox', { name: 'Trạng thái vai trò' }),
+  ).toHaveTextContent('Ngưng hoạt động');
+});
+
+test('role API field validation uses one notification and an associated inline message', async () => {
+  const { user } = await mount(
+    `/app/access/roles/new?propertyId=${P}`,
+    'delegate',
+  );
+  const create = await screen.findByRole('button', { name: 'Tạo vai trò' });
+  await waitFor(() => expect(create).toBeEnabled());
+  server.use(
+    http.post(`*/api/v1/properties/${P}/roles`, () =>
+      HttpResponse.json(
+        {
+          title: 'Validation',
+          errors: { Name: ['Tên vai trò đã tồn tại.'] },
+        },
+        { status: 400 },
+      ),
+    ),
+  );
+  await user.type(screen.getByLabelText('Tên vai trò'), 'Trùng tên');
+  await user.click(create);
+  await waitFor(() =>
+    expect(screen.getByLabelText('Tên vai trò')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    ),
+  );
+  expect(screen.getByLabelText('Tên vai trò')).toHaveAccessibleDescription(
+    'Tên vai trò đã tồn tại.',
+  );
+  expect(useNotifications.getState().notifications).toHaveLength(1);
+  expect(
+    screen.queryByText('Kiểm tra thông tin trước khi lưu'),
+  ).not.toBeInTheDocument();
+});
+
+test('duplicate Property assignments show a group error and focus without writes or notifications', async () => {
+  const { user } = await mount(`/app/access/users/${manager}?scope=all`);
+  const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
+  const second = screen.getByRole('group', { name: 'Khu trọ 2' });
+  await waitFor(() =>
+    expect(
+      within(second).getByLabelText('Khu trọ', { exact: true }),
+    ).toBeEnabled(),
+  );
+  await user.click(within(second).getByLabelText('Khu trọ', { exact: true }));
+  await user.click(
+    await screen.findByRole('button', {
+      name: 'A · Khu trọ An Bình',
+    }),
+  );
+  await user.selectOptions(
+    within(second).getByLabelText('Vai trò', { exact: true }),
+    managerRole,
+  );
+  await user.click(save);
+  expect(
+    await screen.findByText('Mỗi khu trọ chỉ được phân quyền một lần.'),
+  ).toBeVisible();
+  expect(
+    screen.getByRole('group', { name: 'Phân quyền khu trọ' }),
+  ).toHaveFocus();
+  expect(useNotifications.getState().notifications).toHaveLength(0);
+});
+
+test('an initial authority rejection can recover explicitly after notification dismissal', async () => {
+  let reads = 0;
+  let deny = true;
+  server.use(
+    http.get(`*/api/v1/properties/${P}/access`, () => {
+      reads++;
+      return reads > 1 && deny
+        ? HttpResponse.json({ code: 'forbidden' }, { status: 403 })
+        : HttpResponse.json(mockPropertyAccess(fixtureActors.Delegate.id, P));
+    }),
+  );
+  const { user } = await mount(
+    `/app/access/members/${manager}?propertyId=${P}`,
+    'delegate',
+  );
+  const recovery = await screen.findByRole('button', {
+    name: 'Tải lại quyền và dữ liệu',
+  });
+  await user.click(screen.getByRole('button', { name: 'Đóng thông báo' }));
+  deny = false;
+  await user.click(recovery);
+  await waitFor(() =>
+    expect(screen.getByLabelText('Vai trò khu trọ')).toBeEnabled(),
+  );
+  expect(
+    screen.queryByRole('region', { name: 'Khôi phục quyền truy cập' }),
+  ).not.toBeInTheDocument();
+});
+
+test('staging Owner conversion clears assignments and toggling back does not restore discarded rows', async () => {
+  const { user } = await mount(`/app/access/users/${manager}?scope=all`);
+  const owner = await screen.findByRole('checkbox', {
+    name: 'Owner toàn hệ thống',
+  });
+  await waitFor(() => expect(owner).toBeEnabled());
+  await user.click(owner);
+  await user.click(owner);
+  expect(
+    screen.queryByRole('group', { name: 'Khu trọ 1' }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeEnabled();
+});

@@ -30,7 +30,8 @@ export const accessListHref = (detailSearch: string, contextSearch: string) => {
       return fallback;
     if (
       [...url.searchParams.keys()].some(
-        (key) => !['scope', 'propertyId', 'tab', 'q', 'page'].includes(key),
+        (key) =>
+          !['scope', 'propertyId', 'tab', 'q', 'page', 'status'].includes(key),
       )
     )
       return fallback;

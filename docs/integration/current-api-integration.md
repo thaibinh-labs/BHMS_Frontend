@@ -1,10 +1,11 @@
 # I0–I2 integration record — 2026-10-06
 
-Page-system update, 2026-10-10: the [handbook](../ui/page-pattern-handbook.md) schedules
-unified global User Account/Access tabs with separate writes and a shared long-form
-footer. Descriptions of separate editor navigation below record the D2 runtime,
-not the active target design. PS-0 changes metadata/availability only; the APIs and
-historical verification claims in this record remain unchanged.
+Current update, 2026-10-11: page-system PS-0–PS-4 is implemented, including the
+unified Account/Access workspace with separate writes. D3 completes Access feedback,
+protected Owner read-only presentation, unknown-permission blocking, local Role
+filters and change previews on that baseline. See [D3 verification](../evidence/administration-access-verification.md).
+The D2 and I0–I2 descriptions below remain dated historical evidence; current
+frontend checks do not establish live backend acceptance. APIs are unchanged.
 
 Update 2026-10-09: [D0/D1 administration foundation](../evidence/administration-foundation-verification.md)
 adds the frozen account contract, adapters/mocks, and separate Users, Access Control,

@@ -150,8 +150,11 @@ test('pristine siblings adopt revisions and Access no-op/revert sends zero write
   });
   await signIn(page, `${url}&tab=access`);
   await expect(accessSave(page)).toBeDisabled();
-  await owner(page).check();
-  await owner(page).uncheck();
+  const grant = page
+    .getByRole('group', { name: 'Khu trọ 1', exact: true })
+    .getByRole('checkbox', { name: /tenant\.manage/ });
+  await grant.check();
+  await grant.uncheck();
   await expect(accessSave(page)).toBeDisabled();
   await page
     .getByRole('form', { name: 'Chỉnh sửa phân quyền' })

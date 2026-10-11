@@ -47,13 +47,14 @@ export const focusInvalidField = (field: string) => {
 export const reportInvalidForm = <T extends FieldValues>(
   form: UseFormReturn<T>,
   errors: FieldErrors<T>,
-  context: FeedbackContext = {},
+  context: FeedbackContext & { inlineOnly?: boolean } = {},
 ) => {
   const items = collectFormErrors(errors);
-  notifyInvalidSubmit(
-    items.map((item) => item.message),
-    { actorId: useNotifications.getState().actorId ?? undefined, ...context },
-  );
+  if (!context.inlineOnly)
+    notifyInvalidSubmit(
+      items.map((item) => item.message),
+      { actorId: useNotifications.getState().actorId ?? undefined, ...context },
+    );
   if (items[0]) {
     form.setFocus(items[0].field as Path<T>);
     focusInvalidField(items[0].field);
@@ -63,7 +64,7 @@ export const reportInvalidForm = <T extends FieldValues>(
 export const handleSubmitWithFeedback = <T extends FieldValues>(
   form: UseFormReturn<T>,
   onValid: SubmitHandler<T>,
-  context: FeedbackContext = {},
+  context: FeedbackContext & { inlineOnly?: boolean } = {},
 ) =>
   form.handleSubmit(onValid, (errors) =>
     reportInvalidForm(form, errors, context),
