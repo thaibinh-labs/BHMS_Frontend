@@ -1,0 +1,131 @@
+# BHMS frontend documentation
+
+Start here for future implementation. The runnable application is `apps`.
+Backend APIs and BHMS specifications remain the authority for business rules
+and authorization; dated snapshots and previous test results are supporting evidence.
+
+## Recommended reading order
+
+1. [Application overview](architecture/application-overview.md).
+2. [Current API integration](integration/current-api-integration.md) and
+   [implementation strategy](implementation/plans/frontend-implementation-strategy.md).
+3. [Design contract](DESIGN.md), [page patterns](ui/page-pattern-handbook.md),
+   [operational UI contracts](ui/operational-ui-contracts.md), and
+   [change checklist](ui/ui-change-template.md).
+4. The relevant implementation plan and its dated verification record.
+
+The [page-system plan](implementation/plans/page-system-plan.md) is closed for
+the current surfaces and basic validation scope. Its
+[closure record](evidence/page-system-completion-verification.md) identifies
+deferred work and the live acceptance boundary.
+
+## Maintenance rules
+
+- Put reusable guidance in architecture, UI, integration, or development.
+- Put task tracking in `implementation/plans`; record scope, status, and evidence.
+- Put dated verification results in `evidence`; distinguish local, mock, browser,
+  and live results.
+- Keep superseded analysis in `archive`; do not use it to override current contracts.
+- Preserve dated API snapshots in `integration/contracts`; check current backend
+  source before treating a snapshot as the current release contract.
+- Keep links relative and update references when moving documents.
+- Some development guides retain generic template advice. Their historical
+  examples do not define BHMS modules or authorization policy.
+
+## Directory index
+
+### Architecture — `architecture/`
+
+Application structure and architectural decisions.
+
+- [adr-001-retain-react-vite-architecture](architecture/adr-001-retain-react-vite-architecture.md)
+- [api-layer](architecture/api-layer.md)
+- [application-overview](architecture/application-overview.md)
+- [error-handling](architecture/error-handling.md)
+- [project-structure](architecture/project-structure.md)
+- [state-management](architecture/state-management.md)
+
+### UI contracts — `ui/`
+
+Reusable page, form, feedback, and token conventions.
+
+- [components-and-styling](ui/components-and-styling.md)
+- [notification-feedback](ui/notification-feedback.md)
+- [operational-ui-contracts](ui/operational-ui-contracts.md)
+- [page-pattern-handbook](ui/page-pattern-handbook.md)
+- [page-surface-inventory](ui/page-surface-inventory.md)
+- [page-system-foundations](ui/page-system-foundations.md)
+- [ui-change-template](ui/ui-change-template.md)
+- [ui-inventory](ui/ui-inventory.md)
+- [ui-token-reference](ui/ui-token-reference.md)
+
+### API integration — `integration/`
+
+Current integration boundaries, traceability, live testing, and dated contract snapshots.
+
+- [current-api-integration](integration/current-api-integration.md)
+- [frontend-traceability](integration/frontend-traceability.md)
+- [live-integration-testing](integration/live-integration-testing.md)
+
+Contract snapshots:
+
+- [capability-catalog-2026-10-09.json](integration/contracts/capability-catalog-2026-10-09.json)
+- [openapi-2026-10-06.json](integration/contracts/openapi-2026-10-06.json)
+- [openapi-2026-10-09.json](integration/contracts/openapi-2026-10-09.json)
+
+### Development — `development/`
+
+Local engineering, testing, and deployment guidance.
+
+- [additional-resources](development/additional-resources.md)
+- [deployment](development/deployment.md)
+- [performance](development/performance.md)
+- [project-standards](development/project-standards.md)
+- [security](development/security.md)
+- [testing](development/testing.md)
+
+### Implementation plans — `implementation/plans/`
+
+Work tracking and decisions; read each document status before implementation.
+
+- [administration-modules-plan](implementation/plans/administration-modules-plan.md)
+- [frontend-implementation-strategy](implementation/plans/frontend-implementation-strategy.md)
+- [page-system-plan](implementation/plans/page-system-plan.md)
+- [ui-foundation-plan](implementation/plans/ui-foundation-plan.md)
+
+### Verification evidence — `evidence/`
+
+Dated results and limitations; historical passes do not establish current live acceptance.
+
+- [administration-foundation-verification](evidence/administration-foundation-verification.md)
+- [administration-users-verification](evidence/administration-users-verification.md)
+- [current-ui-verification](evidence/current-ui-verification.md)
+- [design-migration-verification](evidence/design-migration-verification.md)
+- [gate-1-verification](evidence/gate-1-verification.md)
+- [gate-a1-a2-verification](evidence/gate-a1-a2-verification.md)
+- [gate-a3-a5-verification](evidence/gate-a3-a5-verification.md)
+- [gate-b1-verification](evidence/gate-b1-verification.md)
+- [gate-b2-b3-verification](evidence/gate-b2-b3-verification.md)
+- [gate-b4-b5-verification](evidence/gate-b4-b5-verification.md)
+- [gate-b6-verification](evidence/gate-b6-verification.md)
+- [gate-b7-verification](evidence/gate-b7-verification.md)
+- [gate-u0-verification](evidence/gate-u0-verification.md)
+- [gate-u1-verification](evidence/gate-u1-verification.md)
+- [gate-u4-verification](evidence/gate-u4-verification.md)
+- [page-system-access-verification](evidence/page-system-access-verification.md)
+- [page-system-completion-verification](evidence/page-system-completion-verification.md)
+- [page-system-foundations-verification](evidence/page-system-foundations-verification.md)
+- [page-system-ps0-verification](evidence/page-system-ps0-verification.md)
+- [page-system-remaining-verification](evidence/page-system-remaining-verification.md)
+- [page-system-users-verification](evidence/page-system-users-verification.md)
+- [shape-refinement-verification](evidence/shape-refinement-verification.md)
+
+### Historical records — `archive/`
+
+Prior audits, migration analysis, and adaptation records; retained for traceability.
+
+- [cleanup-ledger](archive/cleanup-ledger.md)
+- [design-migration-analysis](archive/design-migration-analysis.md)
+- [session-openapi-adaptation](archive/session-openapi-adaptation.md)
+- [shadcnuikit-source-inventory](archive/shadcnuikit-source-inventory.md)
+- [ui-template-audit](archive/ui-template-audit.md)

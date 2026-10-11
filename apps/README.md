@@ -1,4 +1,6 @@
-# React Vite Application
+# BHMS Frontend
+
+[Documentation and implementation entry point](../docs/README.md)
 
 ## Get Started
 
@@ -10,9 +12,7 @@ Prerequisites:
 To set up the app execute the following commands.
 
 ```bash
-git clone https://github.com/alan2207/bulletproof-react.git
-cd bulletproof-react
-cd apps/react-vite
+cd BHMS_Frontend/apps
 cp .env.example .env
 yarn install
 ```

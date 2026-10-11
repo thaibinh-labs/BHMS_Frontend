@@ -10,8 +10,8 @@ import {
   userStatusSchema,
 } from '@/features/users/api/users';
 
-import catalog from '../../../docs/implementation/contracts/capability-catalog-2026-10-09.json';
-import contract from '../../../docs/implementation/contracts/openapi-2026-10-09.json';
+import catalog from '../../../docs/integration/contracts/capability-catalog-2026-10-09.json';
+import contract from '../../../docs/integration/contracts/openapi-2026-10-09.json';
 
 import { apiRoutes as routes } from './api-routes';
 

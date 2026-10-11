@@ -1,15 +1,15 @@
 # BHMS — Calm enterprise blue page system
 
-**Design authority:** page-system v1.0, agreed 2026-10-10. PS-0 publishes the
-contract; PS-1 now implements shared tokens and page/action/form foundations.
-Users list, onboarding and Account/Access detail now use these foundations.
-Remaining feature surfaces retain legacy framing until their assigned migration.
-See [foundation verification](implementation/page-system-foundations-verification.md).
-See [Users verification](implementation/page-system-users-verification.md) for the production reference journey.
+**Design authority:** page-system v1.0, agreed 2026-10-10. PS-0 through PS-4
+implement the shared foundations and all 26 current surfaces. The rollout is
+closed for the basic validation scope on 2026-10-11; future examples and
+enforcement are deferred. See the [closure record](evidence/page-system-completion-verification.md).
+See [foundation verification](evidence/page-system-foundations-verification.md).
+See [Users verification](evidence/page-system-users-verification.md) for the production reference journey.
 
-Use the [page-pattern handbook](implementation/page-pattern-handbook.md) for
-composition/actions, [coverage manifest](implementation/page-surface-inventory.md)
-for every surface, and [rollout plan](implementation/page-system-plan.md) for
+Use the [page-pattern handbook](ui/page-pattern-handbook.md) for
+composition/actions, [coverage manifest](ui/page-surface-inventory.md)
+for every surface, and [rollout plan](implementation/plans/page-system-plan.md) for
 implementation status. This document governs visual foundations for all current
 and future patterns; no single feature editor overrides it.
 
@@ -132,7 +132,7 @@ use the same semantic palette. Shared notifications expire after three active
 seconds and show a shrinking bottom progress line. Hover, keyboard focus and
 hidden tabs pause the clock. Recovery controls and blocking page states persist
 after expiry; saved changes with failed revalidation report a warning rather
-than a failed write. See [shared operation feedback](implementation/notification-feedback.md).
+than a failed write. See [shared operation feedback](ui/notification-feedback.md).
 
 Keyboard focus, inline labels, explicit error text, disabled constraints,
 pending-write guards, confirmation and dirty-form recovery remain required.
@@ -144,7 +144,7 @@ not a claim of a complete WCAG audit.
 
 `apps/src/index.css` owns semantic values; `apps/tailwind.config.cjs` maps them
 to reusable utilities. Shared components own variants and states; feature
-components own composition. See [UI token reference](implementation/ui-token-reference.md).
+components own composition. See [UI token reference](ui/ui-token-reference.md).
 The single light theme ignores old dark preferences without removing unrelated
 storage. The theme toggle, provider and dark token overrides are removed.
 
@@ -153,11 +153,11 @@ storage. The theme toggle, provider and dark token overrides are removed.
 This contract supersedes earlier titleless-only page framing, 76px/36px target
 shell measurements, large generic page titles, separated-only global user
 presentation, and top role-submit placement. Shell measurements now use the
-shared foundation tokens. Separate User composition and top role submission
-remain unmigrated runtime behavior, not competing active design rules.
+shared foundation tokens. Users now shares Account/Access tabs, and long Access
+editors use the common footer. Old compatibility consumers remain for deferred cleanup.
 Unchanged Ocean Blue palette values above remain the default inputs. Adjustments
 require named semantic tokens and measured contrast; do not add feature palette
-literals. The historical PS-0 slice did not change CSS or markup. PS-1 now applies shared
-foundation values and APIs, while feature workflows remain for later phases. [PS-0 verification](implementation/page-system-ps0-verification.md)
-records that earlier slice; [foundation verification](implementation/page-system-foundations-verification.md)
-records current app/Storybook checks. Later migrations must add feature evidence.
+literals. [PS-0 verification](evidence/page-system-ps0-verification.md) records the
+initial contract slice; [foundation verification](evidence/page-system-foundations-verification.md)
+and later feature records retain their original tested scope. New implementation
+must add its own evidence.
