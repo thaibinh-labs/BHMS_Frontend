@@ -95,3 +95,26 @@ export const propertyReturnHref = (
     return fallback;
   }
 };
+
+export const buildingHref = (
+  propertyId: string,
+  id: string,
+  returnTo?: string,
+) => {
+  const params = new URLSearchParams({ propertyId });
+  if (returnTo) params.set('returnTo', returnTo);
+  return `${propertyRoot}/${propertyId}/buildings/${id}?${params}`;
+};
+
+/** Child forms return only to their containing list, with its supported filters. */
+export const hierarchyParentReturnHref = (
+  search: string,
+  parent: string,
+  propertyId: string,
+) => {
+  const candidate = propertyReturnHref(search, parent, propertyId);
+  return new URL(candidate, 'https://bhms.local').pathname ===
+    new URL(parent, 'https://bhms.local').pathname
+    ? candidate
+    : parent;
+};

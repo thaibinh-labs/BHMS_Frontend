@@ -1,4 +1,6 @@
 import {
+  hierarchyParentReturnHref,
+  buildingHref,
   propertyHref,
   propertyReturnHref,
   propertyRouteContext,
@@ -41,4 +43,24 @@ test('retain list return filters and reject external or cross-scope returns', ()
     ),
   ).toBe('/app/properties');
   expect(propertyHref(id)).toContain(`propertyId=${id}`);
+});
+
+test('nested returns preserve only the immediate parent list and its query state', () => {
+  const p = '10000000-0000-4000-8000-000000000001';
+  const parent = `/app/properties/${p}?propertyId=${p}`;
+  const accepted = `${parent}&q=Wing&page=2&status=inactive`;
+  expect(
+    hierarchyParentReturnHref(
+      `?returnTo=${encodeURIComponent(accepted)}`,
+      parent,
+      p,
+    ),
+  ).toBe(accepted);
+  expect(
+    hierarchyParentReturnHref(
+      `?returnTo=${encodeURIComponent(buildingHref(p, 'new'))}`,
+      parent,
+      p,
+    ),
+  ).toBe(parent);
 });

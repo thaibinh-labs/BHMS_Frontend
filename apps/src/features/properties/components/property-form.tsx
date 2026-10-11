@@ -54,19 +54,40 @@ const project = (value: PropertyCreateInput) => ({
   description: value.description?.trim() || null,
 });
 
-export const usePropertyCommand = (global: boolean) => {
+export const usePropertyCommand = (
+  global: boolean,
+  scope?: { propertyId: string; buildingId?: string },
+) => {
   const session = useSession();
   const context = usePropertyContext();
   const client = useQueryClient();
   const [busy, setBusy] = React.useState(false);
   const running = React.useRef(false);
   const [errors, setErrors] = React.useState<Errors>({});
-  const ownsQuery = (query: { queryKey: readonly unknown[] }) =>
-    query.queryKey[0] === 'actor' &&
-    query.queryKey[1] === session.actor?.id &&
-    ['property', 'properties', 'property-access', 'buildings'].includes(
-      String(query.queryKey[3]),
+  const ownsQuery = (query: { queryKey: readonly unknown[] }) => {
+    const [prefix, actorId, , resource, propertyId, buildingId] =
+      query.queryKey;
+    if (prefix !== 'actor' || actorId !== session.actor?.id) return false;
+    if (
+      ![
+        'property',
+        'properties',
+        'property-access',
+        'buildings',
+        'building',
+        'floors',
+        'floor',
+      ].includes(String(resource))
+    )
+      return false;
+    if (!scope || resource === 'properties') return true;
+    if (propertyId !== scope.propertyId) return false;
+    return (
+      !scope.buildingId ||
+      !['floors', 'floor'].includes(String(resource)) ||
+      buildingId === scope.buildingId
     );
+  };
   const feedback = useOperationFeedback({
     actorId: session.actor?.id,
     resource: 'properties:command',
@@ -191,7 +212,7 @@ export const usePropertyCommand = (global: boolean) => {
   };
 };
 
-const PropertyField = ({
+export const PropertyField = ({
   label,
   name,
   error,

@@ -3,6 +3,8 @@ import { useLocation } from 'react-router';
 import { PageShell } from '@/components/layouts';
 import { ForbiddenState, UnavailableState } from '@/components/states';
 import { QueryState } from '@/features/access/components/access-common';
+import { BuildingDetail } from '@/features/properties/components/building-detail';
+import { BuildingCreate } from '@/features/properties/components/building-form';
 import { PropertyDetail } from '@/features/properties/components/property-detail';
 import { PropertyCreate } from '@/features/properties/components/property-form';
 import { PropertyList } from '@/features/properties/components/property-list';
@@ -27,6 +29,23 @@ const PropertiesRoute = () => {
         id={route.propertyId}
       />
     );
+  if (!denied && route.kind === 'selected' && route.canonical && route.future) {
+    const segments = location.pathname.split('/').filter(Boolean);
+    const buildingId = segments[4];
+    if (segments.length === 5)
+      return buildingId === 'new' ? (
+        <BuildingCreate
+          key={`${actor?.id}:${route.propertyId}`}
+          propertyId={route.propertyId}
+        />
+      ) : (
+        <BuildingDetail
+          key={`${actor?.id}:${route.propertyId}:${buildingId}`}
+          propertyId={route.propertyId}
+          id={buildingId}
+        />
+      );
+  }
   return (
     <PageShell
       title="Quản lý khu trọ"

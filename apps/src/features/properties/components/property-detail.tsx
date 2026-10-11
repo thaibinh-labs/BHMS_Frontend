@@ -3,7 +3,12 @@ import * as React from 'react';
 import { Link, useLocation } from 'react-router';
 
 import { DataTable } from '@/components/data-display';
-import { PageShell, PageSection, backToListAction } from '@/components/layouts';
+import {
+  PageShell,
+  PageSection,
+  backToListAction,
+  createPageAction,
+} from '@/components/layouts';
 import { EmptyState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { QueryState } from '@/features/access/components/access-common';
@@ -13,7 +18,7 @@ import { useSession } from '@/lib/session/session-provider';
 
 import { getBuildings } from '../api/building-queries';
 import { getProperty } from '../api/properties';
-import { propertyReturnHref } from '../lib/property-navigation';
+import { buildingHref, propertyReturnHref } from '../lib/property-navigation';
 
 import { PropertyDialog } from './property-form';
 import {
@@ -162,7 +167,25 @@ export const PropertyDetail = ({ id }: { id: string }) => {
               </div>
             </dl>
           </PageSection>
-          <PageSection title="Tòa nhà">
+          <PageSection
+            title="Tòa nhà"
+            actions={
+              context.can('property.manage') &&
+              context.property?.status === 'active'
+                ? [
+                    createPageAction({
+                      id: 'create-building',
+                      label: 'Tạo tòa nhà',
+                      to: buildingHref(
+                        id,
+                        'new',
+                        `${location.pathname}${location.search}`,
+                      ),
+                    }),
+                  ]
+                : []
+            }
+          >
             <div className="space-y-4">
               <HierarchyFilters filters={filters} label="tòa nhà" />
               {!filters.valid ? (
@@ -191,9 +214,16 @@ export const PropertyDetail = ({ id }: { id: string }) => {
                         id: 'name',
                         header: 'Tòa nhà',
                         cell: (item) => (
-                          <span className="break-words">
+                          <Link
+                            className="inline-flex min-h-11 items-center break-words underline"
+                            to={buildingHref(
+                              id,
+                              item.id,
+                              `${location.pathname}${location.search}`,
+                            )}
+                          >
                             {item.code} · {item.name}
-                          </span>
+                          </Link>
                         ),
                       },
                       {
@@ -226,7 +256,7 @@ export const PropertyDetail = ({ id }: { id: string }) => {
                           ? 'Không tìm thấy tòa nhà'
                           : 'Chưa có tòa nhà'
                     }
-                    description="Tòa nhà là cấu trúc tùy chọn. Chức năng tạo và chỉnh sửa tòa nhà sẽ được triển khai tiếp theo."
+                    description="Tòa nhà là cấu trúc tùy chọn. Có thể tạo tòa nhà khi khu trọ đang hoạt động và có quyền quản lý."
                   />
                 ))}
             </div>

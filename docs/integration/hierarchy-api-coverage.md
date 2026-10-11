@@ -20,17 +20,17 @@ The statuses below distinguish this from real-backend acceptance.
 | M01 | PR-02 Property create | REQ-PROP-001, BR-PROP-001, WF-PROP-001 | Adapter/UI integrated; mock-backed acceptance; live pending |
 | M02 | PR-03 Property edit | REQ-PROP-001, WF-PROP-001, S2-D13 | Adapter/UI integrated; mock-backed acceptance; live pending |
 | M03/M04 (2) | PR-04 Property lifecycle | REQ-PROP-004, BR-PROP-006–007 | Adapter/UI integrated; mock-backed acceptance; live pending |
-| M05/M06 (2) | BL-01 Building list/detail | REQ-PROP-002–003, REQ-PROP-005 | M05 list integrated in Property detail; M06 detail pending |
-| M07 | BL-02 Building create | REQ-PROP-002–003, BR-PROP-002 | Contract-tested; adapter/UI pending |
-| M08 | BL-03 Building edit | REQ-PROP-003, WF-PROP-001, S2-D13 | Contract-tested; adapter/UI pending |
-| M09/M10 (2) | BL-04 Building lifecycle | REQ-PROP-004, BR-PROP-006–007 | Contract-tested; adapter/UI pending |
+| M05/M06 (2) | BL-01 Building list/detail | REQ-PROP-002–003, REQ-PROP-005 | List/detail integrated; mock-backed checks; live pending |
+| M07 | BL-02 Building create | REQ-PROP-002–003, BR-PROP-002 | Adapter/UI integrated; mock-backed checks; live pending |
+| M08 | BL-03 Building edit | REQ-PROP-003, WF-PROP-001, S2-D13 | Adapter/UI integrated; mock-backed checks; live pending |
+| M09/M10 (2) | BL-04 Building lifecycle | REQ-PROP-004, BR-PROP-006–007 | Adapter/UI integrated; mock-backed checks; live pending |
 | M11/M12 (2) | FL-01 Floor list/detail | REQ-PROP-002–003, REQ-PROP-005 | Contract-tested; adapter/UI pending |
 | M13 | FL-02 Floor create | REQ-PROP-002–003, BR-PROP-002–003 | Contract-tested; adapter/UI pending |
 | M14 | FL-03 Floor edit | REQ-PROP-003, WF-PROP-001, S2-D13 | Contract-tested; adapter/UI pending |
 | M15/M16 (2) | FL-04 Floor lifecycle | REQ-PROP-004, BR-PROP-006–007 | Contract-tested; adapter/UI pending |
 
 Hierarchy schemas live in `features/properties/api/hierarchy-contracts.ts`.
-Building commands/detail and all Floor adapters/UI remain pending.
-31/42 operations now have frontend usage: the existing 26, four Property commands,
-and the nested Building list. See [Property verification](../evidence/property-management-verification.md).
+All Floor adapters/UI remain pending.
+36/42 operations now have frontend usage: the existing 26, four Property commands,
+and six Building operations. See [Property verification](../evidence/property-management-verification.md).
 Room-dependent acceptance remains deferred. All live results remain pending.

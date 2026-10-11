@@ -1,9 +1,9 @@
 # Missing API integration — module workflows and delivery checklist
 
 - Date: 2026-10-11.
-- Status: I0–I2 frontend implementation complete; Building/Floor workflows and live acceptance remain pending.
+- Status: I0–I3 frontend implementation complete; Floor workflows and frontend/live acceptance remain pending.
 - Release target: All 42 operations in the supplied OpenAPI have supported frontend usage and documented acceptance.
-- Current gap: 11 unintegrated operations; Building management/Floor UI and outstanding live acceptance remain pending.
+- Current gap: 6 unintegrated operations; Floor UI and outstanding live acceptance remain pending.
 
 This document plans implementation. Creating it does not implement an API adapter,
 enable a route, complete a specification requirement, or establish live acceptance.
@@ -472,11 +472,11 @@ Exit: Property workflows work end to end in contract/mock checks, with live stat
 
 ### I3 — Building workflows
 
-- [ ] I3.1 Implement M05–M10 adapters and scoped query/cache policies.
-- [ ] I3.2 Deliver BL-01 list/detail and Floor-section placeholder ready for I4.
-- [ ] I3.3 Deliver BL-02/BL-03 create/edit with fixed parent, immutable code, active-P rules, and duplicate/stale recovery.
-- [ ] I3.4 Deliver BL-04 lifecycle with explicit reason, active-Floor denial recovery, and parent reactivation guidance.
-- [ ] I3.5 Add mocks/tests for cross-P identity, uniqueness scope, inactive P, versions, and list return context.
+- [x] I3.1 Implement M05–M10 adapters and scoped query/cache policies.
+- [x] I3.2 Deliver BL-01 list/detail and Floor-section placeholder ready for I4.
+- [x] I3.3 Deliver BL-02/BL-03 create/edit with fixed parent, immutable code, active-P rules, and duplicate/stale recovery.
+- [x] I3.4 Deliver BL-04 lifecycle with explicit reason, active-Floor denial recovery, and parent reactivation guidance.
+- [x] I3.5 Add mocks/tests for cross-P identity, uniqueness scope, inactive P, versions, and list return context.
 
 Exit: six Building operations have real workflow consumers and verified frontend behavior.
 
