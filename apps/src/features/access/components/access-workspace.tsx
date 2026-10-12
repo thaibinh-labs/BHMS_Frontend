@@ -3,6 +3,7 @@ import { useLocation } from 'react-router';
 
 import { ApiErrorState, EmptyState, LoadingState } from '@/components/states';
 import { notifyApiError } from '@/components/ui/notifications';
+import { actorRefreshPolicy } from '@/lib/query-keys';
 import {
   invalidateQueriesAndWait,
   withQueryFeedbackOwner,
@@ -27,15 +28,11 @@ export const AccessWorkspace = () => {
           onRetry={() => {
             void withQueryFeedbackOwner(
               client,
-              (query) =>
-                query.queryKey[0] === 'actor' &&
-                query.queryKey[1] === actor?.id,
+              actorRefreshPolicy(actor),
               async () => {
                 await invalidateQueriesAndWait(
                   client,
-                  (query) =>
-                    query.queryKey[0] === 'actor' &&
-                    query.queryKey[1] === actor?.id,
+                  actorRefreshPolicy(actor),
                 );
                 await context.revalidate();
               },

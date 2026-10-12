@@ -1,32 +1,41 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
+import { actorQueryParts, actorRefreshPolicy } from '../query-keys';
+
 import { useSession } from './session-provider';
 
 /** Clear server data as soon as identity or its authorization revision changes. */
 export const SessionCacheBoundary = () => {
   const { actor } = useSession();
   const client = useQueryClient();
-  const identity = actor ? `${actor.id}:${actor.accessVersion}` : null;
+  const actorId = actor?.id;
+  const revision = actor?.accessVersion;
   const currentActorId = actor?.id;
-  const previous = useRef(identity);
+  const previous = useRef(
+    actor ? { actorId: actor.id, revision: actor.accessVersion } : null,
+  );
   useEffect(() => {
-    if (previous.current === identity) return;
+    const identity = actorId && revision ? { actorId, revision } : null;
+    if (
+      previous.current?.actorId === identity?.actorId &&
+      previous.current?.revision === identity?.revision
+    )
+      return;
     const oldIdentity = previous.current;
     previous.current = identity;
     if (oldIdentity) {
-      const [actorId, revision] = oldIdentity.split(':');
+      const { actorId, revision } = oldIdentity;
       const actorReplaced = currentActorId !== actorId;
       const filters = {
         predicate: (query: { queryKey: readonly unknown[] }) =>
-          query.queryKey[0] === 'actor' &&
-          query.queryKey[1] === actorId &&
-          (actorReplaced || query.queryKey[2] === revision),
+          actorRefreshPolicy({ id: actorId, accessVersion: revision })(query) &&
+          (actorReplaced || actorQueryParts(query).revision === revision),
       };
       void client
         .cancelQueries(filters)
         .then(() => client.removeQueries(filters));
     }
-  }, [client, identity, currentActorId]);
+  }, [client, actorId, revision, currentActorId]);
   return null;
 };

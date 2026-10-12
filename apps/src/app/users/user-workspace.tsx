@@ -4,8 +4,8 @@ import { useLocation, useSearchParams } from 'react-router';
 
 import { StatusBadge } from '@/components/data-display';
 import {
-  PageShell,
   EntitySummary,
+  PageShell,
   backToListAction,
 } from '@/components/layouts';
 import { QueryState } from '@/components/states';
@@ -18,7 +18,7 @@ import {
   userWorkspaceReturnHref,
 } from '@/features/users/lib/user-navigation';
 import type { ApiError } from '@/lib/api-error';
-import { actorQueryKey } from '@/lib/property-context';
+import { usersKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 import { usePreservedNavigation } from '@/lib/unsaved-changes';
 
@@ -52,7 +52,7 @@ export const UserWorkspace = ({ id }: { id: string }) => {
   const { search } = useLocation();
   const [params, setParams] = useSearchParams();
   const client = useQueryClient();
-  const key = actorQueryKey(actor, 'user-account', id);
+  const key = usersKeys.account(actor, id);
   const query = useQuery({
     queryKey: key,
     queryFn: ({ signal }) => usersApi.detail(id, signal),

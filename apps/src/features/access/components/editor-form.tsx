@@ -6,7 +6,7 @@ import { notifyApiError } from '@/components/ui/notifications';
 import { getPropertyAccess } from '@/features/properties/access-reads';
 import type { ApiError } from '@/lib/api-error';
 import { normalizeFieldPath } from '@/lib/form-feedback';
-import { actorQueryKey } from '@/lib/property-context';
+import { hierarchyKeys } from '@/lib/query-keys';
 
 import { useAccessScope } from './access-common';
 
@@ -48,7 +48,7 @@ export const useEditorAuthority = (
     if (!currentScope.propertyId) return deny();
     const access = await getPropertyAccess(currentScope.propertyId);
     client.setQueryData(
-      actorQueryKey(actor, 'property-access', currentScope.propertyId),
+      hierarchyKeys.access(actor, currentScope.propertyId),
       access,
     );
     if (

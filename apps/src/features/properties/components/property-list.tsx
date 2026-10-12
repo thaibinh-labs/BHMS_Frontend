@@ -6,7 +6,7 @@ import { DataTable, StatusBadge } from '@/components/data-display';
 import { PageContent, PageShell } from '@/components/layouts';
 import { EmptyState, QueryState } from '@/components/states';
 import type { Property } from '@/lib/api-contracts';
-import { actorQueryKey } from '@/lib/property-context';
+import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 import { getProperties } from '../api/properties';
@@ -28,7 +28,7 @@ export const PropertyList = () => {
   const location = useLocation();
   const filters = useHierarchyFilters();
   const query = useQuery({
-    queryKey: actorQueryKey(actor, 'properties', filters.input),
+    queryKey: hierarchyKeys.properties(actor, filters.input),
     queryFn: ({ signal }) => getProperties(filters.input, signal),
     enabled: Boolean(actor && filters.valid),
   });

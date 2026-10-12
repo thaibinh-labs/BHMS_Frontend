@@ -10,7 +10,8 @@ import { QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/form/field-error';
 import { InputField as PropertyField } from '@/components/ui/form/input-field';
-import { actorQueryKey, usePropertyContext } from '@/lib/property-context';
+import { usePropertyContext } from '@/lib/property-context';
+import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
@@ -163,12 +164,12 @@ const BuildingForm = ({
     context.can('property.manage') &&
     (!snapshot ||
       client.getQueryState(
-        actorQueryKey(actor, 'building', propertyId, snapshot.id),
+        hierarchyKeys.building(actor, propertyId, snapshot.id),
       )?.status !== 'error') &&
     (!needsActive || context.property?.status === 'active');
   const latest = snapshot
     ? client.getQueryData<Building>(
-        actorQueryKey(actor, 'building', propertyId, snapshot.id),
+        hierarchyKeys.building(actor, propertyId, snapshot.id),
       )
     : undefined;
   const stale = Boolean(
@@ -201,15 +202,12 @@ const BuildingForm = ({
       setLoading(true);
       try {
         const parent = await getProperty(propertyId);
-        client.setQueryData(
-          actorQueryKey(actor, 'property', propertyId),
-          parent,
-        );
+        client.setQueryData(hierarchyKeys.property(actor, propertyId), parent);
         await context.revalidate();
         if (snapshot) {
           const next = await buildingsApi.detail(propertyId, snapshot.id);
           client.setQueryData(
-            actorQueryKey(actor, 'building', propertyId, next.id),
+            hierarchyKeys.building(actor, propertyId, next.id),
             next,
           );
           acceptReload(next);
@@ -263,7 +261,7 @@ const BuildingForm = ({
         const result = await command.run(async () => {
           const parent = await getProperty(propertyId);
           client.setQueryData(
-            actorQueryKey(actor, 'property', propertyId),
+            hierarchyKeys.property(actor, propertyId),
             parent,
           );
           if (needsActive && parent.status !== 'active')
@@ -289,7 +287,7 @@ const BuildingForm = ({
         });
         if (!result) return;
         client.setQueryData(
-          actorQueryKey(actor, 'building', propertyId, result.id),
+          hierarchyKeys.building(actor, propertyId, result.id),
           result,
         );
         acceptCommitted(result, mode === 'create');

@@ -1,20 +1,25 @@
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { within, fireEvent, act } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { act, fireEvent, within } from '@testing-library/react';
+import { HttpResponse, http } from 'msw';
+import { RouterProvider, createMemoryRouter } from 'react-router';
 
 import PropertiesRoute from '@/app/routes/app/properties';
 import AppRoot from '@/app/routes/app/root';
 import { useNotifications } from '@/components/ui/notifications';
+import { usePropertyCommand } from '@/features/properties/hooks/use-property-command';
 import { apiRoutes } from '@/lib/api-routes';
+import {
+  usePropertyContext,
+  type PropertyContextValue,
+} from '@/lib/property-context';
 import { createHttpSessionPort } from '@/lib/session/http-session-port';
 import { tokenStore } from '@/lib/session/token-store';
 import {
+  fixtureActor,
   fixtureIds,
   mockBuildings,
   mockFloors,
   mockPropertyAccess,
-  fixtureActor,
   resetAccessFixtures,
 } from '@/testing/mocks/access-fixtures';
 import { resetMockSession } from '@/testing/mocks/handlers';
@@ -46,7 +51,11 @@ afterEach(() => {
   tokenStore.clear();
 });
 let capturedClient: QueryClient;
+let capturedAuthority: PropertyContextValue;
+let capturedCommand: ReturnType<typeof usePropertyCommand>;
 const Capture = () => {
+  capturedAuthority = usePropertyContext();
+  capturedCommand = usePropertyCommand(false);
   capturedClient = useQueryClient();
   return <PropertiesRoute />;
 };
@@ -585,4 +594,84 @@ test('Floor creation preserves committed recovery when the parent detail refresh
     await screen.findByRole('link', { name: 'PARENT-FAIL · Committed floor' }),
   ).toBeInTheDocument();
   server.events.removeAllListeners();
+});
+
+test('stable scoped authorization reads the actor once and invalid/no-op submits read neither authority nor write', async () => {
+  await mount(buildingPath());
+  const dialog = within(await edit('tòa nhà'));
+  const reads = vi.fn();
+  const observe = ({ request }: { request: Request }) => {
+    if (new URL(request.url).pathname === apiRoutes.session.currentUser)
+      reads();
+  };
+  server.events.on('request:start', observe);
+  try {
+    fireEvent.submit(dialog.getByRole('form', { name: 'Chỉnh sửa tòa nhà' }));
+    expect(reads).not.toHaveBeenCalled();
+    await userEvent.clear(dialog.getByLabelText('Tên tòa nhà'));
+    fireEvent.submit(dialog.getByRole('form', { name: 'Chỉnh sửa tòa nhà' }));
+    expect(reads).not.toHaveBeenCalled();
+    await act(async () => {
+      await capturedCommand.authorize();
+    });
+    expect(reads).toHaveBeenCalledTimes(1);
+  } finally {
+    server.events.removeListener('request:start', observe);
+  }
+});
+
+test('pending authority rejects a Property switch without adopting the old scope error', async () => {
+  const router = await mount(buildingPath());
+  await waitFor(() => expect(capturedAuthority.status).toBe('ready'));
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const entered = vi.fn();
+  server.use(
+    http.get(`*${apiRoutes.properties.access(p)}`, async () => {
+      entered();
+      await gate;
+      return HttpResponse.json(mockPropertyAccess(fixtureActor('Owner').id, p));
+    }),
+  );
+  let pending!: Promise<unknown>;
+  act(() => {
+    pending = capturedAuthority.revalidateAuthority().then(
+      () => ({ rejected: false }),
+      () => ({ rejected: true }),
+    );
+  });
+  await waitFor(() => expect(entered).toHaveBeenCalled());
+  await act(async () => {
+    await router.navigate(`/app/properties/${fixtureIds.propertyB}`);
+  });
+  await act(async () => {
+    release();
+    expect(await pending).toEqual({ rejected: true });
+  });
+  expect(capturedAuthority.selection).toEqual({
+    kind: 'property',
+    propertyId: fixtureIds.propertyB,
+  });
+  expect(capturedAuthority.error).toBeNull();
+});
+
+test('mismatched fresh access revision rejects authority and cannot enable a command', async () => {
+  await mount(buildingPath());
+  await waitFor(() => expect(capturedAuthority.status).toBe('ready'));
+  server.use(
+    http.get(`*${apiRoutes.properties.access(p)}`, () =>
+      HttpResponse.json({
+        ...mockPropertyAccess(fixtureActor('Owner').id, p),
+        accessVersion: crypto.randomUUID(),
+      }),
+    ),
+  );
+  await act(async () => {
+    await expect(capturedAuthority.revalidateAuthority()).rejects.toThrow(
+      'authority changed',
+    );
+  });
+  expect(capturedAuthority.can('property.manage')).toBe(false);
 });

@@ -4,7 +4,8 @@ import { Link, useLocation } from 'react-router';
 
 import { DataTable } from '@/components/data-display';
 import { EmptyState, QueryState } from '@/components/states';
-import { actorQueryKey, usePropertyContext } from '@/lib/property-context';
+import { usePropertyContext } from '@/lib/property-context';
+import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 import { getFloors } from '../api/floor-queries';
@@ -38,9 +39,8 @@ export const FloorList = ({
   const filters = useHierarchyFilters();
   const location = useLocation();
   const query = useQuery({
-    queryKey: actorQueryKey(
+    queryKey: hierarchyKeys.floors(
       actor,
-      'floors',
       building.propertyId,
       building.id,
       filters.input,

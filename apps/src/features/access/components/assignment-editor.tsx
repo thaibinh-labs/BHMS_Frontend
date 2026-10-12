@@ -7,7 +7,7 @@ import {
   type Capability,
   type UserAccessWrite,
 } from '@/lib/api-contracts';
-import { actorQueryKey } from '@/lib/property-context';
+import { accessKeys } from '@/lib/query-keys';
 
 import { accessApi } from '../api/access';
 import { canAssignRole, resultingPermissions } from '../lib/access-policy';
@@ -36,7 +36,7 @@ export const AssignmentEditor = ({
   const { actor } = useAccessScope();
   const assignment = form.watch(`assignments.${index}`);
   const roles = useQuery({
-    queryKey: actorQueryKey(actor, 'access', assignment.propertyId, 'roles'),
+    queryKey: accessKeys.scoped(actor, assignment.propertyId, 'roles'),
     queryFn: ({ signal }) => accessApi.roles(assignment.propertyId, signal),
     enabled: uuidSchema.safeParse(assignment.propertyId).success,
   });

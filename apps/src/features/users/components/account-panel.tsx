@@ -6,6 +6,7 @@ import { ApiErrorState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { useFormChanges } from '@/lib/form-changes';
 import { useOperationFeedback } from '@/lib/operation-feedback';
+import { actorRefreshPolicy, profileRefreshPolicy } from '@/lib/query-keys';
 import {
   invalidateQueriesAndWait,
   withQueryFeedbackOwner,
@@ -14,8 +15,8 @@ import { useSession } from '@/lib/session/session-provider';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 import {
-  usersApi,
   updateUserProfileSchema,
+  usersApi,
   type UserAccount,
 } from '../api/users';
 
@@ -62,27 +63,23 @@ export const AccountPanel = ({
   const stale =
     account.accessVersion !== revision ||
     account.accessVersion !== initial.accessVersion;
+  const refreshAll = React.useRef(false);
+  const refreshPolicy = (query: { queryKey: readonly unknown[] }) =>
+    (refreshAll.current
+      ? actorRefreshPolicy(actor)
+      : profileRefreshPolicy(actor, account.id))(query);
   const feedback = useOperationFeedback({
     actorId: actor?.id,
     resource: `users:${account.id}`,
     refresh: () =>
-      withQueryFeedbackOwner(
-        client,
-        (query) => query.queryKey[0] === 'actor',
-        async () => {
-          const results = await Promise.allSettled([
-            invalidateQueriesAndWait(
-              client,
-              (query) => query.queryKey[0] === 'actor',
-            ),
-            revalidateActor(),
-          ]);
-          const failure = results.find(
-            (result) => result.status === 'rejected',
-          );
-          if (failure?.status === 'rejected') throw failure.reason;
-        },
-      ),
+      withQueryFeedbackOwner(client, refreshPolicy, async () => {
+        const results = await Promise.allSettled([
+          invalidateQueriesAndWait(client, refreshPolicy),
+          revalidateActor(),
+        ]);
+        const failure = results.find((result) => result.status === 'rejected');
+        if (failure?.status === 'rejected') throw failure.reason;
+      }),
   });
   React.useEffect(() => {
     onBusyChange(
@@ -215,6 +212,7 @@ export const AccountPanel = ({
                 accept(result.value, true);
                 committed(result.value);
                 setEditing(false);
+                refreshAll.current = false;
                 await feedback.afterSave();
               }
             }}
@@ -334,6 +332,7 @@ export const AccountPanel = ({
             accept(next, true);
             committed(next);
             setAction(null);
+            refreshAll.current = true;
             await feedback.afterSave();
           }}
         />

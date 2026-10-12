@@ -12,10 +12,8 @@ import {
 } from '@/components/ui/select';
 import { getProperties } from '@/features/properties/api/properties';
 import { propertyRouteContext } from '@/features/properties/lib/property-navigation';
-import {
-  actorQueryKey,
-  useOptionalPropertyContext,
-} from '@/lib/property-context';
+import { useOptionalPropertyContext } from '@/lib/property-context';
+import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 import { isUsersRoute } from './route-catalog';
@@ -33,7 +31,7 @@ export const PropertySwitcher = () => {
   const [open, setOpen] = React.useState(false);
   const feedbackId = React.useId();
   const query = useQuery({
-    queryKey: actorQueryKey(actor, 'properties', 'switcher-options'),
+    queryKey: hierarchyKeys.properties(actor, 'switcher-options'),
     queryFn: async ({ signal }) => {
       const first = await getProperties({ page: 1, pageSize: 100 }, signal);
       const items = [...first.items];

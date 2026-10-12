@@ -13,7 +13,8 @@ import { DataTable } from '@/components/data-display';
 import { PageShell, backToListAction } from '@/components/layouts';
 import { EmptyState, QueryState } from '@/components/states';
 import type { Property } from '@/lib/api-contracts';
-import { actorQueryKey, usePropertyContext } from '@/lib/property-context';
+import { usePropertyContext } from '@/lib/property-context';
+import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 import { getBuildings } from '../api/building-queries';
@@ -54,13 +55,13 @@ export const PropertyDetail = ({ id }: { id: string }) => {
   }, [context.property, id]);
   const ready = context.status === 'ready' && context.property?.id === id;
   const buildings = useQuery({
-    queryKey: actorQueryKey(actor, 'buildings', id, filters.input),
+    queryKey: hierarchyKeys.buildings(actor, id, filters.input),
     queryFn: ({ signal }) => getBuildings(id, filters.input, signal),
     enabled: ready && context.can('property.read') && filters.valid,
   });
   const retry = async () => {
     await client.fetchQuery({
-      queryKey: actorQueryKey(actor, 'property', id),
+      queryKey: hierarchyKeys.property(actor, id),
       queryFn: ({ signal }) => getProperty(id, signal),
       staleTime: 0,
     });

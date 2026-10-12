@@ -2,6 +2,7 @@ import * as React from 'react';
 
 import type { Property, PropertyAccess } from './api-contracts';
 import type { ApiError } from './api-error';
+import type { CurrentActor } from './session/session-contract';
 
 export type PropertySelection =
   | { kind: 'all' }
@@ -16,6 +17,10 @@ export type PropertyContextValue = {
   error: ApiError | null;
   can: (capability: string) => boolean;
   switchTo: (propertyId: string | null) => void;
+  revalidateAuthority: () => Promise<{
+    actor: CurrentActor;
+    access: PropertyAccess | null;
+  }>;
   revalidate: () => Promise<PropertyAccess | null>;
   contextSearch: string;
   /** Navigation may restore a remembered Property while a global page is open. */
@@ -32,13 +37,3 @@ export const usePropertyContext = () => {
   if (!context) throw new Error('Property context is required.');
   return context;
 };
-export const actorQueryKey = (
-  actor: { id: string; accessVersion: string } | null,
-  ...parts: unknown[]
-) =>
-  [
-    'actor',
-    actor?.id ?? 'anonymous',
-    actor?.accessVersion ?? 'none',
-    ...parts,
-  ] as const;

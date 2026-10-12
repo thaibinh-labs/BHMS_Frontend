@@ -10,7 +10,8 @@ import { QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/form/field-error';
 import { InputField as PropertyField } from '@/components/ui/form/input-field';
-import { actorQueryKey, usePropertyContext } from '@/lib/property-context';
+import { usePropertyContext } from '@/lib/property-context';
+import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
@@ -146,7 +147,7 @@ const FloorForm = ({
   const navigate = useNavigate();
   const guard = useOptionalUnsavedChanges();
   const parentQuery = useQuery({
-    queryKey: actorQueryKey(actor, 'building', propertyId, buildingId),
+    queryKey: hierarchyKeys.building(actor, propertyId, buildingId),
     queryFn: ({ signal }) =>
       buildingsApi.detail(propertyId, buildingId, signal),
     enabled: context.can('property.read'),
@@ -199,7 +200,7 @@ const FloorForm = ({
     context.can('property.manage') &&
     (!snapshot ||
       client.getQueryState(
-        actorQueryKey(actor, 'floor', propertyId, buildingId, snapshot.id),
+        hierarchyKeys.floor(actor, propertyId, buildingId, snapshot.id),
       )?.status !== 'error') &&
     !parentQuery.isError &&
     Boolean(parentQuery.data) &&
@@ -208,7 +209,7 @@ const FloorForm = ({
         parentQuery.data?.status === 'active'));
   const latest = snapshot
     ? client.getQueryData<Floor>(
-        actorQueryKey(actor, 'floor', propertyId, buildingId, snapshot.id),
+        hierarchyKeys.floor(actor, propertyId, buildingId, snapshot.id),
       )
     : undefined;
   const stale = Boolean(
@@ -241,13 +242,10 @@ const FloorForm = ({
       setLoading(true);
       try {
         const parent = await getProperty(propertyId);
-        client.setQueryData(
-          actorQueryKey(actor, 'property', propertyId),
-          parent,
-        );
+        client.setQueryData(hierarchyKeys.property(actor, propertyId), parent);
         const building = await buildingsApi.detail(propertyId, buildingId);
         client.setQueryData(
-          actorQueryKey(actor, 'building', propertyId, buildingId),
+          hierarchyKeys.building(actor, propertyId, buildingId),
           building,
         );
         await context.revalidate();
@@ -258,7 +256,7 @@ const FloorForm = ({
             snapshot.id,
           );
           client.setQueryData(
-            actorQueryKey(actor, 'floor', propertyId, buildingId, next.id),
+            hierarchyKeys.floor(actor, propertyId, buildingId, next.id),
             next,
           );
           acceptReload(next);
@@ -316,12 +314,12 @@ const FloorForm = ({
         const result = await command.run(async () => {
           const parent = await getProperty(propertyId);
           client.setQueryData(
-            actorQueryKey(actor, 'property', propertyId),
+            hierarchyKeys.property(actor, propertyId),
             parent,
           );
           const building = await buildingsApi.detail(propertyId, buildingId);
           client.setQueryData(
-            actorQueryKey(actor, 'building', propertyId, buildingId),
+            hierarchyKeys.building(actor, propertyId, buildingId),
             building,
           );
           if (
@@ -356,7 +354,7 @@ const FloorForm = ({
         });
         if (!result) return;
         client.setQueryData(
-          actorQueryKey(actor, 'floor', propertyId, buildingId, result.id),
+          hierarchyKeys.floor(actor, propertyId, buildingId, result.id),
           result,
         );
         acceptCommitted(result, mode === 'create');

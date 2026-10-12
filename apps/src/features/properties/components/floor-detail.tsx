@@ -5,15 +5,16 @@ import { Link, useLocation } from 'react-router';
 
 import { PageShell, backToListAction } from '@/components/layouts';
 import { QueryState } from '@/components/states';
-import { actorQueryKey, usePropertyContext } from '@/lib/property-context';
+import { usePropertyContext } from '@/lib/property-context';
+import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 import { buildingsApi } from '../api/building-queries';
 import { floorsApi } from '../api/floor-queries';
 import {
-  propertyHref,
   buildingHref,
   hierarchyParentReturnHref,
+  propertyHref,
 } from '../lib/property-navigation';
 
 import { FloorDialog } from './floor-form';
@@ -39,13 +40,13 @@ export const FloorDetail = ({
   const opener = React.useRef<HTMLElement | null>(null);
   const [opening, setOpening] = React.useState(false);
   const parent = useQuery({
-    queryKey: actorQueryKey(actor, 'building', propertyId, buildingId),
+    queryKey: hierarchyKeys.building(actor, propertyId, buildingId),
     queryFn: ({ signal }) =>
       buildingsApi.detail(propertyId, buildingId, signal),
     enabled: context.can('property.read'),
   });
   const query = useQuery({
-    queryKey: actorQueryKey(actor, 'floor', propertyId, buildingId, id),
+    queryKey: hierarchyKeys.floor(actor, propertyId, buildingId, id),
     queryFn: ({ signal }) =>
       floorsApi.detail(propertyId, buildingId, id, signal),
     enabled:

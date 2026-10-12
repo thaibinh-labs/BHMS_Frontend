@@ -15,6 +15,7 @@ import {
 } from '@/components/states';
 import { notifyApiError } from '@/components/ui/notifications';
 import { usePropertyContext } from '@/lib/property-context';
+import { actorRefreshPolicy } from '@/lib/query-keys';
 import {
   invalidateQueriesAndWait,
   withQueryFeedbackOwner,
@@ -34,8 +35,7 @@ export const AdministrationRoute = ({
   const context = usePropertyContext();
   const client = useQueryClient();
   const retryContext = () => {
-    const predicate = (query: { queryKey: readonly unknown[] }) =>
-      query.queryKey[0] === 'actor' && query.queryKey[1] === actor?.id;
+    const predicate = actorRefreshPolicy(actor);
     void withQueryFeedbackOwner(client, predicate, async () => {
       const results = await Promise.allSettled([
         invalidateQueriesAndWait(client, predicate),

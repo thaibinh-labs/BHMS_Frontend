@@ -16,6 +16,7 @@ import {
 } from '@/features/access/onboarding';
 import type { ApiError } from '@/lib/api-error';
 import { useOperationFeedback } from '@/lib/operation-feedback';
+import { actorRefreshPolicy } from '@/lib/query-keys';
 import {
   invalidateQueriesAndWait,
   withQueryFeedbackOwner,
@@ -63,14 +64,8 @@ export const UserCreate = () => {
     actorId: actor?.id,
     resource: 'users:create',
     refresh: () =>
-      withQueryFeedbackOwner(
-        client,
-        (query) => query.queryKey[0] === 'actor',
-        () =>
-          invalidateQueriesAndWait(
-            client,
-            (query) => query.queryKey[0] === 'actor',
-          ),
+      withQueryFeedbackOwner(client, actorRefreshPolicy(actor), () =>
+        invalidateQueriesAndWait(client, actorRefreshPolicy(actor)),
       ),
   });
   const clearSecrets = () => {

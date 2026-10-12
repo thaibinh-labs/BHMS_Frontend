@@ -9,7 +9,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { getProperties, getProperty } from '@/features/properties/access-reads';
-import { actorQueryKey } from '@/lib/property-context';
+import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 export const PropertyPicker = ({
@@ -32,12 +32,12 @@ export const PropertyPicker = ({
   const [search, setSearch] = React.useState('');
   const [page, setPage] = React.useState(1);
   const property = useQuery({
-    queryKey: actorQueryKey(actor, 'property', value),
+    queryKey: hierarchyKeys.property(actor, value),
     queryFn: ({ signal }) => getProperty(value, signal),
     enabled: Boolean(value),
   });
   const query = useQuery({
-    queryKey: actorQueryKey(actor, 'properties', {
+    queryKey: hierarchyKeys.properties(actor, {
       search,
       page,
       pageSize: 20,

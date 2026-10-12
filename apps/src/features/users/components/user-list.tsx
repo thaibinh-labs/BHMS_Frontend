@@ -3,16 +3,16 @@ import { Link, useSearchParams } from 'react-router';
 
 import { DataTable, StatusBadge } from '@/components/data-display';
 import {
-  PageShell,
-  PageContent,
   ContentActionBar,
+  PageContent,
+  PageShell,
   createPageAction,
 } from '@/components/layouts';
-import { QueryState, EmptyState } from '@/components/states';
+import { EmptyState, QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { AccessUser } from '@/lib/api-contracts';
-import { actorQueryKey } from '@/lib/property-context';
+import { usersKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 import { usersApi } from '../api/users';
@@ -27,7 +27,7 @@ export const UserList = () => {
   const search = (params.get('q') ?? '').slice(0, 100);
   const input = { search, page, pageSize: 20 };
   const query = useQuery({
-    queryKey: actorQueryKey(actor, 'users', input),
+    queryKey: usersKeys.list(actor, input),
     queryFn: ({ signal }) => usersApi.list(input, signal),
     enabled: validPage,
   });

@@ -16,9 +16,13 @@ import { uuidSchema, type PropertyAccess } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
 import {
   PropertyContext,
-  actorQueryKey,
   type PropertySelection,
 } from '@/lib/property-context';
+import {
+  actorQueryParts,
+  actorRefreshPolicy,
+  hierarchyKeys,
+} from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
@@ -73,17 +77,17 @@ export const PropertyContextProvider = ({
               : { kind: 'none' };
   const id = selection.kind === 'property' ? selection.propertyId : null;
   const discovery = useQuery({
-    queryKey: actorQueryKey(actor, 'properties', { page: 1, pageSize: 20 }),
+    queryKey: hierarchyKeys.properties(actor, { page: 1, pageSize: 20 }),
     queryFn: ({ signal }) => getProperties({ page: 1, pageSize: 20 }, signal),
     enabled: Boolean(actor && !globalUsers && management.kind === 'other'),
   });
   const property = useQuery({
-    queryKey: actorQueryKey(actor, 'property', id),
+    queryKey: hierarchyKeys.property(actor, id),
     queryFn: ({ signal }) => getProperty(id!, signal),
     enabled: Boolean(actor && id),
   });
   const access = useQuery({
-    queryKey: actorQueryKey(actor, 'property-access', id),
+    queryKey: hierarchyKeys.access(actor, id),
     queryFn: ({ signal }) => getPropertyAccess(id!, signal),
     enabled: Boolean(actor && id),
     staleTime: 0,
@@ -160,13 +164,13 @@ export const PropertyContextProvider = ({
         try {
           await Promise.all([
             client.fetchQuery({
-              queryKey: actorQueryKey(actor, 'property', remembered),
+              queryKey: hierarchyKeys.property(actor, remembered),
               meta: { feedback: 'silent' },
               queryFn: ({ signal }) => getProperty(remembered!, signal),
               staleTime: 0,
             }),
             client.fetchQuery({
-              queryKey: actorQueryKey(actor, 'property-access', remembered),
+              queryKey: hierarchyKeys.access(actor, remembered),
               meta: { feedback: 'silent' },
               queryFn: ({ signal }) => getPropertyAccess(remembered!, signal),
               staleTime: 0,
@@ -217,11 +221,10 @@ export const PropertyContextProvider = ({
     if (oldId && oldId !== id)
       void client.cancelQueries({
         predicate: (query) =>
-          query.queryKey[0] === 'actor' &&
-          query.queryKey[1] === actor?.id &&
-          query.queryKey.includes(oldId),
+          actorRefreshPolicy(actor)(query) &&
+          actorQueryParts(query).parentId === oldId,
       });
-  }, [id, actor?.id, client]);
+  }, [id, actor, client]);
   React.useEffect(() => {
     if (
       !access.data ||
@@ -315,35 +318,61 @@ export const PropertyContextProvider = ({
     if (guard) guard.requestAction(apply);
     else apply();
   };
-  const revalidate = async (): Promise<PropertyAccess | null> => {
+  const liveScope = React.useRef({ actor, id, kind: selection.kind });
+  liveScope.current = { actor, id, kind: selection.kind };
+  const authorityRequests = React.useRef(0);
+  const revalidateAuthority = async () => {
+    const captured = liveScope.current;
+    const unchanged = () =>
+      liveScope.current.actor?.id === captured.actor?.id &&
+      liveScope.current.id === captured.id &&
+      liveScope.current.kind === captured.kind;
+    const reject = () => {
+      throw new Error('Session or Property authority changed.');
+    };
+    authorityRequests.current += 1;
     setValidating(true);
     try {
       const current = await revalidateActor();
-      if (!current || current.id !== actor?.id)
-        throw new Error('Session changed.');
-      if (!id) {
+      if (
+        !current ||
+        !current.isActive ||
+        current.id !== captured.actor?.id ||
+        !unchanged()
+      )
+        return reject();
+      if (!captured.id) {
         setRevalidationError(null);
-        return null;
+        return { actor: current, access: null };
       }
       const fresh = await client.fetchQuery({
-        queryKey: actorQueryKey(current, 'property-access', id),
-        queryFn: ({ signal }) => getPropertyAccess(id, signal),
+        queryKey: hierarchyKeys.access(current, captured.id),
+        queryFn: ({ signal }) => getPropertyAccess(captured.id!, signal),
         staleTime: 0,
       });
-      if (fresh.accessVersion !== current.accessVersion)
-        throw new Error('Access revision changed.');
+      if (
+        !unchanged() ||
+        fresh.propertyId !== captured.id ||
+        fresh.accessVersion !== current.accessVersion ||
+        liveScope.current.actor?.accessVersion !== current.accessVersion
+      )
+        return reject();
       setRevalidationError(null);
-      return fresh;
+      return { actor: current, access: fresh };
     } catch (cause) {
-      setRevalidationError({
-        scope: scopeIdentity,
-        error: normalizeFeedbackError(cause),
-      });
+      if (unchanged())
+        setRevalidationError({
+          scope: scopeIdentity,
+          error: normalizeFeedbackError(cause),
+        });
       throw cause;
     } finally {
-      setValidating(false);
+      authorityRequests.current -= 1;
+      setValidating(authorityRequests.current > 0);
     }
   };
+  const revalidate = async (): Promise<PropertyAccess | null> =>
+    (await revalidateAuthority()).access;
   return (
     <PropertyContext.Provider
       value={{
@@ -356,6 +385,7 @@ export const PropertyContextProvider = ({
         navigationSearch,
         switchTo,
         revalidate,
+        revalidateAuthority,
         isValidating: validating || access.isFetching,
         can: (capability) =>
           status === 'ready' &&

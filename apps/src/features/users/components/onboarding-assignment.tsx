@@ -11,7 +11,7 @@ import {
   localCapabilityMetadata,
 } from '@/features/access/onboarding';
 import type { AccessRole, Assignment } from '@/lib/api-contracts';
-import { actorQueryKey } from '@/lib/property-context';
+import { usersKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 export type DraftAssignment = Assignment & {
@@ -38,7 +38,7 @@ export const AssignmentRow = ({
   const roleInputId = React.useId();
   const { actor } = useSession();
   const roles = useQuery({
-    queryKey: actorQueryKey(actor, 'onboarding-roles', row.propertyId),
+    queryKey: usersKeys.onboardingRoles(actor, row.propertyId),
     queryFn: ({ signal }) => getOnboardingRoles(row.propertyId, signal),
     enabled: Boolean(row.propertyId),
   });

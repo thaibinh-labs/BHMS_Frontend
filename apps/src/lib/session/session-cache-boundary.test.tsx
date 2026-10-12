@@ -19,9 +19,11 @@ const Controls = () => {
     </>
   );
 };
-const mount = (getActor: () => Promise<CurrentActor | null>) => {
+const mount = (
+  getActor: () => Promise<CurrentActor | null>,
+  actor = fixtureActors.Owner,
+) => {
   const client = new QueryClient();
-  const actor = fixtureActors.Owner;
   client.setQueryData(
     ['actor', actor.id, actor.accessVersion, 'private'],
     'private',
@@ -121,4 +123,28 @@ test('filter reset retains selected and global Property context', () => {
       false,
     ).toString(),
   ).toBe('scope=all');
+});
+
+test('revision cleanup treats colon-containing access revisions as opaque', async () => {
+  const initial = {
+    ...fixtureActors.Owner,
+    accessVersion: 'opaque:revision:1',
+  };
+  const client = mount(
+    async () => ({ ...initial, accessVersion: 'opaque:revision:2' }),
+    initial,
+  );
+  await screen.findByText(initial.displayName);
+  await userEvent.click(screen.getByRole('button', { name: 'Revalidate' }));
+  await waitFor(() =>
+    expect(
+      client.getQueryData([
+        'actor',
+        initial.id,
+        initial.accessVersion,
+        'private',
+      ]),
+    ).toBeUndefined(),
+  );
+  expect(client.getQueryData(['public'])).toBe('public');
 });

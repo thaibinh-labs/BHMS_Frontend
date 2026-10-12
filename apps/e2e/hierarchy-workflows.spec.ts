@@ -183,6 +183,7 @@ for (const width of [375, 768, 1440]) {
       'Browser',
     );
     await page.getByLabel('Tìm tầng', { exact: true }).fill('');
+    await expect(page).not.toHaveURL(/[?&]q=/);
 
     await page.screenshot({
       path: testInfo.outputPath(`building-detail-${width}.png`),

@@ -5,13 +5,14 @@ import { Link, useLocation } from 'react-router';
 
 import { PageShell, backToListAction } from '@/components/layouts';
 import { QueryState } from '@/components/states';
-import { actorQueryKey, usePropertyContext } from '@/lib/property-context';
+import { usePropertyContext } from '@/lib/property-context';
+import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 import { buildingsApi } from '../api/building-queries';
 import {
-  propertyHref,
   hierarchyParentReturnHref,
+  propertyHref,
 } from '../lib/property-navigation';
 
 import { BuildingDialog } from './building-form';
@@ -36,7 +37,7 @@ export const BuildingDetail = ({
   const opener = React.useRef<HTMLElement | null>(null);
   const [opening, setOpening] = React.useState(false);
   const query = useQuery({
-    queryKey: actorQueryKey(actor, 'building', propertyId, id),
+    queryKey: hierarchyKeys.building(actor, propertyId, id),
     queryFn: ({ signal }) => buildingsApi.detail(propertyId, id, signal),
     enabled: context.can('property.read'),
   });

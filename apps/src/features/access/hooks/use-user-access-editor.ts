@@ -16,7 +16,7 @@ import {
   handleSubmitWithFeedback,
   reportInvalidForm,
 } from '@/lib/form-feedback';
-import { actorQueryKey } from '@/lib/property-context';
+import { accessKeys } from '@/lib/query-keys';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 import { accessApi } from '../api/access';
@@ -100,12 +100,7 @@ export const useUserAccessEditor = ({
   const values = form.watch();
   const assignmentRoles = useQueries({
     queries: values.assignments.map((assignment) => ({
-      queryKey: actorQueryKey(
-        scope.actor,
-        'access',
-        assignment.propertyId,
-        'roles',
-      ),
+      queryKey: accessKeys.scoped(scope.actor, assignment.propertyId, 'roles'),
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         accessApi.roles(assignment.propertyId, signal),
       enabled:

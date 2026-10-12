@@ -2,7 +2,7 @@
 
 - Execution date: 2026-10-12, Asia/Saigon (UTC+07:00).
 - Plan: [Frontend architecture hardening](../implementation/plans/frontend-architecture-hardening-plan.md).
-- Status: **AR0–AR3 complete**; AR4–AR6 have not started.
+- Status: **AR0–AR4 complete**; AR5–AR6 pending.
 - Baseline HEAD: `5ed85ef3837de70c375a2128547c37e25562b235`.
 - Raw production capture: [Asset inventory and route requests](frontend-architecture-hardening-baseline.json).
 
@@ -554,3 +554,38 @@ AR3 source and evidence remain uncommitted. The local plan and its index entry
 remain excluded from commits. Existing development servers and unrelated files
 were preserved. AR4 (authority and cache coordination) is next; it has not started.
 GitHub/live/hosting acceptance remains outside this execution.
+
+## 10. AR4 — Authority and cache coordination
+
+AR-401–411 are implemented. Shared query factories preserve tuple ordering;
+named refresh policies isolate actors, revisions, and hierarchy parents. Ordinary
+profile/hierarchy changes use targeted refresh; Access, onboarding, and account
+lifecycle changes retain conservative actor-wide refresh. Property authority now
+returns one fresh actor/access pair and rejects obsolete scope, actor, and revision
+results. Existing global/scoped capabilities and committed-write recovery remain.
+Session cache cleanup compares opaque revisions directly rather than splitting them.
+
+| Check | Result |
+| --- | --- |
+| Serial Vitest | 534/534 tests, 55/55 files; 180.07 s / 181.31 s Yarn |
+| Types / ESLint / architecture boundaries | Passed; lint 45.00 s; 33/33 boundary checks |
+| Production build | Passed; Vite 9.73 s / Yarn 22.45 s |
+| Initial affected Chromium run | 17/18 passed; one filter-navigation synchronization failure |
+| Final hierarchy Chromium run | 5/5 passed; 39.1 s / 40.23 s Yarn |
+| Account/access workspace | 13/13 passed in the initial affected run |
+| Diff check | Passed |
+
+New tests prove a stable scoped authorization uses one explicit actor read;
+invalid/no-op forms use none. They reject a pending Property switch and mismatched
+access revision, verify actor/parent isolation, and remove old opaque revisions.
+TanStack cancellation is a rejected authority result even when its cancellation
+object does not inherit from Error; the scope-race assertion checks rejection.
+
+The 1440px browser failure occurred after clearing a debounced Floor filter:
+a delayed URL navigation opened the discard overlay over a newly dirty lifecycle
+dialog. The test now waits for the filter query parameter to disappear before
+opening the dialog. All five hierarchy cases then passed without relaxed assertions.
+Existing RouterProvider/SessionProvider act warnings, Browserslist data, and bundle
+warnings remain; no new authority-test act warning was observed. GitHub CI, live
+backend acceptance, and hosted deployment were not executed. The local plan and
+its README index entry remain excluded from commits. AR3 was committed as 4115498.

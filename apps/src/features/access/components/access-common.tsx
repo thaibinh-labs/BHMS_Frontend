@@ -18,7 +18,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import type { Capability } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
 import { useOperationFeedback } from '@/lib/operation-feedback';
-import { actorQueryKey, usePropertyContext } from '@/lib/property-context';
+import { usePropertyContext } from '@/lib/property-context';
+import { accessKeys, actorRefreshPolicy } from '@/lib/query-keys';
 import {
   invalidateQueriesAndWait,
   withQueryFeedbackOwner,
@@ -31,8 +32,8 @@ import { capabilityLabel, localCapabilityMetadata } from '../lib/access-policy';
 import {
   permissionGroupLabel,
   permissionGroups,
-  permissionsInGroup,
   permissionModuleLabel,
+  permissionsInGroup,
 } from '../lib/permission-groups';
 
 export const useAccessScope = () => {
@@ -52,7 +53,7 @@ export const useAccessScope = () => {
     canUsers: context.can('access.users.manage'),
     canRoles: context.can('access.roles.manage'),
     key: (...parts: unknown[]) =>
-      actorQueryKey(session.actor, 'access', propertyId ?? 'global', ...parts),
+      accessKeys.scoped(session.actor, propertyId, ...parts),
   };
 };
 export const useCapabilities = () => {
@@ -62,7 +63,7 @@ export const useCapabilities = () => {
       actor.globalCapabilities.includes('access.roles.manage'),
   );
   const query = useQuery({
-    queryKey: actorQueryKey(actor, 'capabilities'),
+    queryKey: accessKeys.capabilities(actor),
     queryFn: ({ signal }) => accessApi.capabilities(signal),
     enabled: canCatalog,
   });
@@ -334,26 +335,19 @@ export const useMutationFeedback = (
     actorId: actor?.id,
     resource: `access:${context.contextSearch}:${resource}`,
     refresh: () =>
-      withQueryFeedbackOwner(
-        client,
-        (query) =>
-          query.queryKey[0] === 'actor' && query.queryKey[1] === actor?.id,
-        async () => {
-          // Revalidate even when another read fails; never retain stale authority.
-          const results = await Promise.allSettled([
-            invalidateQueriesAndWait(
-              client,
-              (query) =>
-                query.queryKey[0] === 'actor' &&
-                query.queryKey[1] === actor?.id &&
-                !skipRead?.(query.queryKey),
-            ),
-            context.revalidate(),
-          ]);
-          const failed = results.find((result) => result.status === 'rejected');
-          if (failed?.status === 'rejected') throw failed.reason;
-        },
-      ),
+      withQueryFeedbackOwner(client, actorRefreshPolicy(actor), async () => {
+        // Revalidate even when another read fails; never retain stale authority.
+        const results = await Promise.allSettled([
+          invalidateQueriesAndWait(
+            client,
+            (query) =>
+              actorRefreshPolicy(actor)(query) && !skipRead?.(query.queryKey),
+          ),
+          context.revalidate(),
+        ]);
+        const failed = results.find((result) => result.status === 'rejected');
+        if (failed?.status === 'rejected') throw failed.reason;
+      }),
   });
 };
 export const MutationFeedback = ({
