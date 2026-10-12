@@ -153,6 +153,8 @@ test.each(['buildings', 'floors'] as const)(
         'returnTo',
       );
       expect(returnTo).toContain(`q=${item.code}`);
+    });
+    await waitFor(() => {
       expect(
         capturedClient.isFetching({
           predicate: (query) => query.queryKey[3] === kind,

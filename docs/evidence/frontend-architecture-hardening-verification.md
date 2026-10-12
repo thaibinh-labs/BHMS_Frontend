@@ -2,11 +2,11 @@
 
 - Execution date: 2026-10-12, Asia/Saigon (UTC+07:00).
 - Plan: [Frontend architecture hardening](../implementation/plans/frontend-architecture-hardening-plan.md).
-- Status: **AR0 complete**; AR1–AR6 have not started.
+- Status: **AR0–AR1 complete**; AR2–AR6 have not started.
 - Baseline HEAD: `5ed85ef3837de70c375a2128547c37e25562b235`.
 - Raw production capture: [Asset inventory and route requests](frontend-architecture-hardening-baseline.json).
 
-This record establishes the current baseline. It does not repair the known lint,
+Sections 1–6 establish the AR0 baseline. They do not repair the known lint,
 tooling, ownership, request-coordination, or production-artifact issues. No
 application source, dependency manifest, lockfile, workflow, backend, or
 specification was modified by AR0.
@@ -215,9 +215,9 @@ directory measures empty-list loading with a synthetic Owner, not account change
 - The external font request and its real-network costs were excluded. Include font delivery explicitly in any later whole-page performance acceptance.
 - The existing `_redirects` is deployment configuration evidence, not proof that a hosting provider or backend CORS configuration has been validated.
 
-## 5. Package tracking, unresolved issues, and handoff
+## 5. AR0 package tracking, unresolved issues, and handoff
 
-| Package | Current result | Outstanding boundary |
+| Package | Result at AR0 close | Outstanding boundary |
 | --- | --- | --- |
 | AR0 | **Done**: all five tasks completed with new baseline evidence | No AR0 blocker remains |
 | AR1 | Not started | Known lint error; obsolete setup/CI/mock-server references; browser/runtime reproducibility |
@@ -227,14 +227,126 @@ directory measures empty-list loading with a synthetic Owner, not account change
 | AR5 | Not started | Mock artifact separation, initial dependencies, legacy adapters; recorded logo/favicon observations |
 | AR6 | Not started | Final combined validation, adoption documentation, and applicable CI/browser/Storybook evidence |
 
-AR0 completion does not imply green lint, repaired CI, release readiness, live
-backend verification, or deployment. The next authorized implementation package
-would be AR1; it has not been executed as part of this request.
+At AR0 close, completion did not imply green lint, repaired CI, release readiness,
+live backend verification, or deployment. Subsequent AR1 implementation and its
+separate verification are recorded below.
 
 ## 6. Documentation verification
 
-The plan, this record, the raw JSON, and the documentation index are checked for
+At AR0 close, the plan, this record, the raw JSON, and the documentation index were checked for
 local-link existence, unique task IDs, tracking consistency, JSON parsing, asset
 hash/size consistency, balanced code fences, and whitespace. Only AR-001–AR-005
-are marked complete. AR1–AR6 remain unchecked. Existing unrelated frontend and
+were marked complete. AR1–AR6 were unchecked. Existing unrelated frontend and
 sibling-repository edits are preserved.
+
+## 7. AR1 — Delivery tooling implementation
+
+- Date: 2026-10-12; Node 24.16.0, Yarn 1.22.22, Playwright 1.59.1.
+- Starting HEAD: `41f435a` (`docs(architecture): record frontend baseline`).
+- Scope: delivery tooling and the assertions needed for reliable checks; no API,
+  authorization, business workflow, or live configuration changes.
+- The implementation plan remains local and is excluded from commits as requested.
+
+### 7.1 Changes and task coverage
+
+| Task | Implementation |
+| --- | --- |
+| AR-101 | Root `setup` and dev/build/type/lint/serial-test forwarding; no root prepare lifecycle |
+| AR-102 | Dependency-free root facade confirmed; root lockfile removed; application lockfile regenerated for scoped dependency changes |
+| AR-103 | Root `.node-version` consumed by both CI jobs; Yarn version documented/pinned in CI; inert Husky lifecycle and dependency removed |
+| AR-104 | Both obsolete Next.js workflows removed; executable setup/workflow paths reference the existing application only |
+| AR-105 | Added serial non-watch `test:ci`; interactive `test` retained |
+| AR-106 | Hierarchy assertions wait separately for return-context state and query completion; original ESLint rule retained |
+| AR-107 | Playwright invoked directly; obsolete standalone mock-server entry point and PM2 startup removed; browser MSW retained |
+| AR-108 | Removed mock-server-only HTTP middleware, CORS/types, Express, logging, PM2, and direct vite-node dependencies; removed obsolete env settings/examples and database-file ignore |
+| AR-109 | Mock and Storybook projects use Desktop Chrome/bundled Chromium; CI installs Chromium with OS dependencies; live project unchanged |
+| AR-110 | No branch/PR-target restriction; positive path filters include application, workflows, root setup/version, and contract snapshots |
+| AR-111 | CI uses frozen installs, copies env examples, and runs explicit non-watch tests |
+| AR-112 | CI artifacts use `apps/playwright-report/` and `apps/test-results/`; obsolete mock database artifact removed |
+| AR-113 | Removed duplicate Actions/Docs registrations and logging addon; added direct Interactions dependency at 8.0.9 to match the installed Storybook core; retained Essentials, Links, Interactions, and accessibility support |
+| AR-114 | Fresh clone with tracked implementation overlay, no copied node_modules or user env; frozen setup and required checks executed; browser results below |
+
+Dependency inspection covered production source, stories, tests, generators, hidden
+configuration, and scripts. Runtime MSW and other current dependencies remain.
+`vite-node` remains transitively available to Vitest; removing its obsolete direct
+server dependency does not remove Vitest's supported runtime. Historical evidence
+and explicitly marked template examples are not rewritten as current setup.
+
+The first workspace suite run produced 520 passes and one failure in the untouched
+administration integration test: `queryByRole('combobox')` matched valid user-editor
+controls once they rendered. The assertion now checks only the named Property
+scope picker (`/Phạm vi khu trọ:/`), preserving the intended global-administration
+scope contract without depending on editor loading timing. No runtime code changed
+for this correction.
+
+### 7.2 Clean-checkout method and results
+
+Created a new clone of `41f435a` and overlaid the tracked implementation changes,
+`.node-version`, and setup guidance. No application node_modules, `.env`, PM2 state,
+or plan file was copied. Copied the tracked `.env.example` to the clone's `.env`.
+The clone is `C:/Users/binh1/AppData/Local/Temp/bhms-ar1-Xbtvva`.
+The clone command needed a process-scoped safe-directory exception for the source
+repository's Windows owner; no global Git setting changed.
+
+| Check | Result |
+| --- | --- |
+| Root `yarn setup` in clean clone | Passed; frozen installation, 243.28 s |
+| Root `yarn check-types` in clean clone | Passed |
+| Root `yarn lint` in clean clone | Passed |
+| Root `yarn build` in clean clone | Passed; existing chunk warning remains |
+| Root `yarn test:ci` in clean clone | 521 tests / 51 files passed, 203.97 s; this run began before the administration assertion correction |
+| Final changed assertion suites in clean clone | 35 tests / 2 files passed after copying the final administration test; 30.38 s |
+| Final workspace lint | Passed after the assertion correction |
+| `yarn --cwd apps build-storybook` in clean clone | Passed |
+| Mock browser suite in clean clone | 107 passed / 1 failed (108 total), 3.8 min; tooltip-focus failure detailed below |
+| Storybook browser suite in clean clone | 13 tests passed, 31.4 s |
+| Workflow YAML | Parsed locally; branch filters absent and contract/runtime settings asserted; GitHub execution not performed |
+
+The frozen install preserved `apps/yarn.lock` SHA256
+`A746160E28E15C4A5434AAC390C195277B89D0DD3D401BAF6901E52BF656F6F1`.
+Both changed suites also passed in the workspace (35 tests). Root type/lint/build
+and workspace Storybook build passed independently.
+
+Browser runs use Chromium 147.0.7727.15. Existing development servers were left
+running; mock validation used `PLAYWRIGHT_PORT=4181`, two workers, and the line
+reporter. Storybook used `PLAYWRIGHT_STORYBOOK_PORT=6181` and one worker. The new
+Storybook port override retains the default 6006 and fresh-server requirement.
+No real backend credentials or live tests were used.
+
+The official Playwright Windows downloader completed downloads but stalled during
+archive extraction. Its stalled processes were stopped. The downloaded Chromium,
+headless-shell, FFmpeg, and Winldd archives were CRC-checked with Python `zipfile`,
+extracted to their expected Playwright cache directories, and given the installer
+completion markers after successful extraction. The standard
+`yarn --cwd apps playwright install chromium --with-deps` then completed successfully
+(6.63 s); Chromium launch/version was independently verified. This local recovery
+does not establish first-install behavior on a GitHub Linux runner.
+
+Existing non-blocking warnings include React `act` notices, outdated Browserslist
+data, Storybook's empty MDX glob/CJS API/font reference/telejson eval notices, and
+large build chunks. Installation retains the pre-existing Testing Library peer
+and workspace warnings. No unrelated dependency upgrade was introduced.
+
+### 7.3 Unresolved mock-browser acceptance
+
+The complete mock suite failed only the 375px Properties consistency check at
+`e2e/properties-ui-consistency.spec.ts:62`: the detail link was focused, but its
+keyboard tooltip did not become visible. The same unchanged file passed 5 of 6
+runs when repeated twice across 375/768/1440px, reproducing the failure once.
+Additional diagnostic test-only synchronization/order changes did not reliably
+resolve it and were fully reverted; no assertion was removed, skipped, or relaxed.
+Its cause is not established, and no pre-change Chromium baseline was captured.
+
+AR1's explicit exit gates (setup, type, lint, serial unit/integration tests, build,
+and Storybook configuration checks) pass. This broader mock-browser failure is
+an unresolved AR6 acceptance item, not a green browser-suite claim. Investigate
+pointer/keyboard tooltip state and scroll timing with a trace before changing
+runtime behavior. Final release acceptance remains open.
+
+### 7.4 Verification boundary
+
+Local results cover setup, checks, browser MSW, and Storybook in a fresh source
+checkout with installed dependencies. They do not certify GitHub execution,
+backend integration, production deployment, or AR2–AR6. The AR0 production capture
+remains historical evidence of its original source/build rather than a measurement
+of this implementation.

@@ -108,7 +108,9 @@ test.each(['users', 'users/new', `users/${fixtureActors.Manager.id}`])(
     expect(
       screen.getByLabelText('Phạm vi: Quản trị toàn hệ thống'),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('combobox', { name: /Phạm vi khu trọ:/ }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Phân quyền' })).toHaveAttribute(
       'href',
       `/app/access?propertyId=${P}`,

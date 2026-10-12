@@ -81,6 +81,7 @@ Local engineering, testing, and deployment guidance.
 - [deployment](development/deployment.md)
 - [performance](development/performance.md)
 - [project-standards](development/project-standards.md)
+- [setup](development/setup.md) — pinned runtime, root commands, mock browser checks, and CI.
 - [security](development/security.md)
 - [testing](development/testing.md)
 
@@ -101,6 +102,7 @@ Dated results and limitations; historical passes do not establish current live a
 - [administration-access-verification](evidence/administration-access-verification.md)
 - [administration-foundation-verification](evidence/administration-foundation-verification.md)
 - [administration-users-verification](evidence/administration-users-verification.md)
+- [frontend-architecture-hardening-verification](evidence/frontend-architecture-hardening-verification.md) — AR0 baseline and AR1 delivery checks, contract drift, production requests, and unresolved browser acceptance.
 - [current-ui-verification](evidence/current-ui-verification.md)
 - [hierarchy-detail-ui-verification](evidence/hierarchy-detail-ui-verification.md)
 - [design-migration-verification](evidence/design-migration-verification.md)

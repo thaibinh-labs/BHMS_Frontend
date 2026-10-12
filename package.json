@@ -4,7 +4,12 @@
   "version": "1.0.0",
   "description": "A simple, scalable, and powerful architecture for building production ready React applications.",
   "scripts": {
-    "prepare": "cd ./apps/nextjs-app && yarn && cd ../nextjs-pages && yarn && cd ../react-vite && yarn"
+    "setup": "yarn --cwd apps install --frozen-lockfile",
+    "dev": "yarn --cwd apps dev",
+    "build": "yarn --cwd apps build",
+    "check-types": "yarn --cwd apps check-types",
+    "lint": "yarn --cwd apps lint",
+    "test:ci": "yarn --cwd apps test:ci"
   },
   "author": "alan2207",
   "license": "MIT"

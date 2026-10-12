@@ -1,0 +1,39 @@
+# Frontend setup
+
+Use Node **24.16.0** (root `.node-version`) and Yarn Classic **1.22.22**.
+The root package is a dependency-free command facade; `apps/yarn.lock` is the
+only dependency lockfile. No installation lifecycle hook performs application setup.
+
+From the repository root:
+
+```powershell
+yarn setup
+Copy-Item apps/.env.example apps/.env
+yarn dev
+```
+
+`yarn setup` runs `yarn --cwd apps install --frozen-lockfile`. Root `build`,
+`check-types`, `lint`, and `test:ci` forward to the application. `yarn --cwd apps test`
+remains interactive; `yarn test:ci` runs the serial, non-watch suite.
+
+For mock browser checks, stop any development server on the chosen port, then:
+
+```powershell
+yarn --cwd apps playwright install chromium --with-deps
+yarn --cwd apps test-e2e
+yarn --cwd apps test-e2e-storybook
+```
+
+Playwright owns its Vite server and enables browser MSW. No PM2 process, standalone
+mock API, or mock database file is needed. The default mock and Storybook suites use
+bundled Chromium. The separate live configuration still requires dedicated
+credentials and a real backend; see [live integration testing](../integration/live-integration-testing.md).
+
+If the default ports are occupied, set `PLAYWRIGHT_PORT` (mock suite; default 3000)
+or `PLAYWRIGHT_STORYBOOK_PORT` (Storybook suite; default 6006) to an unused port.
+Both configurations start a fresh server and do not reuse an existing process.
+
+CI checks all branches and PR targets when application, workflow, root setup/version,
+or contract snapshot files change. It copies environment examples, uses frozen
+installs, and uploads reports from application-owned output directories. Local
+validation does not establish successful execution on GitHub.
