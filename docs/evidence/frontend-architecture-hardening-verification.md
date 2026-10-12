@@ -2,7 +2,7 @@
 
 - Execution date: 2026-10-12, Asia/Saigon (UTC+07:00).
 - Plan: [Frontend architecture hardening](../implementation/plans/frontend-architecture-hardening-plan.md).
-- Status: **AR0–AR1 complete**; AR2–AR6 have not started.
+- Status: **AR0–AR2 complete**; AR3–AR6 have not started.
 - Baseline HEAD: `5ed85ef3837de70c375a2128547c37e25562b235`.
 - Raw production capture: [Asset inventory and route requests](frontend-architecture-hardening-baseline.json).
 
@@ -350,3 +350,105 @@ checkout with installed dependencies. They do not certify GitHub execution,
 backend integration, production deployment, or AR2–AR6. The AR0 production capture
 remains historical evidence of its original source/build rather than a measurement
 of this implementation.
+
+## 8. AR2 — Module ownership and enforcement
+
+- Date: 2026-10-12, Asia/Saigon.
+- Starting HEAD: `e5fc573` (`chore(project): rename frontend package`).
+- Delivery status: AR-201–AR-211 complete; implementation remains uncommitted.
+- The prior naming changes were committed separately. The local hardening plan
+  and its index entry remain excluded from commits as requested.
+- Adoption guide: [Module boundaries](../architecture/module-boundaries.md).
+- Static graph: [AR2 dependency evidence](frontend-architecture-hardening-ar2-dependencies.json).
+
+### 8.1 Ownership changes
+
+| Tasks | Change | Preserved behavior |
+| --- | --- | --- |
+| AR-201 | `QueryState` now lives in `components/states/query-state.tsx`; Access definition removed and all consumers updated | Pending, API error, notification-only retry, and retry callback behavior |
+| AR-202 | AppShell, SidebarNav, MobileNav, SidebarBrand, connected tests, and shell story moved to `app/shell`; removed connected shared-layout re-exports | Navigation labels, scope, logout, mobile close/focus, collapsed rail; two PageContainer tests remain shared |
+| AR-203 | Removed unused dashboard alias and app-catalog dependency from `config/paths` | Root/login URLs; route/page catalog ownership and registrations |
+| AR-204 | Added `properties/access-reads.ts`; Access reads through this interface | Existing discovery, detail, and authoritative access reads; no Property command exposure |
+| AR-205 | Added `access/onboarding.ts` for role reads, existing pickers, and capability metadata | Onboarding eligibility, permissions, validations, and released request payloads |
+| AR-206 | Added `usersApi.list`; global directory no longer imports Access API | Same `/api/v1/users` GET, search/page/pageSize, abort signal, response schema, and query key |
+| AR-207 | Moved the unified detail composer to `app/users/user-workspace.tsx`; Users route imports it directly | Both mounted drafts, inactive-panel inertness, tab URL/history, sibling busy locks, shared target revision, and explicit reload coordination |
+| AR-208 | Existing Access routes and delegated editor implementations retained | Global legacy entry/return context, standalone Access editing, and Property delegation |
+| AR-209 | Closed-by-default feature-pair zones, full shared-folder restrictions, transport/query presentation restrictions, test-helper bypass restriction | Application composition and explicit tests/stories/MSW composition remain allowed; cycle checking retained |
+| AR-210 | Added separate Node boundary checks and CI step | Alias/relative import enforcement, re-exports, literal dynamic imports, permitted collaboration directions, and test composition |
+| AR-211 | Rechecked production static runtime dependency graph | No cycles, no Properties→Access imports, no shared→app/feature imports |
+
+The shell story is now `application-shell--contextual-shell`; its browser test was
+updated to the new ID. Shared `layouts-page-frame--standard-page-frame` remains.
+The Vite-only page-system host and current UI surface inventory now use app-owned
+shell/workspace paths. Historical source-path evidence is preserved.
+
+No API route, request shape, business authorization policy, account mutation,
+authority/cache coordination, or form behavior was redesigned. AR3–AR6 remain
+outside this implementation. The workflow display label is also aligned with
+BHMS Frontend while adding the boundary-check step.
+
+### 8.2 Dependency and enforcement results
+
+The AST scan covers **181 production TS/TSX files** and **575 static runtime import
+or re-export edges**. It excludes tests, stories, testing hosts/fixtures, declaration
+files, package imports, dynamic imports, and 50 type-only declarations. The scan
+normalizes resolved Windows paths before comparing nodes.
+
+- Runtime cycles: **0** within that static graph.
+- Properties→Access edges: **0**.
+- Shared components/config/hooks/lib/utils→app/features edges: **0**.
+- Cross-feature edges: **3**, all approved: Access editor authority and Property
+  picker→Property read surface; Users creation→Access onboarding surface.
+
+ESLint zones resolve actual files, including `.ts` transport/query targets. Future
+feature directories receive closed cross-feature rules automatically. Test/story
+and `src/testing` importer exemptions are explicit. Production features/shared
+folders cannot route imports through `src/testing` to bypass ownership.
+The Node checks verify **33 cases**, including allowed application composition,
+same-feature imports, two collaboration interfaces, denied alias/relative imports,
+re-exports, and literal dynamic imports.
+
+### 8.3 Validation results
+
+| Check | Result |
+| --- | --- |
+| `yarn check-types` | Passed after updating the page-system host's moved shell import |
+| `yarn lint` | Passed with final zones; 37.11 s |
+| `yarn --cwd apps check-boundaries` | 33 checks passed; Node test runner, 4.08 s |
+| `yarn test:ci` | 523 tests / 52 files passed; 172.30 s |
+| `yarn build` | Passed; Vite build 11.67 s |
+| `yarn --cwd apps build-storybook` | Passed; Vite preview build 20.33 s |
+| Storybook browser checks | 13 passed, 28.2 s, after updating the moved shell story URL |
+| Full mock browser run | 105 passed / 3 failed of 108, 5.0 min; two workers |
+| Isolated mock failures recheck | All 3 passed, 20.3 s; one worker; no assertion or runtime changes |
+| Static dependency graph | Passed within the scope above; JSON evidence linked |
+| GitHub CI / live backend / deployment | Not run |
+
+The first unit run passed all 523 application tests but Vitest also collected the
+separate Node boundary file and reported an empty Vitest suite. Renaming that
+file to `architecture-boundaries.check.cjs` separated the runners; the full final
+unit run is green. The first Storybook browser run used the obsolete shell story
+ID (12/13); updating that reference produced the final 13/13 pass.
+
+The full mock run timed out at 30 seconds in three unchanged cases: the 768px
+application shell, the 768px Property workflow, and 1440px root/404 surfaces.
+Screenshot steps timed out; the shell test's cleanup also saw an empty request
+list. All three passed when rerun via `--last-failed --workers=1`. The root cause
+is not established. These results do not constitute a single clean 108/108 run.
+The AR1 tooltip failure did not recur in this full run; that alone does not prove
+its intermittent behavior resolved for final AR6 acceptance.
+
+Browser runs used bundled Chromium, `PLAYWRIGHT_PORT=4182`, and
+`PLAYWRIGHT_STORYBOOK_PORT=6182`; existing user development servers were preserved.
+Browser MSW provides mock business responses. No real credentials or backend
+acceptance were used. Known React act, Browserslist, Storybook, and chunk-size
+warnings remain recorded separately from failures.
+
+### 8.4 Handoff
+
+AR2's ownership and enforcement exit is satisfied. The next implementation package
+is AR3; it has not started. Final acceptance must still reconcile intermittent
+mock-browser failures, execute applicable CI/live checks, and complete AR3–AR6.
+Source paths, changed-document links, plan task counts, YAML/JSON parsing, and
+whitespace are verified before delivery. This source refactor is not a new
+production bundle/request benchmark.

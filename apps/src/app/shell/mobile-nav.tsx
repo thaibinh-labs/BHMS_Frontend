@@ -2,8 +2,8 @@ import { Menu } from 'lucide-react';
 import * as React from 'react';
 import { useLocation } from 'react-router';
 
-import { SidebarBrand } from '@/components/layouts/sidebar-brand';
-import { SidebarNav } from '@/components/layouts/sidebar-nav';
+import { SidebarBrand } from '@/app/shell/sidebar-brand';
+import { SidebarNav } from '@/app/shell/sidebar-nav';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,

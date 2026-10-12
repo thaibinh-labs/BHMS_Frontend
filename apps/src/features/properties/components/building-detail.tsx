@@ -4,7 +4,7 @@ import * as React from 'react';
 import { Link, useLocation } from 'react-router';
 
 import { PageShell, backToListAction } from '@/components/layouts';
-import { QueryState } from '@/features/access/components/access-common';
+import { QueryState } from '@/components/states';
 import { actorQueryKey, usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 

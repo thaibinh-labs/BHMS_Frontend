@@ -16,7 +16,8 @@
     "generate": "plop",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "test:ci": "vitest run --maxWorkers=1 --minWorkers=1"
+    "test:ci": "vitest run --maxWorkers=1 --minWorkers=1",
+    "check-boundaries": "node --test scripts/architecture-boundaries.check.cjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.3.4",

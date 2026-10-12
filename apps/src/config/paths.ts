@@ -1,5 +1,3 @@
-import { getAppRoute } from '@/app/route-catalog';
-
 export const paths = {
   home: {
     path: '/',
@@ -16,10 +14,6 @@ export const paths = {
     root: {
       path: '/app',
       getHref: () => '/app',
-    },
-    dashboard: {
-      path: getAppRoute('dashboard').path,
-      getHref: () => getAppRoute('dashboard').href,
     },
   },
 } as const;

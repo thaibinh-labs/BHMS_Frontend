@@ -1,6 +1,6 @@
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 
-import { SidebarNav } from '@/components/layouts/sidebar-nav';
+import { SidebarNav } from '@/app/shell/sidebar-nav';
 import { ProtectedRoute } from '@/lib/auth';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import { createFixtureSessionPort } from '@/lib/session/fixture-session-port';

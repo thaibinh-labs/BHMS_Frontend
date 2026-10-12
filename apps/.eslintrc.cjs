@@ -1,3 +1,5 @@
+const { architectureZones } = require('./architecture-boundaries.cjs');
+
 module.exports = {
   root: true,
   env: {
@@ -76,36 +78,7 @@ module.exports = {
       rules: {
         'import/no-restricted-paths': [
           'error',
-          {
-            zones: [
-              // Features are composed by the application; they do not depend on it.
-              {
-                target: './src/features',
-                from: './src/app',
-              },
-              {
-                target: './src/components/ui',
-                from: [
-                  './src/app',
-                  './src/features',
-                  './src/lib/api-client',
-                  './src/lib/react-query',
-                ],
-              },
-              {
-                target: [
-                  './src/components/layouts',
-                  './src/components/states',
-                  './src/components/data-display',
-                ],
-                from: [
-                  './src/features',
-                  './src/lib/api-client',
-                  './src/lib/react-query',
-                ],
-              },
-            ],
-          },
+          { basePath: __dirname, zones: architectureZones },
         ],
         'import/no-cycle': 'error',
         // Working trees are used on Windows and Linux; line endings are not an
@@ -161,6 +134,18 @@ module.exports = {
           },
         ],
       },
+    },
+    {
+      // Tests, stories, and MSW fixtures explicitly compose layers for verification.
+      files: [
+        'src/**/*.test.ts',
+        'src/**/*.test.tsx',
+        'src/**/*.stories.ts',
+        'src/**/*.stories.tsx',
+        'src/**/__tests__/**',
+        'src/testing/**',
+      ],
+      rules: { 'import/no-restricted-paths': 'off' },
     },
   ],
 };

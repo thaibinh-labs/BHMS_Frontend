@@ -1,4 +1,4 @@
-name: React Vite CI
+name: BHMS Frontend CI
 on:
   push:
     paths:
@@ -35,6 +35,8 @@ jobs:
         run: yarn check-types
       - name: Enforce BHMS dependency boundaries
         run: yarn lint
+      - name: Verify boundary enforcement
+        run: yarn check-boundaries
       - name: Run tests
         run: yarn test:ci
       - name: Build application

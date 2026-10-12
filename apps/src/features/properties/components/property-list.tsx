@@ -5,7 +5,7 @@ import { Link, useLocation, useSearchParams } from 'react-router';
 
 import { DataTable, StatusBadge } from '@/components/data-display';
 import { PageShell, PageContent } from '@/components/layouts';
-import { EmptyState } from '@/components/states';
+import { QueryState, EmptyState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -15,7 +15,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { QueryState } from '@/features/access/components/access-common';
 import type { Property } from '@/lib/api-contracts';
 import { actorQueryKey } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';

@@ -1,0 +1,59 @@
+# Frontend module boundaries
+
+The application owns route composition and workflows that combine features.
+Shared components present data supplied by their consumers. Features own business
+workflows, API adapters, validation, and feature-specific controls.
+
+| Owner | Responsibility | Source |
+| --- | --- | --- |
+| Application shell | Connected navigation, session actions, and shell presentation | [`app/shell`](../../apps/src/app/shell/app-shell.tsx) |
+| Application Users workspace | Compose Account and Access panels; coordinate target revision, mounted drafts, tab navigation, and sibling busy state | [`user-workspace.tsx`](../../apps/src/app/users/user-workspace.tsx) |
+| Shared states | Render pending/error/retry state without querying data or owning authority | [`QueryState`](../../apps/src/components/states/query-state.tsx) |
+| Users | Global account directory and account commands | [`usersApi`](../../apps/src/features/users/api/users.ts) |
+| Access | Roles, permissions, assignments, and delegated member editing | [`accessApi`](../../apps/src/features/access/api/access.ts) |
+| Properties | Property hierarchy reads and commands | [`properties API`](../../apps/src/features/properties/api/properties.ts) |
+
+Only these cross-feature directions are permitted:
+
+| Consumer | Provider interface | Available operations |
+| --- | --- | --- |
+| Access | [`properties/access-reads.ts`](../../apps/src/features/properties/access-reads.ts) | `getProperties`, `getProperty`, `getPropertyAccess` |
+| Users onboarding | [`access/onboarding.ts`](../../apps/src/features/access/onboarding.ts) | `getOnboardingRoles`, `PermissionPicker`, `PropertyPicker`, `localCapabilityMetadata` |
+
+Do not export mutation adapters or an entire feature barrel through a collaboration
+interface. Additions require a concrete workflow need and boundary-check coverage.
+Properties cannot import Access. Users must not import Access implementation files.
+The global Users list uses `usersApi.list`; Access retains its existing directory
+adapter for standalone and delegated Access routes.
+
+Application composition may import feature implementations. Features must not
+import application code. Production shared `components`, `config`, `hooks`, `lib`,
+and `utils` must not import application or feature code. Presentation components
+must not import the API client or query coordinator. These restrictions apply to
+relative paths, aliases, re-exports, and literal dynamic imports.
+
+Tests, stories, and `src/testing` explicitly compose layers for verification and
+are exempt from restricted-path zones. They still use the regular parsing,
+resolution, cycle, and other applicable lint checks. Avoid using those files as
+production collaboration interfaces. Production features and shared folders cannot
+import `src/testing`; development startup and application test hosts remain explicit.
+
+Run from the repository root:
+
+```powershell
+yarn lint
+yarn --cwd apps check-boundaries
+yarn check-types
+yarn test:ci
+```
+
+[`architecture-boundaries.cjs`](../../apps/architecture-boundaries.cjs) generates
+closed-by-default feature-pair zones from the current feature directories.
+[`ESLint`](../../apps/.eslintrc.cjs) applies them during normal lint and retains
+cycle detection. The separate Node check exercises both rejected and legal imports;
+it is deliberately named `.check.cjs` to avoid Vitest collection. CI runs the
+boundary check explicitly after lint.
+
+The shell story is now `application-shell--contextual-shell`; shared page-frame
+stories retain their existing IDs. Route URLs and route/page catalog responsibilities
+are unchanged. Legacy Access entry points remain supported.

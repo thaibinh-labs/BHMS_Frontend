@@ -11,8 +11,7 @@ import { Link, useLocation } from 'react-router';
 
 import { DataTable } from '@/components/data-display';
 import { PageShell, backToListAction } from '@/components/layouts';
-import { EmptyState } from '@/components/states';
-import { QueryState } from '@/features/access/components/access-common';
+import { QueryState, EmptyState } from '@/components/states';
 import type { Property } from '@/lib/api-contracts';
 import { actorQueryKey, usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';

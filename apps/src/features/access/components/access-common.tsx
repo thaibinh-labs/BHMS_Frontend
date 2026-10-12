@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import * as React from 'react';
 import { Link } from 'react-router';
 
-import { ApiErrorState, EmptyState, LoadingState } from '@/components/states';
+import { EmptyState } from '@/components/states';
 import {
   AlertDialog,
   AlertDialogContent,
@@ -72,29 +72,6 @@ export const useCapabilities = () => {
     metadata: canCatalog ? query.data ?? [] : localCapabilityMetadata,
     canCatalog,
   };
-};
-export const QueryState = ({
-  pending,
-  error,
-  retry,
-  notificationOnly = false,
-}: {
-  pending: boolean;
-  error: unknown;
-  retry: () => void;
-  notificationOnly?: boolean;
-}) => {
-  if (pending) return <LoadingState />;
-  if (error) {
-    if (notificationOnly)
-      return (
-        <Button type="button" variant="outline" onClick={retry}>
-          Thử tải lại
-        </Button>
-      );
-    return <ApiErrorState error={error as ApiError} onRetry={retry} />;
-  }
-  return null;
 };
 export const MissingRecord = () => (
   <EmptyState

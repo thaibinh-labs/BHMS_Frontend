@@ -1,9 +1,9 @@
 import { useLocation, useParams } from 'react-router';
 
+import { UserWorkspace } from '@/app/users/user-workspace';
 import { PageShell } from '@/components/layouts';
 import { EmptyState } from '@/components/states';
 import { UserCreate } from '@/features/users/components/user-create';
-import { UserDetail } from '@/features/users/components/user-detail';
 import { UserList } from '@/features/users/components/user-list';
 import { uuidSchema } from '@/lib/api-contracts';
 import { useSession } from '@/lib/session/session-provider';
@@ -34,7 +34,7 @@ const UsersRoute = () => {
           {create ? (
             <UserCreate />
           ) : userId ? (
-            <UserDetail id={userId} />
+            <UserWorkspace id={userId} />
           ) : (
             <UserList />
           )}

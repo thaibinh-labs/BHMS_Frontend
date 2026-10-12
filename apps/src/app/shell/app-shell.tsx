@@ -9,9 +9,9 @@ import {
 import * as React from 'react';
 import { useNavigate } from 'react-router';
 
-import { MobileNav } from '@/components/layouts/mobile-nav';
-import { SidebarBrand } from '@/components/layouts/sidebar-brand';
-import { SidebarNav } from '@/components/layouts/sidebar-nav';
+import { MobileNav } from '@/app/shell/mobile-nav';
+import { SidebarBrand } from '@/app/shell/sidebar-brand';
+import { SidebarNav } from '@/app/shell/sidebar-nav';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';

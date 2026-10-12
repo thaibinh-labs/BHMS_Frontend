@@ -8,21 +8,19 @@ import {
   EntitySummary,
   backToListAction,
 } from '@/components/layouts';
+import { QueryState } from '@/components/states';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { QueryState } from '@/features/access/components/access-common';
 import { UserAccessPanel } from '@/features/access/components/user-editor';
+import { usersApi, type UserAccount } from '@/features/users/api/users';
+import { AccountPanel } from '@/features/users/components/account-panel';
+import {
+  isUserTabNavigation,
+  userWorkspaceReturnHref,
+} from '@/features/users/lib/user-navigation';
 import type { ApiError } from '@/lib/api-error';
 import { actorQueryKey } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 import { usePreservedNavigation } from '@/lib/unsaved-changes';
-
-import { usersApi, type UserAccount } from '../api/users';
-import {
-  isUserTabNavigation,
-  userWorkspaceReturnHref,
-} from '../lib/user-navigation';
-
-import { AccountPanel } from './account-panel';
 
 const DraftPanel = ({
   value,
@@ -49,7 +47,7 @@ const DraftPanel = ({
   );
 };
 
-export const UserDetail = ({ id }: { id: string }) => {
+export const UserWorkspace = ({ id }: { id: string }) => {
   const { actor } = useSession();
   const { search } = useLocation();
   const [params, setParams] = useSearchParams();

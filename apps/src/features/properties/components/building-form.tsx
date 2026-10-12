@@ -7,9 +7,9 @@ import {
   PageShell,
   backToListAction,
 } from '@/components/layouts';
+import { QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/form/field-error';
-import { QueryState } from '@/features/access/components/access-common';
 import { useFormChanges } from '@/lib/form-changes';
 import { actorQueryKey, usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';

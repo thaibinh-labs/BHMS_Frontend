@@ -62,7 +62,7 @@ test('presentation shell retains safe scope slot on small screens', async ({
 }) => {
   await page.setViewportSize({ width: 375, height: 900 });
   await page.goto(
-    '/iframe.html?id=layouts-page-frame--contextual-shell&viewMode=story',
+    '/iframe.html?id=application-shell--contextual-shell&viewMode=story',
   );
   await expect(
     page.getByRole('button', { name: 'Phạm vi khu trọ', exact: true }),

@@ -7,16 +7,16 @@ import {
   FormActionBar,
   backToListAction,
 } from '@/components/layouts';
+import { QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/form/field-error';
 import { notify, notifyApiError } from '@/components/ui/notifications';
-import { accessApi } from '@/features/access/api/access';
 import {
+  getOnboardingRoles,
   PermissionPicker,
-  QueryState,
-} from '@/features/access/components/access-common';
-import { PropertyPicker } from '@/features/access/components/property-picker';
-import { localCapabilityMetadata } from '@/features/access/lib/access-policy';
+  PropertyPicker,
+  localCapabilityMetadata,
+} from '@/features/access/onboarding';
 import type { Assignment, AccessRole } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
 import { useOperationFeedback } from '@/lib/operation-feedback';
@@ -195,7 +195,7 @@ export const UserCreate = () => {
             // Recheck every selected Property's role immediately before the single create.
             const lists = await Promise.all(
               input.access.assignments.map((row) =>
-                accessApi.roles(row.propertyId),
+                getOnboardingRoles(row.propertyId),
               ),
             );
             input.access.assignments.forEach((row, index) => {
@@ -575,7 +575,7 @@ const AssignmentRow = ({
   const { actor } = useSession();
   const roles = useQuery({
     queryKey: actorQueryKey(actor, 'onboarding-roles', row.propertyId),
-    queryFn: ({ signal }) => accessApi.roles(row.propertyId, signal),
+    queryFn: ({ signal }) => getOnboardingRoles(row.propertyId, signal),
     enabled: Boolean(row.propertyId),
   });
   const options =

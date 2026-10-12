@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router';
 
-import { AppShell } from '@/components/layouts';
+import { AppShell } from '@/app/shell/app-shell';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import { createFixtureSessionPort } from '@/lib/session/fixture-session-port';
 import { SessionProvider } from '@/lib/session/session-provider';

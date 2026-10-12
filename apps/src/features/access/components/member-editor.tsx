@@ -6,7 +6,7 @@ import { useLocation, useNavigate, useParams } from 'react-router';
 import { z } from 'zod';
 
 import { FormActionBar } from '@/components/layouts';
-import { ForbiddenState } from '@/components/states';
+import { QueryState, ForbiddenState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import {
   uuidSchema,
@@ -39,7 +39,6 @@ import {
 
 import {
   UnknownPermissions,
-  QueryState,
   useAccessScope,
   useCapabilities,
   PermissionPicker,

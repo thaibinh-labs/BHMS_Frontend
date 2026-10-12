@@ -11,7 +11,7 @@ import { useParams } from 'react-router';
 import { z } from 'zod';
 
 import { FormActionBar } from '@/components/layouts';
-import { ForbiddenState } from '@/components/states';
+import { QueryState, ForbiddenState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -46,7 +46,6 @@ import {
   MutationFeedback,
   PermissionPicker,
   PermissionPreview,
-  QueryState,
   useAccessScope,
   useCapabilities,
   useMutationFeedback,

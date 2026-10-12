@@ -3,8 +3,8 @@ import { Outlet } from 'react-router';
 
 import { PropertyContextProvider } from '@/app/property-context-provider';
 import { PropertySwitcher } from '@/app/property-switcher';
+import { AppShell } from '@/app/shell/app-shell';
 import { RouteErrorFallback } from '@/components/errors/main';
-import { AppShell } from '@/components/layouts';
 import { OwnPasswordDialog } from '@/features/users/components/own-password-dialog';
 import { useSession } from '@/lib/session/session-provider';
 import { UnsavedChangesProvider } from '@/lib/unsaved-changes';

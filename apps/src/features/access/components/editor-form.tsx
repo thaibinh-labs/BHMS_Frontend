@@ -3,7 +3,7 @@ import * as React from 'react';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 
 import { notifyApiError } from '@/components/ui/notifications';
-import { getPropertyAccess } from '@/features/properties/api/properties';
+import { getPropertyAccess } from '@/features/properties/access-reads';
 import type { ApiError } from '@/lib/api-error';
 import { actorQueryKey } from '@/lib/property-context';
 

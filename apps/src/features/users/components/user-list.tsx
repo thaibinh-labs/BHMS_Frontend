@@ -8,15 +8,14 @@ import {
   ContentActionBar,
   createPageAction,
 } from '@/components/layouts';
-import { EmptyState } from '@/components/states';
+import { QueryState, EmptyState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { accessApi } from '@/features/access/api/access';
-import { QueryState } from '@/features/access/components/access-common';
 import type { AccessUser } from '@/lib/api-contracts';
 import { actorQueryKey } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 
+import { usersApi } from '../api/users';
 import { userDetailHref } from '../lib/user-navigation';
 
 export const UserList = () => {
@@ -29,7 +28,7 @@ export const UserList = () => {
   const input = { search, page, pageSize: 20 };
   const query = useQuery({
     queryKey: actorQueryKey(actor, 'users', input),
-    queryFn: ({ signal }) => accessApi.users(null, input, signal),
+    queryFn: ({ signal }) => usersApi.list(input, signal),
     enabled: validPage,
   });
   const columns = [

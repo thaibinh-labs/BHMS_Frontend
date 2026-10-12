@@ -1,3 +1,5 @@
+import { http, HttpResponse } from 'msw';
+
 import { accessApi } from '@/features/access/api/access';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import { createHttpSessionPort } from '@/lib/session/http-session-port';
@@ -10,6 +12,7 @@ import {
   resetAccessFixtures,
 } from '@/testing/mocks/access-fixtures';
 import { resetMockSession } from '@/testing/mocks/handlers';
+import { server } from '@/testing/mocks/server';
 
 import {
   changeOwnPasswordSchema,
@@ -46,6 +49,60 @@ beforeEach(() => {
   tokenStore.clear();
 });
 afterEach(() => tokenStore.clear());
+
+test('global directory retains the released endpoint, search, pagination, and response contract', async () => {
+  await signIn();
+  const requests: URL[] = [];
+  const response = {
+    items: [
+      {
+        id: manager,
+        displayName: 'Manager',
+        isActive: true,
+        isGlobalOwner: false,
+      },
+    ],
+    totalCount: 21,
+    page: 2,
+    pageSize: 20,
+  };
+  server.use(
+    http.get('*/api/v1/users', ({ request }) => {
+      requests.push(new URL(request.url));
+      return HttpResponse.json(response);
+    }),
+  );
+  expect(
+    await usersApi.list({ search: 'Manager', page: 2, pageSize: 20 }),
+  ).toEqual(response);
+  expect(requests).toHaveLength(1);
+  expect(Object.fromEntries(requests[0].searchParams)).toEqual({
+    search: 'Manager',
+    page: '2',
+    pageSize: '20',
+  });
+});
+
+test('global directory rejects malformed account-list responses safely', async () => {
+  await signIn();
+  server.use(
+    http.get('*/api/v1/users', () =>
+      HttpResponse.json({
+        items: [{ id: 'invalid', displayName: 'private-response' }],
+        totalCount: 1,
+        page: 1,
+        pageSize: 20,
+      }),
+    ),
+  );
+  await expect(usersApi.list({ page: 1, pageSize: 20 })).rejects.toEqual({
+    kind: 'unexpected',
+    status: null,
+    code: 'invalid_response',
+    title: 'Dữ liệu phản hồi không hợp lệ',
+    fieldErrors: {},
+  });
+});
 
 test('account text rejects controls before trimming, while surrounding spaces are normalized', () => {
   const normal = input();

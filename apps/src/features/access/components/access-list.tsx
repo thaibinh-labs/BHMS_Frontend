@@ -9,7 +9,7 @@ import {
   ContentActionBar,
   createPageAction,
 } from '@/components/layouts';
-import { EmptyState, ForbiddenState } from '@/components/states';
+import { QueryState, EmptyState, ForbiddenState } from '@/components/states';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,7 +26,7 @@ import type { AccessRole, AccessUser } from '@/lib/api-contracts';
 import { accessApi } from '../api/access';
 import { accessDetailHref } from '../lib/access-navigation';
 
-import { AccessDetailLink, QueryState, useAccessScope } from './access-common';
+import { AccessDetailLink, useAccessScope } from './access-common';
 import { AccessPage } from './access-page';
 
 export const AccessList = () => {

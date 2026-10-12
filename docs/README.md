@@ -42,6 +42,7 @@ Application structure and architectural decisions.
 - [api-layer](architecture/api-layer.md)
 - [application-overview](architecture/application-overview.md)
 - [error-handling](architecture/error-handling.md)
+- [module-boundaries](architecture/module-boundaries.md) — application composition, feature collaboration interfaces, and enforcement checks.
 - [project-structure](architecture/project-structure.md)
 - [state-management](architecture/state-management.md)
 

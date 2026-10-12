@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 import { api } from '@/lib/api-client';
 import {
+  accessPageSchema,
+  type ListInput,
   assignmentSchema,
   parseContract,
   uuidSchema,
@@ -75,6 +77,14 @@ export type ChangeOwnPassword = z.infer<typeof changeOwnPasswordSchema>;
 
 // Commands are transient API calls. Consumers must not persist credential inputs.
 export const usersApi = {
+  list: async (input: ListInput, signal?: AbortSignal) =>
+    parseContract(
+      accessPageSchema,
+      await api.get<unknown>(apiRoutes.users.collection, {
+        params: input,
+        signal,
+      }),
+    ),
   detail: async (id: string, signal?: AbortSignal) =>
     parseContract(
       userAccountSchema,

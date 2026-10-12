@@ -8,10 +8,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import {
-  getProperties,
-  getProperty,
-} from '@/features/properties/api/properties';
+import { getProperties, getProperty } from '@/features/properties/access-reads';
 import { actorQueryKey } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 

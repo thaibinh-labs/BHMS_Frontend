@@ -1,8 +1,11 @@
 import { useLocation } from 'react-router';
 
 import { PageShell } from '@/components/layouts';
-import { ForbiddenState, UnavailableState } from '@/components/states';
-import { QueryState } from '@/features/access/components/access-common';
+import {
+  QueryState,
+  ForbiddenState,
+  UnavailableState,
+} from '@/components/states';
 import { BuildingDetail } from '@/features/properties/components/building-detail';
 import { BuildingCreate } from '@/features/properties/components/building-form';
 import { FloorDetail } from '@/features/properties/components/floor-detail';

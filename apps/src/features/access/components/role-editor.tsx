@@ -6,7 +6,7 @@ import { useLocation, useNavigate, useParams } from 'react-router';
 import { z } from 'zod';
 
 import { FormActionBar } from '@/components/layouts';
-import { ForbiddenState } from '@/components/states';
+import { QueryState, ForbiddenState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/form/switch';
@@ -56,7 +56,6 @@ import {
   ConfirmChange,
   MissingRecord,
   MutationFeedback,
-  QueryState,
   useAccessScope,
   useCapabilities,
   useMutationFeedback,
