@@ -1,0 +1,226 @@
+import { expect, test } from '@playwright/test';
+
+const propertyId = '10000000-0000-4000-8000-000000000001';
+
+for (const width of [375, 768, 1440]) {
+  test(`Properties controls, breadcrumbs and nonmodal actions at ${width}px`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: 600 });
+    await page.goto(`/app/properties/${propertyId}`);
+    await page.getByLabel('Email', { exact: true }).fill('owner@local');
+    await page.getByLabel('Mật khẩu', { exact: true }).fill('demo');
+    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+    const edit = page.getByRole('button', {
+      name: 'Chỉnh sửa khu trọ',
+      exact: true,
+    });
+    await expect(edit).toContainText('Chỉnh sửa');
+    await expect(edit.locator('svg')).toHaveCount(1);
+    const tableAction = page.getByRole('link', {
+      name: /Xem chi tiết tòa nhà B1/,
+    });
+    await expect(tableAction.locator('svg')).toHaveCount(1);
+    await expect(tableAction).toHaveText('');
+    const actionBox = await tableAction.boundingBox();
+    expect(actionBox!.width).toBe(44);
+    expect(actionBox!.height).toBe(44);
+    await tableAction.hover();
+    await expect(
+      page.getByRole('tooltip', { name: 'Xem chi tiết' }),
+    ).toBeVisible();
+    await expect
+      .poll(() =>
+        tableAction
+          .locator('span')
+          .evaluate((element) => getComputedStyle(element, '::after').opacity),
+      )
+      .toBe('1');
+    await expect
+      .poll(() =>
+        tableAction
+          .locator('span')
+          .evaluate(
+            (element) => getComputedStyle(element, '::after').borderBottomWidth,
+          ),
+      )
+      .toBe('1px');
+    await page.mouse.move(0, 0);
+    await tableAction.focus();
+    await tableAction.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(tableAction).toBeFocused();
+    await expect
+      .poll(() =>
+        tableAction
+          .locator('span')
+          .evaluate((element) => getComputedStyle(element, '::after').opacity),
+      )
+      .toBe('1');
+    await expect(
+      page.getByRole('tooltip', { name: 'Xem chi tiết' }),
+    ).toBeVisible();
+
+    const status = page.getByRole('combobox', {
+      name: 'Trạng thái',
+      exact: true,
+    });
+    await status.click();
+    await page
+      .getByRole('option', { name: 'Ngưng hoạt động', exact: true })
+      .click();
+    await expect(
+      page.getByText('Không tìm thấy tòa nhà', { exact: true }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Xóa bộ lọc' }).click();
+    await expect(tableAction).toBeVisible();
+
+    if (width === 1440) {
+      const information = await page
+        .getByRole('region', { name: 'Thông tin khu trọ', exact: true })
+        .locator('..')
+        .boundingBox();
+      const overview = await page
+        .getByRole('region', { name: 'Tổng quan', exact: true })
+        .locator('..')
+        .boundingBox();
+      expect(information).not.toBeNull();
+      expect(overview).not.toBeNull();
+      expect(
+        Math.abs(information!.height - overview!.height),
+      ).toBeLessThanOrEqual(1);
+    }
+
+    const overflow = page.getByRole('button', { name: 'Thêm thao tác trang' });
+    await overflow.scrollIntoViewIfNeeded();
+    const before = await edit.boundingBox();
+    await overflow.click();
+    await expect(page.getByRole('menu')).toBeVisible();
+    await expect(page.locator('body')).not.toHaveAttribute(
+      'data-scroll-locked',
+    );
+    const after = await edit.boundingBox();
+    expect(Math.abs(before!.x - after!.x)).toBeLessThanOrEqual(1);
+    const deactivate = page.getByRole('menuitem', {
+      name: 'Ngưng hoạt động khu trọ',
+      exact: true,
+    });
+    await expect(deactivate.locator('svg')).toHaveCount(1);
+    await expect(deactivate).toHaveClass(/text-destructive-text/);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(overflow).toBeFocused();
+    await overflow.click();
+    await expect(page.getByRole('menu')).toBeVisible();
+    const initialScroll = await page.evaluate(() => window.scrollY);
+    await page.mouse.move(width - 12, 550);
+    await page.mouse.wheel(0, 350);
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(initialScroll);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+
+    const switcher = page.getByRole('combobox', { name: /Phạm vi khu trọ:/ });
+    await switcher.click();
+    await expect(page.getByRole('option', { name: /B ·/ })).toBeVisible();
+    const optionList = await page.getByRole('listbox').boundingBox();
+    expect(optionList!.width).toBeLessThanOrEqual(width);
+    await expect(
+      page.getByRole('searchbox', { name: 'Tìm khu trọ', exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: /^(Trước|Sau)$/ }),
+    ).toHaveCount(0);
+    await page.keyboard.press('Escape');
+
+    await tableAction.click();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'B1 · Tòa nhà A' }),
+    ).toBeVisible();
+    const crumbs = page.getByRole('navigation', { name: 'Đường dẫn trang' });
+    if (width === 1440) {
+      await expect(
+        crumbs.getByRole('link', { name: 'Trang chủ' }),
+      ).toBeVisible();
+    }
+    await page.setViewportSize({ width: 375, height: 600 });
+    const earlier = crumbs.getByRole('button', {
+      name: 'Hiển thị các cấp trước',
+    });
+    await expect(earlier).toBeVisible();
+    await expect(crumbs.getByRole('link', { name: 'Trang chủ' })).toHaveCount(
+      0,
+    );
+    await expect(crumbs.locator('[aria-current="page"]')).toHaveText(
+      'Tòa nhà A',
+    );
+    await earlier.click();
+    await expect(
+      page.getByRole('menuitem', { name: 'Trang chủ', exact: true }),
+    ).toHaveAttribute('href', '/app');
+    await expect(
+      page.getByRole('menuitem', { name: 'Khu trọ và phòng', exact: true }),
+    ).toHaveAttribute('href', '/app/properties');
+    await page.keyboard.press('Escape');
+    await expect(earlier).toBeFocused();
+    await page.screenshot({
+      path: testInfo.outputPath(`breadcrumb-mobile-${width}.png`),
+      fullPage: true,
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(crumbs.getByRole('link', { name: 'Trang chủ' })).toBeVisible();
+    await expect(earlier).toHaveCount(0);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath(`properties-ui-${width}.png`),
+      fullPage: true,
+    });
+    await crumbs
+      .getByRole('link', { name: 'Khu trọ và phòng', exact: true })
+      .click();
+    const propertyAction = page.getByRole('link', {
+      name: 'Xem chi tiết khu trọ A · Khu trọ An Bình',
+      exact: true,
+    });
+    await expect(propertyAction).toHaveText('');
+    await expect(propertyAction.locator('svg')).toHaveCount(1);
+    await propertyAction.focus();
+    await expect(
+      page.getByRole('tooltip', { name: 'Xem chi tiết' }),
+    ).toBeVisible();
+    await propertyAction.press('Enter');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'A · Khu trọ An Bình',
+    );
+    if (width === 375) {
+      await page.setViewportSize({ width: 375, height: 600 });
+      await switcher.click();
+      await page.getByRole('option', { name: /B ·/ }).click();
+      const longName =
+        'Khu trọ với tên dài để kiểm tra giao diện và lựa chọn phạm vi hoạt động';
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+        `B · ${longName}`,
+      );
+      await expect(crumbs.locator('[aria-current="page"]')).toHaveText(
+        longName,
+      );
+      await expect(
+        crumbs.getByRole('button', { name: 'Hiển thị các cấp trước' }),
+      ).toBeVisible();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
+      ).toBe(true);
+      await page.screenshot({
+        path: testInfo.outputPath('long-breadcrumb-mobile.png'),
+        fullPage: true,
+      });
+    }
+  });
+}

@@ -126,7 +126,7 @@ test('explicit scope mismatch sends no selected Property requests', async () => 
   expect(detail).not.toHaveBeenCalled();
 });
 
-test('Header searches and pages beyond first discovery records while retaining current selection', async () => {
+test('Header loads all accessible Properties without search or pagination controls', async () => {
   for (let index = 3; index <= 125; index++)
     mockProperties.push({
       ...mockProperties[0],
@@ -139,14 +139,72 @@ test('Header searches and pages beyond first discovery records while retaining c
   await user.click(
     await screen.findByRole('combobox', { name: /Khu trọ An Bình/ }),
   );
-  await user.type(
-    screen.getByRole('searchbox', { name: 'Tìm khu trọ' }),
-    'Z125',
-  );
+  expect(
+    screen.queryByRole('searchbox', { name: 'Tìm khu trọ' }),
+  ).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Sau' })).not.toBeInTheDocument();
   await user.click(
     await screen.findByRole('option', { name: 'Z125 · Khu 125' }),
   );
   expect(
     await screen.findByRole('combobox', { name: /Z125 · Khu 125/ }),
+  ).toBeInTheDocument();
+});
+
+test('Header list failure retains selection and supports explicit retry outside the options', async () => {
+  let failed = true;
+  server.use(
+    http.get(`*${apiRoutes.properties.collection}`, ({ request }) => {
+      if (new URL(request.url).searchParams.get('pageSize') !== '100') return;
+      return failed
+        ? HttpResponse.json({ title: 'Unavailable' }, { status: 503 })
+        : HttpResponse.json({
+            items: mockProperties,
+            totalCount: mockProperties.length,
+            page: 1,
+            pageSize: 100,
+          });
+    }),
+  );
+  await mount(`/app/properties/${fixtureIds.propertyA}`);
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole('combobox', { name: /Khu trọ An Bình/ }),
+  );
+  await screen.findByText(
+    'Không tải được danh sách khu trọ. Đóng danh sách để thử lại.',
+  );
+  await user.keyboard('{Escape}');
+  expect(
+    screen.getByRole('combobox', { name: /Khu trọ An Bình/ }),
+  ).toBeInTheDocument();
+  failed = false;
+  await user.click(screen.getByRole('button', { name: 'Tải lại danh sách' }));
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('button', { name: 'Tải lại danh sách' }),
+    ).not.toBeInTheDocument(),
+  );
+  await user.click(screen.getByRole('combobox', { name: /Khu trọ An Bình/ }));
+  expect(
+    await screen.findByRole('option', { name: /B ·/ }),
+  ).toBeInTheDocument();
+});
+
+test('Header empty global scope keeps the authorized All option without property choices', async () => {
+  mockProperties.splice(0);
+  await mount('/app?scope=all');
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole('combobox', { name: /Tất cả khu trọ/ }),
+  );
+  expect(
+    await screen.findByRole('option', { name: 'Tất cả khu trọ' }),
+  ).toBeInTheDocument();
+  await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1));
+  expect(
+    await screen.findByText('Chưa có khu trọ.', {
+      selector: '[role="status"]',
+    }),
   ).toBeInTheDocument();
 });

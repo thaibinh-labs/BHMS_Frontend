@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
+import { CirclePause, CirclePlay, Pencil } from 'lucide-react';
 import * as React from 'react';
 import { Link, useLocation } from 'react-router';
 
-import { PageShell, PageSection, backToListAction } from '@/components/layouts';
+import { PageShell, backToListAction } from '@/components/layouts';
 import { QueryState } from '@/features/access/components/access-common';
 import { actorQueryKey, usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
@@ -16,6 +17,10 @@ import {
 } from '../lib/property-navigation';
 
 import { FloorDialog } from './floor-form';
+import {
+  HierarchyDetailSection,
+  HierarchyFact,
+} from './hierarchy-detail-presentation';
 import { PropertyStatus } from './property-list';
 
 export const FloorDetail = ({
@@ -71,10 +76,12 @@ export const FloorDetail = ({
   );
   return (
     <PageShell
+      breadcrumbCollapse="leading"
       title={item ? `${item.code} · ${item.name}` : 'Chi tiết tầng'}
       contentWidth="wide"
       headingPresentation="compact"
       breadcrumbs={[
+        { label: 'BHMS', href: '/app' },
         { label: 'Khu trọ và phòng', href: '/app/properties' },
         {
           label: context.property?.name ?? 'Khu trọ',
@@ -97,6 +104,8 @@ export const FloorDetail = ({
                 id: 'edit-floor',
                 kind: 'command' as const,
                 label: 'Chỉnh sửa tầng',
+                shortLabel: 'Chỉnh sửa',
+                icon: <Pencil aria-hidden="true" />,
                 priority: 'primary' as const,
                 pending: opening,
                 disabledReason:
@@ -108,6 +117,20 @@ export const FloorDetail = ({
               },
               {
                 id: 'floor-lifecycle',
+                shortLabel:
+                  item.status === 'inactive'
+                    ? 'Kích hoạt lại'
+                    : 'Ngưng hoạt động',
+                icon:
+                  item.status === 'inactive' ? (
+                    <CirclePlay aria-hidden="true" />
+                  ) : (
+                    <CirclePause aria-hidden="true" />
+                  ),
+                tone:
+                  item.status === 'inactive'
+                    ? ('success' as const)
+                    : ('destructive' as const),
                 kind: 'command' as const,
                 label:
                   item.status === 'active'
@@ -139,43 +162,40 @@ export const FloorDetail = ({
       />
       {item && (
         <div className="space-y-section">
-          <PageSection title="Thông tin tầng">
-            <dl className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <dt>Mã tầng</dt>
-                <dd className="break-words">{item.code}</dd>
-              </div>
-              <div>
-                <dt>Trạng thái</dt>
-                <dd>
+          <div className="grid items-start gap-section xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-stretch">
+            <HierarchyDetailSection title="Thông tin tầng">
+              <dl className="divide-y">
+                <HierarchyFact label="Tên tầng">{item.name}</HierarchyFact>
+                <HierarchyFact label="Mã tầng">{item.code}</HierarchyFact>
+                <HierarchyFact label="Trạng thái">
                   <PropertyStatus status={item.status} />
-                </dd>
-              </div>
-              <div>
-                <dt>Khu trọ</dt>
-                <dd>
+                </HierarchyFact>
+              </dl>
+            </HierarchyDetailSection>
+            <HierarchyDetailSection title="Cấu trúc">
+              <dl className="divide-y">
+                <HierarchyFact label="Khu trọ">
                   <Link
-                    className="inline-flex min-h-11 items-center underline"
+                    className="inline-flex min-h-11 max-w-full items-center text-primary underline underline-offset-4"
                     to={propertyHref(propertyId)}
                   >
                     {context.property?.name}
                   </Link>
-                </dd>
-              </div>
-            </dl>
-          </PageSection>
-          <PageSection title="Cấu trúc">
-            <p>
-              Tòa nhà:{' '}
-              <Link
-                className="inline-flex min-h-11 items-center underline"
-                to={buildingHref(propertyId, buildingId)}
-              >
-                {parent.data?.code} · {parent.data?.name}
-              </Link>
-            </p>
-            <p>Thứ tự hiển thị: {item.displayOrder ?? 'Chưa thiết lập'}</p>
-          </PageSection>
+                </HierarchyFact>
+                <HierarchyFact label="Tòa nhà">
+                  <Link
+                    className="inline-flex min-h-11 max-w-full items-center text-primary underline underline-offset-4"
+                    to={buildingHref(propertyId, buildingId)}
+                  >
+                    {parent.data?.code} · {parent.data?.name}
+                  </Link>
+                </HierarchyFact>
+                <HierarchyFact label="Thứ tự hiển thị">
+                  {item.displayOrder ?? 'Chưa thiết lập'}
+                </HierarchyFact>
+              </dl>
+            </HierarchyDetailSection>
+          </div>
           {mode && (
             <FloorDialog
               initial={item}

@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
+import { CirclePause, CirclePlay, Pencil } from 'lucide-react';
 import * as React from 'react';
 import { Link, useLocation } from 'react-router';
 
-import { PageShell, PageSection, backToListAction } from '@/components/layouts';
+import { PageShell, backToListAction } from '@/components/layouts';
 import { QueryState } from '@/features/access/components/access-common';
 import { actorQueryKey, usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
@@ -15,6 +16,10 @@ import {
 
 import { BuildingDialog } from './building-form';
 import { FloorList } from './floor-list';
+import {
+  HierarchyDetailSection,
+  HierarchyFact,
+} from './hierarchy-detail-presentation';
 import { PropertyStatus } from './property-list';
 
 export const BuildingDetail = ({
@@ -60,10 +65,12 @@ export const BuildingDetail = ({
   );
   return (
     <PageShell
+      breadcrumbCollapse="leading"
       title={item ? `${item.code} · ${item.name}` : 'Chi tiết tòa nhà'}
       contentWidth="wide"
       headingPresentation="compact"
       breadcrumbs={[
+        { label: 'BHMS', href: '/app' },
         { label: 'Khu trọ và phòng', href: '/app/properties' },
         {
           label: context.property?.name ?? 'Khu trọ',
@@ -79,6 +86,8 @@ export const BuildingDetail = ({
                 id: 'edit-building',
                 kind: 'command' as const,
                 label: 'Chỉnh sửa tòa nhà',
+                shortLabel: 'Chỉnh sửa',
+                icon: <Pencil aria-hidden="true" />,
                 priority: 'primary' as const,
                 pending: opening,
                 disabledReason:
@@ -89,6 +98,20 @@ export const BuildingDetail = ({
               },
               {
                 id: 'building-lifecycle',
+                shortLabel:
+                  item.status === 'inactive'
+                    ? 'Kích hoạt lại'
+                    : 'Ngưng hoạt động',
+                icon:
+                  item.status === 'inactive' ? (
+                    <CirclePlay aria-hidden="true" />
+                  ) : (
+                    <CirclePause aria-hidden="true" />
+                  ),
+                tone:
+                  item.status === 'inactive'
+                    ? ('success' as const)
+                    : ('destructive' as const),
                 kind: 'command' as const,
                 label:
                   item.status === 'active'
@@ -117,32 +140,30 @@ export const BuildingDetail = ({
       />
       {item && (
         <div className="space-y-section">
-          <PageSection title="Thông tin tòa nhà">
-            <dl className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <dt>Mã tòa nhà</dt>
-                <dd className="break-words">{item.code}</dd>
-              </div>
-              <div>
-                <dt>Trạng thái</dt>
-                <dd>
+          <div className="grid items-start gap-section xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-stretch">
+            <HierarchyDetailSection title="Thông tin tòa nhà">
+              <dl className="divide-y">
+                <HierarchyFact label="Tên tòa nhà">{item.name}</HierarchyFact>
+                <HierarchyFact label="Mã tòa nhà">{item.code}</HierarchyFact>
+              </dl>
+            </HierarchyDetailSection>
+            <HierarchyDetailSection title="Tổng quan">
+              <dl className="divide-y">
+                <HierarchyFact label="Trạng thái">
                   <PropertyStatus status={item.status} />
-                </dd>
-              </div>
-              <div>
-                <dt>Khu trọ</dt>
-                <dd>
+                </HierarchyFact>
+                <HierarchyFact label="Khu trọ">
                   <Link
-                    className="inline-flex min-h-11 items-center underline"
+                    className="inline-flex min-h-11 max-w-full items-center text-primary underline underline-offset-4"
                     to={back}
                   >
                     {context.property?.name}
                   </Link>
-                </dd>
-              </div>
-            </dl>
-          </PageSection>
-          {!query.isError && <FloorList building={item} />}
+                </HierarchyFact>
+              </dl>
+            </HierarchyDetailSection>
+          </div>
+          <FloorList building={item} readFailed={query.isError} />
           {mode && (
             <BuildingDialog
               initial={item}

@@ -1,16 +1,17 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  CirclePause,
+  CirclePlay,
+  Info,
+  Pencil,
+  ShieldCheck,
+} from 'lucide-react';
 import * as React from 'react';
 import { Link, useLocation } from 'react-router';
 
 import { DataTable } from '@/components/data-display';
-import {
-  PageShell,
-  PageSection,
-  backToListAction,
-  createPageAction,
-} from '@/components/layouts';
+import { PageShell, backToListAction } from '@/components/layouts';
 import { EmptyState } from '@/components/states';
-import { Button } from '@/components/ui/button';
 import { QueryState } from '@/features/access/components/access-common';
 import type { Property } from '@/lib/api-contracts';
 import { actorQueryKey, usePropertyContext } from '@/lib/property-context';
@@ -20,6 +21,16 @@ import { getBuildings } from '../api/building-queries';
 import { getProperty } from '../api/properties';
 import { buildingHref, propertyReturnHref } from '../lib/property-navigation';
 
+import { BuildingCreateDialog } from './building-form';
+import {
+  HierarchyDetailLink,
+  HierarchyDetailSection,
+  HierarchyFact,
+} from './hierarchy-detail-presentation';
+import {
+  hierarchyCreateAction,
+  restoreHierarchyFocus,
+} from './hierarchy-form-dialog';
 import { PropertyDialog } from './property-form';
 import {
   HierarchyFilters,
@@ -38,6 +49,8 @@ export const PropertyDetail = ({ id }: { id: string }) => {
   );
   const [mode, setMode] = React.useState<'edit' | 'lifecycle' | null>(null);
   const opener = React.useRef<HTMLElement | null>(null);
+  const [creating, setCreating] = React.useState(false);
+  const createOpener = React.useRef<HTMLElement | null>(null);
   const [opening, setOpening] = React.useState(false);
   React.useEffect(() => {
     if (context.property?.id === id) setSnapshot(context.property);
@@ -84,12 +97,14 @@ export const PropertyDetail = ({ id }: { id: string }) => {
   };
   return (
     <PageShell
+      breadcrumbCollapse="leading"
       title={
         snapshot ? `${snapshot.code} · ${snapshot.name}` : 'Chi tiết khu trọ'
       }
       headingPresentation="compact"
       contentWidth="wide"
       breadcrumbs={[
+        { label: 'BHMS', href: '/app' },
         {
           label: 'Khu trọ và phòng',
           href: propertyReturnHref(location.search),
@@ -98,12 +113,26 @@ export const PropertyDetail = ({ id }: { id: string }) => {
       ]}
       actions={[
         backToListAction(propertyReturnHref(location.search)),
+        ...(snapshot && context.can('access.users.manage')
+          ? [
+              {
+                id: 'manage-property-access',
+                kind: 'link' as const,
+                label: 'Quản lý phân quyền khu trọ',
+                shortLabel: 'Quản lý phân quyền',
+                icon: <ShieldCheck className="size-4" aria-hidden="true" />,
+                to: `/app/access?propertyId=${id}`,
+              },
+            ]
+          : []),
         ...(context.can('property.manage')
           ? [
               {
                 id: 'edit-property',
                 kind: 'command' as const,
                 label: 'Chỉnh sửa khu trọ',
+                shortLabel: 'Chỉnh sửa',
+                icon: <Pencil aria-hidden="true" />,
                 priority: 'primary' as const,
                 pending: opening,
                 onSelect: () => void open('edit'),
@@ -114,6 +143,20 @@ export const PropertyDetail = ({ id }: { id: string }) => {
           ? [
               {
                 id: 'property-lifecycle',
+                shortLabel:
+                  snapshot?.status === 'inactive'
+                    ? 'Kích hoạt lại'
+                    : 'Ngưng hoạt động',
+                icon:
+                  snapshot?.status === 'inactive' ? (
+                    <CirclePlay aria-hidden="true" />
+                  ) : (
+                    <CirclePause aria-hidden="true" />
+                  ),
+                tone:
+                  snapshot?.status === 'inactive'
+                    ? ('success' as const)
+                    : ('destructive' as const),
                 kind: 'command' as const,
                 label:
                   snapshot?.status === 'inactive'
@@ -141,47 +184,46 @@ export const PropertyDetail = ({ id }: { id: string }) => {
               retry={() => void retry().catch(() => undefined)}
             />
           )}
-          <PageSection title="Thông tin khu trọ">
-            <dl className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <dt className="text-sm text-muted-foreground">Mã khu trọ</dt>
-                <dd className="break-words font-medium">{snapshot.code}</dd>
-              </div>
-              <div>
-                <dt className="text-sm text-muted-foreground">Trạng thái</dt>
-                <dd>
-                  <PropertyStatus status={snapshot.status} />
-                </dd>
-              </div>
-              <div>
-                <dt className="text-sm text-muted-foreground">Địa chỉ</dt>
-                <dd className="break-words">
+          <div className="grid items-start gap-section xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-stretch">
+            <HierarchyDetailSection title="Thông tin khu trọ">
+              <dl className="divide-y">
+                <HierarchyFact label="Tên khu trọ">
+                  {snapshot.name}
+                </HierarchyFact>
+                <HierarchyFact label="Địa chỉ">
                   {snapshot.address ?? 'Chưa có địa chỉ'}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-sm text-muted-foreground">Mô tả</dt>
-                <dd className="break-words">
+                </HierarchyFact>
+                <HierarchyFact label="Mô tả">
                   {snapshot.description ?? 'Chưa có mô tả'}
-                </dd>
-              </div>
-            </dl>
-          </PageSection>
-          <PageSection
+                </HierarchyFact>
+              </dl>
+            </HierarchyDetailSection>
+            <HierarchyDetailSection title="Tổng quan">
+              <dl className="divide-y">
+                <HierarchyFact label="Mã khu trọ">
+                  {snapshot.code}
+                </HierarchyFact>
+                <HierarchyFact label="Trạng thái">
+                  <PropertyStatus status={snapshot.status} />
+                </HierarchyFact>
+              </dl>
+            </HierarchyDetailSection>
+          </div>
+          <HierarchyDetailSection
             title="Tòa nhà"
             actions={
               context.can('property.manage') &&
               context.property?.status === 'active'
                 ? [
-                    createPageAction({
-                      id: 'create-building',
-                      label: 'Tạo tòa nhà',
-                      to: buildingHref(
-                        id,
-                        'new',
-                        `${location.pathname}${location.search}`,
-                      ),
-                    }),
+                    hierarchyCreateAction(
+                      'create-building',
+                      'Tạo tòa nhà',
+                      () => {
+                        createOpener.current =
+                          document.activeElement as HTMLElement;
+                        setCreating(true);
+                      },
+                    ),
                   ]
                 : []
             }
@@ -209,13 +251,23 @@ export const PropertyDetail = ({ id }: { id: string }) => {
                     label="Danh sách tòa nhà"
                     data={buildings.data.items}
                     getRowId={(item) => item.id}
+                    rowActions={(item) => (
+                      <HierarchyDetailLink
+                        to={buildingHref(
+                          id,
+                          item.id,
+                          `${location.pathname}${location.search}`,
+                        )}
+                        label={`tòa nhà ${item.code} · ${item.name}`}
+                      />
+                    )}
                     columns={[
                       {
                         id: 'name',
                         header: 'Tòa nhà',
                         cell: (item) => (
                           <Link
-                            className="inline-flex min-h-11 items-center break-words underline"
+                            className="inline-flex min-h-11 items-center break-words underline-offset-4 hover:underline"
                             to={buildingHref(
                               id,
                               item.id,
@@ -260,18 +312,21 @@ export const PropertyDetail = ({ id }: { id: string }) => {
                   />
                 ))}
             </div>
-          </PageSection>
-          {context.can('access.users.manage') && (
-            <Button asChild variant="outline">
-              <Link to={`/app/access?propertyId=${id}`}>
-                Quản lý phân quyền khu trọ
-              </Link>
-            </Button>
+          </HierarchyDetailSection>
+          <div className="flex items-start gap-3 rounded-card border border-information/20 bg-information-surface p-4 text-sm text-information">
+            <Info className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+            <p>
+              Chưa hỗ trợ quản lý phòng. Không có dữ liệu phòng hoặc tình trạng
+              cho thuê tại trang này.
+            </p>
+          </div>
+          {creating && (
+            <BuildingCreateDialog
+              propertyId={id}
+              close={() => setCreating(false)}
+              restoreFocus={() => restoreHierarchyFocus(createOpener)}
+            />
           )}
-          <p className="text-sm text-muted-foreground">
-            Chưa hỗ trợ quản lý phòng. Không có dữ liệu phòng hoặc tình trạng
-            cho thuê tại trang này.
-          </p>
           {mode && (
             <PropertyDialog
               initial={snapshot}

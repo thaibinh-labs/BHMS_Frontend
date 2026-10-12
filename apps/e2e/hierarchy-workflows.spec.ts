@@ -37,15 +37,47 @@ for (const width of [375, 768, 1440]) {
         roomRequests.push(request.url());
     });
     await signIn(page, property, 'manager');
-    await page.getByRole('link', { name: 'Tạo tòa nhà', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+
+    await expect(
+      page.getByRole('link', {
+        name: 'Xem chi tiết tòa nhà B1 · Tòa nhà A',
+        exact: true,
+      }),
+    ).toBeVisible();
+    await page.screenshot({
+      path: testInfo.outputPath(`property-detail-${width}.png`),
+      fullPage: true,
+    });
+    const scrollRegion = page.getByRole('region', {
+      name: 'Danh sách tòa nhà — cuộn ngang',
+      exact: true,
+    });
+    await scrollRegion.focus();
+    await expect(scrollRegion).toBeFocused();
+    if (width === 375) {
+      await page.keyboard.press('ArrowRight');
+      await expect
+        .poll(() => scrollRegion.evaluate((element) => element.scrollLeft))
+        .toBeGreaterThan(0);
+    }
     await page
+      .getByRole('button', { name: 'Tạo tòa nhà', exact: true })
+      .click();
+    await page
+      .getByRole('dialog')
       .getByRole('button', { name: 'Tạo tòa nhà', exact: true })
       .click();
     await expect(page.getByLabel('Mã tòa nhà', { exact: true })).toBeFocused();
     await page.getByLabel('Mã tòa nhà', { exact: true }).fill('WING');
     await page.getByLabel('Tên tòa nhà', { exact: true }).fill('Browser Wing');
     await page
+      .getByRole('dialog')
       .getByRole('button', { name: 'Tạo tòa nhà', exact: true })
+      .click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await page
+      .getByRole('link', { name: 'WING · Browser Wing', exact: true })
       .click();
     await expect(
       page.getByRole('heading', { name: 'WING · Browser Wing', exact: true }),
@@ -62,19 +94,38 @@ for (const width of [375, 768, 1440]) {
       .fill('Updated Wing');
     await dialog.getByRole('button', { name: 'Lưu thay đổi' }).click();
     await expect(dialog).toBeHidden();
-    await page.getByRole('link', { name: 'Tạo tầng', exact: true }).click();
+    await page.getByRole('button', { name: 'Tạo tầng', exact: true }).click();
     await page.getByLabel('Mã tầng', { exact: true }).fill('F1');
     await page.getByLabel('Tên tầng', { exact: true }).fill('Browser Floor');
     await page.getByLabel('Thứ tự hiển thị', { exact: true }).fill('1.5');
-    await page.getByRole('button', { name: 'Tạo tầng', exact: true }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Tạo tầng', exact: true })
+      .click();
     await expect(
       page.getByLabel('Thứ tự hiển thị', { exact: true }),
     ).toBeFocused();
     await page.getByLabel('Thứ tự hiển thị', { exact: true }).fill('');
-    await page.getByRole('button', { name: 'Tạo tầng', exact: true }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Tạo tầng', exact: true })
+      .click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await page
+      .getByRole('link', { name: 'F1 · Browser Floor', exact: true })
+      .click();
     await expect(
       page.getByRole('heading', { name: 'F1 · Browser Floor', exact: true }),
     ).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+    await expect(page.getByRole('table')).toHaveCount(0);
+    await expect(
+      page.getByRole('region', { name: 'Cấu trúc', exact: true }),
+    ).toBeVisible();
+    await page.screenshot({
+      path: testInfo.outputPath(`floor-detail-${width}.png`),
+      fullPage: true,
+    });
     await page
       .getByRole('button', { name: 'Chỉnh sửa tầng', exact: true })
       .click();
@@ -102,9 +153,21 @@ for (const width of [375, 768, 1440]) {
       page.getByRole('table', { name: 'Danh sách tầng' }),
     ).toBeVisible();
     await page.getByLabel('Tìm tầng', { exact: true }).fill('Browser');
-    await page
-      .getByRole('link', { name: 'F1 · Browser Floor', exact: true })
-      .click();
+    await expect(page).toHaveURL(/q=Browser/);
+    const floorAction = page.getByRole('link', {
+      name: 'Xem chi tiết tầng F1 · Browser Floor',
+      exact: true,
+    });
+    await expect(floorAction).toHaveText('');
+    await expect(floorAction.locator('svg')).toHaveCount(1);
+    await floorAction.focus();
+    await expect(
+      page.getByRole('tooltip', { name: 'Xem chi tiết' }),
+    ).toBeVisible();
+    await floorAction.press('Enter');
+    await expect(
+      page.getByRole('heading', { name: 'F1 · Browser Floor', exact: true }),
+    ).toBeVisible();
     const back = page.getByRole('link', {
       name: 'Quay lại danh sách',
       exact: true,
@@ -120,6 +183,11 @@ for (const width of [375, 768, 1440]) {
       'Browser',
     );
     await page.getByLabel('Tìm tầng', { exact: true }).fill('');
+
+    await page.screenshot({
+      path: testInfo.outputPath(`building-detail-${width}.png`),
+      fullPage: true,
+    });
     await command(page, 'Ngưng hoạt động tòa nhà');
     await dialog
       .getByLabel('Lý do', { exact: true })
@@ -131,9 +199,6 @@ for (const width of [375, 768, 1440]) {
       'Synthetic parent conflict',
     );
     await dialog.getByRole('button', { name: 'Hủy', exact: true }).click();
-    await page
-      .getByRole('button', { name: 'Bỏ thay đổi', exact: true })
-      .click();
     await expect(dialog).toBeHidden();
     await noOverflow(page);
     expect(roomRequests).toHaveLength(0);
@@ -153,7 +218,7 @@ test('read-only hierarchy has facts and navigation without commands', async ({
   await expect(
     page.getByRole('button', { name: 'Chỉnh sửa tòa nhà' }),
   ).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Tạo tầng' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Tạo tầng' })).toHaveCount(0);
 });
 test.describe('200 percent zoom-equivalent reflow', () => {
   test.use({ viewport: { width: 720, height: 500 }, deviceScaleFactor: 2 });
@@ -164,6 +229,56 @@ test.describe('200 percent zoom-equivalent reflow', () => {
     await expect(
       page.getByRole('heading', { name: 'B1 · Tòa nhà A', exact: true }),
     ).toBeVisible();
+    await noOverflow(page);
+    await page.screenshot({
+      path: testInfo.outputPath('building-detail-200-percent.png'),
+      fullPage: true,
+    });
+    await page
+      .getByRole('navigation', { name: 'Đường dẫn trang' })
+      .getByRole('link', { name: 'Khu trọ An Bình', exact: true })
+      .click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+    await expect(
+      page.getByRole('table', { name: 'Danh sách tòa nhà' }),
+    ).toBeVisible();
+    await noOverflow(page);
+    await page.screenshot({
+      path: testInfo.outputPath('property-detail-200-percent.png'),
+      fullPage: true,
+    });
+    await page
+      .getByRole('link', {
+        name: 'Xem chi tiết tòa nhà B1 · Tòa nhà A',
+        exact: true,
+      })
+      .click();
+    await page.getByRole('button', { name: 'Tạo tầng', exact: true }).click();
+    await page.getByLabel('Mã tầng', { exact: true }).fill('ZOOM');
+    await page.getByLabel('Tên tầng', { exact: true }).fill('Zoom Floor');
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Tạo tầng', exact: true })
+      .click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await page
+      .getByRole('link', { name: 'ZOOM · Zoom Floor', exact: true })
+      .click();
+    await expect(
+      page.getByRole('heading', { name: 'ZOOM · Zoom Floor', exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole('table')).toHaveCount(0);
+    await noOverflow(page);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await page.screenshot({
+      path: testInfo.outputPath('floor-detail-200-percent.png'),
+      fullPage: true,
+    });
+    await page
+      .getByRole('navigation', { name: 'Đường dẫn trang' })
+      .getByRole('link', { name: 'Tòa nhà A', exact: true })
+      .click();
     const edit = page.getByRole('button', {
       name: 'Chỉnh sửa tòa nhà',
       exact: true,
@@ -174,10 +289,12 @@ test.describe('200 percent zoom-equivalent reflow', () => {
     await expect(dialog).toBeVisible();
     await dialog.getByLabel('Tên tòa nhà', { exact: true }).fill('Zoom draft');
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('alertdialog')).toBeVisible();
-    await page.getByRole('button', { name: 'Ở lại', exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await expect(edit).toBeFocused();
+    await edit.click();
     await expect(dialog.getByLabel('Tên tòa nhà', { exact: true })).toHaveValue(
-      'Zoom draft',
+      'Tòa nhà A',
     );
     await noOverflow(page);
     await expect(dialog).toBeInViewport({ ratio: 1 });
@@ -186,9 +303,6 @@ test.describe('200 percent zoom-equivalent reflow', () => {
       fullPage: true,
     });
     await dialog.getByRole('button', { name: 'Hủy', exact: true }).click();
-    await page
-      .getByRole('button', { name: 'Bỏ thay đổi', exact: true })
-      .click();
     await expect(dialog).toBeHidden();
     await expect(edit).toBeFocused();
   });

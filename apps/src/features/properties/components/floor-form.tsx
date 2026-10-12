@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 
 import {
   FormActionBar,
@@ -8,13 +8,6 @@ import {
   backToListAction,
 } from '@/components/layouts';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
 import { FieldError } from '@/components/ui/form/field-error';
 import { QueryState } from '@/features/access/components/access-common';
 import { useFormChanges } from '@/lib/form-changes';
@@ -38,6 +31,13 @@ import {
   hierarchyParentReturnHref,
 } from '../lib/property-navigation';
 
+import {
+  HierarchyFormDialog,
+  HierarchyFormBody,
+  HierarchyFormFooter,
+  hierarchyFormClass,
+  useHierarchyRecovery,
+} from './hierarchy-form-dialog';
 import { PropertyField, usePropertyCommand } from './property-form';
 
 export const FloorCreate = ({
@@ -50,7 +50,18 @@ export const FloorCreate = ({
   const context = usePropertyContext();
   return (
     <PageShell
+      breadcrumbCollapse="leading"
       title="Tạo tầng"
+      breadcrumbs={[
+        { label: 'BHMS', href: '/app' },
+        { label: 'Khu trọ và phòng', href: '/app/properties' },
+        {
+          label: context.property?.name ?? 'Khu trọ',
+          href: propertyHref(propertyId),
+        },
+        { label: 'Tòa nhà', href: buildingHref(propertyId, buildingId) },
+        { label: 'Tạo tầng' },
+      ]}
       contentWidth="narrow"
       actions={[backToListAction(buildingHref(propertyId, buildingId))]}
     >
@@ -70,6 +81,26 @@ export const FloorCreate = ({
     </PageShell>
   );
 };
+
+export const FloorCreateDialog = ({
+  propertyId,
+  buildingId,
+  close,
+  restoreFocus,
+}: {
+  propertyId: string;
+  buildingId: string;
+  close: () => void;
+  restoreFocus: () => void;
+}) => (
+  <FloorForm
+    propertyId={propertyId}
+    buildingId={buildingId}
+    mode="create"
+    close={close}
+    restoreFocus={restoreFocus}
+  />
+);
 
 export const FloorDialog = ({
   initial,
@@ -148,6 +179,7 @@ const FloorForm = ({
   const dirty = !created && (changes.changed || Boolean(reason) || confirmed);
   const busy = command.busy || command.isRecovering || loading;
   useDirtyForm(dirty, busy);
+  const recover = useHierarchyRecovery(command, close);
   const back = hierarchyParentReturnHref(
     location.search,
     buildingHref(propertyId, buildingId),
@@ -187,6 +219,10 @@ const FloorForm = ({
       if (path) navigate(path);
     };
     if (busy) return;
+    if (close && !path && mode !== 'lifecycle') {
+      action();
+      return;
+    }
     if (guard)
       guard.requestAction(action, { afterDialogClose: Boolean(close) });
     else action();
@@ -237,7 +273,7 @@ const FloorForm = ({
     <form
       noValidate
       aria-label={title}
-      className="space-y-4"
+      className={hierarchyFormClass(Boolean(close))}
       onSubmit={async (event) => {
         event.preventDefault();
         if (
@@ -325,7 +361,7 @@ const FloorForm = ({
         setConfirmed(false);
         if (mode === 'create') setCreated(result);
         if (await command.finish()) {
-          if (mode === 'create') {
+          if (mode === 'create' && !close) {
             const action = () =>
               navigate(floorHref(propertyId, buildingId, result.id, back));
             if (guard) guard.approved(action);
@@ -334,215 +370,196 @@ const FloorForm = ({
         }
       }}
     >
-      <p className="text-sm">
-        Khu trọ:{' '}
-        <Link className="underline" to={propertyHref(propertyId)}>
-          {context.property?.code} · {context.property?.name}
-        </Link>
-      </p>
-      <p className="text-sm">
-        Tòa nhà:{' '}
-        <Link className="underline" to={buildingHref(propertyId, buildingId)}>
-          {parentQuery.data?.code} · {parentQuery.data?.name}
-        </Link>
-      </p>
-      <QueryState
-        pending={parentQuery.isPending && context.status === 'ready'}
-        error={parentQuery.error}
-        retry={() => void parentQuery.refetch()}
-      />
-      <fieldset disabled={busy || Boolean(created)} className="space-y-4">
-        {mode === 'lifecycle' ? (
-          <>
-            <p className="text-sm">
-              Không tự thay đổi khu trọ, tòa nhà hoặc phân quyền.
-            </p>
-            <PropertyField
-              label="Lý do"
-              name="reason"
-              value={reason}
-              maxLength={500}
-              error={command.errors.reason}
-              onChange={(event) => setReason(event.target.value)}
-            />
-            <label
-              className="flex min-h-11 items-center gap-3"
-              htmlFor="field-confirmation"
-            >
-              <input
-                id="field-confirmation"
-                name="confirmation"
-                type="checkbox"
-                checked={confirmed}
-                onChange={(event) => setConfirmed(event.target.checked)}
-                aria-invalid={Boolean(command.errors.confirmation)}
-                aria-describedby={
-                  command.errors.confirmation ? 'error-confirmation' : undefined
+      <HierarchyFormBody modal={Boolean(close)}>
+        <QueryState
+          pending={parentQuery.isPending && context.status === 'ready'}
+          error={parentQuery.error}
+          retry={async () => {
+            if (busy) return;
+            setLoading(true);
+            try {
+              await parentQuery.refetch();
+            } finally {
+              setLoading(false);
+            }
+          }}
+        />
+        <fieldset
+          disabled={busy || Boolean(created)}
+          className={
+            mode === 'lifecycle' ? 'space-y-4' : 'grid gap-4 sm:grid-cols-2'
+          }
+        >
+          {mode === 'lifecycle' ? (
+            <>
+              <p className="text-sm">
+                Không tự thay đổi khu trọ, tòa nhà hoặc phân quyền.
+              </p>
+              <PropertyField
+                label="Lý do"
+                name="reason"
+                value={reason}
+                maxLength={500}
+                error={command.errors.reason}
+                onChange={(event) => setReason(event.target.value)}
+              />
+              <label
+                className="flex min-h-11 items-center gap-3"
+                htmlFor="field-confirmation"
+              >
+                <input
+                  id="field-confirmation"
+                  name="confirmation"
+                  type="checkbox"
+                  checked={confirmed}
+                  onChange={(event) => setConfirmed(event.target.checked)}
+                  aria-invalid={Boolean(command.errors.confirmation)}
+                  aria-describedby={
+                    command.errors.confirmation
+                      ? 'error-confirmation'
+                      : undefined
+                  }
+                />
+                Tôi xác nhận thao tác với tầng này.
+              </label>
+              <FieldError
+                id="error-confirmation"
+                message={command.errors.confirmation}
+              />
+            </>
+          ) : (
+            <>
+              <PropertyField
+                label="Mã tầng"
+                name="code"
+                readOnly={mode !== 'create'}
+                maxLength={32}
+                value={values.code}
+                error={command.errors.code}
+                onChange={(event) =>
+                  setValues({ ...values, code: event.target.value })
                 }
               />
-              Tôi xác nhận thao tác với tầng này.
-            </label>
-            <FieldError
-              id="error-confirmation"
-              message={command.errors.confirmation}
-            />
-          </>
-        ) : (
-          <>
-            <PropertyField
-              label="Mã tầng"
-              name="code"
-              readOnly={mode !== 'create'}
-              maxLength={32}
-              value={values.code}
-              error={command.errors.code}
-              onChange={(event) =>
-                setValues({ ...values, code: event.target.value })
-              }
-            />
-            <p className="text-sm text-muted-foreground">
-              Khu trọ, tòa nhà và mã không thể thay đổi sau khi tạo.
-            </p>
-            <PropertyField
-              label="Tên tầng"
-              name="name"
-              maxLength={200}
-              value={values.name}
-              error={command.errors.name}
-              onChange={(event) =>
-                setValues({ ...values, name: event.target.value })
-              }
-            />
-            <PropertyField
-              label="Thứ tự hiển thị"
-              name="displayOrder"
-              inputMode="numeric"
-              value={values.displayOrder}
-              error={command.errors.displayOrder}
-              onChange={(event) =>
-                setValues({ ...values, displayOrder: event.target.value })
-              }
-            />
-            <p className="text-sm text-muted-foreground">
-              Để trống nếu không có thứ tự; chấp nhận số nguyên từ 0 đến
-              2147483647. Danh sách giữ thứ tự mã của hệ thống.
-            </p>
-          </>
-        )}
-      </fieldset>
-      {(!allowed || stale || command.error || command.refreshFailed) && (
-        <div
-          role="region"
-          aria-label="Khôi phục tầng"
-          className="space-y-3 rounded-control border p-3"
-        >
-          <p>
-            {command.refreshFailed
-              ? 'Đã lưu thay đổi. Chưa tải lại được dữ liệu.'
-              : command.error?.kind === 'unexpected'
-                ? 'Chưa xác định kết quả ghi. Kiểm tra dữ liệu trước khi thử lại.'
-                : !allowed
-                  ? 'Cần quyền quản lý và khu trọ và tòa nhà đang hoạt động để thực hiện thao tác này. Bản nháp vẫn được giữ.'
-                  : command.error?.kind === 'lifecycle-conflict'
-                    ? 'Không thể chuyển trạng thái. Kiểm tra khu trọ và tòa nhà; bản nháp vẫn được giữ.'
-                    : 'Bản nháp vẫn được giữ. Tải lại dữ liệu trước khi tiếp tục.'}
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busy}
-            onClick={reload}
-          >
-            Tải lại dữ liệu
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={busy}
-            onClick={() =>
-              leave(
-                snapshot
-                  ? floorHref(propertyId, buildingId, snapshot.id)
-                  : back,
-              )
-            }
-          >
-            Kiểm tra cấu trúc
-          </Button>
-          {command.refreshFailed && (
-            <Button
-              type="button"
-              disabled={busy}
-              onClick={() => void command.recover()}
-            >
-              Thử tải lại dữ liệu
-            </Button>
+              <PropertyField
+                label="Tên tầng"
+                name="name"
+                maxLength={200}
+                value={values.name}
+                error={command.errors.name}
+                onChange={(event) =>
+                  setValues({ ...values, name: event.target.value })
+                }
+              />
+              <PropertyField
+                label="Thứ tự hiển thị"
+                name="displayOrder"
+                inputMode="numeric"
+                value={values.displayOrder}
+                error={command.errors.displayOrder}
+                onChange={(event) =>
+                  setValues({ ...values, displayOrder: event.target.value })
+                }
+              />
+            </>
           )}
-          {created && (
+        </fieldset>
+        {(!allowed || stale || command.error || command.refreshFailed) && (
+          <div
+            role="region"
+            aria-label="Khôi phục tầng"
+            className="space-y-3 rounded-control border p-3"
+          >
+            <p>
+              {command.refreshFailed
+                ? 'Đã lưu thay đổi. Chưa tải lại được dữ liệu.'
+                : command.error?.kind === 'unexpected'
+                  ? 'Chưa xác định kết quả ghi. Kiểm tra dữ liệu trước khi thử lại.'
+                  : !allowed
+                    ? 'Cần quyền quản lý và khu trọ và tòa nhà đang hoạt động để thực hiện thao tác này. Bản nháp vẫn được giữ.'
+                    : command.error?.kind === 'lifecycle-conflict'
+                      ? 'Không thể chuyển trạng thái. Kiểm tra khu trọ và tòa nhà; bản nháp vẫn được giữ.'
+                      : 'Bản nháp vẫn được giữ. Tải lại dữ liệu trước khi tiếp tục.'}
+            </p>
             <Button
               type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={reload}
+            >
+              Tải lại dữ liệu
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
               disabled={busy}
               onClick={() =>
-                leave(floorHref(propertyId, buildingId, created.id, back))
+                leave(
+                  snapshot
+                    ? floorHref(propertyId, buildingId, snapshot.id)
+                    : back,
+                )
               }
             >
-              Mở tầng đã tạo
+              Kiểm tra cấu trúc
             </Button>
-          )}
-          {mode === 'create' && command.error?.kind === 'unexpected' && (
-            <Button type="button" onClick={() => command.setError(null)}>
-              Đã kiểm tra, cho phép thử lại
-            </Button>
-          )}
-        </div>
-      )}
-      <FormActionBar
-        pending={busy}
-        unchanged={mode === 'edit' && !changes.changed}
-        disabledReason={
-          command.blocked || !allowed || stale || created
-            ? 'Cần kiểm tra lại dữ liệu và quyền thực hiện.'
-            : undefined
-        }
-        submitLabel={
-          mode === 'create'
-            ? 'Tạo tầng'
-            : mode === 'edit'
-              ? 'Lưu thay đổi'
-              : 'Xác nhận'
-        }
-        onCancel={() => leave(close ? undefined : back)}
-      />
+            {command.refreshFailed && (
+              <Button
+                type="button"
+                disabled={busy}
+                onClick={() => void recover()}
+              >
+                Thử tải lại dữ liệu
+              </Button>
+            )}
+            {created && (
+              <Button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  leave(floorHref(propertyId, buildingId, created.id, back))
+                }
+              >
+                Mở tầng đã tạo
+              </Button>
+            )}
+            {mode === 'create' && command.error?.kind === 'unexpected' && (
+              <Button type="button" onClick={() => command.setError(null)}>
+                Đã kiểm tra, cho phép thử lại
+              </Button>
+            )}
+          </div>
+        )}
+      </HierarchyFormBody>
+      <HierarchyFormFooter modal={Boolean(close)}>
+        <FormActionBar
+          pending={busy}
+          unchanged={mode === 'edit' && !changes.changed}
+          disabledReason={
+            command.blocked || !allowed || stale || created
+              ? 'Cần kiểm tra lại dữ liệu và quyền thực hiện.'
+              : undefined
+          }
+          submitLabel={
+            mode === 'create'
+              ? 'Tạo tầng'
+              : mode === 'edit'
+                ? 'Lưu thay đổi'
+                : 'Xác nhận'
+          }
+          onCancel={() => leave(close ? undefined : back)}
+        />
+      </HierarchyFormFooter>
     </form>
   );
-  if (mode === 'create') return form;
+  if (mode === 'create' && !close) return form;
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) leave();
-      }}
+    <HierarchyFormDialog
+      title={title}
+      busy={busy}
+      close={() => leave()}
+      restoreFocus={restoreFocus}
     >
-      <DialogContent
-        closeDisabled={busy}
-        onPointerDownOutside={(event) => event.preventDefault()}
-        onEscapeKeyDown={(event) => {
-          event.preventDefault();
-          leave();
-        }}
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          restoreFocus?.();
-        }}
-      >
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>
-            {snapshot?.code} · {snapshot?.name}
-          </DialogDescription>
-        </DialogHeader>
-        {form}
-      </DialogContent>
-    </Dialog>
+      {form}
+    </HierarchyFormDialog>
   );
 };

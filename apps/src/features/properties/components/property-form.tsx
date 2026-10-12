@@ -10,15 +10,9 @@ import {
 } from '@/components/layouts';
 import { ForbiddenState } from '@/components/states';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
 import { FieldError } from '@/components/ui/form/field-error';
 import { Input } from '@/components/ui/input';
+import { normalizeFeedbackError } from '@/components/ui/notifications';
 import type { Property } from '@/lib/api-contracts';
 import { useFormChanges } from '@/lib/form-changes';
 import { focusInvalidField } from '@/lib/form-feedback';
@@ -38,7 +32,16 @@ import {
   type PropertyCreate as PropertyCreateInput,
 } from '../api/hierarchy-contracts';
 import { getProperty, propertiesApi } from '../api/properties';
+import { hierarchyFieldError } from '../lib/hierarchy-validation';
 import { propertyHref, propertyReturnHref } from '../lib/property-navigation';
+
+import {
+  HierarchyFormDialog,
+  HierarchyFormBody,
+  HierarchyFormFooter,
+  hierarchyFormClass,
+  useHierarchyRecovery,
+} from './hierarchy-form-dialog';
 
 type Errors = Record<string, string>;
 const empty: PropertyCreateInput = {
@@ -105,6 +108,20 @@ export const usePropertyCommand = (
     const first = Object.keys(errors)[0];
     if (first) focusInvalidField(first);
   }, [errors]);
+  const localizeFailure = (cause: unknown) => {
+    const error = normalizeFeedbackError(cause);
+    return {
+      ...error,
+      fieldErrors: Object.fromEntries(
+        Object.entries(error.fieldErrors ?? {}).map(([key, messages]) => {
+          const field = key.split('.').pop()!.toLowerCase();
+          const name = field === 'displayorder' ? 'displayOrder' : field;
+          return [name, [hierarchyFieldError(name, messages.join(' '))]];
+        }),
+      ),
+    };
+  };
+  const fail = (cause: unknown) => feedback.fail(localizeFailure(cause));
   const validate = <Schema extends z.ZodTypeAny>(
     schema: Schema,
     value: unknown,
@@ -116,7 +133,7 @@ export const usePropertyCommand = (
         : Object.fromEntries(
             result.error.issues.map((issue) => [
               issue.path.join('.'),
-              issue.message,
+              hierarchyFieldError(issue.path.join('.'), issue.message),
             ]),
           ),
     );
@@ -163,20 +180,17 @@ export const usePropertyCommand = (
       await authorize();
       return await write();
     } catch (cause) {
-      feedback.fail(cause);
-      const fields =
-        (cause as { fieldErrors?: Record<string, string[]> }).fieldErrors ?? {};
+      const error = localizeFailure(cause);
+      feedback.fail(error);
       setErrors(
         Object.fromEntries(
-          Object.entries(fields).map(([key, messages]) => [
-            key.split('.').pop()!.toLowerCase() === 'displayorder'
-              ? 'displayOrder'
-              : key.split('.').pop()!.toLowerCase(),
+          Object.entries(error.fieldErrors).map(([key, messages]) => [
+            key,
             messages.join(' '),
           ]),
         ),
       );
-      if ((cause as { code?: string }).code === 'duplicate_resource')
+      if (error.code === 'duplicate_resource')
         setErrors({ code: 'Mã đã được sử dụng trong phạm vi này.' });
       return null;
     } finally {
@@ -201,6 +215,7 @@ export const usePropertyCommand = (
     );
   return {
     ...feedback,
+    fail,
     finish,
     busy,
     blocked,
@@ -218,13 +233,15 @@ export const PropertyField = ({
   label,
   name,
   error,
+  fullWidth,
   ...props
 }: React.ComponentProps<typeof Input> & {
   label: string;
   name: string;
   error?: string;
+  fullWidth?: boolean;
 }) => (
-  <div className="grid gap-2">
+  <div className={`grid min-w-0 gap-2${fullWidth ? ' sm:col-span-2' : ''}`}>
     <label htmlFor={`field-${name}`} className="text-sm font-medium">
       {label}
     </label>
@@ -250,7 +267,7 @@ const PropertyFields = ({
   errors: Errors;
   create: boolean;
 }) => (
-  <>
+  <div className="grid gap-4 sm:grid-cols-2">
     <PropertyField
       label="Mã khu trọ"
       name="code"
@@ -260,9 +277,6 @@ const PropertyFields = ({
       onChange={(event) => setValues({ ...values, code: event.target.value })}
       error={errors.code}
     />
-    <p className="text-sm text-muted-foreground">
-      Mã không thể thay đổi sau khi tạo.
-    </p>
     <PropertyField
       label="Tên khu trọ"
       name="name"
@@ -274,6 +288,7 @@ const PropertyFields = ({
     <PropertyField
       label="Địa chỉ"
       name="address"
+      fullWidth
       value={values.address ?? ''}
       maxLength={500}
       onChange={(event) =>
@@ -284,6 +299,7 @@ const PropertyFields = ({
     <PropertyField
       label="Mô tả"
       name="description"
+      fullWidth
       value={values.description ?? ''}
       maxLength={2000}
       onChange={(event) =>
@@ -291,10 +307,23 @@ const PropertyFields = ({
       }
       error={errors.description}
     />
-  </>
+  </div>
 );
 
-export const PropertyCreate = () => {
+export const PropertyCreate = () => <PropertyCreateForm />;
+
+export const PropertyCreateDialog = (props: {
+  close: () => void;
+  restoreFocus: () => void;
+}) => <PropertyCreateForm {...props} />;
+
+const PropertyCreateForm = ({
+  close,
+  restoreFocus,
+}: {
+  close?: () => void;
+  restoreFocus?: () => void;
+}) => {
   const location = useLocation();
   const navigate = useNavigate();
   const guard = useOptionalUnsavedChanges();
@@ -308,13 +337,16 @@ export const PropertyCreate = () => {
   const [values, setValues] = React.useState(empty);
   const [created, setCreated] = React.useState<Property | null>(null);
   const changes = useFormChanges({ values, initialValues: empty, project });
-  useDirtyForm(!created && changes.changed, command.busy);
+  const busy = command.busy || command.isRecovering;
+  useDirtyForm(!created && changes.changed, busy);
+  const recover = useHierarchyRecovery(command, close);
   const back = propertyReturnHref(location.search);
   const leave = (path: string) =>
     guard ? guard.approved(() => navigate(path)) : navigate(path);
-  if (!permitted && !changes.changed && !created)
+  if (!close && !permitted && !changes.changed && !created)
     return (
       <PageShell
+        breadcrumbCollapse="leading"
         title="Tạo khu trọ"
         contentWidth="narrow"
         actions={[backToListAction(back)]}
@@ -322,38 +354,29 @@ export const PropertyCreate = () => {
         <ForbiddenState description="Không có quyền tạo khu trọ." />
       </PageShell>
     );
-  return (
-    <PageShell
-      title="Tạo khu trọ"
-      contentWidth="narrow"
-      headingPresentation="compact"
-      breadcrumbs={[
-        { label: 'Khu trọ và phòng', href: back },
-        { label: 'Tạo khu trọ' },
-      ]}
-      actions={[backToListAction(back)]}
+  const form = (
+    <form
+      aria-label="Tạo khu trọ"
+      noValidate
+      className={hierarchyFormClass(Boolean(close))}
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (busy || command.blocked || created || !permitted) return;
+        const input = command.validate(propertyCreateSchema, values);
+        if (!input) return;
+        const result = await command.run(() => propertiesApi.create(input));
+        if (!result) return;
+        command.accept(result);
+        setCreated(result);
+        changes.acceptCommitted(result);
+        if (await command.finish()) {
+          if (close) close();
+          else leave(propertyHref(result.id, back));
+        }
+      }}
     >
-      <form
-        aria-label="Tạo khu trọ"
-        noValidate
-        className="space-y-4"
-        onSubmit={async (event) => {
-          event.preventDefault();
-          if (command.busy || command.blocked || created || !permitted) return;
-          const input = command.validate(propertyCreateSchema, values);
-          if (!input) return;
-          const result = await command.run(() => propertiesApi.create(input));
-          if (!result) return;
-          command.accept(result);
-          setCreated(result);
-          changes.acceptCommitted(result);
-          if (await command.finish()) leave(propertyHref(result.id, back));
-        }}
-      >
-        <fieldset
-          disabled={command.busy || Boolean(created)}
-          className="space-y-4"
-        >
+      <HierarchyFormBody modal={Boolean(close)}>
+        <fieldset disabled={busy || Boolean(created)} className="space-y-4">
           <PropertyFields
             values={values}
             setValues={setValues}
@@ -371,7 +394,7 @@ export const PropertyCreate = () => {
             <p>
               {command.error.kind === 'unexpected'
                 ? 'Chưa xác định kết quả tạo. Kiểm tra danh sách trước khi thử lại.'
-                : command.error.title}
+                : 'Không thể lưu thông tin khu trọ. Vui lòng kiểm tra lại.'}
             </p>
             {command.blocked && (
               <>
@@ -398,25 +421,65 @@ export const PropertyCreate = () => {
             <p>Đã tạo khu trọ. Chưa tải lại được dữ liệu.</p>
             <Button
               type="button"
+              disabled={busy}
+              onClick={() => void recover()}
+            >
+              Thử tải lại dữ liệu
+            </Button>
+            <Button
+              type="button"
+              disabled={busy}
               onClick={() => leave(propertyHref(created.id, back))}
             >
               Mở khu trọ đã tạo
             </Button>
           </div>
         )}
+      </HierarchyFormBody>
+      <HierarchyFormFooter modal={Boolean(close)}>
         <FormActionBar
-          pending={command.busy}
+          pending={busy}
           disabledReason={
             command.blocked || created || !permitted
               ? 'Cần kiểm tra lại dữ liệu trước khi tiếp tục.'
               : undefined
           }
           submitLabel="Tạo khu trọ"
-          onCancel={() =>
-            guard ? guard.requestAction(() => navigate(back)) : navigate(back)
-          }
+          onCancel={() => {
+            if (busy) return;
+            if (close) close();
+            else if (guard) guard.requestAction(() => navigate(back));
+            else navigate(back);
+          }}
         />
-      </form>
+      </HierarchyFormFooter>
+    </form>
+  );
+  if (close)
+    return (
+      <HierarchyFormDialog
+        title="Tạo khu trọ"
+        busy={busy}
+        close={close}
+        restoreFocus={restoreFocus}
+      >
+        {form}
+      </HierarchyFormDialog>
+    );
+  return (
+    <PageShell
+      breadcrumbCollapse="leading"
+      title="Tạo khu trọ"
+      contentWidth="narrow"
+      headingPresentation="compact"
+      breadcrumbs={[
+        { label: 'BHMS', href: '/app' },
+        { label: 'Khu trọ và phòng', href: back },
+        { label: 'Tạo khu trọ' },
+      ]}
+      actions={[backToListAction(back)]}
+    >
+      {form}
     </PageShell>
   );
 };
@@ -442,6 +505,9 @@ export const PropertyDialog = ({
   const [values, setValues] = React.useState<PropertyCreateInput>(initial);
   const [reason, setReason] = React.useState('');
   const [confirmed, setConfirmed] = React.useState(false);
+  const [loading, setLoading] = React.useState(false);
+  const busy = command.busy || command.isRecovering || loading;
+  const recover = useHierarchyRecovery(command, close);
   const changes = useFormChanges({ values, initialValues: initial, project });
   const dirty = changes.changed || Boolean(reason) || confirmed;
   const stale = context.property?.version !== snapshot.version;
@@ -452,9 +518,13 @@ export const PropertyDialog = ({
             actor.globalCapabilities.includes('property.create'),
         )
       : context.can('property.manage');
-  useDirtyForm(dirty, command.busy);
+  useDirtyForm(dirty, busy);
   const requestClose = () => {
-    if (command.busy) return;
+    if (busy) return;
+    if (mode === 'edit') {
+      close();
+      return;
+    }
     if (guard) guard.requestAction(close, { afterDialogClose: true });
     else close();
   };
@@ -466,6 +536,7 @@ export const PropertyDialog = ({
         : 'Kích hoạt lại khu trọ';
   const reload = () => {
     const perform = async () => {
+      setLoading(true);
       try {
         const next = await getProperty(snapshot.id);
         command.accept(next);
@@ -479,85 +550,67 @@ export const PropertyDialog = ({
         await context.revalidate();
       } catch (cause) {
         command.fail(cause);
+      } finally {
+        setLoading(false);
       }
     };
     if (guard) guard.requestAction(() => void perform());
     else void perform();
   };
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) requestClose();
-      }}
+    <HierarchyFormDialog
+      title={title}
+      busy={busy}
+      close={requestClose}
+      restoreFocus={restoreFocus}
     >
-      <DialogContent
-        closeDisabled={command.busy}
-        onCloseAutoFocus={(event) => {
+      <form
+        aria-label={title}
+        noValidate
+        className={hierarchyFormClass(true)}
+        onSubmit={async (event) => {
           event.preventDefault();
-          restoreFocus();
-        }}
-        onPointerDownOutside={(event) => event.preventDefault()}
-        onEscapeKeyDown={(event) => {
-          event.preventDefault();
-          requestClose();
+          if (busy || command.blocked || stale || !permitted) return;
+          if (mode === 'edit' && !changes.changed) return;
+          const input = command.validate(
+            mode === 'edit' ? propertyUpdateSchema : hierarchyLifecycleSchema,
+            mode === 'edit'
+              ? { ...values, version: snapshot.version }
+              : { reason, version: snapshot.version },
+          );
+          if (!input) return;
+          if (mode === 'lifecycle' && !confirmed) {
+            command.setErrors({
+              confirmation: 'Xác nhận thao tác trước khi tiếp tục.',
+            });
+            return;
+          }
+          const result = await command.run(() =>
+            mode === 'edit'
+              ? propertiesApi.update(
+                  snapshot.id,
+                  propertyUpdateSchema.parse(input),
+                )
+              : propertiesApi.lifecycle(
+                  snapshot.id,
+                  snapshot.status === 'active' ? 'deactivate' : 'reactivate',
+                  hierarchyLifecycleSchema.parse(input),
+                ),
+          );
+          if (!result) return;
+          const next = { ...snapshot, ...result };
+          command.accept(next);
+          committed(next);
+          setSnapshot(next);
+          setValues(next);
+          changes.acceptCommitted(next);
+          setReason('');
+          setConfirmed(false);
+          if (await command.finish()) close();
         }}
       >
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>
-            {snapshot.code} · {snapshot.name}
-            {mode === 'lifecycle'
-              ? ' · Thao tác này không tự thay đổi tòa nhà, tầng hoặc phân quyền.'
-              : ' · Mã khu trọ được giữ nguyên.'}
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          aria-label={title}
-          noValidate
-          className="space-y-4"
-          onSubmit={async (event) => {
-            event.preventDefault();
-            if (command.busy || command.blocked || stale || !permitted) return;
-            if (mode === 'edit' && !changes.changed) return;
-            const input = command.validate(
-              mode === 'edit' ? propertyUpdateSchema : hierarchyLifecycleSchema,
-              mode === 'edit'
-                ? { ...values, version: snapshot.version }
-                : { reason, version: snapshot.version },
-            );
-            if (!input) return;
-            if (mode === 'lifecycle' && !confirmed) {
-              command.setErrors({
-                confirmation: 'Xác nhận thao tác trước khi tiếp tục.',
-              });
-              return;
-            }
-            const result = await command.run(() =>
-              mode === 'edit'
-                ? propertiesApi.update(
-                    snapshot.id,
-                    propertyUpdateSchema.parse(input),
-                  )
-                : propertiesApi.lifecycle(
-                    snapshot.id,
-                    snapshot.status === 'active' ? 'deactivate' : 'reactivate',
-                    hierarchyLifecycleSchema.parse(input),
-                  ),
-            );
-            if (!result) return;
-            const next = { ...snapshot, ...result };
-            command.accept(next);
-            committed(next);
-            setSnapshot(next);
-            setValues(next);
-            changes.acceptCommitted(next);
-            setReason('');
-            setConfirmed(false);
-            if (await command.finish()) close();
-          }}
-        >
-          <fieldset disabled={command.busy} className="space-y-4">
+        <HierarchyFormBody modal>
+          <fieldset disabled={busy} className="space-y-4">
             {mode === 'edit' ? (
               <PropertyFields
                 values={values}
@@ -624,7 +677,7 @@ export const PropertyDialog = ({
               <Button
                 type="button"
                 variant="outline"
-                disabled={command.busy}
+                disabled={busy}
                 onClick={reload}
               >
                 Tải lại khu trọ
@@ -642,16 +695,18 @@ export const PropertyDialog = ({
                 <Button
                   type="button"
                   variant="secondary"
-                  disabled={command.isRecovering}
-                  onClick={() => void command.recover()}
+                  disabled={busy}
+                  onClick={() => void recover()}
                 >
                   Thử tải lại dữ liệu
                 </Button>
               )}
             </div>
           )}
+        </HierarchyFormBody>
+        <HierarchyFormFooter modal>
           <FormActionBar
-            pending={command.busy}
+            pending={busy}
             unchanged={mode === 'edit' && !changes.changed}
             disabledReason={
               command.blocked || stale || !permitted
@@ -661,8 +716,8 @@ export const PropertyDialog = ({
             submitLabel={mode === 'edit' ? 'Lưu thay đổi' : 'Xác nhận'}
             onCancel={requestClose}
           />
-        </form>
-      </DialogContent>
-    </Dialog>
+        </HierarchyFormFooter>
+      </form>
+    </HierarchyFormDialog>
   );
 };

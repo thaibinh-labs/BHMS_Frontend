@@ -1,3 +1,4 @@
+import { act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
 import { screen, userEvent, view, waitFor } from '@/testing/test-utils';
@@ -180,6 +181,8 @@ test('common action presets keep short direct text, descriptive overflow links a
   );
   const direct = screen.getByRole('link', { name: 'Quay lại danh sách' });
   expect(direct).toHaveTextContent('Quay lại');
+  // Decorative SVGs intentionally have no accessible role.
+  // eslint-disable-next-line testing-library/no-node-access
   expect(direct.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   rerender(
     <MemoryRouter>
@@ -198,6 +201,7 @@ test('common action presets keep short direct text, descriptive overflow links a
     name: 'Quay lại danh sách',
   });
   expect(back).toHaveAttribute('href', '/app/users?scope=all');
+  // eslint-disable-next-line testing-library/no-node-access
   expect(back.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
 });
 
@@ -238,4 +242,117 @@ test('external form association keeps native submission and blocks unchanged/pen
   await waitFor(() =>
     expect(screen.getByRole('status')).toHaveTextContent('Đang lưu thay đổi'),
   );
+});
+
+test('leading breadcrumbs collapse earliest ancestors, retain navigable history and expand on resize', async () => {
+  let width = 320;
+  const geometry = vi
+    .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+    .mockImplementation(function (this: HTMLElement) {
+      return {
+        width: this.tagName === 'NAV' ? width : 100,
+        height: 44,
+        x: 0,
+        y: 0,
+        top: 0,
+        bottom: 44,
+        left: 0,
+        right: 100,
+        toJSON: () => ({}),
+      };
+    });
+  try {
+    view(
+      <MemoryRouter>
+        <PageShell
+          title="Tầng một"
+          breadcrumbCollapse="leading"
+          breadcrumbs={[
+            { label: 'BHMS', href: '/app' },
+            { label: 'Khu trọ và phòng', href: '/app/properties' },
+            { label: 'Khu trọ', href: '/app/properties/p' },
+            { label: 'Tòa nhà', href: '/app/properties/p/buildings/b' },
+            { label: 'Tầng một' },
+          ]}
+        />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.queryByRole('link', { name: 'Trang chủ' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Tòa nhà' })).toHaveAttribute(
+      'href',
+      '/app/properties/p/buildings/b',
+    );
+    const user = userEvent.setup();
+    await user.click(
+      screen.getByRole('button', { name: 'Hiển thị các cấp trước' }),
+    );
+    expect(
+      await screen.findByRole('menuitem', { name: 'Trang chủ' }),
+    ).toHaveAttribute('href', '/app');
+    expect(screen.getByRole('menuitem', { name: 'Khu trọ' })).toHaveAttribute(
+      'href',
+      '/app/properties/p',
+    );
+    expect(document.body).not.toHaveStyle({ pointerEvents: 'none' });
+    await user.keyboard('{Escape}');
+    expect(
+      screen.getByRole('button', { name: 'Hiển thị các cấp trước' }),
+    ).toHaveFocus();
+    width = 80;
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
+    expect(
+      screen.queryByRole('link', { name: 'Tòa nhà' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText('Tầng một', { selector: '[aria-current="page"]' }),
+    ).toBeInTheDocument();
+    width = 1000;
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
+    expect(screen.getByRole('link', { name: 'Trang chủ' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Hiển thị các cấp trước' }),
+    ).not.toBeInTheDocument();
+  } finally {
+    geometry.mockRestore();
+  }
+});
+
+test('page overflow remains nonmodal, restores focus and renders success actions', async () => {
+  const user = userEvent.setup();
+  const action: PageAction = {
+    id: 'reactivate',
+    kind: 'command',
+    label: 'Kích hoạt lại khu trọ',
+    shortLabel: 'Kích hoạt lại',
+    tone: 'success',
+    onSelect: vi.fn(),
+  };
+  const { rerender } = view(
+    <MemoryRouter>
+      <PageActionBar actions={[action]} />
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole('button', { name: action.label })).toHaveClass(
+    'bg-success',
+  );
+  rerender(
+    <MemoryRouter>
+      <PageActionBar actions={[{ ...action, placement: 'overflow' }]} />
+    </MemoryRouter>,
+  );
+  const trigger = screen.getByRole('button', { name: 'Thêm thao tác trang' });
+  await user.click(trigger);
+  expect(
+    await screen.findByRole('menuitem', { name: action.label }),
+  ).toHaveClass('text-success');
+  expect(document.body).not.toHaveStyle({ pointerEvents: 'none' });
+  expect(document.body).not.toHaveAttribute('data-scroll-locked');
+  await user.keyboard('{Escape}');
+  expect(trigger).toHaveFocus();
 });

@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 
 import {
   FormActionBar,
@@ -8,13 +8,6 @@ import {
   backToListAction,
 } from '@/components/layouts';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
 import { FieldError } from '@/components/ui/form/field-error';
 import { QueryState } from '@/features/access/components/access-common';
 import { useFormChanges } from '@/lib/form-changes';
@@ -36,13 +29,30 @@ import {
   hierarchyParentReturnHref,
 } from '../lib/property-navigation';
 
+import {
+  HierarchyFormDialog,
+  HierarchyFormBody,
+  HierarchyFormFooter,
+  hierarchyFormClass,
+  useHierarchyRecovery,
+} from './hierarchy-form-dialog';
 import { PropertyField, usePropertyCommand } from './property-form';
 
 export const BuildingCreate = ({ propertyId }: { propertyId: string }) => {
   const context = usePropertyContext();
   return (
     <PageShell
+      breadcrumbCollapse="leading"
       title="Tạo tòa nhà"
+      breadcrumbs={[
+        { label: 'BHMS', href: '/app' },
+        { label: 'Khu trọ và phòng', href: '/app/properties' },
+        {
+          label: context.property?.name ?? 'Khu trọ',
+          href: propertyHref(propertyId),
+        },
+        { label: 'Tạo tòa nhà' },
+      ]}
       contentWidth="narrow"
       actions={[backToListAction(propertyHref(propertyId))]}
     >
@@ -58,6 +68,23 @@ export const BuildingCreate = ({ propertyId }: { propertyId: string }) => {
     </PageShell>
   );
 };
+
+export const BuildingCreateDialog = ({
+  propertyId,
+  close,
+  restoreFocus,
+}: {
+  propertyId: string;
+  close: () => void;
+  restoreFocus: () => void;
+}) => (
+  <BuildingForm
+    propertyId={propertyId}
+    mode="create"
+    close={close}
+    restoreFocus={restoreFocus}
+  />
+);
 
 export const BuildingDialog = ({
   initial,
@@ -116,6 +143,7 @@ const BuildingForm = ({
   const dirty = !created && (changes.changed || Boolean(reason) || confirmed);
   const busy = command.busy || command.isRecovering || loading;
   useDirtyForm(dirty, busy);
+  const recover = useHierarchyRecovery(command, close);
   const back = hierarchyParentReturnHref(
     location.search,
     propertyHref(propertyId),
@@ -151,6 +179,10 @@ const BuildingForm = ({
       if (path) navigate(path);
     };
     if (busy) return;
+    if (close && !path && mode !== 'lifecycle') {
+      action();
+      return;
+    }
     if (guard)
       guard.requestAction(action, { afterDialogClose: Boolean(close) });
     else action();
@@ -192,7 +224,7 @@ const BuildingForm = ({
     <form
       noValidate
       aria-label={title}
-      className="space-y-4"
+      className={hierarchyFormClass(Boolean(close))}
       onSubmit={async (event) => {
         event.preventDefault();
         if (
@@ -262,7 +294,7 @@ const BuildingForm = ({
         setConfirmed(false);
         if (mode === 'create') setCreated(result);
         if (await command.finish()) {
-          if (mode === 'create') {
+          if (mode === 'create' && !close) {
             const action = () =>
               navigate(buildingHref(propertyId, result.id, back));
             if (guard) guard.approved(action);
@@ -271,185 +303,170 @@ const BuildingForm = ({
         }
       }}
     >
-      <p className="text-sm">
-        Khu trọ:{' '}
-        <Link className="underline" to={propertyHref(propertyId)}>
-          {context.property?.code} · {context.property?.name}
-        </Link>
-      </p>
-      <fieldset disabled={busy || Boolean(created)} className="space-y-4">
-        {mode === 'lifecycle' ? (
-          <>
-            <p className="text-sm">
-              Không tự thay đổi tầng hoặc phân quyền. Tầng đang hoạt động có thể
-              ngăn việc ngưng tòa nhà.
-            </p>
-            <PropertyField
-              label="Lý do"
-              name="reason"
-              value={reason}
-              maxLength={500}
-              error={command.errors.reason}
-              onChange={(event) => setReason(event.target.value)}
-            />
-            <label
-              className="flex min-h-11 items-center gap-3"
-              htmlFor="field-confirmation"
-            >
-              <input
-                id="field-confirmation"
-                name="confirmation"
-                type="checkbox"
-                checked={confirmed}
-                onChange={(event) => setConfirmed(event.target.checked)}
-                aria-invalid={Boolean(command.errors.confirmation)}
-                aria-describedby={
-                  command.errors.confirmation ? 'error-confirmation' : undefined
+      <HierarchyFormBody modal={Boolean(close)}>
+        <fieldset
+          disabled={busy || Boolean(created)}
+          className={
+            mode === 'lifecycle' ? 'space-y-4' : 'grid gap-4 sm:grid-cols-2'
+          }
+        >
+          {mode === 'lifecycle' ? (
+            <>
+              <p className="text-sm">
+                Không tự thay đổi tầng hoặc phân quyền. Tầng đang hoạt động có
+                thể ngăn việc ngưng tòa nhà.
+              </p>
+              <PropertyField
+                label="Lý do"
+                name="reason"
+                value={reason}
+                maxLength={500}
+                error={command.errors.reason}
+                onChange={(event) => setReason(event.target.value)}
+              />
+              <label
+                className="flex min-h-11 items-center gap-3"
+                htmlFor="field-confirmation"
+              >
+                <input
+                  id="field-confirmation"
+                  name="confirmation"
+                  type="checkbox"
+                  checked={confirmed}
+                  onChange={(event) => setConfirmed(event.target.checked)}
+                  aria-invalid={Boolean(command.errors.confirmation)}
+                  aria-describedby={
+                    command.errors.confirmation
+                      ? 'error-confirmation'
+                      : undefined
+                  }
+                />
+                Tôi xác nhận thao tác với tòa nhà này.
+              </label>
+              <FieldError
+                id="error-confirmation"
+                message={command.errors.confirmation}
+              />
+            </>
+          ) : (
+            <>
+              <PropertyField
+                label="Mã tòa nhà"
+                name="code"
+                readOnly={mode !== 'create'}
+                maxLength={32}
+                value={values.code}
+                error={command.errors.code}
+                onChange={(event) =>
+                  setValues({ ...values, code: event.target.value })
                 }
               />
-              Tôi xác nhận thao tác với tòa nhà này.
-            </label>
-            <FieldError
-              id="error-confirmation"
-              message={command.errors.confirmation}
-            />
-          </>
-        ) : (
-          <>
-            <PropertyField
-              label="Mã tòa nhà"
-              name="code"
-              readOnly={mode !== 'create'}
-              maxLength={32}
-              value={values.code}
-              error={command.errors.code}
-              onChange={(event) =>
-                setValues({ ...values, code: event.target.value })
-              }
-            />
-            <p className="text-sm text-muted-foreground">
-              Khu trọ và mã không thể thay đổi sau khi tạo.
+              <PropertyField
+                label="Tên tòa nhà"
+                name="name"
+                maxLength={200}
+                value={values.name}
+                error={command.errors.name}
+                onChange={(event) =>
+                  setValues({ ...values, name: event.target.value })
+                }
+              />
+            </>
+          )}
+        </fieldset>
+        {(!allowed || stale || command.error || command.refreshFailed) && (
+          <div
+            role="region"
+            aria-label="Khôi phục tòa nhà"
+            className="space-y-3 rounded-control border p-3"
+          >
+            <p>
+              {command.refreshFailed
+                ? 'Đã lưu thay đổi. Chưa tải lại được dữ liệu.'
+                : command.error?.kind === 'unexpected'
+                  ? 'Chưa xác định kết quả ghi. Kiểm tra dữ liệu trước khi thử lại.'
+                  : !allowed
+                    ? 'Cần quyền quản lý và khu trọ đang hoạt động để thực hiện thao tác này. Bản nháp vẫn được giữ.'
+                    : command.error?.kind === 'lifecycle-conflict'
+                      ? 'Không thể chuyển trạng thái. Kiểm tra khu trọ và danh sách tầng; bản nháp vẫn được giữ.'
+                      : 'Bản nháp vẫn được giữ. Tải lại dữ liệu trước khi tiếp tục.'}
             </p>
-            <PropertyField
-              label="Tên tòa nhà"
-              name="name"
-              maxLength={200}
-              value={values.name}
-              error={command.errors.name}
-              onChange={(event) =>
-                setValues({ ...values, name: event.target.value })
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={reload}
+            >
+              Tải lại dữ liệu
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={busy}
+              onClick={() =>
+                leave(snapshot ? buildingHref(propertyId, snapshot.id) : back)
               }
-            />
-          </>
+            >
+              Kiểm tra cấu trúc
+            </Button>
+            {command.refreshFailed && (
+              <Button
+                type="button"
+                disabled={busy}
+                onClick={() => void recover()}
+              >
+                Thử tải lại dữ liệu
+              </Button>
+            )}
+            {created && (
+              <Button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  leave(buildingHref(propertyId, created.id, back))
+                }
+              >
+                Mở tòa nhà đã tạo
+              </Button>
+            )}
+            {mode === 'create' && command.error?.kind === 'unexpected' && (
+              <Button type="button" onClick={() => command.setError(null)}>
+                Đã kiểm tra, cho phép thử lại
+              </Button>
+            )}
+          </div>
         )}
-      </fieldset>
-      {(!allowed || stale || command.error || command.refreshFailed) && (
-        <div
-          role="region"
-          aria-label="Khôi phục tòa nhà"
-          className="space-y-3 rounded-control border p-3"
-        >
-          <p>
-            {command.refreshFailed
-              ? 'Đã lưu thay đổi. Chưa tải lại được dữ liệu.'
-              : command.error?.kind === 'unexpected'
-                ? 'Chưa xác định kết quả ghi. Kiểm tra dữ liệu trước khi thử lại.'
-                : !allowed
-                  ? 'Cần quyền quản lý và khu trọ đang hoạt động để thực hiện thao tác này. Bản nháp vẫn được giữ.'
-                  : command.error?.kind === 'lifecycle-conflict'
-                    ? 'Không thể chuyển trạng thái. Kiểm tra khu trọ và danh sách tầng; bản nháp vẫn được giữ.'
-                    : 'Bản nháp vẫn được giữ. Tải lại dữ liệu trước khi tiếp tục.'}
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busy}
-            onClick={reload}
-          >
-            Tải lại dữ liệu
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={busy}
-            onClick={() =>
-              leave(snapshot ? buildingHref(propertyId, snapshot.id) : back)
-            }
-          >
-            Kiểm tra cấu trúc
-          </Button>
-          {command.refreshFailed && (
-            <Button
-              type="button"
-              disabled={busy}
-              onClick={() => void command.recover()}
-            >
-              Thử tải lại dữ liệu
-            </Button>
-          )}
-          {created && (
-            <Button
-              type="button"
-              disabled={busy}
-              onClick={() => leave(buildingHref(propertyId, created.id, back))}
-            >
-              Mở tòa nhà đã tạo
-            </Button>
-          )}
-          {mode === 'create' && command.error?.kind === 'unexpected' && (
-            <Button type="button" onClick={() => command.setError(null)}>
-              Đã kiểm tra, cho phép thử lại
-            </Button>
-          )}
-        </div>
-      )}
-      <FormActionBar
-        pending={busy}
-        unchanged={mode === 'edit' && !changes.changed}
-        disabledReason={
-          command.blocked || !allowed || stale || created
-            ? 'Cần kiểm tra lại dữ liệu và quyền thực hiện.'
-            : undefined
-        }
-        submitLabel={
-          mode === 'create'
-            ? 'Tạo tòa nhà'
-            : mode === 'edit'
-              ? 'Lưu thay đổi'
-              : 'Xác nhận'
-        }
-        onCancel={() => leave(close ? undefined : back)}
-      />
+      </HierarchyFormBody>
+      <HierarchyFormFooter modal={Boolean(close)}>
+        <FormActionBar
+          pending={busy}
+          unchanged={mode === 'edit' && !changes.changed}
+          disabledReason={
+            command.blocked || !allowed || stale || created
+              ? 'Cần kiểm tra lại dữ liệu và quyền thực hiện.'
+              : undefined
+          }
+          submitLabel={
+            mode === 'create'
+              ? 'Tạo tòa nhà'
+              : mode === 'edit'
+                ? 'Lưu thay đổi'
+                : 'Xác nhận'
+          }
+          onCancel={() => leave(close ? undefined : back)}
+        />
+      </HierarchyFormFooter>
     </form>
   );
-  if (mode === 'create') return form;
+  if (mode === 'create' && !close) return form;
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) leave();
-      }}
+    <HierarchyFormDialog
+      title={title}
+      busy={busy}
+      close={() => leave()}
+      restoreFocus={restoreFocus}
     >
-      <DialogContent
-        closeDisabled={busy}
-        onPointerDownOutside={(event) => event.preventDefault()}
-        onEscapeKeyDown={(event) => {
-          event.preventDefault();
-          leave();
-        }}
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          restoreFocus?.();
-        }}
-      >
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>
-            {snapshot?.code} · {snapshot?.name}
-          </DialogDescription>
-        </DialogHeader>
-        {form}
-      </DialogContent>
-    </Dialog>
+      {form}
+    </HierarchyFormDialog>
   );
 };

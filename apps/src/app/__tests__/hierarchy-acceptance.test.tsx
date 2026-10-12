@@ -91,6 +91,95 @@ const edit = async (kind: 'tòa nhà' | 'tầng') => {
   );
   return await screen.findByRole('dialog');
 };
+test.each(['buildings', 'floors'] as const)(
+  '%s filters hide failed cached reads and detail links retain list context',
+  async (kind) => {
+    seed();
+    const isBuildingList = kind === 'buildings';
+    const path = isBuildingList
+      ? `/app/properties/${p}?propertyId=${p}`
+      : buildingPath();
+    const collection = isBuildingList
+      ? apiRoutes.buildings.collection(p)
+      : apiRoutes.floors.collection(p, mockBuildings[0].id);
+    const noun = isBuildingList ? 'tòa nhà' : 'tầng';
+    const item = isBuildingList ? mockBuildings[0] : mockFloors[0];
+    const router = await mount(path);
+    const section = within(
+      await screen.findByRole('region', {
+        name: isBuildingList ? 'Tòa nhà' : 'Tầng',
+      }),
+    );
+    await section.findByRole('table');
+    server.use(
+      http.get(`*${collection}`, () =>
+        HttpResponse.json({ title: 'Unavailable' }, { status: 503 }),
+      ),
+    );
+    await act(async () => {
+      await capturedClient.invalidateQueries({
+        predicate: (query) => query.queryKey[3] === kind,
+      });
+    });
+    await section.findByRole('button', { name: 'Thử lại' });
+    expect(section.queryByRole('table')).not.toBeInTheDocument();
+    server.resetHandlers();
+    await userEvent.click(section.getByRole('button', { name: 'Thử lại' }));
+    await section.findByRole('table');
+    await userEvent.click(
+      section.getByRole('combobox', { name: 'Trạng thái' }),
+    );
+    await userEvent.click(
+      await screen.findByRole('option', {
+        name: 'Ngưng hoạt động',
+      }),
+    );
+    await section.findByText(`Không tìm thấy ${noun}`);
+    expect(section.queryByRole('table')).not.toBeInTheDocument();
+    await userEvent.click(section.getByRole('button', { name: 'Xóa bộ lọc' }));
+    await section.findByRole('table');
+    await userEvent.type(section.getByLabelText(`Tìm ${noun}`), item.code);
+    await waitFor(() =>
+      expect(new URLSearchParams(router.state.location.search).get('q')).toBe(
+        item.code,
+      ),
+    );
+    const actionName = `Xem chi tiết ${noun} ${item.code} · ${item.name}`;
+    await waitFor(() => {
+      const href = section
+        .getByRole('link', { name: actionName })
+        .getAttribute('href')!;
+      const returnTo = new URL(href, 'https://bhms.local').searchParams.get(
+        'returnTo',
+      );
+      expect(returnTo).toContain(`q=${item.code}`);
+      expect(
+        capturedClient.isFetching({
+          predicate: (query) => query.queryKey[3] === kind,
+        }),
+      ).toBe(0);
+    });
+    const detailLink = section.getByRole('link', {
+      name: actionName,
+    });
+    expect(detailLink).toHaveAttribute(
+      'href',
+      section
+        .getByRole('link', { name: `${item.code} · ${item.name}` })
+        .getAttribute('href'),
+    );
+    await userEvent.click(detailLink);
+    await screen.findByRole('heading', {
+      name: `${item.code} · ${item.name}`,
+      level: 1,
+    });
+    const returnTo = new URLSearchParams(router.state.location.search).get(
+      'returnTo',
+    );
+    expect(returnTo).toContain(`q=${item.code}`);
+  },
+);
+
 test('pending Building write blocks duplicate submit and dismissal until authoritative completion', async () => {
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
@@ -233,8 +322,265 @@ test('server Floor order validation maps its wire field once and focuses the fie
   await userEvent.clear(dialog.getByLabelText('Thứ tự hiển thị'));
   await userEvent.type(dialog.getByLabelText('Thứ tự hiển thị'), '8');
   await userEvent.click(dialog.getByRole('button', { name: 'Lưu thay đổi' }));
-  await dialog.findByText('Choose a supported order.');
+  await dialog.findByText(
+    'Thứ tự hiển thị phải là số nguyên từ 0 đến 2147483647.',
+  );
+  expect(
+    dialog.queryByText('Choose a supported order.'),
+  ).not.toBeInTheDocument();
   expect(dialog.getByLabelText('Thứ tự hiển thị')).toHaveFocus();
   expect(useNotifications.getState().notifications).toHaveLength(1);
+  expect(useNotifications.getState().notifications[0].message).toBe(
+    'Thứ tự hiển thị phải là số nguyên từ 0 đến 2147483647.',
+  );
   expect(useNotifications.getState().queue).toHaveLength(0);
+});
+
+const createCases = [
+  {
+    noun: 'khu trọ',
+    path: '/app/properties',
+    collection: () => apiRoutes.properties.collection,
+  },
+  {
+    noun: 'tòa nhà',
+    path: `/app/properties/${p}?propertyId=${p}`,
+    collection: () => apiRoutes.buildings.collection(p),
+  },
+  {
+    noun: 'tầng',
+    path: buildingPath(),
+    collection: () => apiRoutes.floors.collection(p, mockBuildings[0].id),
+  },
+];
+
+test.each(createCases)(
+  '$noun creation opens a modal and retains the filtered list after success',
+  async ({ noun, path, collection }) => {
+    const initial = `${path}${path.includes('?') ? '&' : '?'}q=MODAL&status=active&page=2`;
+    const writes = vi.fn();
+    server.events.on('request:start', ({ request }) => {
+      if (
+        request.method === 'POST' &&
+        new URL(request.url).pathname === collection()
+      )
+        writes();
+    });
+    const router = await mount(initial);
+    const opener = await screen.findByRole('button', { name: `Tạo ${noun}` });
+    const before = router.state.location;
+    await userEvent.click(opener);
+    const dialog = within(
+      await screen.findByRole('dialog', { name: `Tạo ${noun}` }),
+    );
+    expect(router.state.location).toBe(before);
+    await userEvent.click(dialog.getByRole('button', { name: `Tạo ${noun}` }));
+    expect(dialog.getByLabelText(`Mã ${noun}`)).toHaveFocus();
+    expect(writes).not.toHaveBeenCalled();
+    await userEvent.type(dialog.getByLabelText(`Mã ${noun}`), 'MODAL');
+    await userEvent.type(dialog.getByLabelText(`Tên ${noun}`), 'Modal created');
+    await userEvent.click(dialog.getByRole('button', { name: `Tạo ${noun}` }));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(router.state.location).toBe(before);
+    expect(writes).toHaveBeenCalledTimes(1);
+    expect(opener).toHaveFocus();
+    await userEvent.click(opener);
+    expect(await screen.findByLabelText(`Mã ${noun}`)).toHaveValue('');
+    await userEvent.type(screen.getByLabelText(`Mã ${noun}`), 'Discard');
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Hủy' }),
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    server.events.removeAllListeners();
+  },
+);
+
+test.each(createCases)(
+  '$noun committed creation recovers without repeating the write',
+  async ({ noun, path, collection }) => {
+    let saved = false;
+    let failRefresh = true;
+    const writes = vi.fn();
+    server.events.on('request:start', ({ request }) => {
+      if (
+        request.method === 'POST' &&
+        new URL(request.url).pathname === collection()
+      ) {
+        saved = true;
+        writes();
+      }
+    });
+    server.use(
+      http.get(`*${collection()}`, () => {
+        if (saved && failRefresh)
+          return HttpResponse.json({ title: 'Unavailable' }, { status: 503 });
+      }),
+    );
+    const router = await mount(path);
+    await userEvent.click(
+      await screen.findByRole('button', { name: `Tạo ${noun}` }),
+    );
+    const dialog = within(await screen.findByRole('dialog'));
+    await userEvent.type(dialog.getByLabelText(`Mã ${noun}`), 'RECOVER');
+    await userEvent.type(
+      dialog.getByLabelText(`Tên ${noun}`),
+      'Committed creation',
+    );
+    await userEvent.click(dialog.getByRole('button', { name: `Tạo ${noun}` }));
+    await dialog.findByText(/Chưa tải lại được dữ liệu/);
+    expect(dialog.getByRole('button', { name: `Tạo ${noun}` })).toBeDisabled();
+    fireEvent.submit(dialog.getByRole('form'));
+    expect(writes).toHaveBeenCalledTimes(1);
+    failRefresh = false;
+    await userEvent.click(
+      dialog.getByRole('button', { name: 'Thử tải lại dữ liệu' }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(writes).toHaveBeenCalledTimes(1);
+    expect(
+      `${router.state.location.pathname}${router.state.location.search}`,
+    ).toBe(path);
+    server.events.removeAllListeners();
+  },
+);
+
+test.each(createCases)(
+  '$noun create command is absent for read-only actors',
+  async ({ noun, path }) => {
+    await mount(path, 'cashier');
+    await screen.findByRole('heading', { level: 1 });
+    expect(
+      screen.queryByRole('button', { name: `Tạo ${noun}` }),
+    ).not.toBeInTheDocument();
+  },
+);
+
+test('Floor invalid integer/range inputs produce Vietnamese errors without writes', async () => {
+  const writes = vi.fn();
+  server.events.on('request:start', ({ request }) => {
+    if (
+      request.method === 'POST' &&
+      new URL(request.url).pathname ===
+        apiRoutes.floors.collection(p, mockBuildings[0].id)
+    )
+      writes();
+  });
+  await mount(buildingPath());
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Tạo tầng' }),
+  );
+  const dialog = within(await screen.findByRole('dialog'));
+  await userEvent.type(dialog.getByLabelText('Mã tầng'), 'INVALID');
+  await userEvent.type(dialog.getByLabelText('Tên tầng'), 'Invalid order');
+  for (const value of ['abc', '1.5', '-1', '2147483648']) {
+    fireEvent.change(dialog.getByLabelText('Thứ tự hiển thị'), {
+      target: { value },
+    });
+    await userEvent.click(dialog.getByRole('button', { name: 'Tạo tầng' }));
+    expect(dialog.getByLabelText('Thứ tự hiển thị')).toHaveFocus();
+    expect(dialog.getByText(/Thứ tự hiển thị phải/)).toBeInTheDocument();
+    expect(writes).not.toHaveBeenCalled();
+  }
+  server.events.removeAllListeners();
+});
+
+test.each(createCases)(
+  '$noun saving blocks modal dismissal and duplicate creation',
+  async ({ noun, path, collection }) => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const writes = vi.fn();
+    server.use(
+      http.post(`*${collection()}`, async ({ request }) => {
+        writes();
+        const values = (await request.json()) as Record<string, unknown>;
+        await gate;
+        return HttpResponse.json({
+          id: crypto.randomUUID(),
+          propertyId: p,
+          buildingId: mockBuildings[0].id,
+          address: null,
+          description: null,
+          displayOrder: null,
+          ...values,
+          status: 'active',
+          version: 1,
+        });
+      }),
+    );
+    await mount(path);
+    await userEvent.click(
+      await screen.findByRole('button', { name: `Tạo ${noun}` }),
+    );
+    const dialog = within(await screen.findByRole('dialog'));
+    await userEvent.type(dialog.getByLabelText(`Mã ${noun}`), 'PENDING');
+    await userEvent.type(
+      dialog.getByLabelText(`Tên ${noun}`),
+      'Pending creation',
+    );
+    await userEvent.click(dialog.getByRole('button', { name: `Tạo ${noun}` }));
+    await waitFor(() => expect(writes).toHaveBeenCalledTimes(1));
+    expect(dialog.getByRole('button', { name: 'Close dialog' })).toBeDisabled();
+    expect(dialog.getByRole('button', { name: 'Hủy' })).toBeDisabled();
+    await userEvent.keyboard('{Escape}');
+    fireEvent.submit(dialog.getByRole('form'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(writes).toHaveBeenCalledTimes(1);
+    await act(async () => release());
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+  },
+);
+
+test('Floor creation preserves committed recovery when the parent detail refresh fails', async () => {
+  let saved = false;
+  let failRefresh = true;
+  const writes = vi.fn();
+  server.events.on('request:start', ({ request }) => {
+    if (
+      request.method === 'POST' &&
+      new URL(request.url).pathname ===
+        apiRoutes.floors.collection(p, mockBuildings[0].id)
+    ) {
+      saved = true;
+      writes();
+    }
+  });
+  server.use(
+    http.get(`*${apiRoutes.buildings.detail(p, mockBuildings[0].id)}`, () => {
+      if (saved && failRefresh)
+        return HttpResponse.json({ title: 'Unavailable' }, { status: 503 });
+    }),
+  );
+  await mount(buildingPath());
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Tạo tầng' }),
+  );
+  const dialog = within(await screen.findByRole('dialog'));
+  await userEvent.type(dialog.getByLabelText('Mã tầng'), 'PARENT-FAIL');
+  await userEvent.type(dialog.getByLabelText('Tên tầng'), 'Committed floor');
+  await userEvent.click(dialog.getByRole('button', { name: 'Tạo tầng' }));
+  await dialog.findByText(/Chưa tải lại được dữ liệu/);
+  expect(dialog.getByLabelText('Mã tầng')).toHaveValue('PARENT-FAIL');
+  expect(writes).toHaveBeenCalledTimes(1);
+  failRefresh = false;
+  await userEvent.click(
+    dialog.getByRole('button', { name: 'Thử tải lại dữ liệu' }),
+  );
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+  );
+  expect(writes).toHaveBeenCalledTimes(1);
+  expect(
+    await screen.findByRole('link', { name: 'PARENT-FAIL · Committed floor' }),
+  ).toBeInTheDocument();
+  server.events.removeAllListeners();
 });

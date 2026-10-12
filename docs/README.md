@@ -102,6 +102,7 @@ Dated results and limitations; historical passes do not establish current live a
 - [administration-foundation-verification](evidence/administration-foundation-verification.md)
 - [administration-users-verification](evidence/administration-users-verification.md)
 - [current-ui-verification](evidence/current-ui-verification.md)
+- [hierarchy-detail-ui-verification](evidence/hierarchy-detail-ui-verification.md)
 - [design-migration-verification](evidence/design-migration-verification.md)
 - [gate-1-verification](evidence/gate-1-verification.md)
 - [gate-a1-a2-verification](evidence/gate-a1-a2-verification.md)

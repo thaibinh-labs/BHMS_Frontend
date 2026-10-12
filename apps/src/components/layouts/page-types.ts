@@ -19,7 +19,7 @@ type ActionPresentation = {
   shortLabel?: string;
   icon?: ReactNode;
   priority?: 'primary' | 'secondary';
-  tone?: 'default' | 'destructive';
+  tone?: 'default' | 'destructive' | 'success';
   placement?: 'auto' | 'overflow';
   visible?: boolean;
   disabledReason?: string;

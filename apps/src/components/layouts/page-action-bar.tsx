@@ -16,6 +16,11 @@ import { resolveActionLayout } from './action-layout';
 import { ActionReason } from './action-reason';
 import type { PageAction } from './page-types';
 
+const toneClass = (action: PageAction) =>
+  action.tone === 'success'
+    ? 'border-success bg-success text-success-foreground hover:bg-success/90 hover:text-success-foreground'
+    : undefined;
+
 const variant = (action: PageAction) =>
   action.tone === 'destructive'
     ? 'destructive'
@@ -123,6 +128,7 @@ export const PageActionBar = ({
             key={action.id}
             className={cn(
               buttonVariants({ variant: variant(action), size: 'lg' }),
+              toneClass(action),
             )}
           >
             {(action.icon || action.pending) && <span className="size-4" />}
@@ -166,6 +172,7 @@ export const PageActionBar = ({
                   data-action-id={action.id}
                   className={cn(
                     buttonVariants({ variant: variant(action), size: 'lg' }),
+                    toneClass(action),
                     'h-auto min-h-touch max-w-full whitespace-normal opacity-50',
                   )}
                 >
@@ -176,7 +183,10 @@ export const PageActionBar = ({
                   asChild
                   size="lg"
                   variant={variant(action)}
-                  className="h-auto min-h-touch max-w-full whitespace-normal"
+                  className={cn(
+                    'h-auto min-h-touch max-w-full whitespace-normal',
+                    toneClass(action),
+                  )}
                 >
                   <Link
                     to={action.to}
@@ -193,7 +203,10 @@ export const PageActionBar = ({
                 type="button"
                 size="lg"
                 variant={variant(action)}
-                className="h-auto min-h-touch max-w-full whitespace-normal"
+                className={cn(
+                  'h-auto min-h-touch max-w-full whitespace-normal',
+                  toneClass(action),
+                )}
                 disabled={Boolean(reason)}
                 isLoading={action.pending}
                 aria-label={action.label}
@@ -216,7 +229,7 @@ export const PageActionBar = ({
         );
       })}
       {overflow.length > 0 && (
-        <DropdownMenu open={open} onOpenChange={setOpen}>
+        <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
           <DropdownMenuTrigger asChild>
             <Button
               ref={trigger}
@@ -270,7 +283,9 @@ export const PageActionBar = ({
                 className:
                   action.tone === 'destructive'
                     ? 'text-destructive-text'
-                    : undefined,
+                    : action.tone === 'success'
+                      ? 'text-success focus:text-success'
+                      : undefined,
               };
               return (
                 <Fragment key={action.id}>

@@ -1,0 +1,95 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router';
+
+import { HierarchyFilters, useHierarchyFilters } from './property-list';
+
+const Harness = () => {
+  const filters = useHierarchyFilters();
+  const location = useLocation();
+  const navigate = useNavigate();
+  return (
+    <>
+      <HierarchyFilters filters={filters} label="khu trọ" />
+      <output data-testid="url">{location.search}</output>
+      <button onClick={() => navigate('?q=external&page=3')}>
+        External URL
+      </button>
+      <button onClick={() => filters.update('status', 'active')}>Status</button>
+    </>
+  );
+};
+const mount = () =>
+  render(
+    <MemoryRouter initialEntries={['/app/properties?page=2']}>
+      <Harness />
+    </MemoryRouter>,
+  );
+const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+
+test('search drafts apply after 350ms of idle time and reset pagination', () => {
+  mount();
+  const search = screen.getByLabelText('Tìm khu trọ');
+  fireEvent.change(search, { target: { value: 'A' } });
+  advance(300);
+  fireEvent.change(search, { target: { value: 'An Bình' } });
+  expect(search).toHaveValue('An Bình');
+  advance(349);
+  expect(screen.getByTestId('url')).toHaveTextContent('?page=2');
+  advance(1);
+  expect(screen.getByTestId('url')).toHaveTextContent(
+    `?${new URLSearchParams({ q: 'An Bình' })}`,
+  );
+});
+
+test('IME composition never applies unfinished text', () => {
+  mount();
+  const search = screen.getByLabelText('Tìm khu trọ');
+  fireEvent.compositionStart(search);
+  fireEvent.change(search, { target: { value: 'Khu tro' } });
+  advance(1000);
+  expect(screen.getByTestId('url')).toHaveTextContent('?page=2');
+  fireEvent.change(search, { target: { value: 'Khu trọ' } });
+  fireEvent.compositionEnd(search);
+  advance(349);
+  expect(screen.getByTestId('url')).toHaveTextContent('?page=2');
+  advance(1);
+  expect(screen.getByTestId('url')).toHaveTextContent(
+    `?${new URLSearchParams({ q: 'Khu trọ' })}`,
+  );
+});
+
+test('status is immediate and preserves the pending search draft', () => {
+  mount();
+  fireEvent.change(screen.getByLabelText('Tìm khu trọ'), {
+    target: { value: 'Draft' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Status' }));
+  expect(screen.getByTestId('url')).toHaveTextContent('?status=active');
+  expect(screen.getByLabelText('Tìm khu trọ')).toHaveValue('Draft');
+  advance(350);
+  expect(screen.getByTestId('url')).toHaveTextContent('?status=active&q=Draft');
+});
+
+test('reset clears pending and applied filters and cancels stale work', () => {
+  mount();
+  fireEvent.change(screen.getByLabelText('Tìm khu trọ'), {
+    target: { value: 'Pending' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Xóa bộ lọc' }));
+  expect(screen.getByLabelText('Tìm khu trọ')).toHaveValue('');
+  advance(1000);
+  expect(screen.getByTestId('url')).toBeEmptyDOMElement();
+});
+
+test('external navigation synchronizes the input and cancels a stale timer', () => {
+  mount();
+  fireEvent.change(screen.getByLabelText('Tìm khu trọ'), {
+    target: { value: 'Stale' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'External URL' }));
+  expect(screen.getByLabelText('Tìm khu trọ')).toHaveValue('external');
+  advance(1000);
+  expect(screen.getByTestId('url')).toHaveTextContent('?q=external&page=3');
+});

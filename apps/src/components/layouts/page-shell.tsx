@@ -12,6 +12,7 @@ export type PageShellProps = Omit<HTMLAttributes<HTMLDivElement>, 'title'> & {
   title: string;
   breadcrumbs?: readonly PageBreadcrumbItem[];
   actions?: readonly PageAction[];
+  breadcrumbCollapse?: 'none' | 'leading';
   contentWidth?: PageWidth;
   headingPresentation?: 'hidden' | 'compact';
 };
@@ -20,6 +21,7 @@ export const PageShell = ({
   title,
   breadcrumbs = [],
   actions = [],
+  breadcrumbCollapse = 'none',
   contentWidth = 'fluid',
   headingPresentation = 'hidden',
   children,
@@ -36,7 +38,10 @@ export const PageShell = ({
           <div className="flex min-w-0 flex-wrap items-center gap-toolbar pb-4">
             {breadcrumbs.length > 0 && (
               <div className="min-w-0 flex-1 basis-64">
-                <PageBreadcrumb items={breadcrumbs} />
+                <PageBreadcrumb
+                  items={breadcrumbs}
+                  collapse={breadcrumbCollapse}
+                />
               </div>
             )}
             {actions.some((action) => action.visible !== false) && (
