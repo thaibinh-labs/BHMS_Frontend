@@ -1,0 +1,853 @@
+{
+  "capturedAt": "2026-10-12T08:42:26.157Z",
+  "sourceHead": "5ed85ef3837de70c375a2128547c37e25562b235",
+  "browser": "Microsoft Edge 155.0.4283.45",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "baseURL": "http://127.0.0.1:4179",
+  "apiMode": "Playwright interception; synthetic Owner/empty directories; no real backend traffic",
+  "cacheMode": "fresh browser context per route; service workers blocked; routing disables HTTP cache",
+  "assets": [
+    {
+      "path": "/_redirects",
+      "bytes": 18,
+      "gzipBytes": 38,
+      "sha256": "bd00766d6edbe8742fc1546343749db9adf898e447b0a109350182e41b9c4534"
+    },
+    {
+      "path": "/assets/access-policy-_7VWlR-T.js",
+      "bytes": 2632,
+      "gzipBytes": 1298,
+      "sha256": "49e7dbc7a8b1b0a050071743042526125a7daa3c686e553da5c6c7d80b29d8ca"
+    },
+    {
+      "path": "/assets/access-QGZ8KHzG.js",
+      "bytes": 30848,
+      "gzipBytes": 9991,
+      "sha256": "0a90a1bc1b9012b4ddb8acafcbab2816dab00a36a16fcc7f8a4c25515a0645a4"
+    },
+    {
+      "path": "/assets/browser-CvRTAACo.js",
+      "bytes": 101293,
+      "gzipBytes": 31192,
+      "sha256": "9272897e118a17d778a90b6e5cf22058e68c263cdd4b2c6f04411f4048f40055"
+    },
+    {
+      "path": "/assets/filter-x-D7nVWZCm.js",
+      "bytes": 396,
+      "gzipBytes": 295,
+      "sha256": "43a4ebf91cefdd69136355cf452078f7cc93642598d20b30d8ce68c1a5f3be01"
+    },
+    {
+      "path": "/assets/index-Chzn0LWd.js",
+      "bytes": 645101,
+      "gzipBytes": 204107,
+      "sha256": "6af2a2781d947f2cac09a20862cf375ab17b97a9660bd5a5bb36277b0c836e17"
+    },
+    {
+      "path": "/assets/index-Dr48E6Eg.css",
+      "bytes": 63878,
+      "gzipBytes": 11843,
+      "sha256": "8b7cef05527fb612bb68ee007eec96f202642bc63a743b64e8ee5e5ba1b011b8"
+    },
+    {
+      "path": "/assets/login-Cz8rVfqZ.js",
+      "bytes": 6593,
+      "gzipBytes": 2631,
+      "sha256": "a32b684557b2ee84e47bb5044b49ba3b46c2c01effce695628b38ecbf9b00ae1"
+    },
+    {
+      "path": "/assets/module-entry-BA3Z6WCQ.js",
+      "bytes": 20311,
+      "gzipBytes": 6874,
+      "sha256": "3b81e3dc693970ea987afccb1ab94805b2eeacb8bb5b5143b24ff16a33d5b01f"
+    },
+    {
+      "path": "/assets/properties-kGiB8hrD.js",
+      "bytes": 50803,
+      "gzipBytes": 13721,
+      "sha256": "cd419127c1bc17919c79881f744673cdafa0b41e5077fc1ff426981a46e65a2c"
+    },
+    {
+      "path": "/assets/status-badge-a7CGuVOF.js",
+      "bytes": 25674,
+      "gzipBytes": 9068,
+      "sha256": "7bf69dd09ddaab67a1088d629c5f5edcd1a67ec2546746c5f153591b22de5e6a"
+    },
+    {
+      "path": "/assets/switch-AO1rdIWH.js",
+      "bytes": 4648,
+      "gzipBytes": 2072,
+      "sha256": "453b4083886289faba19f9cad3c1abf16ddd5ed895d9d5e4a4c923cd6490511f"
+    },
+    {
+      "path": "/assets/user-editor-DVwNGaXH.js",
+      "bytes": 48225,
+      "gzipBytes": 16202,
+      "sha256": "6ce4c85e53391d9dd4908e2597ea4980e5a595e26fcd528efb054ab159958966"
+    },
+    {
+      "path": "/assets/users-DXCoIqaL.js",
+      "bytes": 28306,
+      "gzipBytes": 9326,
+      "sha256": "2585d9b060488e0b5eee496e92a96122c2962c28c7e07ffce8ca072991e63a80"
+    },
+    {
+      "path": "/assets/zod-DVKAazRY.js",
+      "bytes": 29187,
+      "gzipBytes": 10841,
+      "sha256": "94e8441d43d27c6130a428283d2e2ea45c26a458d1a7b6abd7481b18930db028"
+    },
+    {
+      "path": "/brand/bhms-logo.png",
+      "bytes": 1099434,
+      "gzipBytes": 872756,
+      "sha256": "8a7ac3fa6ed36f355b1cc2736d6f5a4c5d7d27d81973ec69877a1c2585610129"
+    },
+    {
+      "path": "/index.html",
+      "bytes": 759,
+      "gzipBytes": 448,
+      "sha256": "7fa7f2af24f53b21ef5121a6930ce36b9f447066beeb4bd792257d36490939e7"
+    },
+    {
+      "path": "/mockServiceWorker.js",
+      "bytes": 7515,
+      "gzipBytes": 2588,
+      "sha256": "37813784daf849ec5e70e9f5324cdd24236bb05deaa994c89b281f1d3a317621"
+    },
+    {
+      "path": "/robots.txt",
+      "bytes": 70,
+      "gzipBytes": 81,
+      "sha256": "e5ab0d231eeb01b4a982d1c79a6729cac9797ad15a69247e4f28ba6afc149b4c"
+    }
+  ],
+  "routes": [
+    {
+      "name": "login",
+      "route": "/login",
+      "authenticated": false,
+      "finalPath": "/login",
+      "status": 200,
+      "title": "Đăng nhập | BHMS",
+      "javascript": {
+        "files": 4,
+        "bytes": 685529,
+        "gzipBytes": 219651
+      },
+      "stylesheets": {
+        "files": 1,
+        "bytes": 63878,
+        "gzipBytes": 11843
+      },
+      "requestedAssets": [
+        "/assets/index-Chzn0LWd.js",
+        "/assets/index-Dr48E6Eg.css",
+        "/assets/login-Cz8rVfqZ.js",
+        "/assets/zod-DVKAazRY.js",
+        "/assets/switch-AO1rdIWH.js"
+      ],
+      "interceptedReads": [],
+      "blockedRequests": [
+        {
+          "method": "GET",
+          "origin": "https://rsms.me",
+          "path": "/inter/inter.css"
+        }
+      ],
+      "pageErrors": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/login",
+          "resourceType": "document",
+          "local": true
+        },
+        {
+          "method": "GET",
+          "path": "/assets/index-Chzn0LWd.js",
+          "resourceType": "script",
+          "local": true
+        },
+        {
+          "method": "GET",
+          "path": "/assets/index-Dr48E6Eg.css",
+          "resourceType": "stylesheet",
+          "local": true
+        },
+        {
+          "method": "GET",
+          "path": "/inter/inter.css",
+          "resourceType": "stylesheet",
+          "local": false
+        },
+        {
+          "method": "GET",
+          "path": "/brand/logo.png",
+          "resourceType": "other",
+          "local": true
+        },
+        {
+          "method": "GET",
+          "path": "/assets/login-Cz8rVfqZ.js",
+          "resourceType": "script",
+          "local": true
+        },
+        {
+          "method": "GET",
+          "path": "/assets/zod-DVKAazRY.js",
+          "resourceType": "script",
+          "local": true
+        },
+        {
+          "method": "GET",
+          "path": "/assets/switch-AO1rdIWH.js",
+          "resourceType": "script",
+          "local": true
+        },
+        {
+          "method": "GET",
+          "path": "/brand/bhms-logo.png",
+          "resourceType": "image",
+          "local": true
+        }
+      ],
+      "resources": [
+        {
+          "name": "/inter/inter.css",
+          "initiatorType": "link",
+          "transferSize": 0,
+          "encodedBodySize": 0,
+          "decodedBodySize": 0,
+          "startTimeMs": 58.9,
+          "durationMs": 25.1
+        },
+        {
+          "name": "/assets/index-Chzn0LWd.js",
+          "initiatorType": "script",
+          "transferSize": 204407,
+          "encodedBodySize": 204107,
+          "decodedBodySize": 645101,
+          "startTimeMs": 59.7,
+          "durationMs": 84.4
+        },
+        {
+          "name": "/assets/index-Dr48E6Eg.css",
+          "initiatorType": "link",
+          "transferSize": 12143,
+          "encodedBodySize": 11843,
+          "decodedBodySize": 63878,
+          "startTimeMs": 59.9,
+          "durationMs": 41.6
+        },
+        {
+          "name": "/brand/logo.png",
+          "initiatorType": "other",
+          "transferSize": 1059,
+          "encodedBodySize": 759,
+          "decodedBodySize": 759,
+          "startTimeMs": 263.7,
+          "durationMs": 129.6
+        },
+        {
+          "name": "/assets/login-Cz8rVfqZ.js",
+          "initiatorType": "script",
+          "transferSize": 2931,
+          "encodedBodySize": 2631,
+          "decodedBodySize": 6593,
+          "startTimeMs": 279.5,
+          "durationMs": 117.7
+        },
+        {
+          "name": "/assets/zod-DVKAazRY.js",
+          "initiatorType": "script",
+          "transferSize": 11141,
+          "encodedBodySize": 10841,
+          "decodedBodySize": 29187,
+          "startTimeMs": 280,
+          "durationMs": 119.1
+        },
+        {
+          "name": "/assets/switch-AO1rdIWH.js",
+          "initiatorType": "script",
+          "transferSize": 2372,
+          "encodedBodySize": 2072,
+          "decodedBodySize": 4648,
+          "startTimeMs": 280.3,
+          "durationMs": 120
+        },
+        {
+          "name": "/brand/bhms-logo.png",
+          "initiatorType": "img",
+          "transferSize": 1099734,
+          "encodedBodySize": 1099434,
+          "decodedBodySize": 1099434,
+          "startTimeMs": 411.2,
+          "durationMs": 17.6
+        }
+      ],
+      "navigationTiming": {
+        "domContentLoadedMs": 190.4,
+        "loadEventMs": 190.7,
+        "durationMs": 190.7
+      }
+    },
+    {
+      "name": "authenticated-shell",
+      "route": "/app?scope=all",
+      "authenticated": true,
+      "finalPath": "/app?scope=all",
+      "status": 200,
+      "title": "Tổng quan và báo cáo | BHMS",
+      "javascript": {
+        "files": 2,
+        "bytes": 665412,
+        "gzipBytes": 210981
+      },
+      "stylesheets": {
+        "files": 1,
+        "bytes": 63878,
+        "gzipBytes": 11843
+      },
+      "requestedAssets": [
+        "/assets/index-Chzn0LWd.js",
+        "/assets/index-Dr48E6Eg.css",
+        "/assets/module-entry-BA3Z6WCQ.js"
+      ],
+      "interceptedReads": [
+        {
+          "method": "GET",
+          "path": "/api/v1/users/me",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/properties?page=1&pageSize=20",
+          "status": 200
+        }
+      ],
+      "blockedRequests": [
+        {
+          "method": "GET",
+          "origin": "https://rsms.me",
+          "path": "/inter/inter.css"
+        }
+      ],
+      "pageErrors": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/app?scope=all",
+          "resourceType": "document",
+          "local": true
+        },
+        {
+          "method": "GET",
+          "path": "/assets/index-Chzn0LWd.js",
+          "resourceType": "script",
+          "local": true
+        },
+        {
+          "method": "GET",
+          "path": "/assets/index-Dr48E6Eg.css",
+          "resourceType": "stylesheet",
+          "local": true
+        },
+        {
+          "method": "GET",
+          "path": "/inter/inter.css",
+          "resourceType": "stylesheet",
+          "local": false
+        },
+        {
+          "method": "GET",
+          "path": "/assets/module-entry-BA3Z6WCQ.js",
+          "resourceType": "script",
+          "local": true
+        },
+        {
+          "method": "GET",
+          "path": "/brand/logo.png",
+          "resourceType": "other",
+          "local": true
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/users/me",
+          "resourceType": "xhr",
+          "local": false
+        },
+        {
+          "method": "GET",
+          "path": "/brand/bhms-logo.png",
+          "resourceType": "image",
+          "local": true
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/properties?page=1&pageSize=20",
+          "resourceType": "xhr",
+          "local": false
+        }
+      ],
+      "resources": [
+        {
+          "name": "/inter/inter.css",
+          "initiatorType": "link",
+          "transferSize": 0,
+          "encodedBodySize": 0,
+          "decodedBodySize": 0,
+          "startTimeMs": 18.4,
+          "durationMs": 27.2
+        },
+        {
+          "name": "/assets/index-Chzn0LWd.js",
+          "initiatorType": "script",
+          "transferSize": 204407,
+          "encodedBodySize": 204107,
+          "decodedBodySize": 645101,
+          "startTimeMs": 18.9,
+          "durationMs": 63.2
+        },
+        {
+          "name": "/assets/index-Dr48E6Eg.css",
+          "initiatorType": "link",
+          "transferSize": 12143,
+          "encodedBodySize": 11843,
+          "decodedBodySize": 63878,
+          "startTimeMs": 19,
+          "durationMs": 34.4
+        },
+        {
+          "name": "/assets/module-entry-BA3Z6WCQ.js",
+          "initiatorType": "script",
+          "transferSize": 7174,
+          "encodedBodySize": 6874,
+          "decodedBodySize": 20311,
+          "startTimeMs": 186.4,
+          "durationMs": 15
+        },
+        {
+          "name": "/brand/logo.png",
+          "initiatorType": "other",
+          "transferSize": 1059,
+          "encodedBodySize": 759,
+          "decodedBodySize": 759,
+          "startTimeMs": 187.3,
+          "durationMs": 13.6
+        },
+        {
+          "name": "/api/v1/users/me",
+          "initiatorType": "xmlhttprequest",
+          "transferSize": 0,
+          "encodedBodySize": 0,
+          "decodedBodySize": 0,
+          "startTimeMs": 195.5,
+          "durationMs": 23.7
+        },
+        {
+          "name": "/brand/bhms-logo.png",
+          "initiatorType": "img",
+          "transferSize": 1099734,
+          "encodedBodySize": 1099434,
+          "decodedBodySize": 1099434,
+          "startTimeMs": 275.8,
+          "durationMs": 12.4
+        },
+        {
+          "name": "/api/v1/properties",
+          "initiatorType": "xmlhttprequest",
+          "transferSize": 0,
+          "encodedBodySize": 0,
+          "decodedBodySize": 0,
+          "startTimeMs": 277.8,
+          "durationMs": 4.9
+        }
+      ],
+      "navigationTiming": {
+        "domContentLoadedMs": 119.7,
+        "loadEventMs": 119.9,
+        "durationMs": 119.9
+      }
+    },
+    {
+      "name": "users-directory",
+      "route": "/app/users?scope=all",
+      "authenticated": true,
+      "finalPath": "/app/users?scope=all",
+      "status": 200,
+      "title": "Người dùng | BHMS",
+      "javascript": {
+        "files": 7,
+        "bytes": 799436,
+        "gzipBytes": 257716
+      },
+      "stylesheets": {
+        "files": 1,
+        "bytes": 63878,
+        "gzipBytes": 11843
+      },
+      "requestedAssets": [
+        "/assets/index-Chzn0LWd.js",
+        "/assets/index-Dr48E6Eg.css",
+        "/assets/users-DXCoIqaL.js",
+        "/assets/module-entry-BA3Z6WCQ.js",
+        "/assets/status-badge-a7CGuVOF.js",
+        "/assets/access-policy-_7VWlR-T.js",
+        "/assets/zod-DVKAazRY.js",
+        "/assets/user-editor-DVwNGaXH.js"
+      ],
+      "interceptedReads": [
+        {
+          "method": "GET",
+          "path": "/api/v1/users/me",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/users?search=&page=1&pageSize=20",
+          "status": 200
+        }
+      ],
+      "blockedRequests": [
+        {
+          "method": "GET",
+          "origin": "https://rsms.me",
+          "path": "/inter/inter.css"
+        }
+      ],
+      "pageErrors": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/app/users?scope=all",
+          "resourceType": "document",
+          "local": true
+        },
+        {
+          "method": "GET",
+          "path": "/assets/index-Chzn0LWd.js",
+          "resourceType": "script",
+          "local": true
+        },
+        {
+          "method": "GET",
+          "path": "/assets/index-Dr48E6Eg.css",
+          "resourceType": "stylesheet",
+          "local": true
+        },
+        {
+          "method": "GET",
+          "path": "/inter/inter.css",
+          "resourceType": "stylesheet",
+          "local": false
+        },
+        {
+          "method": "GET",
+          "path": "/assets/users-DXCoIqaL.js",
+          "resourceType": "script",
+          "local": true
+        },
+        {
+          "method": "GET",
+          "path": "/assets/module-entry-BA3Z6WCQ.js",
+          "resourceType": "script",
+          "local": true
+        },
+        {
+          "method": "GET",
+          "path": "/assets/status-badge-a7CGuVOF.js",
+          "resourceType": "script",
+          "local": true
+        },
+        {
+          "method": "GET",
+          "path": "/assets/access-policy-_7VWlR-T.js",
+          "resourceType": "script",
+          "local": true
+        },
+        {
+          "method": "GET",
+          "path": "/assets/zod-DVKAazRY.js",
+          "resourceType": "script",
+          "local": true
+        },
+        {
+          "method": "GET",
+          "path": "/assets/user-editor-DVwNGaXH.js",
+          "resourceType": "script",
+          "local": true
+        },
+        {
+          "method": "GET",
+          "path": "/brand/logo.png",
+          "resourceType": "other",
+          "local": true
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/users/me",
+          "resourceType": "xhr",
+          "local": false
+        },
+        {
+          "method": "GET",
+          "path": "/brand/bhms-logo.png",
+          "resourceType": "image",
+          "local": true
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/users?search=&page=1&pageSize=20",
+          "resourceType": "xhr",
+          "local": false
+        }
+      ],
+      "resources": [
+        {
+          "name": "/inter/inter.css",
+          "initiatorType": "link",
+          "transferSize": 0,
+          "encodedBodySize": 0,
+          "decodedBodySize": 0,
+          "startTimeMs": 16.3,
+          "durationMs": 17.5
+        },
+        {
+          "name": "/assets/index-Chzn0LWd.js",
+          "initiatorType": "script",
+          "transferSize": 204407,
+          "encodedBodySize": 204107,
+          "decodedBodySize": 645101,
+          "startTimeMs": 16.8,
+          "durationMs": 49.4
+        },
+        {
+          "name": "/assets/index-Dr48E6Eg.css",
+          "initiatorType": "link",
+          "transferSize": 12143,
+          "encodedBodySize": 11843,
+          "decodedBodySize": 63878,
+          "startTimeMs": 16.9,
+          "durationMs": 22.6
+        },
+        {
+          "name": "/assets/users-DXCoIqaL.js",
+          "initiatorType": "script",
+          "transferSize": 9626,
+          "encodedBodySize": 9326,
+          "decodedBodySize": 28306,
+          "startTimeMs": 163.2,
+          "durationMs": 23.6
+        },
+        {
+          "name": "/assets/module-entry-BA3Z6WCQ.js",
+          "initiatorType": "script",
+          "transferSize": 7174,
+          "encodedBodySize": 6874,
+          "decodedBodySize": 20311,
+          "startTimeMs": 163.6,
+          "durationMs": 32.1
+        },
+        {
+          "name": "/assets/status-badge-a7CGuVOF.js",
+          "initiatorType": "script",
+          "transferSize": 9368,
+          "encodedBodySize": 9068,
+          "decodedBodySize": 25674,
+          "startTimeMs": 163.9,
+          "durationMs": 34.4
+        },
+        {
+          "name": "/assets/access-policy-_7VWlR-T.js",
+          "initiatorType": "script",
+          "transferSize": 1598,
+          "encodedBodySize": 1298,
+          "decodedBodySize": 2632,
+          "startTimeMs": 164.2,
+          "durationMs": 35.3
+        },
+        {
+          "name": "/assets/zod-DVKAazRY.js",
+          "initiatorType": "script",
+          "transferSize": 11141,
+          "encodedBodySize": 10841,
+          "decodedBodySize": 29187,
+          "startTimeMs": 164.5,
+          "durationMs": 35.3
+        },
+        {
+          "name": "/assets/user-editor-DVwNGaXH.js",
+          "initiatorType": "script",
+          "transferSize": 16502,
+          "encodedBodySize": 16202,
+          "decodedBodySize": 48225,
+          "startTimeMs": 164.9,
+          "durationMs": 36.8
+        },
+        {
+          "name": "/brand/logo.png",
+          "initiatorType": "other",
+          "transferSize": 1059,
+          "encodedBodySize": 759,
+          "decodedBodySize": 759,
+          "startTimeMs": 171.9,
+          "durationMs": 28.6
+        },
+        {
+          "name": "/api/v1/users/me",
+          "initiatorType": "xmlhttprequest",
+          "transferSize": 0,
+          "encodedBodySize": 0,
+          "decodedBodySize": 0,
+          "startTimeMs": 181.1,
+          "durationMs": 12.2
+        },
+        {
+          "name": "/brand/bhms-logo.png",
+          "initiatorType": "img",
+          "transferSize": 1099734,
+          "encodedBodySize": 1099434,
+          "decodedBodySize": 1099434,
+          "startTimeMs": 231.9,
+          "durationMs": 10.3
+        },
+        {
+          "name": "/api/v1/users",
+          "initiatorType": "xmlhttprequest",
+          "transferSize": 0,
+          "encodedBodySize": 0,
+          "decodedBodySize": 0,
+          "startTimeMs": 297.8,
+          "durationMs": 5.2
+        }
+      ],
+      "navigationTiming": {
+        "domContentLoadedMs": 103.2,
+        "loadEventMs": 103.4,
+        "durationMs": 103.4
+      }
+    }
+  ],
+  "sourceInspection": {
+    "productionFiles": 179,
+    "staticRuntimeImportCycles": [],
+    "aliasCrossBoundaryImports": [
+      {
+        "file": "components/layouts/sidebar-nav.tsx",
+        "line": 3,
+        "spec": "@/app/route-catalog"
+      },
+      {
+        "file": "config/paths.ts",
+        "line": 1,
+        "spec": "@/app/route-catalog"
+      },
+      {
+        "file": "features/access/components/editor-form.tsx",
+        "line": 6,
+        "spec": "@/features/properties/api/properties"
+      },
+      {
+        "file": "features/access/components/property-picker.tsx",
+        "line": 11,
+        "spec": "@/features/properties/api/properties"
+      },
+      {
+        "file": "features/properties/components/building-detail.tsx",
+        "line": 7,
+        "spec": "@/features/access/components/access-common"
+      },
+      {
+        "file": "features/properties/components/building-form.tsx",
+        "line": 12,
+        "spec": "@/features/access/components/access-common"
+      },
+      {
+        "file": "features/properties/components/floor-detail.tsx",
+        "line": 7,
+        "spec": "@/features/access/components/access-common"
+      },
+      {
+        "file": "features/properties/components/floor-form.tsx",
+        "line": 12,
+        "spec": "@/features/access/components/access-common"
+      },
+      {
+        "file": "features/properties/components/floor-list.tsx",
+        "line": 7,
+        "spec": "@/features/access/components/access-common"
+      },
+      {
+        "file": "features/properties/components/property-detail.tsx",
+        "line": 15,
+        "spec": "@/features/access/components/access-common"
+      },
+      {
+        "file": "features/properties/components/property-list.tsx",
+        "line": 18,
+        "spec": "@/features/access/components/access-common"
+      },
+      {
+        "file": "features/users/components/user-create.tsx",
+        "line": 13,
+        "spec": "@/features/access/api/access"
+      },
+      {
+        "file": "features/users/components/user-create.tsx",
+        "line": 14,
+        "spec": "@/features/access/components/access-common"
+      },
+      {
+        "file": "features/users/components/user-create.tsx",
+        "line": 18,
+        "spec": "@/features/access/components/property-picker"
+      },
+      {
+        "file": "features/users/components/user-create.tsx",
+        "line": 19,
+        "spec": "@/features/access/lib/access-policy"
+      },
+      {
+        "file": "features/users/components/user-detail.tsx",
+        "line": 12,
+        "spec": "@/features/access/components/access-common"
+      },
+      {
+        "file": "features/users/components/user-detail.tsx",
+        "line": 13,
+        "spec": "@/features/access/components/user-editor"
+      },
+      {
+        "file": "features/users/components/user-list.tsx",
+        "line": 14,
+        "spec": "@/features/access/api/access"
+      },
+      {
+        "file": "features/users/components/user-list.tsx",
+        "line": 15,
+        "spec": "@/features/access/components/access-common"
+      }
+    ]
+  },
+  "environment": {
+    "node": "v24.16.0",
+    "yarn": "1.22.22",
+    "buildTool": "Vite 5.2.11",
+    "apiOrigin": "https://localhost:7296",
+    "apiMocking": false
+  },
+  "measurementNotes": [
+    "Each route used a fresh headless Edge context; service workers were blocked and Playwright routing disabled the browser HTTP cache.",
+    "Only local preview traffic was forwarded. API GETs were fulfilled with repository fixture Owner and empty paged directories. No credentials or real backend data were used.",
+    "The external Inter stylesheet request to rsms.me was deliberately aborted on all routes; font loading and real-network timings are not represented.",
+    "The inline capture command exited 1 because its broad blocked-request check included the expected font block. All three page captures completed, HTTP documents were 200, page error arrays were empty, and there were no unexpected API calls.",
+    "Asset bytes are exact file byte lengths; gzipBytes use Node gzipSync defaults. Compare exact asset/request totals rather than relying on Vite rounded display units.",
+    "Navigation timings are one local sample with no network/CPU throttling, not a latency benchmark or performance acceptance.",
+    "/brand/logo.png is requested by index.html but absent from dist; Vite preview returns the SPA HTML fallback for that favicon path."
+  ],
+  "captureStatus": "Complete with deliberate external-font blocking; not full browser or live acceptance"
+}
