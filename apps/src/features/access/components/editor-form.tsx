@@ -5,6 +5,7 @@ import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 import { notifyApiError } from '@/components/ui/notifications';
 import { getPropertyAccess } from '@/features/properties/access-reads';
 import type { ApiError } from '@/lib/api-error';
+import { normalizeFieldPath } from '@/lib/form-feedback';
 import { actorQueryKey } from '@/lib/property-context';
 
 import { useAccessScope } from './access-common';
@@ -116,11 +117,7 @@ export const applyServerErrors = <T extends FieldValues>(
   error: ApiError,
 ) => {
   for (const [key, messages] of Object.entries(error.fieldErrors ?? {})) {
-    const field = key
-      .replace(/\[(\d+)\]/g, '.$1')
-      .split('.')
-      .map((part) => part.charAt(0).toLowerCase() + part.slice(1))
-      .join('.');
+    const field = normalizeFieldPath(key);
     // Map only editable contract fields; arbitrary server paths cannot create form state.
     if (
       !Object.prototype.hasOwnProperty.call(

@@ -1,26 +1,21 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
 import {
-  PageShell,
   FormActionBar,
+  PageShell,
   backToListAction,
 } from '@/components/layouts';
-import { QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/form/field-error';
 import { notify, notifyApiError } from '@/components/ui/notifications';
 import {
   getOnboardingRoles,
-  PermissionPicker,
-  PropertyPicker,
   localCapabilityMetadata,
 } from '@/features/access/onboarding';
-import type { Assignment, AccessRole } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
 import { useOperationFeedback } from '@/lib/operation-feedback';
-import { actorQueryKey } from '@/lib/property-context';
 import {
   invalidateQueriesAndWait,
   withQueryFeedbackOwner,
@@ -31,16 +26,10 @@ import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 import { createUserAccountSchema, usersApi } from '../api/users';
 import { usersListHref } from '../lib/user-navigation';
 
-import { UserField, useUserCommand, validateInput } from './user-form';
+import { eligible, type DraftAssignment } from './onboarding-assignment';
+import { UserCreateSteps } from './user-create-steps';
+import { useUserCommand, validateInput } from './user-form';
 
-type DraftAssignment = Assignment & {
-  propertyLabel?: string;
-  roleLabel?: string;
-};
-const eligible = (role: AccessRole, propertyId: string) =>
-  role.isActive &&
-  !role.isProtected &&
-  (role.propertyId === null || role.propertyId === propertyId);
 const steps = ['Hồ sơ', 'Mật khẩu', 'Quyền ban đầu', 'Xem lại'];
 
 export const UserCreate = () => {
@@ -285,161 +274,24 @@ export const UserCreate = () => {
           className="min-w-0 space-y-4 rounded-card border bg-card p-card"
         >
           <legend className="sr-only">{steps[step]}</legend>
-          {step === 0 && (
-            <>
-              <UserField
-                label="Email đăng nhập"
-                name="profile.loginIdentifier"
-                errors={command.errors}
-                type="email"
-                autoComplete="off"
-                maxLength={256}
-                value={login}
-                onChange={(event) => setLogin(event.target.value)}
-              />
-              <UserField
-                label="Tên hiển thị"
-                name="profile.displayName"
-                errors={command.errors}
-                maxLength={200}
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-              />
-            </>
-          )}
-          {step === 1 && (
-            <>
-              <UserField
-                label="Mật khẩu ban đầu"
-                name="credentials.initialPassword"
-                errors={command.errors}
-                type="password"
-                autoComplete="new-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
-              <UserField
-                label="Xác nhận mật khẩu"
-                name="confirmation"
-                errors={command.errors}
-                type="password"
-                autoComplete="new-password"
-                value={confirmation}
-                onChange={(event) => setConfirmation(event.target.value)}
-              />
-              <p className="text-sm text-muted-foreground">
-                Máy chủ kiểm tra chính sách mật khẩu. Mật khẩu không được hiển
-                thị ở bước xem lại.
-              </p>
-            </>
-          )}
-          {step === 2 && (
-            <>
-              <label className="flex min-h-11 items-center gap-3 text-sm">
-                <input
-                  type="checkbox"
-                  checked={owner}
-                  onChange={(event) => {
-                    setOwner(event.target.checked);
-                    setAssignments([]);
-                  }}
-                />
-                Owner toàn hệ thống
-              </label>
-              {owner ? (
-                <p className="text-sm">
-                  Owner không có phân quyền vận hành ban đầu.
-                </p>
-              ) : (
-                <>
-                  <p className="text-sm text-muted-foreground">
-                    Mỗi khu trọ cần một vai trò hoạt động và quyền hiệu lực có
-                    property.read.
-                  </p>
-                  {assignments.map((row, index) => (
-                    <AssignmentRow
-                      key={index}
-                      index={index}
-                      row={row}
-                      disabled={command.busy}
-                      change={(next) =>
-                        setAssignments(
-                          assignments.map((current, position) =>
-                            position === index ? next : current,
-                          ),
-                        )
-                      }
-                      remove={() =>
-                        setAssignments(
-                          assignments.filter(
-                            (_, position) => position !== index,
-                          ),
-                        )
-                      }
-                    />
-                  ))}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() =>
-                      setAssignments([
-                        ...assignments,
-                        { propertyId: '', roleId: '', extraCapabilities: [] },
-                      ])
-                    }
-                  >
-                    Thêm khu trọ
-                  </Button>
-                </>
-              )}
-            </>
-          )}
-          {step === 3 && (
-            <>
-              <h2 className="text-section-title">Xác nhận tài khoản mới</h2>
-              <dl className="grid gap-2 break-words text-sm">
-                <dt>Email</dt>
-                <dd>{login.trim()}</dd>
-                <dt>Tên hiển thị</dt>
-                <dd>{name.trim()}</dd>
-                <dt>Quyền ban đầu</dt>
-                <dd>
-                  {owner
-                    ? 'Owner toàn hệ thống'
-                    : `${assignments.length} khu trọ`}
-                </dd>
-              </dl>
-              {!owner && (
-                <ul className="space-y-3 text-sm">
-                  {assignments.map((row) => (
-                    <li
-                      key={row.propertyId}
-                      className="break-all rounded-control bg-muted p-3"
-                    >
-                      Khu trọ: {row.propertyLabel ?? row.propertyId} · Vai trò:{' '}
-                      {row.roleLabel ?? row.roleId}
-                      <p>
-                        Quyền bổ sung:{' '}
-                        {row.extraCapabilities.join(', ') || 'Không có'}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <UserField
-                label="Lý do tạo tài khoản"
-                name="reason"
-                errors={command.errors}
-                value={reason}
-                maxLength={500}
-                onChange={(event) => setReason(event.target.value)}
-              />
-              <p className="text-sm text-muted-foreground">
-                Tạo tài khoản hoạt động và quyền ban đầu bằng một yêu cầu duy
-                nhất.
-              </p>
-            </>
-          )}
+          <UserCreateSteps
+            step={step}
+            login={login}
+            setLogin={setLogin}
+            name={name}
+            setName={setName}
+            password={password}
+            setPassword={setPassword}
+            confirmation={confirmation}
+            setConfirmation={setConfirmation}
+            owner={owner}
+            setOwner={setOwner}
+            assignments={assignments}
+            setAssignments={setAssignments}
+            reason={reason}
+            setReason={setReason}
+            command={command}
+          />
           {step === 2 && (
             <FieldError
               id={accessErrorId}
@@ -555,138 +407,5 @@ const CreateFailure = ({
         </div>
       )}
     </>
-  );
-};
-
-const AssignmentRow = ({
-  row,
-  index,
-  disabled,
-  change,
-  remove,
-}: {
-  row: DraftAssignment;
-  index: number;
-  disabled: boolean;
-  change: (row: DraftAssignment) => void;
-  remove: () => void;
-}) => {
-  const roleInputId = React.useId();
-  const { actor } = useSession();
-  const roles = useQuery({
-    queryKey: actorQueryKey(actor, 'onboarding-roles', row.propertyId),
-    queryFn: ({ signal }) => getOnboardingRoles(row.propertyId, signal),
-    enabled: Boolean(row.propertyId),
-  });
-  const options =
-    roles.data?.filter((role) => eligible(role, row.propertyId)) ?? [];
-  const selected = options.find((role) => role.id === row.roleId);
-  return (
-    <div className="min-w-0 space-y-3 rounded-card border p-4">
-      <label
-        htmlFor={`onboarding-property-${index}`}
-        className="block text-sm font-medium"
-      >
-        Khu trọ {index + 1}
-      </label>
-      <PropertyPicker
-        id={`onboarding-property-${index}`}
-        value={row.propertyId}
-        disabled={disabled}
-        onChange={(propertyId, propertyLabel) =>
-          change({
-            propertyId,
-            propertyLabel,
-            roleId: '',
-            extraCapabilities: [],
-          })
-        }
-      />
-      {row.propertyId && (
-        <>
-          <QueryState
-            pending={roles.isPending}
-            error={roles.error}
-            retry={() => void roles.refetch()}
-          />
-          <div className="grid gap-2 text-sm">
-            <label htmlFor={roleInputId}>Vai trò tại khu trọ {index + 1}</label>
-            <select
-              id={roleInputId}
-              className="min-h-11 w-full min-w-0 rounded-control border bg-background px-3"
-              value={row.roleId}
-              disabled={disabled || roles.isFetching || roles.isError}
-              onChange={(event) => {
-                const role = options.find(
-                  (item) => item.id === event.target.value,
-                );
-                change({
-                  ...row,
-                  roleId: event.target.value,
-                  roleLabel: role?.name,
-                });
-              }}
-            >
-              <option value="">Chọn vai trò</option>
-              {options.map((role) => (
-                <option key={role.id} value={role.id}>
-                  {role.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          {roles.isSuccess && options.length === 0 && (
-            <div className="text-sm">
-              <p>
-                Không có vai trò hoạt động phù hợp. Cần chuẩn bị vai trò trước
-                khi tạo tài khoản.
-              </p>
-              {actor?.globalCapabilities.includes('access.roles.manage') && (
-                <Button asChild variant="link">
-                  <Link
-                    to={`/app/access?propertyId=${row.propertyId}&tab=roles`}
-                  >
-                    Quản lý vai trò
-                  </Link>
-                </Button>
-              )}
-            </div>
-          )}
-          {selected && (
-            <>
-              <PermissionPicker
-                metadata={localCapabilityMetadata.filter(
-                  (item) => item.propertyEligible,
-                )}
-                value={row.extraCapabilities}
-                baseline={selected.capabilities}
-                ceiling={localCapabilityMetadata
-                  .filter((item) => item.propertyEligible)
-                  .map((item) => item.key)}
-                disabled={disabled}
-                onChange={(extraCapabilities) =>
-                  change({ ...row, extraCapabilities })
-                }
-              />
-              {![...selected.capabilities, ...row.extraCapabilities].includes(
-                'property.read',
-              ) && (
-                <p role="alert" className="text-sm text-destructive-text">
-                  Cần bổ sung property.read để tài khoản có quyền đọc khu trọ.
-                </p>
-              )}
-            </>
-          )}
-        </>
-      )}
-      <Button
-        type="button"
-        variant="secondary"
-        disabled={disabled}
-        onClick={remove}
-      >
-        Gỡ khu trọ {index + 1}
-      </Button>
-    </div>
   );
 };

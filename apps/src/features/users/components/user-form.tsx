@@ -1,16 +1,14 @@
 import * as React from 'react';
 import { z } from 'zod';
 
-import { FieldError } from '@/components/ui/form/field-error';
-import { Label } from '@/components/ui/form/label';
-import { Input } from '@/components/ui/input';
+import { InputField } from '@/components/ui/form/input-field';
 import {
   normalizeFeedbackError,
   notifyApiError,
   type FeedbackContext,
 } from '@/components/ui/notifications';
 import type { ApiError } from '@/lib/api-error';
-import { focusInvalidField } from '@/lib/form-feedback';
+import { focusInvalidField, normalizeFieldPath } from '@/lib/form-feedback';
 import { useSession } from '@/lib/session/session-provider';
 
 export type FormErrors = Record<string, string>;
@@ -36,30 +34,12 @@ export const validateInput = <T,>(
 };
 
 export const UserField = ({
-  label,
-  name,
   errors,
+  name,
   ...props
-}: React.ComponentProps<typeof Input> & {
-  label: string;
-  name: string;
-  errors: FormErrors;
-}) => {
-  const id = React.useId();
-  return (
-    <div className="grid min-w-0 gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      <Input
-        {...props}
-        name={name}
-        id={id}
-        aria-invalid={Boolean(errors[name])}
-        aria-describedby={errors[name] ? `${id}-error` : undefined}
-      />
-      <FieldError id={`${id}-error`} message={errors[name]} />
-    </div>
-  );
-};
+}: React.ComponentProps<typeof InputField> & { errors: FormErrors }) => (
+  <InputField {...props} name={name} error={errors[name]} />
+);
 
 export const useUserCommand = (
   resource: string,
@@ -128,10 +108,7 @@ export const useUserCommand = (
       setErrors(
         Object.fromEntries(
           Object.entries(failure.fieldErrors ?? {}).map(([key, messages]) => [
-            key
-              .split('.')
-              .map((part) => part.charAt(0).toLowerCase() + part.slice(1))
-              .join('.'),
+            normalizeFieldPath(key),
             messages.join(' '),
           ]),
         ),

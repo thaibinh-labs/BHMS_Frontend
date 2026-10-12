@@ -6,12 +6,12 @@ import { Link } from 'react-router';
 import { EmptyState } from '@/components/states';
 import {
   AlertDialog,
+  AlertDialogCancel,
   AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogTitle,
   AlertDialogDescription,
   AlertDialogFooter,
-  AlertDialogCancel,
+  AlertDialogHeader,
+  AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -27,14 +27,13 @@ import { useSession } from '@/lib/session/session-provider';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 import { accessApi } from '../api/access';
+import { capabilityLabel, localCapabilityMetadata } from '../lib/access-policy';
 import {
-  capabilityGroup,
-  capabilityLabel,
-  localCapabilityMetadata,
-  moduleLabels,
-  permissionGroupLabels,
-  permissionGroupModules,
-} from '../lib/access-policy';
+  permissionGroupLabel,
+  permissionGroups,
+  permissionsInGroup,
+  permissionModuleLabel,
+} from '../lib/permission-groups';
 
 export const useAccessScope = () => {
   const context = usePropertyContext();
@@ -102,25 +101,12 @@ export const PermissionPicker = ({
   onChange: (keys: string[]) => void;
 }) => {
   const pickerId = React.useId();
-  const groups = React.useMemo(() => {
-    const modules = [...new Set(metadata.map((item) => item.module))];
-    const configured = Object.keys(permissionGroupModules).flatMap((group) =>
-      modules.some((module) => capabilityGroup(module) === group)
-        ? [group]
-        : [],
-    );
-    const ungrouped = modules.filter(
-      (module) => !configured.includes(capabilityGroup(module)),
-    );
-    return [...configured, ...ungrouped];
-  }, [metadata]);
+  const groups = React.useMemo(() => permissionGroups(metadata), [metadata]);
   const initiallyOpen = React.useMemo(
     () =>
       new Set(
         groups.filter((group) => {
-          const items = metadata.filter(
-            (item) => capabilityGroup(item.module) === group,
-          );
+          const items = permissionsInGroup(metadata, group);
           return (
             items.some(
               (item) => value.includes(item.key) || baseline.includes(item.key),
@@ -143,9 +129,7 @@ export const PermissionPicker = ({
   return (
     <div className="divide-y divide-border">
       {groups.map((group) => {
-        const items = metadata.filter(
-          (item) => capabilityGroup(item.module) === group,
-        );
+        const items = permissionsInGroup(metadata, group);
         const selected = items.filter(
           (item) => value.includes(item.key) || baseline.includes(item.key),
         ).length;
@@ -163,7 +147,7 @@ export const PermissionPicker = ({
           >
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-control p-2 text-section-title outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
               <span className="min-w-0 truncate">
-                {permissionGroupLabels[group] ?? moduleLabels[group] ?? group}
+                {permissionGroupLabel(group)}
               </span>
               <span className="shrink-0 rounded-supporting bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
                 {selected}/{items.length}
@@ -173,7 +157,7 @@ export const PermissionPicker = ({
               {[...new Set(items.map((item) => item.module))].map((module) => (
                 <fieldset key={module} className="min-w-0 border-0 p-0">
                   <legend className="mb-2 text-sm font-medium">
-                    {moduleLabels[module] ?? module}
+                    {permissionModuleLabel(module)}
                   </legend>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {items

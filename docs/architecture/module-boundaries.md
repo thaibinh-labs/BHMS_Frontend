@@ -57,3 +57,24 @@ boundary check explicitly after lint.
 The shell story is now `application-shell--contextual-shell`; shared page-frame
 stories retain their existing IDs. Route URLs and route/page catalog responsibilities
 are unchanged. Legacy Access entry points remain supported.
+
+
+## Form and editor ownership
+
+- Properties command and URL-filter behavior lives in `features/properties/hooks`.
+  `useHierarchyDraft` owns accepted snapshots, semantic changes, lifecycle input,
+  and committed creation state. Building/Floor forms supply projections and retain
+  their own schema parsing, parent checks, activity rules, endpoints, and versions.
+  Only explicit reload and authoritative commit adopt values; background reads do not.
+- Access controllers live in `features/access/hooks`; the role permission matrix
+  and user assignment editor remain Access presentation. `lib/permission-groups`
+  supplies common grouping and labels without owning grant/ceiling policy.
+- Users owns onboarding command coordination and secret clearing. Step and assignment
+  components render the existing atomic account-creation workflow.
+- Shared `components/ui/form/input-field` connects unique label/input/error/description
+  IDs and forwards the input ref for RHF. Domain adapters supply error wording.
+  `lib/form-feedback` owns field-path normalization and first-invalid focus; callers
+  retain their inline-only versus API notification policy.
+
+These extractions do not change authority reads or invalidation policies. Those
+are a separate follow-up package with request-count and session-isolation acceptance.

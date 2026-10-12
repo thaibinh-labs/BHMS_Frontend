@@ -3,12 +3,13 @@ import * as React from 'react';
 import { Link, useLocation } from 'react-router';
 
 import { DataTable } from '@/components/data-display';
-import { QueryState, EmptyState } from '@/components/states';
+import { EmptyState, QueryState } from '@/components/states';
 import { actorQueryKey, usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 
 import { getFloors } from '../api/floor-queries';
 import type { Building } from '../api/hierarchy-contracts';
+import { useHierarchyFilters } from '../hooks/use-hierarchy-filters';
 import { floorHref } from '../lib/property-navigation';
 
 import { FloorCreateDialog } from './floor-form';
@@ -16,15 +17,12 @@ import {
   HierarchyDetailLink,
   HierarchyDetailSection,
 } from './hierarchy-detail-presentation';
+import { HierarchyFilters } from './hierarchy-filters';
 import {
   hierarchyCreateAction,
   restoreHierarchyFocus,
 } from './hierarchy-form-dialog';
-import {
-  HierarchyFilters,
-  PropertyStatus,
-  useHierarchyFilters,
-} from './property-list';
+import { PropertyStatus } from './property-list';
 
 export const FloorList = ({
   building,

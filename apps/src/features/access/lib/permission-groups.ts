@@ -1,0 +1,29 @@
+import type { Capability } from '@/lib/api-contracts';
+
+import {
+  capabilityGroup,
+  moduleLabels,
+  permissionGroupLabels,
+  permissionGroupModules,
+} from './access-policy';
+
+export const permissionGroups = (metadata: readonly Capability[]) => {
+  const modules = [...new Set(metadata.map((item) => item.module))];
+  const configured = Object.keys(permissionGroupModules).filter((group) =>
+    modules.some((module) => capabilityGroup(module) === group),
+  );
+  return [
+    ...configured,
+    ...modules.filter(
+      (module) => !configured.includes(capabilityGroup(module)),
+    ),
+  ];
+};
+export const permissionGroupLabel = (group: string) =>
+  permissionGroupLabels[group] ?? moduleLabels[group] ?? group;
+export const permissionModuleLabel = (module: string) =>
+  moduleLabels[module] ?? module;
+export const permissionsInGroup = (
+  metadata: readonly Capability[],
+  group: string,
+) => metadata.filter((item) => capabilityGroup(item.module) === group);

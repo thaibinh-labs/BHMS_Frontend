@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router';
 
-import { HierarchyFilters, useHierarchyFilters } from './property-list';
+import { useHierarchyFilters } from '../hooks/use-hierarchy-filters';
+
+import { HierarchyFilters } from './hierarchy-filters';
 
 const Harness = () => {
   const filters = useHierarchyFilters();
@@ -10,6 +12,8 @@ const Harness = () => {
   return (
     <>
       <HierarchyFilters filters={filters} label="khu trọ" />
+      <button onClick={() => navigate(-1)}>Back</button>
+      <button onClick={() => navigate(1)}>Forward</button>
       <output data-testid="url">{location.search}</output>
       <button onClick={() => navigate('?q=external&page=3')}>
         External URL
@@ -92,4 +96,27 @@ test('external navigation synchronizes the input and cancels a stale timer', () 
   expect(screen.getByLabelText('Tìm khu trọ')).toHaveValue('external');
   advance(1000);
   expect(screen.getByTestId('url')).toHaveTextContent('?q=external&page=3');
+});
+
+test('Back and Forward synchronize drafts and cancel pending edits', () => {
+  render(
+    <MemoryRouter
+      initialEntries={[
+        '/app/properties?q=previous',
+        '/app/properties?q=current',
+      ]}
+      initialIndex={1}
+    >
+      <Harness />
+    </MemoryRouter>,
+  );
+  fireEvent.change(screen.getByLabelText('Tìm khu trọ'), {
+    target: { value: 'pending' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+  expect(screen.getByLabelText('Tìm khu trọ')).toHaveValue('previous');
+  advance(1000);
+  expect(screen.getByTestId('url')).toHaveTextContent('?q=previous');
+  fireEvent.click(screen.getByRole('button', { name: 'Forward' }));
+  expect(screen.getByLabelText('Tìm khu trọ')).toHaveValue('current');
 });

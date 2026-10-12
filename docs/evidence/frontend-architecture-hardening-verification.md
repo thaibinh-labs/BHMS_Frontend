@@ -2,7 +2,7 @@
 
 - Execution date: 2026-10-12, Asia/Saigon (UTC+07:00).
 - Plan: [Frontend architecture hardening](../implementation/plans/frontend-architecture-hardening-plan.md).
-- Status: **AR0–AR2 complete**; AR3–AR6 have not started.
+- Status: **AR0–AR3 complete**; AR4–AR6 have not started.
 - Baseline HEAD: `5ed85ef3837de70c375a2128547c37e25562b235`.
 - Raw production capture: [Asset inventory and route requests](frontend-architecture-hardening-baseline.json).
 
@@ -452,3 +452,105 @@ mock-browser failures, execute applicable CI/live checks, and complete AR3–AR6
 Source paths, changed-document links, plan task counts, YAML/JSON parsing, and
 whitespace are verified before delivery. This source refactor is not a new
 production bundle/request benchmark.
+
+
+## 9. AR3 — Form and editor mechanics
+
+### 9.1 Scope and ownership
+
+Implementation started from `427913d` (`refactor(architecture): enforce module ownership`),
+which commits AR2. The local hardening plan and its documentation index entry remain
+excluded from commits. No API contracts, business rules, dependencies, routes,
+query-key shapes, or authority/invalidation policies are changed by this package.
+
+| Tasks | Implementation and retained behavior |
+| --- | --- |
+| AR-301 | `properties/hooks/use-property-command.ts` owns the former Property-form command hook. Fresh checks, feedback ownership, errors, write locking, and post-save recovery are retained. |
+| AR-302 | `properties/hooks/use-hierarchy-filters.ts` and `components/hierarchy-filters.tsx` separate URL mechanics from presentation. The existing debounce/IME/reset tests remain; Back/Forward cancellation is additionally covered. Invalid URLs still disable reads. |
+| AR-303–305 | `useHierarchyDraft` owns accepted snapshots, draft projection, lifecycle input/reset, and committed-creation state. Building and Floor use it while retaining explicit schema/parent/activity/version checks and existing hierarchy dialog/recovery components. Floor order conversion stays in Floor. |
+| AR-306–307 | Shared `InputField` supplies unique IDs, label/error/description wiring and a forwarded input ref. Properties, Users, and the RHF role-name field use it. Shared `normalizeFieldPath` supports controlled and RHF server-error adapters; existing first-invalid focus and feature-local wording remain. |
+| AR-308 | Access `lib/permission-groups.ts` owns common grouping and labels. Picker and role matrix remain distinct; inherited/overlapping grants, ceilings, locked keys, and unknown permissions retain their existing policy. |
+| AR-309 | `useRoleEditor` and `useUserAccessEditor` own form/controller behavior; `role-permission-matrix` and `assignment-editor` own coherent feature presentation. AST printer comparison confirms each extracted controller's statements before its returned view model equal the original controller statements. |
+| AR-310 | Users `user-create-steps` and `onboarding-assignment` render steps and initial assignments. Parent coordination still owns one atomic create request, secret clearing, duplicate lookup, and uncertain-outcome recovery. |
+| AR-311 | Existing hierarchy, Access, and Users workflow tests cover the extracted behavior. New tests cover unique field IDs/enabled-editor focus, inline RHF validation with zero writes/notifications, server path normalization, permission fallback ordering/labels, and Back/Forward filter synchronization. |
+
+Background reads do not adopt hierarchy drafts; explicit reload and committed
+writes do. Account/access saves remain independent, with sibling busy/revision
+coordination unchanged. No generic CRUD or shared domain-policy engine was added.
+
+### 9.2 Validation
+
+Focused workflow validation passed **79 tests in six files**, duration **113.74 s**
+(Yarn **119.67 s**). This initial run preceded the added permission-group and
+Back/Forward cases and the role-name migration to the shared field; the final
+full suite below validates the completed result.
+
+| Check | Result |
+| --- | --- |
+| `yarn check-types` | Passed, 12.80 s; the production build also reruns TypeScript. |
+| `yarn lint` | Passed, 65.89 s after formatting the unused-import cleanup. |
+| `yarn --cwd apps check-boundaries` | 33 passed; 9.96 s Node / 10.33 s Yarn. |
+| `yarn test:ci` | 528 tests in 54 files passed; Vitest 221.58 s / Yarn 227.09 s. |
+| `yarn build` | Passed; Vite 17.88 s / Yarn 39.99 s. |
+| `yarn --cwd apps build-storybook` | Passed; Vite 25.66 s / Yarn 89.49 s. |
+| Affected Chromium mock journeys | Initial: 66/67 passed, 5.1 min. After test synchronization fix: repeated case 3/3; complete workspace 13/13, 40.5 s / Yarn 41.45 s. Other 54 affected cases passed initially. |
+| Storybook Chromium acceptance | 13 passed; Playwright 28.4 s / Yarn 29.73 s. |
+
+The first intermediate type check caught a missing Building projection during
+extraction; it was restored before the passing gate. The intermediate lint check
+caught unused bindings and formatting; those were repaired without disabling rules.
+
+Known React `act` warnings remain in the existing obsolete-Property-selection
+and administration route-guard tests. The new pure field/group tests do not use
+application providers. Existing Browserslist, Storybook, chunk-size, and runner
+color warnings are recorded as warnings rather than test failures. Production
+still emits browser MSW and a large entry chunk; production artifact cleanup is
+reserved for the next loading package, not certified by this refactor.
+
+Browser evidence uses bundled Chromium and MSW synthetic responses. No real backend,
+credentials, hosted deployment, or GitHub CI execution is included.
+
+
+Runtime for these checks: Node **24.16.0**, Yarn **1.22.22**, Windows PowerShell.
+Mock application browsers use `PLAYWRIGHT_PORT=4183`, one worker, and these eight
+spec files: `access-d3`, `access-integration`, `access-patterns`,
+`compact-property-modals`, `hierarchy-workflows`, `property-workflows`,
+`users-workflows`, and `users-workspace`. Storybook uses
+`PLAYWRIGHT_STORYBOOK_PORT=6183` and
+`yarn --cwd apps playwright test --config playwright.storybook.config.ts --reporter=line`.
+The complete application mock suite was not rerun for this package; this is
+acceptance for the affected 67 cases. Prior AR1/AR2 intermittent failures outside
+this scope remain historical final-acceptance considerations.
+
+
+### 9.3 Browser synchronization finding
+
+The initial 67-case run passed 66 and failed the first workspace draft-preservation
+case. Its error context retained the checked Owner draft and stale-revision warning,
+but an Access confirmation dialog was open. The test programmatically submitted
+an inactive form immediately after clicking the URL-backed account tab, before
+that navigation's controlled active state settled. The same case failed all three
+isolated repetitions with the original helper.
+
+The workspace `tab` helper now waits for the clicked trigger's
+`aria-selected="true"` before the next operation. No runtime behavior, timeout,
+write-count assertion, draft assertion, or recovery assertion was changed. Three
+isolated repetitions then passed (13.7 s Playwright / 14.71 s Yarn). The final
+whole-workspace run passed all 13 cases (40.5 s Playwright / 41.45 s Yarn). This avoids treating a retry
+as a fix without identifying and correcting the synchronization condition.
+
+
+### 9.4 Closure and handoff
+
+AR-301–311 are complete. All 67 affected application cases have passing evidence
+across the initial run's other 54 cases and the synchronized 13-case workspace
+run. This is not a claim of one clean final 67-case run. Storybook passed 13/13;
+types, lint, production/Storybook builds, 528 unit/integration tests, and 33
+boundary checks passed. The changed browser file additionally passes ESLint
+and Prettier checks. Changed-document links, task IDs, extraction ownership,
+controller statement comparison, and `git diff --check` passed.
+
+AR3 source and evidence remain uncommitted. The local plan and its index entry
+remain excluded from commits. Existing development servers and unrelated files
+were preserved. AR4 (authority and cache coordination) is next; it has not started.
+GitHub/live/hosting acceptance remains outside this execution.

@@ -1,5 +1,4 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import * as React from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import {
@@ -10,7 +9,7 @@ import {
 import { QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/form/field-error';
-import { useFormChanges } from '@/lib/form-changes';
+import { InputField as PropertyField } from '@/components/ui/form/input-field';
 import { actorQueryKey, usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
@@ -24,21 +23,22 @@ import {
   type Floor,
 } from '../api/hierarchy-contracts';
 import { getProperty } from '../api/properties';
+import { useHierarchyDraft } from '../hooks/use-hierarchy-draft';
+import { usePropertyCommand } from '../hooks/use-property-command';
 import {
-  floorHref,
   buildingHref,
-  propertyHref,
+  floorHref,
   hierarchyParentReturnHref,
+  propertyHref,
 } from '../lib/property-navigation';
 
 import {
-  HierarchyFormDialog,
   HierarchyFormBody,
+  HierarchyFormDialog,
   HierarchyFormFooter,
   hierarchyFormClass,
   useHierarchyRecovery,
 } from './hierarchy-form-dialog';
-import { PropertyField, usePropertyCommand } from './property-form';
 
 export const FloorCreate = ({
   propertyId,
@@ -156,15 +156,25 @@ const FloorForm = ({
     name: item?.name ?? '',
     displayOrder: item?.displayOrder?.toString() ?? '',
   });
-  const [snapshot, setSnapshot] = React.useState(initial);
-  const [values, setValues] = React.useState(toValues(initial));
-  const [reason, setReason] = React.useState('');
-  const [confirmed, setConfirmed] = React.useState(false);
-  const [created, setCreated] = React.useState<Floor | null>(null);
-  const [loading, setLoading] = React.useState(false);
-  const changes = useFormChanges({
+  const {
+    snapshot,
     values,
-    initialValues: values,
+    setValues,
+    reason,
+    setReason,
+    confirmed,
+    setConfirmed,
+    created,
+    loading,
+    setLoading,
+    changes,
+    dirty,
+    resetLifecycle,
+    acceptReload,
+    acceptCommitted,
+  } = useHierarchyDraft({
+    initial,
+    toValues: toValues,
     project: (value) => {
       const order = floorCreateSchema.shape.displayOrder.safeParse(
         value.displayOrder.trim() || null,
@@ -176,7 +186,6 @@ const FloorForm = ({
       };
     },
   });
-  const dirty = !created && (changes.changed || Boolean(reason) || confirmed);
   const busy = command.busy || command.isRecovering || loading;
   useDirtyForm(dirty, busy);
   const recover = useHierarchyRecovery(command, close);
@@ -252,12 +261,8 @@ const FloorForm = ({
             actorQueryKey(actor, 'floor', propertyId, buildingId, next.id),
             next,
           );
-          setSnapshot(next);
-          setValues(toValues(next));
-          changes.acceptReload(toValues(next));
-        }
-        setReason('');
-        setConfirmed(false);
+          acceptReload(next);
+        } else resetLifecycle();
         command.setError(null);
         command.setErrors({});
       } catch (cause) {
@@ -354,12 +359,7 @@ const FloorForm = ({
           actorQueryKey(actor, 'floor', propertyId, buildingId, result.id),
           result,
         );
-        setSnapshot(result);
-        setValues(toValues(result));
-        changes.acceptCommitted(toValues(result));
-        setReason('');
-        setConfirmed(false);
-        if (mode === 'create') setCreated(result);
+        acceptCommitted(result, mode === 'create');
         if (await command.finish()) {
           if (mode === 'create' && !close) {
             const action = () =>

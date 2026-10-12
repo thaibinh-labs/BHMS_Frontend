@@ -11,13 +11,14 @@ import { Link, useLocation } from 'react-router';
 
 import { DataTable } from '@/components/data-display';
 import { PageShell, backToListAction } from '@/components/layouts';
-import { QueryState, EmptyState } from '@/components/states';
+import { EmptyState, QueryState } from '@/components/states';
 import type { Property } from '@/lib/api-contracts';
 import { actorQueryKey, usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 
 import { getBuildings } from '../api/building-queries';
 import { getProperty } from '../api/properties';
+import { useHierarchyFilters } from '../hooks/use-hierarchy-filters';
 import { buildingHref, propertyReturnHref } from '../lib/property-navigation';
 
 import { BuildingCreateDialog } from './building-form';
@@ -26,16 +27,13 @@ import {
   HierarchyDetailSection,
   HierarchyFact,
 } from './hierarchy-detail-presentation';
+import { HierarchyFilters } from './hierarchy-filters';
 import {
   hierarchyCreateAction,
   restoreHierarchyFocus,
 } from './hierarchy-form-dialog';
 import { PropertyDialog } from './property-form';
-import {
-  HierarchyFilters,
-  PropertyStatus,
-  useHierarchyFilters,
-} from './property-list';
+import { PropertyStatus } from './property-list';
 
 export const PropertyDetail = ({ id }: { id: string }) => {
   const context = usePropertyContext();

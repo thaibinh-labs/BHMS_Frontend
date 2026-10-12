@@ -30,6 +30,14 @@ export const collectFormErrors = (
     return collectFormErrors(value as FieldErrors, field);
   });
 
+/** Normalize released server field paths for both RHF and controlled adapters. */
+export const normalizeFieldPath = (path: string) =>
+  path
+    .replace(/\[(\d+)\]/g, '.$1')
+    .split('.')
+    .map((part) => part.charAt(0).toLowerCase() + part.slice(1))
+    .join('.');
+
 /** Focus the field itself; controlled forms and RHF share the same fallback. */
 export const focusInvalidField = (field: string) => {
   const target =

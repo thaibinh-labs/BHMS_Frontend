@@ -18,8 +18,11 @@ const profile = async (page: Page, name = 'Retained profile draft') => {
     .getByLabel('Lý do chỉnh sửa', { exact: true })
     .fill('Synthetic workspace test');
 };
-const tab = (page: Page, name: string) =>
-  page.getByRole('tab', { name, exact: true }).click();
+const tab = async (page: Page, name: string) => {
+  const trigger = page.getByRole('tab', { name, exact: true });
+  await trigger.click();
+  await expect(trigger).toHaveAttribute('aria-selected', 'true');
+};
 const owner = (page: Page) =>
   page.getByRole('checkbox', { name: 'Owner toàn hệ thống', exact: true });
 const accessSave = (page: Page) =>

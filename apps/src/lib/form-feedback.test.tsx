@@ -5,6 +5,7 @@ import { useNotifications } from '@/components/ui/notifications';
 
 import {
   collectFormErrors,
+  normalizeFieldPath,
   handleSubmitWithFeedback,
   reportInvalidForm,
 } from './form-feedback';
@@ -99,4 +100,12 @@ test('inline-only validation focuses the first nested field without notification
   expect(save).not.toHaveBeenCalled();
   expect(focus).toHaveBeenCalledWith('name');
   expect(useNotifications.getState().notifications).toHaveLength(0);
+});
+
+test('normalizes bracket indices and contract property casing without changing nested field identity', () => {
+  expect(normalizeFieldPath('Assignments[2].ExtraCapabilities')).toBe(
+    'assignments.2.extraCapabilities',
+  );
+  expect(normalizeFieldPath('Profile.DisplayName')).toBe('profile.displayName');
+  expect(normalizeFieldPath('displayOrder')).toBe('displayOrder');
 });

@@ -1,7 +1,5 @@
-import { useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { z } from 'zod';
 
 import {
   FormActionBar,
@@ -11,33 +9,26 @@ import {
 import { ForbiddenState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/form/field-error';
-import { Input } from '@/components/ui/input';
-import { normalizeFeedbackError } from '@/components/ui/notifications';
+import { InputField } from '@/components/ui/form/input-field';
 import type { Property } from '@/lib/api-contracts';
 import { useFormChanges } from '@/lib/form-changes';
-import { focusInvalidField } from '@/lib/form-feedback';
-import { useOperationFeedback } from '@/lib/operation-feedback';
-import { actorQueryKey, usePropertyContext } from '@/lib/property-context';
-import {
-  invalidateQueriesAndWait,
-  withQueryFeedbackOwner,
-} from '@/lib/react-query';
+import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 import {
+  hierarchyLifecycleSchema,
   propertyCreateSchema,
   propertyUpdateSchema,
-  hierarchyLifecycleSchema,
   type PropertyCreate as PropertyCreateInput,
 } from '../api/hierarchy-contracts';
 import { getProperty, propertiesApi } from '../api/properties';
-import { hierarchyFieldError } from '../lib/hierarchy-validation';
+import { usePropertyCommand } from '../hooks/use-property-command';
 import { propertyHref, propertyReturnHref } from '../lib/property-navigation';
 
 import {
-  HierarchyFormDialog,
   HierarchyFormBody,
+  HierarchyFormDialog,
   HierarchyFormFooter,
   hierarchyFormClass,
   useHierarchyRecovery,
@@ -57,204 +48,7 @@ const project = (value: PropertyCreateInput) => ({
   description: value.description?.trim() || null,
 });
 
-export const usePropertyCommand = (
-  global: boolean,
-  scope?: { propertyId: string; buildingId?: string },
-) => {
-  const session = useSession();
-  const context = usePropertyContext();
-  const client = useQueryClient();
-  const [busy, setBusy] = React.useState(false);
-  const running = React.useRef(false);
-  const [errors, setErrors] = React.useState<Errors>({});
-  const ownsQuery = (query: { queryKey: readonly unknown[] }) => {
-    const [prefix, actorId, , resource, propertyId, buildingId] =
-      query.queryKey;
-    if (prefix !== 'actor' || actorId !== session.actor?.id) return false;
-    if (
-      ![
-        'property',
-        'properties',
-        'property-access',
-        'buildings',
-        'building',
-        'floors',
-        'floor',
-      ].includes(String(resource))
-    )
-      return false;
-    if (!scope || resource === 'properties') return true;
-    if (propertyId !== scope.propertyId) return false;
-    return (
-      !scope.buildingId ||
-      !['floors', 'floor'].includes(String(resource)) ||
-      buildingId === scope.buildingId
-    );
-  };
-  const feedback = useOperationFeedback({
-    actorId: session.actor?.id,
-    resource: 'properties:command',
-    refresh: () =>
-      withQueryFeedbackOwner(client, ownsQuery, async () => {
-        const results = await Promise.allSettled([
-          invalidateQueriesAndWait(client, ownsQuery),
-          session.revalidateActor(),
-        ]);
-        const rejected = results.find((result) => result.status === 'rejected');
-        if (rejected?.status === 'rejected') throw rejected.reason;
-      }),
-  });
-  React.useEffect(() => {
-    const first = Object.keys(errors)[0];
-    if (first) focusInvalidField(first);
-  }, [errors]);
-  const localizeFailure = (cause: unknown) => {
-    const error = normalizeFeedbackError(cause);
-    return {
-      ...error,
-      fieldErrors: Object.fromEntries(
-        Object.entries(error.fieldErrors ?? {}).map(([key, messages]) => {
-          const field = key.split('.').pop()!.toLowerCase();
-          const name = field === 'displayorder' ? 'displayOrder' : field;
-          return [name, [hierarchyFieldError(name, messages.join(' '))]];
-        }),
-      ),
-    };
-  };
-  const fail = (cause: unknown) => feedback.fail(localizeFailure(cause));
-  const validate = <Schema extends z.ZodTypeAny>(
-    schema: Schema,
-    value: unknown,
-  ): z.output<Schema> | null => {
-    const result = schema.safeParse(value);
-    setErrors(
-      result.success
-        ? {}
-        : Object.fromEntries(
-            result.error.issues.map((issue) => [
-              issue.path.join('.'),
-              hierarchyFieldError(issue.path.join('.'), issue.message),
-            ]),
-          ),
-    );
-    return result.success ? result.data : null;
-  };
-  const authorize = async () => {
-    const current = await session.revalidateActor();
-    const access = global ? null : await context.revalidate();
-    if (
-      !current ||
-      !current.isActive ||
-      current.id !== session.actor?.id ||
-      (global
-        ? !current.hasGlobalPropertyAccess ||
-          !current.globalCapabilities.includes('property.create')
-        : !access?.effectiveCapabilities.includes('property.manage'))
-    )
-      throw {
-        kind: 'forbidden',
-        status: 403,
-        title: 'Không có quyền thực hiện',
-        fieldErrors: {},
-      };
-  };
-  const blocked =
-    Boolean(
-      feedback.error &&
-        [
-          'concurrency-conflict',
-          'unexpected',
-          'forbidden',
-          'not-found',
-          'authentication-required',
-          'rate-limited',
-        ].includes(feedback.error.kind),
-    ) || feedback.refreshFailed;
-  const run = async <T,>(write: () => Promise<T>): Promise<T | null> => {
-    if (running.current || blocked) return null;
-    running.current = true;
-    setBusy(true);
-    setErrors({});
-    feedback.setError(null);
-    try {
-      await authorize();
-      return await write();
-    } catch (cause) {
-      const error = localizeFailure(cause);
-      feedback.fail(error);
-      setErrors(
-        Object.fromEntries(
-          Object.entries(error.fieldErrors).map(([key, messages]) => [
-            key,
-            messages.join(' '),
-          ]),
-        ),
-      );
-      if (error.code === 'duplicate_resource')
-        setErrors({ code: 'Mã đã được sử dụng trong phạm vi này.' });
-      return null;
-    } finally {
-      running.current = false;
-      setBusy(false);
-    }
-  };
-  const finish = async () => {
-    running.current = true;
-    setBusy(true);
-    try {
-      return await feedback.afterSave();
-    } finally {
-      running.current = false;
-      setBusy(false);
-    }
-  };
-  const accept = (value: Property) =>
-    client.setQueryData(
-      actorQueryKey(session.actor, 'property', value.id),
-      value,
-    );
-  return {
-    ...feedback,
-    fail,
-    finish,
-    busy,
-    blocked,
-    errors,
-    setErrors,
-    validate,
-    authorize,
-    run,
-    accept,
-    client,
-  };
-};
-
-export const PropertyField = ({
-  label,
-  name,
-  error,
-  fullWidth,
-  ...props
-}: React.ComponentProps<typeof Input> & {
-  label: string;
-  name: string;
-  error?: string;
-  fullWidth?: boolean;
-}) => (
-  <div className={`grid min-w-0 gap-2${fullWidth ? ' sm:col-span-2' : ''}`}>
-    <label htmlFor={`field-${name}`} className="text-sm font-medium">
-      {label}
-    </label>
-    <Input
-      {...props}
-      id={`field-${name}`}
-      name={name}
-      aria-invalid={Boolean(error)}
-      aria-describedby={error ? `error-${name}` : undefined}
-    />
-    <FieldError id={`error-${name}`} message={error} />
-  </div>
-);
+const PropertyField = InputField;
 
 const PropertyFields = ({
   values,

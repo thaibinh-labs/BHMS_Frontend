@@ -1,5 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query';
-import * as React from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import {
@@ -10,7 +9,7 @@ import {
 import { QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/form/field-error';
-import { useFormChanges } from '@/lib/form-changes';
+import { InputField as PropertyField } from '@/components/ui/form/input-field';
 import { actorQueryKey, usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
@@ -23,20 +22,21 @@ import {
   type Building,
 } from '../api/hierarchy-contracts';
 import { getProperty } from '../api/properties';
+import { useHierarchyDraft } from '../hooks/use-hierarchy-draft';
+import { usePropertyCommand } from '../hooks/use-property-command';
 import {
   buildingHref,
-  propertyHref,
   hierarchyParentReturnHref,
+  propertyHref,
 } from '../lib/property-navigation';
 
 import {
-  HierarchyFormDialog,
   HierarchyFormBody,
+  HierarchyFormDialog,
   HierarchyFormFooter,
   hierarchyFormClass,
   useHierarchyRecovery,
 } from './hierarchy-form-dialog';
-import { PropertyField, usePropertyCommand } from './property-form';
 
 export const BuildingCreate = ({ propertyId }: { propertyId: string }) => {
   const context = usePropertyContext();
@@ -126,21 +126,30 @@ const BuildingForm = ({
   const location = useLocation();
   const navigate = useNavigate();
   const guard = useOptionalUnsavedChanges();
-  const [snapshot, setSnapshot] = React.useState(initial);
-  const [values, setValues] = React.useState({
-    code: initial?.code ?? '',
-    name: initial?.name ?? '',
-  });
-  const [reason, setReason] = React.useState('');
-  const [confirmed, setConfirmed] = React.useState(false);
-  const [created, setCreated] = React.useState<Building | null>(null);
-  const [loading, setLoading] = React.useState(false);
-  const changes = useFormChanges({
+  const {
+    snapshot,
     values,
-    initialValues: values,
+    setValues,
+    reason,
+    setReason,
+    confirmed,
+    setConfirmed,
+    created,
+    loading,
+    setLoading,
+    changes,
+    dirty,
+    resetLifecycle,
+    acceptReload,
+    acceptCommitted,
+  } = useHierarchyDraft({
+    initial,
+    toValues: (item?: Building) => ({
+      code: item?.code ?? '',
+      name: item?.name ?? '',
+    }),
     project: (value) => ({ code: value.code.trim(), name: value.name.trim() }),
   });
-  const dirty = !created && (changes.changed || Boolean(reason) || confirmed);
   const busy = command.busy || command.isRecovering || loading;
   useDirtyForm(dirty, busy);
   const recover = useHierarchyRecovery(command, close);
@@ -203,12 +212,8 @@ const BuildingForm = ({
             actorQueryKey(actor, 'building', propertyId, next.id),
             next,
           );
-          setSnapshot(next);
-          setValues(next);
-          changes.acceptReload(next);
-        }
-        setReason('');
-        setConfirmed(false);
+          acceptReload(next);
+        } else resetLifecycle();
         command.setError(null);
         command.setErrors({});
       } catch (cause) {
@@ -287,12 +292,7 @@ const BuildingForm = ({
           actorQueryKey(actor, 'building', propertyId, result.id),
           result,
         );
-        setSnapshot(result);
-        setValues(result);
-        changes.acceptCommitted(result);
-        setReason('');
-        setConfirmed(false);
-        if (mode === 'create') setCreated(result);
+        acceptCommitted(result, mode === 'create');
         if (await command.finish()) {
           if (mode === 'create' && !close) {
             const action = () =>
