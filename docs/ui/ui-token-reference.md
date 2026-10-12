@@ -31,7 +31,7 @@ are adopted by every feature page. Do not compensate for old tokens with feature
 | bg-primary / hover:bg-primary-hover / active:bg-primary-active | #023e8a / #0077b6 / #03045e action states                             |
 | bg-brand-gradient                                              | Intentional full-page brand surfaces such as auth and recovery        |
 | bg-background / bg-card                                        | Opaque white workspace and discrete content                           |
-| data-layout="content" / PageContainer                          | Compatibility adapter only; production app pages use PageShell with title and width |
+| data-layout="content" / PageShell                          | Supported page framing with a semantic title and explicit content width |
 | text-brand-foreground / text-brand-muted                       | White and soft cyan text on gradient surfaces                         |
 | bg-muted / bg-secondary                                        | Supporting surfaces and tonal secondary buttons                       |
 | text-foreground / text-muted-foreground                        | Primary and secondary text                                            |

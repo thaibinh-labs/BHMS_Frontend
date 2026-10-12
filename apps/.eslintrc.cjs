@@ -17,12 +17,6 @@ module.exports = {
   overrides: [
     {
       files: ['src/**/*.ts', 'src/**/*.tsx'],
-      excludedFiles: [
-        'src/components/layouts/index.ts',
-        'src/components/layouts/page-container.tsx',
-        'src/components/layouts/layouts.test.tsx',
-        'src/components/layouts/layouts.stories.tsx',
-      ],
       rules: {
         'no-restricted-imports': [
           'error',
@@ -30,16 +24,24 @@ module.exports = {
             paths: [
               {
                 name: '@/components/layouts',
-                importNames: ['PageContainer', 'PageContainerProps'],
+                importNames: [
+                  'PageContainer',
+                  'PageContainerProps',
+                  'SectionCard',
+                  'Breadcrumb4',
+                ],
                 message:
-                  'Use PageShell; PageContainer is a legacy migration adapter.',
+                  'Use the supported PageShell, PageBreadcrumb, and page-content primitives.',
               },
             ],
             patterns: [
               {
-                group: ['**/page-container'],
-                message:
-                  'Use PageShell; new PageContainer consumers are prohibited.',
+                group: [
+                  '**/page-container',
+                  '**/section-card',
+                  '**/breadcrumb4',
+                ],
+                message: 'Legacy presentation adapters have been removed.',
               },
             ],
           },

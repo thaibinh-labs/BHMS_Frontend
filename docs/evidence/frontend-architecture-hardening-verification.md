@@ -2,7 +2,7 @@
 
 - Execution date: 2026-10-12, Asia/Saigon (UTC+07:00).
 - Plan: [Frontend architecture hardening](../implementation/plans/frontend-architecture-hardening-plan.md).
-- Status: **AR0–AR4 complete**; AR5–AR6 pending.
+- Status: **AR0–AR5 complete**; AR6 pending.
 - Baseline HEAD: `5ed85ef3837de70c375a2128547c37e25562b235`.
 - Raw production capture: [Asset inventory and route requests](frontend-architecture-hardening-baseline.json).
 
@@ -589,3 +589,65 @@ Existing RouterProvider/SessionProvider act warnings, Browserslist data, and bun
 warnings remain; no new authority-test act warning was observed. GitHub CI, live
 backend acceptance, and hosted deployment were not executed. The local plan and
 its README index entry remain excluded from commits. AR3 was committed as 4115498.
+
+## 11. AR5 — Production loading and legacy retirement
+
+AR-501–510 are implemented. Both startup and the login demo hint use compile-time
+DEV guards. A build plugin removes only the production output's mock worker file;
+the development public asset remains. `yarn --cwd apps check-production` checks
+output names and development-only markers; CI invokes it after building.
+The authenticated root uses React Router lazy loading with a static recovery
+boundary. The password form imports only on opening; its loading dialog can close
+and restore account-menu focus. Failed imports offer an explicit page reload
+through the unsaved-draft guard, because browsers can cache rejected imports.
+
+PageContainer, Breadcrumb4, SectionCard, and unused query helper types are removed.
+Their last tests/stories use PageShell; story IDs remain stable. The final ESLint
+rule has no migration exceptions. Source/test/story/generator searches found no
+remaining supported consumers. Active UI guidance describes the supported APIs;
+dated evidence and historical plans retain their original references.
+
+### 11.1 Verification
+
+| Check | Result |
+| --- | --- |
+| Stable serial Vitest | 537/537 tests, 56/56 files; 161.22 s / 162.14 s Yarn |
+| Types / lint / boundaries | Passed; lint 31.96 s; 33/33 boundaries |
+| Production build with VITE_APP_ENABLE_API_MOCKING=true | Passed; Vite 9.64 s / Yarn 20.82 s |
+| Production artifact check | Passed; 28 files; no mock worker, browser handlers, fixture actors, or demo credentials |
+| Development mock browser checks | 19/19 shell/account cases; 103.70 s Yarn |
+| Storybook build and Chromium | Build passed, 34.69 s Yarn; 13/13 cases, 33.08 s Yarn |
+| Production browser probes | All three routes HTTP 200, no page errors; deferred password chunk, loading cancellation/focus, real form reopening, failed import reload, shell failure recovery passed |
+| Diff check | Passed |
+
+Three loader tests cover reload recovery, dirty-workspace discard confirmation,
+and dismissal with a late download. PageShell tests retain the accessible home
+link name and now require a semantic h1. Intermediate failures from migrating that
+expectation and changing tests during an earlier run were resolved; the stable
+537-test run above is the package gate. Existing four act warnings remain in
+older RouterProvider/SessionProvider tests; none came from the new loader tests.
+
+### 11.2 Comparable production capture
+
+[Exact assets, hashes, and route waterfalls](frontend-architecture-hardening-production.json)
+use the AR0 capture method: fresh Edge contexts, 1440×900, service workers blocked,
+HTTP cache disabled by routing, synthetic Owner plus empty directories, and the
+external Inter stylesheet deliberately blocked. No real backend, credentials,
+or API writes were used. These are byte totals, not a latency benchmark.
+
+| Initial route | AR0 JS bytes / gzip | AR5 JS bytes / gzip | JS request count AR0 → AR5 |
+| --- | --- | --- | --- |
+| Login | 685529 / 219651 | 485676 / 159292 | 4 → 7 |
+| Shell | 665412 / 210981 | 661838 / 215474 | 2 → 11 |
+| Users | 799436 / 257716 | 800962 / 264301 | 7 → 17 |
+
+The largest chunk falls from 645101/204107 bytes to **403352/128787** bytes
+(minified/gzip). Login totals fall 29.15% raw and 27.48% gzip. Shell raw bytes fall
+0.54%, while gzip rises 2.13%; Users rises 0.19% raw and 2.56% gzip. Splitting adds
+requests and compression overhead; this does not prove an authenticated-page
+latency improvement. No arbitrary vendor grouping or warning threshold change was
+used. The application no longer emits a 500 kB chunk warning; Storybook's separate
+chunk warning and outdated Browserslist warning remain explicit.
+
+AR4 is committed as bdf1a4a. AR5 is ready to commit. GitHub CI/live/hosting remain
+unexecuted; AR6 owns final documentation and full local browser acceptance.

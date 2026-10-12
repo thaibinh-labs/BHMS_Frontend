@@ -41,6 +41,8 @@ jobs:
         run: yarn test:ci
       - name: Build application
         run: yarn build
+      - name: Verify production artifacts
+        run: yarn check-production
       - name: Build Storybook
         run: yarn build-storybook
   e2e:

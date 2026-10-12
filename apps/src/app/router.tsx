@@ -1,16 +1,12 @@
 import { QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, type RouteObject } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 
 import { appPageCatalog, dedicatedPageContracts } from '@/app/page-catalog';
+import { RouteErrorFallback } from '@/components/errors/main';
 import { paths } from '@/config/paths';
 import { ProtectedRoute } from '@/lib/auth';
-
-import {
-  default as AppRoot,
-  ErrorBoundary as AppRootErrorBoundary,
-} from './routes/app/root';
 
 const convert = (queryClient: QueryClient) => (module: any) => {
   const { clientLoader, clientAction, default: Component, ...rest } = module;
@@ -22,7 +18,7 @@ const convert = (queryClient: QueryClient) => (module: any) => {
   };
 };
 
-export const createAppRoutes = (queryClient: QueryClient) => [
+export const createAppRoutes = (queryClient: QueryClient): RouteObject[] => [
   {
     path: paths.home.path,
     handle: { page: dedicatedPageContracts.home },
@@ -35,12 +31,15 @@ export const createAppRoutes = (queryClient: QueryClient) => [
   },
   {
     path: paths.app.root.path,
-    element: (
-      <ProtectedRoute>
-        <AppRoot />
-      </ProtectedRoute>
-    ),
-    ErrorBoundary: AppRootErrorBoundary,
+    lazy: () =>
+      import('./routes/app/root').then(({ default: AppRoot }) => ({
+        Component: () => (
+          <ProtectedRoute>
+            <AppRoot />
+          </ProtectedRoute>
+        ),
+      })),
+    ErrorBoundary: RouteErrorFallback,
     children: appPageCatalog.map(({ path, routeId, page }) => ({
       path,
       handle: { routeId, page },

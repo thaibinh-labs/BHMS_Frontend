@@ -2,19 +2,20 @@ import { MemoryRouter } from 'react-router';
 
 import { screen, view } from '@/testing/test-utils';
 
-import { PageContainer } from './page-container';
+import { PageShell } from './page-shell';
 
 test('renders navigable content breadcrumbs and marks the current page', () => {
   view(
     <MemoryRouter>
-      <PageContainer
+      <PageShell
+        title="Khu trọ và phòng"
         breadcrumbs={[
           { label: 'BHMS', href: '/app' },
           { label: 'Khu trọ và phòng', href: '/app/properties' },
         ]}
       >
         <p>Nội dung</p>
-      </PageContainer>
+      </PageShell>
     </MemoryRouter>,
   );
 
@@ -27,15 +28,20 @@ test('renders navigable content breadcrumbs and marks the current page', () => {
   ).toHaveAttribute('aria-current', 'page');
 });
 
-test('keeps page content titleless while preserving its navigation context', () => {
+test('keeps a semantic page title while preserving its navigation context', () => {
   view(
     <MemoryRouter>
-      <PageContainer breadcrumbs={[{ label: 'Khu trọ và phòng' }]}>
+      <PageShell
+        title="Khu trọ và phòng"
+        breadcrumbs={[{ label: 'Khu trọ và phòng' }]}
+      >
         <p>Nội dung tính năng.</p>
-      </PageContainer>
+      </PageShell>
     </MemoryRouter>,
   );
 
-  expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  expect(
+    screen.getByRole('heading', { level: 1, name: 'Khu trọ và phòng' }),
+  ).toBeInTheDocument();
   expect(screen.getByText('Nội dung tính năng.')).toBeVisible();
 });

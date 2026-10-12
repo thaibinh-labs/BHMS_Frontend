@@ -21,8 +21,7 @@ consume the shared action/form foundations.
 AccessPage composes the shared shell with validated back actions and scope metadata;
 AccessFrame and EditorActions have no remaining consumers and were removed.
 Audit, module entries and administration guard states use PageShell. Auth/recovery
-retain their dedicated shells; PageContainer remains only in compatibility
-implementation, tests and stories.
+retain their dedicated shells; legacy PageContainer stories/tests have migrated to PageShell.
 See [foundation verification](../evidence/page-system-foundations-verification.md).
 
 Base-page paths/default titles derive from the module route catalogue; child

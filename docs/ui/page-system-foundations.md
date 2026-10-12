@@ -1,7 +1,7 @@
 # Page-system shared foundations
 
 Implemented: 2026-10-10. Shared APIs are available and all current production surfaces are migrated.
-Future pattern examples and adoption enforcement are deferred PS-5 work. See the [handbook](page-pattern-handbook.md)
+Synthetic future-pattern examples and adoption enforcement are implemented. See the [handbook](page-pattern-handbook.md)
 for the design contract and [verification](../evidence/page-system-foundations-verification.md)
 for evidence and limits.
 
@@ -144,17 +144,15 @@ See [Users verification](../evidence/page-system-users-verification.md) and
 
 ## Compatibility and examples
 
-`PageContainer` delegates framing to the same internal `PageFrame` and preserves
-its titleless API, legacy Breadcrumb4 behavior and arbitrary action nodes. It is
-deprecated. ESLint blocks new named-barrel/direct imports outside a fixed allowlist
-of compatibility implementation/test/story files. No production page imports
-PageContainer after the remaining-surface migration. General
-route/generator/adoption enforcement remains PS-5 work.
+PageShell and PageBreadcrumb are the supported page composition primitives.
+The PageContainer, Breadcrumb4, and SectionCard adapters have been removed after
+migrating their final stories and tests. ESLint prohibits their imports without
+compatibility exceptions. Route/generator/adoption enforcement is implemented.
 
 Canonical Storybook: `Layouts/Page system` → Reference, NoPrimary, EmptyActions,
 Pending, WidthModes. A Vite-only HTML fixture under `e2e/fixtures` mounts the same
 synthetic example inside AppShell. It adds no product route, API or business data.
-Settings/content/dashboard/bulk stories beyond these shared slots remain PS-5.
+Settings/content/dashboard/bulk stories are synthetic future-pattern references; they do not enable unavailable business modules.
 
 ## Dedicated shells and dialogs
 

@@ -10,7 +10,7 @@ top-submit toolbar are superseded as target rules. Users/Access now use PageShel
 the old role toolbar has been removed. Audit, unavailable module entries and
 administration guards also use PageShell. Auth/recovery retain dedicated shells;
 [remaining-surface verification](../evidence/page-system-remaining-verification.md) records
-security dialogs and shell overlays. PageContainer has no production consumers.
+security dialogs and shell overlays. PageContainer and its legacy adapters have been removed.
 **Scope:** the current `apps/src` implementation. This complements the
 historical sample cleanup ledger; it is not approval to remove code. The
 template-specific retain/adapt/exclude audit is recorded in
@@ -40,7 +40,7 @@ supersede that appearance.
 
 The current application adds contextual access editors, grouped permissions,
 explicit member-removal confirmation, numbered table pagination and shared
-operation notifications. The compact shell uses titleless `PageContainer`
+operation notifications. The compact shell uses `PageShell` with a visually hidden semantic title
 framing and `SidebarBrand`; `PageHeader` and the theme provider are removed.
 See [current UI verification](../evidence/current-ui-verification.md) for checks of this
 implementation, separate from the historical gate evidence.

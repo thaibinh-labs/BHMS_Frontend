@@ -1,11 +1,14 @@
-import { enableMocking } from '../testing/mocks';
-
 import { AppProviders } from './provider';
 import { AppRouter } from './router';
 import { AppStartup, StartupInitializer } from './startup';
 
+const initializeApp: StartupInitializer = () =>
+  import.meta.env.DEV
+    ? import('../testing/mocks').then(({ enableMocking }) => enableMocking())
+    : Promise.resolve();
+
 export const App = ({
-  initialize = enableMocking,
+  initialize = initializeApp,
 }: {
   initialize?: StartupInitializer;
 }) => (

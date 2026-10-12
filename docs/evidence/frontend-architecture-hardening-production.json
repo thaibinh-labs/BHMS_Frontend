@@ -1,0 +1,271 @@
+{
+  "capturedAt": "2026-10-12T14:04:27.387Z",
+  "browser": "Microsoft Edge",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "baseURL": "http://127.0.0.1:4185",
+  "source": "AR5 working tree on bdf1a4a",
+  "buildMockingFlag": true,
+  "apiMode": "Playwright interception; synthetic Owner and empty directories; no real backend",
+  "cacheMode": "Fresh contexts, service workers blocked, routing disables HTTP cache",
+  "assets": [
+    {
+      "path": "/assets/access-Bw08GJJO.js",
+      "bytes": 31019,
+      "gzipBytes": 10148,
+      "sha256": "308dd6aec2af2f03012aa22c7c09b6762f75eb194933da0a3a2760721f9a79e8"
+    },
+    {
+      "path": "/assets/avatar-IA2pnY6_.js",
+      "bytes": 3100,
+      "gzipBytes": 1427,
+      "sha256": "8ab9d23b59ac4ab7574648585812fc261efccfe2ef0788c8fc9c8c05798ddd6b"
+    },
+    {
+      "path": "/assets/badge-DU3h2EsW.js",
+      "bytes": 80471,
+      "gzipBytes": 25975,
+      "sha256": "bf4f45acd1344df932fb982d662b1aaa7cc0d758f65a2f23dbdc862e43df3cdb"
+    },
+    {
+      "path": "/assets/dialog-CkdrYDi4.js",
+      "bytes": 2380,
+      "gzipBytes": 943,
+      "sha256": "797939c664c2ee569128d0207270eb7880c12d4782322e7dca523c0c5af4ad54"
+    },
+    {
+      "path": "/assets/dropdown-CnEdOHA9.js",
+      "bytes": 76751,
+      "gzipBytes": 24333,
+      "sha256": "886bebe7428c52d2d1abdf28e418663aadbd6dacda4befbb2948856e5a8a63c6"
+    },
+    {
+      "path": "/assets/filter-x-CnBfVcbB.js",
+      "bytes": 396,
+      "gzipBytes": 296,
+      "sha256": "7e8910f38f995b4f0f61630797b16e7af5d0f3ae0daf20eb484785df9b62b417"
+    },
+    {
+      "path": "/assets/index-5XSLG6nm.js",
+      "bytes": 3842,
+      "gzipBytes": 1847,
+      "sha256": "ced40ed1967f16ffeb10c3ed3da7ba660d72927cda050a5169a698834dcde136"
+    },
+    {
+      "path": "/assets/index-CAFNNPnV.css",
+      "bytes": 64122,
+      "gzipBytes": 11847,
+      "sha256": "2e0e5e0e0a0b54585961d80103984bced5153e3dbda5ff13a57ff4eea8c0bd51"
+    },
+    {
+      "path": "/assets/index-CrFOJlSu.js",
+      "bytes": 403352,
+      "gzipBytes": 128787,
+      "sha256": "bb4bbc100af38f0d0aae0faf0a59f2271105e569990f2d931b83a4a4699d7424"
+    },
+    {
+      "path": "/assets/input-DJQVAcI-.js",
+      "bytes": 34965,
+      "gzipBytes": 11833,
+      "sha256": "912a6497e5b015c6e40bfdb37b98b3ecfefac79b94a5f8694987469f83fb4e8c"
+    },
+    {
+      "path": "/assets/input-field-qKruBeTj.js",
+      "bytes": 851,
+      "gzipBytes": 504,
+      "sha256": "c6f5a761291e5f25f43b3aa7ce8c59d854a78786aaf4f11f764b588b6df43eb8"
+    },
+    {
+      "path": "/assets/login-B_CIBaJe.js",
+      "bytes": 7193,
+      "gzipBytes": 2886,
+      "sha256": "123401d0c6cee7f1d69abd581b41fadd0bf3dd17a831bcbe35c1acbc497e9412"
+    },
+    {
+      "path": "/assets/module-entry-GHK0L7B8.js",
+      "bytes": 20287,
+      "gzipBytes": 6862,
+      "sha256": "cceb6513b76bf40053d1782b891ecf20247fc4542ca2bf873af83a41c84d9a2a"
+    },
+    {
+      "path": "/assets/own-password-dialog-EJhw25wc.js",
+      "bytes": 3758,
+      "gzipBytes": 1787,
+      "sha256": "fc8bec43da68a9762cb808d8168ff3607bd71bd05b7b8381b27adba923ecb3e6"
+    },
+    {
+      "path": "/assets/properties-DS2witSZ.js",
+      "bytes": 51474,
+      "gzipBytes": 13953,
+      "sha256": "dc1cca22b5bb943e113be49a60725e92dd75dee334026750f73fb63159b66eff"
+    },
+    {
+      "path": "/assets/root-tSV4jmE5.js",
+      "bytes": 21339,
+      "gzipBytes": 7547,
+      "sha256": "d46c7028192d4e6f05ec2c04888bd39899eac6c25b750d99c6d5e5aa638aa5f9"
+    },
+    {
+      "path": "/assets/sheet-Bk3uzbNk.js",
+      "bytes": 2456,
+      "gzipBytes": 1012,
+      "sha256": "2858b2318ff69483a5b34e092a9450df251f19a2ba653178d233626b1e39b958"
+    },
+    {
+      "path": "/assets/status-badge-ueISY3DZ.js",
+      "bytes": 12120,
+      "gzipBytes": 4469,
+      "sha256": "ac1208fced03b4bc0be52d6157477d178eea6a227046b3114d9a0dc008a358ec"
+    },
+    {
+      "path": "/assets/switch-BtEhEYQj.js",
+      "bytes": 4681,
+      "gzipBytes": 2087,
+      "sha256": "a0ca95e6135e3404e76e3502201399dbe4d9110a741659ff9c593d09ea5b6af3"
+    },
+    {
+      "path": "/assets/tooltip-Cop8uBFM.js",
+      "bytes": 12895,
+      "gzipBytes": 4908,
+      "sha256": "4192a11fc49c2e10635dd23c121a4b9dd49d898c54da5706dde4bac0d7d5bc06"
+    },
+    {
+      "path": "/assets/user-editor-zZlZPEx7.js",
+      "bytes": 64721,
+      "gzipBytes": 21854,
+      "sha256": "0c373a0e52cfaf909ab463ecd7b7f53d9b4c269e631292eb415ca3e9b26200f3"
+    },
+    {
+      "path": "/assets/user-form-BTLgdDid.js",
+      "bytes": 3366,
+      "gzipBytes": 1610,
+      "sha256": "d1702a3bc514bd146f4a99aca9c44933f5e496ef72249f2b0fc988ea1a7bfe1d"
+    },
+    {
+      "path": "/assets/users-DiD8Zrdm.js",
+      "bytes": 28879,
+      "gzipBytes": 9550,
+      "sha256": "397f3bb2aa17ca1aa942f7a6163b7b01db7ddb1bac51d742c593e7d93139ad90"
+    },
+    {
+      "path": "/assets/zod-DlzTIOJu.js",
+      "bytes": 29187,
+      "gzipBytes": 10840,
+      "sha256": "80724917ec8862790fd3630889d526890545a0c98db31e4885caeef80d390ad4"
+    }
+  ],
+  "routes": [
+    {
+      "name": "login",
+      "route": "/login",
+      "authenticated": false,
+      "finalPath": "/login",
+      "status": 200,
+      "javascript": {
+        "files": 7,
+        "bytes": 485676,
+        "gzipBytes": 159292
+      },
+      "css": {
+        "files": 1,
+        "bytes": 64122,
+        "gzipBytes": 11847
+      },
+      "requestedAssets": [
+        "/assets/index-CAFNNPnV.css",
+        "/assets/index-CrFOJlSu.js",
+        "/assets/sheet-Bk3uzbNk.js",
+        "/assets/login-B_CIBaJe.js",
+        "/assets/index-5XSLG6nm.js",
+        "/assets/switch-BtEhEYQj.js",
+        "/assets/input-DJQVAcI-.js",
+        "/assets/zod-DlzTIOJu.js"
+      ],
+      "pageErrors": []
+    },
+    {
+      "name": "shell",
+      "route": "/app?scope=all",
+      "authenticated": true,
+      "finalPath": "/app?scope=all",
+      "status": 200,
+      "javascript": {
+        "files": 11,
+        "bytes": 661838,
+        "gzipBytes": 215474
+      },
+      "css": {
+        "files": 1,
+        "bytes": 64122,
+        "gzipBytes": 11847
+      },
+      "requestedAssets": [
+        "/assets/index-CAFNNPnV.css",
+        "/assets/index-CrFOJlSu.js",
+        "/assets/root-tSV4jmE5.js",
+        "/assets/input-DJQVAcI-.js",
+        "/assets/index-5XSLG6nm.js",
+        "/assets/tooltip-Cop8uBFM.js",
+        "/assets/sheet-Bk3uzbNk.js",
+        "/assets/avatar-IA2pnY6_.js",
+        "/assets/dialog-CkdrYDi4.js",
+        "/assets/badge-DU3h2EsW.js",
+        "/assets/module-entry-GHK0L7B8.js",
+        "/assets/dropdown-CnEdOHA9.js"
+      ],
+      "pageErrors": []
+    },
+    {
+      "name": "users",
+      "route": "/app/users?scope=all",
+      "authenticated": true,
+      "finalPath": "/app/users?scope=all",
+      "status": 200,
+      "javascript": {
+        "files": 17,
+        "bytes": 800962,
+        "gzipBytes": 264301
+      },
+      "css": {
+        "files": 1,
+        "bytes": 64122,
+        "gzipBytes": 11847
+      },
+      "requestedAssets": [
+        "/assets/index-CAFNNPnV.css",
+        "/assets/index-CrFOJlSu.js",
+        "/assets/root-tSV4jmE5.js",
+        "/assets/input-DJQVAcI-.js",
+        "/assets/index-5XSLG6nm.js",
+        "/assets/tooltip-Cop8uBFM.js",
+        "/assets/badge-DU3h2EsW.js",
+        "/assets/sheet-Bk3uzbNk.js",
+        "/assets/avatar-IA2pnY6_.js",
+        "/assets/dialog-CkdrYDi4.js",
+        "/assets/dropdown-CnEdOHA9.js",
+        "/assets/status-badge-ueISY3DZ.js",
+        "/assets/users-DiD8Zrdm.js",
+        "/assets/input-field-qKruBeTj.js",
+        "/assets/module-entry-GHK0L7B8.js",
+        "/assets/user-form-BTLgdDid.js",
+        "/assets/zod-DlzTIOJu.js",
+        "/assets/user-editor-zZlZPEx7.js"
+      ],
+      "pageErrors": []
+    }
+  ],
+  "lazyAcceptance": {
+    "passwordChunkAbsentBeforeOpening": true,
+    "loadingDismissalAndFocusRestoration": true,
+    "reopenLoadsRealPasswordForm": true,
+    "failedPasswordChunkRecoversAfterExplicitReload": true,
+    "failedRootChunkShowsRecovery": true
+  },
+  "notes": [
+    "Exact file byte lengths; gzipSync defaults. Same capture method as AR0; local unthrottled sample is not a latency benchmark.",
+    "External Inter stylesheet intentionally blocked. No API writes or real credentials.",
+    "Failed dynamic imports can remain cached; explicit retry reloads the page through the draft guard. Guard confirmation is tested separately in Vitest."
+  ]
+}

@@ -73,7 +73,7 @@ export const LoginForm = () => {
     >
       {({ control }) => (
         <>
-          {env.ENABLE_API_MOCKING && (
+          {import.meta.env.DEV && env.ENABLE_API_MOCKING && (
             <Alert variant="warning">
               <AlertTitle>
                 Dữ liệu mô phỏng - chỉ dùng để xem giao diện.

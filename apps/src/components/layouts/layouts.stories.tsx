@@ -1,8 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
-import { Button } from '@/components/ui/button';
-
-import { PageContainer } from './page-container';
+import { PageShell } from './page-shell';
 
 const meta: Meta = { title: 'Layouts/Page frame' };
 export default meta;
@@ -10,20 +8,30 @@ type Story = StoryObj;
 export const StandardPageFrame: Story = {
   render: () => (
     <>
-      <PageContainer
+      <PageShell
+        title="Khu trọ và phòng"
         breadcrumbs={[
           { label: 'BHMS', href: '/app' },
           { label: 'Khu trọ và phòng', href: '/app/properties' },
         ]}
-        actions={
-          <>
-            <Button variant="outline">Xuất danh sách</Button>
-            <Button>Thêm khu trọ</Button>
-          </>
-        }
+        actions={[
+          {
+            id: 'export',
+            kind: 'command',
+            label: 'Xuất danh sách',
+            onSelect: () => {},
+          },
+          {
+            id: 'create',
+            kind: 'command',
+            label: 'Thêm khu trọ',
+            priority: 'primary',
+            onSelect: () => {},
+          },
+        ]}
       >
         <p className="text-body text-muted-foreground">Nội dung tính năng.</p>
-      </PageContainer>
+      </PageShell>
     </>
   ),
 };
