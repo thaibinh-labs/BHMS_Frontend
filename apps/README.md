@@ -1,20 +1,24 @@
 # BHMS Frontend
 
+Package name: `bhms-frontend` (root command facade and runnable application).
+
 [Documentation and implementation entry point](../docs/README.md)
+
+[Pinned setup and CI guidance](../docs/development/setup.md)
 
 ## Get Started
 
 Prerequisites:
 
-- Node 20+
-- Yarn 1.22+
+- Node 24.16.0 (root `.node-version`)
+- Yarn Classic 1.22.22
 
 To set up the app execute the following commands.
 
 ```bash
 cd BHMS_Frontend/apps
 cp .env.example .env
-yarn install
+yarn install --frozen-lockfile
 ```
 
 ##### `yarn dev`

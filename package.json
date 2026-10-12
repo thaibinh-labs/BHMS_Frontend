@@ -1,8 +1,8 @@
 {
-  "name": "bulletproof-react",
+  "name": "bhms-frontend",
   "private": true,
   "version": "1.0.0",
-  "description": "A simple, scalable, and powerful architecture for building production ready React applications.",
+  "description": "BHMS frontend application.",
   "scripts": {
     "setup": "yarn --cwd apps install --frozen-lockfile",
     "dev": "yarn --cwd apps dev",
@@ -11,6 +11,5 @@
     "lint": "yarn --cwd apps lint",
     "test:ci": "yarn --cwd apps test:ci"
   },
-  "author": "alan2207",
   "license": "MIT"
 }
