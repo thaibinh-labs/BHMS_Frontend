@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './mock-test';
 
 const signIn = async (page: Page, path: string, account = 'owner') => {
   await page.goto(path);

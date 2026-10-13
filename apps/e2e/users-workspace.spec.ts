@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './mock-test';
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' });
 const target = '00000000-0000-4000-8000-000000000002';
@@ -448,7 +448,10 @@ test('security dialog retained through tab history blocks an obsolete account re
 }) => {
   const writes: string[] = [];
   page.on('request', (request) => {
-    if (request.method() === 'PUT' || request.method() === 'POST')
+    if (
+      (request.method() === 'PUT' || request.method() === 'POST') &&
+      new URL(request.url()).pathname.startsWith(`/api/v1/users/${target}/`)
+    )
       writes.push(new URL(request.url()).pathname);
   });
   await signIn(page);

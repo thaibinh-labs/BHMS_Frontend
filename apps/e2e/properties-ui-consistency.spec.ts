@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './mock-test';
 
 const propertyId = '10000000-0000-4000-8000-000000000001';
 
@@ -60,6 +60,12 @@ for (const width of [375, 768, 1440]) {
     await expect(
       page.getByRole('tooltip', { name: 'Xem chi tiết' }),
     ).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(
+      page.getByRole('tooltip', { name: 'Xem chi tiết' }),
+    ).toBeHidden();
+    await expect(tableAction).toBeFocused();
 
     const status = page.getByRole('combobox', {
       name: 'Trạng thái',
@@ -162,6 +168,7 @@ for (const width of [375, 768, 1440]) {
     await expect(
       page.getByRole('menuitem', { name: 'Khu trọ và phòng', exact: true }),
     ).toHaveAttribute('href', '/app/properties');
+    await expect(page.getByRole('menu')).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(earlier).toBeFocused();
     await page.screenshot({

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './mock-test';
 
 // Synthetic credentials only. Disable trace/video capture for all credential scenarios.
 test.use({ trace: 'off', video: 'off', screenshot: 'off' });

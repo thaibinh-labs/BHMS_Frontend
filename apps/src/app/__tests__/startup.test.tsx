@@ -1,11 +1,11 @@
-import { userEvent, render, screen } from '@/testing/test-utils';
+import { userEvent, view, screen } from '@/testing/test-utils';
 
 import { AppStartup } from '../startup';
 
 test('shows startup loading until initialization completes', async () => {
   const initialize = vi.fn(() => new Promise<void>(() => undefined));
 
-  render(
+  view(
     <AppStartup initialize={initialize}>
       <p>Application ready</p>
     </AppStartup>,
@@ -24,7 +24,7 @@ test('shows a safe startup failure and retries initialization', async () => {
     .mockRejectedValueOnce(new Error('sensitive startup detail'))
     .mockResolvedValueOnce(undefined);
 
-  render(
+  view(
     <AppStartup initialize={initialize}>
       <p>Application ready</p>
     </AppStartup>,

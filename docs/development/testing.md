@@ -1,57 +1,60 @@
-# 🧪 Testing
+# BHMS frontend testing
 
-> Inherited template guidance. Examples involving Teams, Discussions, Comments,
-> registration, or ADMIN/USER roles are historical and do not define BHMS behavior.
-> Use the [documentation index](../README.md) for current implementation contracts.
+Use Node 24.16.0 and Yarn Classic 1.22.22. The runnable directory is `apps`;
+root scripts forward type/lint/build/serial-test commands. See [setup](setup.md).
 
-As highlighted in this [tweet](https://twitter.com/rauchg/status/807626710350839808), the efficacy of testing lies in the comprehensive coverage provided by integration and end-to-end (e2e) tests. While unit tests serve a purpose in isolating and validating individual components, the true value and confidence in application functionality stem from robust integration and e2e testing strategies.
+## Required local checks
 
-## Types of tests:
+From the repository root:
 
-### Unit Tests
+```powershell
+yarn check-types
+yarn lint
+yarn --cwd apps check-boundaries
+yarn test:ci
+yarn build
+yarn --cwd apps check-production
+```
 
-Unit tests are the smallest tests you can write. They test individual parts of your application in isolation. They are useful for testing shared components and functions that are used throughout the entire application. They are also useful for testing complex logic in a single component. They are fast to run and easy to write.
+Vitest runs serially for shared MSW fixtures. Pure presentation uses minimal
+providers (`testing/test-utils.view` is bare Testing Library render); workflows
+use application providers. Architecture checks use Node's test runner, not Vitest.
+Artifact checks require a fresh build and reject mock-worker/browser/fixture/demo
+markers. When changing mock boot, also build with `VITE_APP_ENABLE_API_MOCKING=true`
+to prove compile-time isolation.
 
-[Unit Test Example Code](../../apps/src/components/ui/dialog/confirmation-dialog/__tests__/confirmation-dialog.test.tsx)
+## Browser and Storybook
 
-### Integration Tests
+From `apps`:
 
-Integration testing checks how different parts of your application work together. It's crucial to focus on integration tests for most of your testing, as they provide significant benefits and boost confidence in your application's reliability. While unit tests are helpful for individual parts, passing them doesn't guarantee your app will function correctly if the connections between parts are flawed. Testing various features with integration tests is vital to ensure that your application works smoothly and consistently.
+```powershell
+yarn playwright install chromium --with-deps
+$env:PLAYWRIGHT_PORT = '4187'
+yarn test-e2e --workers=1 --reporter=line
+yarn build-storybook
+$env:PLAYWRIGHT_STORYBOOK_PORT = '6187'
+yarn playwright test --config playwright.storybook.config.ts --reporter=line
+```
 
-Integration Test Example Code (legacy reference: `../../apps/react-vite/src/app/routes/app/discussions/__tests__/discussion.test.tsx`; unavailable in this checkout)
+Use unused ports to preserve existing servers. Mock browsers use Vite development
+mode/MSW; Storybook serves its separate build. Neither validates a production API.
+Mock browser specs share e2e/mock-test.ts, which blocks the external rsms.me font
+provider. Layout/focus checks therefore use fallback fonts and cannot certify
+production Inter font rendering or font-network performance.
+Synchronize controlled tabs/debounced URLs before subsequent commands; do not
+replace assertions with sleeps or force-click overlays.
 
-### E2E
+Cover invalid/no-op writes, duplicate submit/dismissal, conflicts/drafts, authority
+races, global/scoped capabilities, parent identity, committed-save refresh failure,
+credential clearing, keyboard/focus, and reflow. Test lazy-download recovery against
+production output, where mocks and demo credentials must be absent.
 
-End-to-End Testing is a method that evaluates an application as a whole. These tests involve automating the complete application, including both the frontend and backend, to confirm that the entire system functions correctly. End-to-End tests simulate how a user would interact with the application.
+Record command, environment, duration, passed/failed/skipped counts, warnings, and
+unresolved issues. An isolated rerun is not a clean full-suite pass. The
+[hardening record](../evidence/frontend-architecture-hardening-verification.md)
+tracks results and existing act/Browserslist/Storybook warnings.
 
-E2E Example Code (legacy reference: `../../apps/react-vite/e2e/tests/smoke.spec.ts`; unavailable in this checkout)
-
-## Recommended Tooling:
-
-#### [Vitest](https://vitest.dev)
-
-Vitest is a powerful testing framework with features similar to Jest, but it's more up-to-date and works well with modern tools. It's highly customizable and flexible, making it a popular option for testing JavaScript code.
-
-#### [Testing Library](https://testing-library.com/)
-
-Testing library is a set of libraries and tools that makes testing easier than ever before. Its philosophy is to test your app in a way it is being used by a real world user instead of testing implementation details. For example, don't test what is the current state value in a component, but test what that component renders on the screen for its user. If you refactor your app to use a different state management solution for example, the tests should still be relevant as the actual component output to the user shouldn't change.
-
-#### [Playwright](https://playwright.dev)
-
-Playwright is a tool for running e2e tests in an automated way.
-You define all the commands a real world user would execute when using the app and then start the test. It can be started in 2 modes:
-
-- Browser mode - it will open a dedicated browser and run your application from start to finish. You get a nice set of tools to visualize and inspect your application on each step. Since this is a more expensive option, you want to run it only locally when developing the application.
-- Headless mode - it will start a headless browser and run your application. Very useful for integrating with CI/CD to run it on every deploy.
-
-#### [MSW](https://mswjs.io)
-
-For prototyping the API use msw, which is a great tool for quickly creating frontends without worrying about servers. It is not an actual backend, but a mocked server inside a service worker that intercepts all HTTP requests and returns desired responses based on the handlers you define. This is especially useful if you only have access to the frontend and are blocked by some not implemented features on the backend. This way, you will not be forced to wait for the feature to be completed or hardcode response data in the code, but use actual HTTP calls to build frontend features.
-
-It can be used for designing API endpoints. The business logic of the mocked API can be created in its handlers.
-
-API Handlers Example Code (legacy reference: `../../apps/react-vite/src/testing/mocks/handlers/auth.ts`; unavailable in this checkout)
-
-Data Models Example Code (legacy reference: `../../apps/react-vite/src/testing/mocks/db.ts`; unavailable in this checkout)
-
-Having a fully functional mocked API server is also handy when it comes to testing, you don't have to mock fetch, but make requests to the mocked server instead with the data your application would expect.
+GitHub CI must actually execute before its gate passes. Live acceptance requires
+dedicated credentials/dataset and explicit write scope; see
+[live integration](../integration/live-integration-testing.md). Mock, production
+interception, live backend, and hosted deployment evidence remain distinct.

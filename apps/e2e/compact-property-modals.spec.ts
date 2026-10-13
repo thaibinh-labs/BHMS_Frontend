@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './mock-test';
 
 const propertyId = '10000000-0000-4000-8000-000000000001';
 const buildingId = '30000000-0000-4000-8000-000000000001';

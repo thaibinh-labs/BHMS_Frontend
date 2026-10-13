@@ -32,3 +32,14 @@ Builds the app for production to the `dist` folder.\
 It correctly bundles React in production mode and optimizes the build for the best performance.
 
 See the section about [deployment](https://vitejs.dev/guide/static-deploy) for more information.
+
+## Production and verification
+
+Production serves from `/` and excludes development mocks, fixtures, demo hints,
+and the mock service-worker asset. API configuration is public and fixed at build
+time. See [deployment guidance](../docs/development/deployment.md).
+
+From the repository root, run `yarn check-types`, `yarn lint`, `yarn test:ci`, and
+`yarn build`. From `apps`, also run `yarn check-boundaries` and
+`yarn check-production`. Browser and Storybook commands, evidence boundaries,
+and live prerequisites are in the [testing guide](../docs/development/testing.md).

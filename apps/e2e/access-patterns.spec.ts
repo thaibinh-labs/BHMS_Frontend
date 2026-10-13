@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './mock-test';
 
 const propertyId = '10000000-0000-4000-8000-000000000001';
 const memberId = '00000000-0000-4000-8000-000000000002';

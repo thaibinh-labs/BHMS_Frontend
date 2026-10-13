@@ -76,5 +76,38 @@ are unchanged. Legacy Access entry points remain supported.
   `lib/form-feedback` owns field-path normalization and first-invalid focus; callers
   retain their inline-only versus API notification policy.
 
-These extractions do not change authority reads or invalidation policies. Those
-are a separate follow-up package with request-count and session-isolation acceptance.
+The extraction preserves feature policy; current authority/cache coordination is documented below.
+
+## Authority and cache ownership
+
+Shared `lib/query-keys.ts` owns actor keys and Users/Access/hierarchy factories.
+Ordinary profile/hierarchy refresh policies match actor, revision, and affected
+resources/parents. Access, onboarding, and account lifecycle retain conservative
+actor-wide refresh. Old actor/revision reads are cancelled/removed; revisions are
+opaque, not parsed strings. `PropertyContext.revalidateAuthority()` returns one
+fresh actor/access pair and rejects obsolete scope/revision results. See the [API guide](api-layer.md).
+
+## New-module checklist
+
+- [ ] Identify released routes, schemas, capabilities, scope, and evidence; record
+      missing contracts explicitly rather than creating speculative endpoints.
+- [ ] Choose the owning feature and reuse current page/form/state primitives;
+      keep presentation, workflow policy, and transport responsibilities clear.
+- [ ] Compose cross-feature workflows in `app`; use only documented narrow
+      collaboration interfaces. Run lint and boundary checks for the new folder.
+- [ ] Register navigation/authorization in route-catalog and terminal presentation
+      in page-catalog; use lazy routes with recovery and a semantic PageShell title.
+- [ ] Add scoped query factories/policies; pass cancellation signals and preserve
+      actor, opaque revision, resource, and parent identity in reads/refreshes.
+- [ ] Select global versus scoped authority explicitly; verify it freshly before
+      writes without duplicate reads or persistent permission snapshots.
+- [ ] Reuse semantic draft snapshots, no-op/inline validation/focus, busy dismissal
+      guards, explicit conflict reload, and committed-success/read-only recovery.
+- [ ] Use shared feedback once; exclude secrets from keys/caches/notifications and
+      retain workflow-specific credential clearing.
+- [ ] Cover invalid/no-op/duplicate writes, scope/revision races, parent identity,
+      refresh failure, draft preservation, keyboard/focus, and responsive layout.
+- [ ] Run local gates, affected browser/Storybook checks, and production-artifact
+      checks; record actual CI/live/hosting evidence separately.
+- [ ] Update guidance/contracts/traceability and dated evidence. Preserve unrelated
+      edits; keep commits concrete and implementation-focused.

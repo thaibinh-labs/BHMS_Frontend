@@ -1,19 +1,38 @@
 # BHMS frontend overview
 
-The runnable frontend is `apps`: React, Vite, TypeScript, React Router,
-TanStack Query, React Hook Form, Tailwind, and Radix primitives.
+The runnable package is `apps` (`bhms-frontend`): React 18, TypeScript, Vite,
+React Router, TanStack Query, React Hook Form, Zod, Tailwind, and Radix.
+The root forwards setup, development, build, type, lint, and serial-test commands.
+Runtime versions and clean setup are in the [setup guide](../development/setup.md).
 
-Current administration surfaces provide Users and Access workflows, including
-global and Property-scoped access. Audit and other unavailable modules retain
-explicit placeholder states. A route registration does not imply that its
-business module is implemented.
+## Current responsibilities
 
-Business rules and authorization follow the existing backend APIs and
-BHMS specifications, including DEC-074. Page-system changes standardize
-presentation and editing behavior without adding backend capabilities.
+- `app` composes routes, shell, session/Property context, and the unified
+  account/access workspace. The authenticated root loads lazily; the own-password
+  form loads on opening with cancellation, focus restoration, and reload recovery.
+- `features/auth` supplies login; `lib/session` owns session contracts, token
+  storage, transport adaptation, and actor cache isolation.
+- `features/users` owns global accounts and atomic onboarding. `features/access`
+  owns global/scoped roles, assignments, and permission editors.
+- `features/properties` owns Property, Building, and Floor workflows and parent
+  validation. Room and Audit have no released UI contract here. Audit and other
+  unavailable modules retain explicit placeholder states.
+- Shared presentation owns layouts/controls; shared infrastructure owns transport,
+  errors, query keys, feedback coordination, and draft mechanics.
 
-- [Application setup](../../apps/README.md)
-- [Current API integration](../integration/current-api-integration.md)
-- [Page-pattern handbook](../ui/page-pattern-handbook.md)
-- [Implementation strategy](../implementation/plans/frontend-implementation-strategy.md)
-- [Documentation index](../README.md)
+Released APIs and BHMS specifications, including DEC-074, remain the business
+authority. A Property role never grants global account administration. Routes,
+synthetic Storybook examples, and mocks do not establish backend acceptance.
+
+## Implementation entry points
+
+Read [module ownership and adoption](module-boundaries.md),
+[structure](project-structure.md), [API layer](api-layer.md),
+[state ownership](state-management.md), [page patterns](../ui/page-pattern-handbook.md),
+[testing](../development/testing.md), and [deployment](../development/deployment.md).
+Navigation/authorization belongs to `app/route-catalog.ts`; terminal-page
+presentation belongs to `app/page-catalog.ts`. Keep these catalogs separate.
+
+The [hardening evidence](../evidence/frontend-architecture-hardening-verification.md)
+separates local checks, mock coverage, production captures, and pending
+GitHub/live/hosting gates. Start from the [documentation index](../README.md).

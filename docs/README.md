@@ -91,6 +91,7 @@ Local engineering, testing, and deployment guidance.
 Work tracking and decisions; read each document status before implementation.
 
 - [administration-modules-plan](implementation/plans/administration-modules-plan.md)
+- [frontend-architecture-hardening-plan](implementation/plans/frontend-architecture-hardening-plan.md) — architecture findings, ordered refactoring checklists, module boundaries, and acceptance gates.
 - [frontend-implementation-strategy](implementation/plans/frontend-implementation-strategy.md)
 - [missing-api-integration-plan](implementation/plans/missing-api-integration-plan.md) — current OpenAPI gaps, Property/Building/Floor workflows, and staged acceptance checklist.
 - [page-system-plan](implementation/plans/page-system-plan.md)

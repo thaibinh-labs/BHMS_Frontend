@@ -2,7 +2,7 @@
 
 - Execution date: 2026-10-12, Asia/Saigon (UTC+07:00).
 - Plan: [Frontend architecture hardening](../implementation/plans/frontend-architecture-hardening-plan.md).
-- Status: **AR0–AR5 complete**; AR6 pending.
+- Status: **AR0–AR6 local implementation complete**; actual GitHub CI gate pending.
 - Baseline HEAD: `5ed85ef3837de70c375a2128547c37e25562b235`.
 - Raw production capture: [Asset inventory and route requests](frontend-architecture-hardening-baseline.json).
 
@@ -651,3 +651,105 @@ chunk warning and outdated Browserslist warning remain explicit.
 
 AR4 is committed as bdf1a4a. AR5 is ready to commit. GitHub CI/live/hosting remain
 unexecuted; AR6 owns final documentation and full local browser acceptance.
+
+## 12. AR6 — Adoption guidance and final acceptance
+
+Architecture overview, project structure, API/state ownership, testing/deployment,
+and application README now describe the current BHMS implementation. Module-boundary
+guidance includes an implementation checklist covering contracts, catalogs, scoped
+keys, fresh authority, drafts/feedback, accessibility, acceptance, and evidence.
+Deployment guidance covers build-time public API configuration, root SPA fallback,
+HTTPS/CORS, immutable hashed assets, revalidated HTML, and release checks. It does
+not certify a hosted deployment. Historical evidence remains historical.
+
+### 12.1 Acceptance repairs
+
+The initial full single-worker Chromium run passed 107/108 and reproduced the known
+375px keyboard-tooltip failure. The original case passed three isolated repeats,
+confirming intermittent behavior rather than establishing a fix. Test-only
+hover-dismissal synchronization did not fix it: pointer departure alone retained
+the tooltip, and explicit Escape synchronization still failed two of nine repeats.
+An intermediate two-worker full run passed 105/108 with the tooltip failure plus
+page-load/focus timeouts; it is not the final acceptance run.
+
+Radix closes tooltip content on ancestor scroll, including scrolling caused by
+keyboard focus. HierarchyDetailLink now owns its open state and retains the tooltip
+while keyboard focus remains, closing on Escape, blur, or activation. Pointer hover
+retains its existing behavior. All nine repeated viewport cases then passed
+(58.6 s Playwright / 60.59 s Yarn). The browser test keeps its original hover,
+keyboard-focus, underline, and visible-tooltip assertions and additionally verifies
+Escape dismissal without losing focus. This is a runtime interaction repair, not
+an assertion relaxation. The UI/UX skill's keyboard/focus priorities were applied;
+existing tokens, accessible names, and 44px targets remain.
+
+The initial selector-based input-modality check exposed two unhandled jsdom errors
+because that selector engine lacks :focus-visible. Explicit pointer/keyboard tracking
+replaces the unsupported selector; the final serial run below must have zero errors.
+
+A later single-worker run exposed screenshot timeouts while Playwright waited
+for the remote rsms.me font provider; it was interrupted after identifying that
+external dependency. Non-live application specs now share e2e/mock-test.ts, which
+blocks that font origin. The closure run below uses fallback fonts and does not
+certify production font loading. Test assertions and timeouts were retained.
+
+The first closure browser run passed 106/108. Its remaining failures were test
+observation errors: Playwright did not consistently emit the paused service-worker
+request event, and a delayed login request entered an account-mutation assertion.
+The password test now counts actual entries into the paused MSW handler; the
+account test observes writes to the target account. All original pending, dismissal,
+secret-clearing, revision, and focus assertions remain. Six focused repetitions
+passed (14.9 s Playwright / 15.77 s Yarn) before the final full run.
+
+The next full run passed 107/108; the mobile breadcrumb test sent Escape
+before the pointer-opened menu had focus. Waiting for the Radix menu container
+to be focused preserves the original dismissal/trigger-focus checks. An initial
+first-item-focus wait was incorrect for pointer opening and was discarded. All
+nine viewport repetitions then passed (34.2 s Playwright / 35.17 s Yarn).
+
+Pure DataTable and AppStartup tests now use the bare view renderer, removing
+unnecessary session startup and its intermittent act warnings.
+
+The final production search also found the shell Demo badge still depended only
+on parsed environment state. It now uses the compile-time DEV guard, and the
+artifact checker rejects its development-only marker. Production was rebuilt
+with VITE_APP_ENABLE_API_MOCKING=true to verify the combined isolation.
+
+### 12.2 Final gate record
+
+Runtime: Node 24.16.0, Yarn Classic 1.22.22, Vite 5.2.11, Windows PowerShell.
+Application and Storybook use the configured bundled Chromium projects, unused
+ports 4193/6190; application uses two workers and Storybook one. Ordinary local .env configuration was used;
+the production isolation build overrides only VITE_APP_ENABLE_API_MOCKING=true.
+
+| Command (repository root unless specified) | Result |
+| --- | --- |
+| yarn --cwd apps check-types | Passed; 10.29 s |
+| yarn --cwd apps lint | Passed; 42.16 s |
+| yarn --cwd apps check-boundaries | 33/33 passed; 5.09 s |
+| yarn --cwd apps test:ci | 537/537 tests; 56/56 files; 232.68 s Vitest / 233.67 s Yarn |
+| yarn --cwd apps build (mocking flag true) | Passed; Vite 8.63 s / Yarn 20.27 s |
+| yarn --cwd apps check-production | Passed; 28 files; 0.36 s |
+| yarn --cwd apps test-e2e --workers=2 --reporter=line | 108/108 passed; 3.4 min Playwright / 203.58 s Yarn; no retries or skips |
+| yarn --cwd apps build-storybook | Passed; Vite 26.27 s / Yarn 40.97 s |
+| yarn --cwd apps playwright test --config playwright.storybook.config.ts --reporter=line | 13/13 passed; 29.1 s Playwright / 30.79 s Yarn |
+| Changed browser ESLint / artifact script formatting | Passed; existing conditional-test warnings only |
+| Markdown links, 70 unique task IDs, removal/import searches, git diff --check | Passed; 151 local links; 70 unique task IDs; no retired API consumers; clean whitespace check |
+
+### 12.3 Remaining gates and warnings
+
+The final unit run retains one RouterProvider and three SessionProvider act
+warnings in existing workflow tests, recorded separately from new tests; no new loader/authority act warnings were observed. Outdated Browserslist
+data and Storybook's large-chunk warning remain. The production application has no
+500 kB warning. Windows/runner color-environment warnings are non-failing.
+
+GitHub CI was not triggered: this request authorized local implementation and
+commits, not a push. AT-02's actual execution gate is therefore pending. The overall
+plan remains In progress even after local implementation/acceptance is complete.
+Live backend acceptance belongs to the integration plans and requires dedicated
+credentials/dataset; hosted deployment also remains unperformed. Neither is implied
+by mock browsers, intercepted production captures, or this deployment guide.
+
+AR3/AR4/AR5 are committed as 4115498/bdf1a4a/8c7a6ca. This section accompanies the separate AR6 implementation,
+guidance, and evidence commit. The plan and its sole README index entry
+remain local and excluded from all commits. Existing development servers and
+unrelated working-tree content were preserved.

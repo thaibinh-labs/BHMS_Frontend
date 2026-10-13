@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './mock-test';
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' });
 const P = '10000000-0000-4000-8000-000000000001';
@@ -144,6 +144,7 @@ const pauseWrite = (page: Page, path: string) =>
     );
     worker.use(
       http.post(`*${path}`, async () => {
+        window.dispatchEvent(new Event('remaining-surface-write'));
         await gate;
         return HttpResponse.json(
           { status: 500, code: 'unexpected_error' },
@@ -161,14 +162,6 @@ test('own password locks dismissal while pending, clears secrets after failure, 
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  let writes = 0;
-  page.on('request', (request) => {
-    if (
-      request.method() === 'POST' &&
-      request.url().endsWith('/users/change-password')
-    )
-      writes += 1;
-  });
   await signIn(page, `/app/access?propertyId=${P}`, 'delegate');
   const account = page.getByRole('button', { name: /Tài khoản:/ });
   await account.click();
@@ -178,6 +171,13 @@ test('own password locks dismissal while pending, clears secrets after failure, 
   await expect(
     page.getByLabel('Mật khẩu hiện tại', { exact: true }),
   ).toBeEnabled();
+  await page.evaluate(() => {
+    document.documentElement.dataset.passwordWrites = '0';
+    window.addEventListener('remaining-surface-write', () => {
+      const root = document.documentElement;
+      root.dataset.passwordWrites = String(Number(root.dataset.passwordWrites) + 1);
+    });
+  });
   await pauseWrite(page, '/api/v1/users/change-password');
   await page.getByLabel('Mật khẩu hiện tại', { exact: true }).fill('demo');
   await page
@@ -191,7 +191,7 @@ test('own password locks dismissal while pending, clears secrets after failure, 
     exact: true,
   });
   await confirm.click();
-  await expect.poll(() => writes).toBe(1);
+  await expect(page.locator('html')).toHaveAttribute('data-password-writes', '1');
   await expect(confirm).toBeDisabled();
   await expect(confirm).toHaveAttribute('aria-busy', 'true');
   await expect(
@@ -223,7 +223,7 @@ test('own password locks dismissal while pending, clears secrets after failure, 
   await page.getByRole('button', { name: 'Hủy', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(account).toBeFocused();
-  expect(writes).toBe(1);
+  await expect(page.locator('html')).toHaveAttribute('data-password-writes', '1');
 });
 
 test('lifecycle confirmation is a draft; pending action keeps its label and blocks close', async ({

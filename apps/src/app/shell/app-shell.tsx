@@ -124,7 +124,7 @@ export const AppShell = ({
           <div className="flex shrink-0 items-center font-semibold lg:hidden">
             <SidebarBrand compact />
           </div>
-          {env.ENABLE_API_MOCKING && (
+          {import.meta.env.DEV && env.ENABLE_API_MOCKING && (
             <Badge
               className="shrink-0 text-label"
               title="Mock data / development only"

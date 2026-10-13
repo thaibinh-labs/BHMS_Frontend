@@ -1,4 +1,4 @@
-import { render, screen, userEvent } from '@/testing/test-utils';
+import { view, screen, userEvent } from '@/testing/test-utils';
 
 import { DataTable } from './data-table';
 
@@ -6,7 +6,7 @@ type Row = { id: string; code: string };
 const columns = [{ id: 'code', header: 'Mã', cell: (row: Row) => row.code }];
 
 test('renders server-driven rows without business filtering', () => {
-  render(
+  view(
     <DataTable
       data={[{ id: 'one', code: 'P-101' }]}
       columns={columns}
@@ -19,7 +19,7 @@ test('renders server-driven rows without business filtering', () => {
 });
 
 test('renders distinct standard state surfaces', () => {
-  const { rerender } = render(
+  const { rerender } = view(
     <DataTable
       data={[]}
       columns={columns}
@@ -44,7 +44,7 @@ test('renders distinct standard state surfaces', () => {
 test('delegates pagination decisions to its consumer', async () => {
   const onPageChange = vi.fn();
 
-  render(
+  view(
     <DataTable
       data={[{ id: 'one', code: 'P-101' }]}
       columns={columns}

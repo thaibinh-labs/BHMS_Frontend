@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './mock-test';
 
 const allowedSessionRequests = [
   'POST /api/v1/users/login',

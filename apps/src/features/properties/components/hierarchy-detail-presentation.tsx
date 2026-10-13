@@ -1,5 +1,5 @@
 import { Eye } from 'lucide-react';
-import type { ComponentProps, ReactNode } from 'react';
+import { useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
 import { PageSection } from '@/components/layouts';
@@ -46,21 +46,50 @@ export const HierarchyDetailLink = ({
 }: {
   to: string;
   label: string;
-}) => (
-  <TooltipProvider delayDuration={250}>
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Link
-          className="group inline-flex size-11 shrink-0 items-center justify-center rounded-control text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          to={to}
-          aria-label={`Xem chi tiết ${label}`}
-        >
-          <span className="relative inline-flex after:absolute after:inset-x-0 after:-bottom-1 after:border-b after:border-current after:opacity-0 after:transition-opacity group-hover:after:opacity-100 group-focus-visible:after:opacity-100 motion-reduce:after:transition-none">
-            <Eye className="size-4" aria-hidden="true" />
-          </span>
-        </Link>
-      </TooltipTrigger>
-      <TooltipContent>Xem chi tiết</TooltipContent>
-    </Tooltip>
-  </TooltipProvider>
-);
+}) => {
+  const [open, setOpen] = useState(false);
+  const keyboardFocused = useRef(false);
+  const pointerFocus = useRef(false);
+  const dismiss = () => {
+    keyboardFocused.current = false;
+    pointerFocus.current = false;
+    setOpen(false);
+  };
+  return (
+    <TooltipProvider delayDuration={250}>
+      <Tooltip
+        open={open}
+        onOpenChange={(next) => {
+          // Radix closes on ancestor scroll, including the scroll caused by Tab.
+          // Keep keyboard help present until blur, activation, or explicit Escape.
+          if (next || !keyboardFocused.current) setOpen(next);
+        }}
+      >
+        <TooltipTrigger asChild>
+          <Link
+            className="group inline-flex size-11 shrink-0 items-center justify-center rounded-control text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            to={to}
+            aria-label={`Xem chi tiết ${label}`}
+            onPointerDown={() => {
+              pointerFocus.current = true;
+            }}
+            onFocus={() => {
+              keyboardFocused.current = !pointerFocus.current;
+              if (keyboardFocused.current) setOpen(true);
+            }}
+            onBlur={dismiss}
+            onClick={dismiss}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') dismiss();
+            }}
+          >
+            <span className="relative inline-flex after:absolute after:inset-x-0 after:-bottom-1 after:border-b after:border-current after:opacity-0 after:transition-opacity group-hover:after:opacity-100 group-focus-visible:after:opacity-100 motion-reduce:after:transition-none">
+              <Eye className="size-4" aria-hidden="true" />
+            </span>
+          </Link>
+        </TooltipTrigger>
+        <TooltipContent>Xem chi tiết</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+};

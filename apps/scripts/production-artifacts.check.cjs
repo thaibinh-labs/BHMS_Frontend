@@ -18,7 +18,7 @@ for (const file of files) {
   if (/\.(?:js|html)$/.test(file)) {
     assert.doesNotMatch(
       fs.readFileSync(path.join(root, file), 'utf8'),
-      /owner@local|manager@local|cashier@local|Mock Service Worker|setupWorker|mockServiceWorker/,
+      /owner@local|manager@local|cashier@local|Mock Service Worker|setupWorker|mockServiceWorker|Mock data \/ development only/,
       `Development mock content in ${file}`,
     );
   }

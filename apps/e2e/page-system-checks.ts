@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './mock-test';
 
 export const pageSystemChecks = (url: string) => {
   test('container measurement preserves focus and form semantics', async ({
