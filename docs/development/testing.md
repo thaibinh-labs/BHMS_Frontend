@@ -11,6 +11,7 @@ From the repository root:
 yarn check-types
 yarn lint
 yarn --cwd apps check-boundaries
+yarn --cwd apps check-generator
 yarn test:ci
 yarn build
 yarn --cwd apps check-production

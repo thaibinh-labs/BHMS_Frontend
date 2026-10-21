@@ -1,11 +1,11 @@
 # Frontend maintainability refactor — verification
 
 - Date: 2026-10-21 (Asia/Saigon).
-- Execution scope: R0–R2 of the [maintainability plan](../implementation/plans/frontend-maintainability-refactor-plan.md); current work is R2 only.
+- Execution scope: R0–R3 of the [maintainability plan](../implementation/plans/frontend-maintainability-refactor-plan.md); current work is R3 only.
 - Baseline: branch `main`, HEAD `bcaca131536add13087d8bd488ff348bd2bf9076`; clean working tree before changes.
 - Runtime: Node 24.16.0; Yarn Classic 1.22.22.
-- Result: R0–R2 locally complete; actual GitHub CI not run.
-- R0/R1 were delivered in `c83c767`. R2 changes are local and uncommitted; R3–R7 remain unimplemented.
+- Result: R0–R3 locally complete; actual GitHub CI not run.
+- R0/R1 were delivered in `c83c767`, R2 in `1ba6d83`. R3 changes are local and uncommitted; R4–R7 remain unimplemented.
 
 ## R0 — source baseline
 
@@ -115,8 +115,39 @@ The new browser checks navigate page 1 → 4 → 5 → 10 → 9, assert a single
 and URL ownership, and check horizontal overflow. Screenshots capture page 5 at
 both widths. Both screenshots were visually inspected: active page 5 remains clear,
 the desktop controls stay in one row, and mobile controls wrap without page overflow.
-R2's seven checklist tasks are locally complete; R3–R7 and final whole-plan acceptance
-remain pending. No feature/API, dependency, or authorization changes were made in R2.
+At R2 closure, its seven checklist tasks were locally complete; R3–R7 and final whole-plan acceptance
+were pending. No feature/API, dependency, or authorization changes were made in R2.
+
+## R3 — component generation
+
+- Baseline: `1ba6d83` (`fix(pagination): preserve boundary pages and ordered ellipses`),
+  branch `main`, clean working tree after the user-requested R2 commit.
+- Fixed the explicit `.cjs` require and anchored feature discovery to the generator's
+  application directory, independent of the shell working directory.
+- Removed unused React/props scaffolding. Stories use type imports and current meta
+  typing. Every rendered file is formatted using the existing Prettier dependency/config.
+- Added `yarn check-generator`: Plop's installed engine generates shared, feature,
+  and fallback components (9 files), including a long component name. ESLint uses
+  the actual copied application configuration and active source rules; TypeScript
+  uses the actual compiler options. No dependency or lockfile changes are required.
+- Temporary workspaces contain copied configuration, empty feature directories,
+  and a dependency link. Cleanup verifies the owned temp path, unlinks dependencies
+  before recursive deletion, and is asserted for success and deliberately thrown failure.
+- Duplicate generation is rejected without changing the existing export file.
+
+| R3 check | Result | Notes |
+| --- | --- | --- |
+| Initial smoke runs | Failed in check harness | Supplied package context and copied path-sensitive ESLint/Prettier/boundary configuration instead of weakening rules. |
+| `yarn check-generator` | Passed, 5.16 s | 9 generated files; shared/feature/fallback, lint, types, overwrite protection, and cleanup. |
+| Generator CLI and script lint | Passed | `yarn generate --help`; focused ESLint with `--no-ignore`. |
+| `yarn check-types` / `yarn lint` | Passed | 12.47 s / 33.37 s. |
+| `yarn check-boundaries` | Passed | 33 checks, 4.89 s. |
+| `yarn test:ci` | Passed | 583 tests across 60 files, 161.19 s; existing React `act` warnings remain. |
+| `yarn build` / `yarn check-production` | Passed | 19.35 s / 0.17 s; 28 production files; existing Browserslist freshness warning. |
+| Documentation links and whitespace | Passed | Local Markdown links resolve; `git diff --check` passes. |
+
+All eight R3 checklist tasks are locally complete. Browser/Storybook runtime checks were not rerun for this tooling-only phase; generated stories passed lint and type checks. CI wiring remains explicitly assigned to R7-08. Existing browser/runtime acceptance
+is separate from generator-output lint/type checks; no new application UI is introduced.
 
 ## Acceptance boundaries
 

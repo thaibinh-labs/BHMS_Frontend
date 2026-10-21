@@ -1,11 +1,11 @@
 # Frontend maintainability refactor — implementation checklist
 
 - Review date: 2026-10-21.
-- Status: R0–R2 locally complete; R3–R7 not started; actual GitHub CI not run.
+- Status: R0–R3 locally complete; R4–R7 not started; actual GitHub CI not run.
 - Baseline: `bcaca131536add13087d8bd488ff348bd2bf9076`, branch `main`, clean working tree.
 - Runtime: Node 24.16.0; Yarn Classic 1.22.22; runnable application `apps`.
 - Approach: incremental refactoring of the existing React/Vite application.
-- Current execution scope: R2 only; changes remain uncommitted. R0/R1 were delivered in `c83c767`.
+- Current execution scope: R3 only; changes remain uncommitted. R0/R1 were delivered in `c83c767`, R2 in `1ba6d83`.
 
 This follows the [earlier architecture-hardening plan](frontend-architecture-hardening-plan.md).
 Preserve its completed tasks and historical evidence, including its separate pending
@@ -46,7 +46,7 @@ into reviewable batches. A checklist item requires implementation and relevant e
 | R0 | Baseline and tracking | None | Complete |
 | R1 | Authority and response identity | R0 | Locally complete |
 | R2 | Correct shared pagination | R1 | Locally complete |
-| R3 | Working component generator | R2 | Not started |
+| R3 | Working component generator | R2 | Locally complete |
 | R4 | Controller/presentation ownership | R3 | Not started |
 | R5 | Single Property route interpretation | R4 | Not started |
 | R6 | Typed query keys and matching | R5 | Not started |
@@ -119,14 +119,14 @@ cases and previous/next callbacks are correct above the display threshold.
 
 ### R3 — Component generation
 
-- [ ] **R3-01** Correct the generator's explicit `.cjs` module reference.
-- [ ] **R3-02** Remove unused imports/parameters and lint-invalid empty scaffolding.
-- [ ] **R3-03** Preserve shared-component and feature-component destinations.
-- [ ] **R3-04** Align component, export, and Storybook templates with current conventions.
-- [ ] **R3-05** Add a noninteractive smoke check using installed generator tooling and a temporary directory.
-- [ ] **R3-06** Exercise shared and feature destinations.
-- [ ] **R3-07** Typecheck/lint rendered output using the existing toolchain.
-- [ ] **R3-08** Clean temporary output on success/failure; never leave it in application source.
+- [x] **R3-01** Correct the generator's explicit `.cjs` module reference.
+- [x] **R3-02** Remove unused imports/parameters and lint-invalid empty scaffolding.
+- [x] **R3-03** Preserve shared-component and feature-component destinations.
+- [x] **R3-04** Align component, export, and Storybook templates with current conventions.
+- [x] **R3-05** Add a noninteractive smoke check using installed generator tooling and a temporary directory.
+- [x] **R3-06** Exercise shared and feature destinations.
+- [x] **R3-07** Typecheck/lint rendered output using the existing toolchain.
+- [x] **R3-08** Clean temporary output on success/failure; never leave it in application source.
 
 **Exit:** generation loads and produces usable components without manual lint/type repairs.
 

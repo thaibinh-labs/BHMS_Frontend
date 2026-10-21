@@ -1,8 +1,12 @@
 const path = require('path');
 const fs = require('fs');
+const prettier = require('prettier');
 
-const featuresDir = path.join(process.cwd(), 'src/features');
-const features = fs.readdirSync(featuresDir);
+const appRoot = path.resolve(__dirname, '../..');
+const features = fs
+  .readdirSync(path.join(appRoot, 'src/features'), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name);
 
 /**
  *
@@ -36,21 +40,18 @@ module.exports = {
         ? 'src/components/{{folder}}'
         : 'src/features/{{feature}}/components';
     return [
-      {
-        type: 'add',
-        path: componentGeneratePath + '/{{kebabCase name}}/index.ts',
-        templateFile: 'generators/component/index.ts.hbs',
-      },
-      {
-        type: 'add',
-        path: componentGeneratePath + '/{{kebabCase name}}/{{kebabCase name}}.tsx',
-        templateFile: 'generators/component/component.tsx.hbs',
-      },
-      {
-        type: 'add',
-        path: componentGeneratePath + '/{{kebabCase name}}/{{kebabCase name}}.stories.tsx',
-        templateFile: 'generators/component/component.stories.tsx.hbs',
-      },
-    ];
+      ['index.ts', 'index.ts.hbs'],
+      ['{{kebabCase name}}.tsx', 'component.tsx.hbs'],
+      ['{{kebabCase name}}.stories.tsx', 'component.stories.tsx.hbs'],
+    ].map(([filename, template]) => ({
+      type: 'add',
+      path: `${componentGeneratePath}/{{kebabCase name}}/${filename}`,
+      templateFile: `generators/component/${template}`,
+      transform: async (content) =>
+        prettier.format(content, {
+          ...(await prettier.resolveConfig(path.join(appRoot, '.prettierrc'))),
+          filepath: filename,
+        }),
+    }));
   },
 };

@@ -18,6 +18,7 @@
     "build-storybook": "storybook build",
     "test:ci": "vitest run --maxWorkers=1 --minWorkers=1",
     "check-boundaries": "node --test scripts/architecture-boundaries.check.cjs",
+    "check-generator": "node scripts/component-generator.check.cjs",
     "check-production": "node scripts/production-artifacts.check.cjs"
   },
   "dependencies": {

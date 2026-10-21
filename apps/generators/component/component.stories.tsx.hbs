@@ -1,4 +1,4 @@
-import { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react';
 
 import { {{ properCase name }} } from './{{ kebabCase name }}';
 
@@ -8,8 +8,6 @@ const meta: Meta<typeof {{ properCase name }}> = {
 
 export default meta;
 
-type Story = StoryObj<typeof {{ properCase name }}>;
+type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {
-  args: {}
-};
+export const Default: Story = {};

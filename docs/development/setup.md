@@ -37,3 +37,18 @@ CI checks all branches and PR targets when application, workflow, root setup/ver
 or contract snapshot files change. It copies environment examples, uses frozen
 installs, and uploads reports from application-owned output directories. Local
 validation does not establish successful execution on GitHub.
+
+## Component generation
+
+From `apps`, run `yarn generate component` and select the component name and feature,
+or choose `components` plus a shared folder. The generator creates the component,
+named export, and Storybook story in the existing shared/feature directory layout.
+Rendered output is formatted with the application's Prettier configuration.
+
+Run `yarn check-generator` from `apps` (or `yarn --cwd apps check-generator` from the
+repository root) to exercise shared, feature, and fallback generation without prompts.
+The check uses Plop's installed engine and a temporary workspace with the current
+ESLint, boundary, formatting, and TypeScript configuration. It validates generated
+output, rejects duplicate generation, and checks cleanup after success/failure.
+No fixture components are written into application source. CI adoption is tracked
+by R7 of the maintainability plan; this command currently runs explicitly.
