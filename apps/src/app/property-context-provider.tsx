@@ -16,6 +16,7 @@ import { uuidSchema, type PropertyAccess } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
 import {
   PropertyContext,
+  type AuthorityRevalidationOptions,
   type PropertySelection,
 } from '@/lib/property-context';
 import {
@@ -321,7 +322,9 @@ export const PropertyContextProvider = ({
   const liveScope = React.useRef({ actor, id, kind: selection.kind });
   liveScope.current = { actor, id, kind: selection.kind };
   const authorityRequests = React.useRef(0);
-  const revalidateAuthority = async () => {
+  const revalidateAuthority = async ({
+    errorScope = 'context',
+  }: AuthorityRevalidationOptions = {}) => {
     const captured = liveScope.current;
     const unchanged = () =>
       liveScope.current.actor?.id === captured.actor?.id &&
@@ -345,11 +348,9 @@ export const PropertyContextProvider = ({
         setRevalidationError(null);
         return { actor: current, access: null };
       }
-      const fresh = await client.fetchQuery({
-        queryKey: hierarchyKeys.access(current, captured.id),
-        queryFn: ({ signal }) => getPropertyAccess(captured.id!, signal),
-        staleTime: 0,
-      });
+      // A command authority failure belongs to its editor, not the observed
+      // context query: keep mounted drafts and adopt only validated authority.
+      const fresh = await getPropertyAccess(captured.id);
       if (
         !unchanged() ||
         fresh.propertyId !== captured.id ||
@@ -357,10 +358,11 @@ export const PropertyContextProvider = ({
         liveScope.current.actor?.accessVersion !== current.accessVersion
       )
         return reject();
+      client.setQueryData(hierarchyKeys.access(current, captured.id), fresh);
       setRevalidationError(null);
       return { actor: current, access: fresh };
     } catch (cause) {
-      if (unchanged())
+      if (errorScope === 'context' && unchanged())
         setRevalidationError({
           scope: scopeIdentity,
           error: normalizeFeedbackError(cause),

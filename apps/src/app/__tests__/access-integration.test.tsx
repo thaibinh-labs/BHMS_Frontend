@@ -6,6 +6,11 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import AppRoot from '@/app/routes/app/root';
 import { useNotifications } from '@/components/ui/notifications';
 import { AccessWorkspace } from '@/features/access/components/access-workspace';
+import {
+  usePropertyContext,
+  type PropertyContextValue,
+} from '@/lib/property-context';
+import { hierarchyKeys } from '@/lib/query-keys';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import { createHttpSessionPort } from '@/lib/session/http-session-port';
 import { tokenStore } from '@/lib/session/token-store';
@@ -39,8 +44,13 @@ beforeAll(() =>
 afterAll(() => vi.stubGlobal('Request', NativeRequest));
 const mount = async (path: string, account = 'owner') => {
   let client!: QueryClient;
+  let context!: PropertyContextValue;
   const CaptureClient = () => {
     client = useQueryClient();
+    return null;
+  };
+  const CaptureContext = () => {
+    context = usePropertyContext();
     return null;
   };
   await createHttpSessionPort().signIn({
@@ -57,7 +67,15 @@ const mount = async (path: string, account = 'owner') => {
           'access/users/:userId',
           'access/members/:userId',
           'access/roles/:roleId',
-        ].map((path) => ({ path, element: <AccessWorkspace /> })),
+        ].map((path) => ({
+          path,
+          element: (
+            <>
+              <CaptureContext />
+              <AccessWorkspace />
+            </>
+          ),
+        })),
       },
     ],
     { initialEntries: [path] },
@@ -68,7 +86,7 @@ const mount = async (path: string, account = 'owner') => {
       <RouterProvider router={router} />
     </>,
   ).unmount;
-  return { router, user: userEvent.setup(), client };
+  return { router, user: userEvent.setup(), client, getContext: () => context };
 };
 beforeEach(() => {
   resetMockSession();
@@ -662,8 +680,20 @@ test.each(['role', 'member'] as const)(
     const form = screen.getByRole('form', {
       name: kind === 'role' ? 'Chỉnh sửa vai trò' : 'Phân quyền thành viên',
     });
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    const authorityReads = { actor: 0, access: 0 };
     let writes = 0;
     server.use(
+      http.get('*/api/v1/users/me', () => {
+        authorityReads.actor++;
+        return HttpResponse.json(fixtureActors.Delegate);
+      }),
+      http.get(`*/api/v1/properties/${P}/access`, () => {
+        authorityReads.access++;
+        return HttpResponse.json(
+          mockPropertyAccess(fixtureActors.Delegate.id, P),
+        );
+      }),
       http.put(`*${endpoint}`, () => {
         writes++;
         return new HttpResponse(null, { status: 500 });
@@ -678,6 +708,8 @@ test.each(['role', 'member'] as const)(
     expect(save).toBeDisabled();
     fireEvent.submit(form);
     await user.click(grant);
+    expect(authorityReads).toEqual({ actor: 0, access: 0 });
+    expect(writes).toBe(0);
     const nextRevision = crypto.randomUUID();
     await act(async () => {
       if (kind === 'role') {
@@ -806,23 +838,47 @@ test('role search and activity filters use the complete scoped response and reta
 });
 
 test('role API field validation uses one notification and an associated inline message', async () => {
-  const { user } = await mount(
+  const { user, client } = await mount(
     `/app/access/roles/new?propertyId=${P}`,
     'delegate',
   );
   const create = await screen.findByRole('button', { name: 'Tạo vai trò' });
   await waitFor(() => expect(create).toBeEnabled());
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+  const reads = { actor: 0, access: 0 };
+  let readsAtWrite: typeof reads | undefined;
   server.use(
-    http.post(`*/api/v1/properties/${P}/roles`, () =>
-      HttpResponse.json(
+    http.get('*/api/v1/users/me', () => {
+      reads.actor++;
+      return HttpResponse.json(fixtureActors.Delegate);
+    }),
+    http.get(`*/api/v1/properties/${P}/access`, () => {
+      reads.access++;
+      return HttpResponse.json(
+        mockPropertyAccess(fixtureActors.Delegate.id, P),
+      );
+    }),
+    http.post(`*/api/v1/properties/${P}/roles`, () => {
+      readsAtWrite = { ...reads };
+      return HttpResponse.json(
         {
           title: 'Validation',
           errors: { Name: ['Tên vai trò đã tồn tại.'] },
         },
         { status: 400 },
-      ),
+      );
+    }),
+  );
+  fireEvent.submit(screen.getByRole('form', { name: 'Chỉnh sửa vai trò' }));
+  await waitFor(() =>
+    expect(screen.getByLabelText('Tên vai trò')).toHaveAttribute(
+      'aria-invalid',
+      'true',
     ),
   );
+  expect(reads).toEqual({ actor: 0, access: 0 });
+  expect(readsAtWrite).toBeUndefined();
+  expect(useNotifications.getState().notifications).toHaveLength(0);
   await user.type(screen.getByLabelText('Tên vai trò'), 'Trùng tên');
   await user.click(create);
   await waitFor(() =>
@@ -835,6 +891,7 @@ test('role API field validation uses one notification and an associated inline m
     'Tên vai trò đã tồn tại.',
   );
   expect(useNotifications.getState().notifications).toHaveLength(1);
+  expect(readsAtWrite).toEqual({ actor: 1, access: 1 });
   expect(
     screen.queryByText('Kiểm tra thông tin trước khi lưu'),
   ).not.toBeInTheDocument();
@@ -887,6 +944,7 @@ test('an initial authority rejection can recover explicitly after notification d
   const recovery = await screen.findByRole('button', {
     name: 'Tải lại quyền và dữ liệu',
   });
+  expect(useNotifications.getState().notifications).toHaveLength(1);
   await user.click(screen.getByRole('button', { name: 'Đóng thông báo' }));
   deny = false;
   await user.click(recovery);
@@ -896,6 +954,103 @@ test('an initial authority rejection can recover explicitly after notification d
   expect(
     screen.queryByRole('region', { name: 'Khôi phục quyền truy cập' }),
   ).not.toBeInTheDocument();
+});
+
+test.each(['property', 'revision'] as const)(
+  'invalid %s authority preserves the role draft and cache without a write or duplicate feedback',
+  async (invalid) => {
+    const { user, client } = await mount(
+      `/app/access/roles/${fixtureIds.localRole}?propertyId=${P}`,
+      'delegate',
+    );
+    const grant = await screen.findByRole('checkbox', {
+      name: /tenant\.manage/,
+    });
+    await waitFor(() => expect(grant).toBeEnabled());
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    const queryKey = hierarchyKeys.access(fixtureActors.Delegate, P);
+    const accepted = client.getQueryData(queryKey);
+    let writes = 0;
+    let authorityReads = 0;
+    server.use(
+      http.get(`*/api/v1/properties/${P}/access`, () => {
+        authorityReads++;
+        return HttpResponse.json({
+          ...mockPropertyAccess(fixtureActors.Delegate.id, P),
+          ...(invalid === 'property'
+            ? { propertyId: Q }
+            : { accessVersion: fixtureActors.Owner.accessVersion }),
+        });
+      }),
+      http.put(`*/api/v1/properties/${P}/roles/${fixtureIds.localRole}`, () => {
+        writes++;
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    await user.click(grant);
+    await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+    await screen.findByRole('region', { name: 'Khôi phục dữ liệu' });
+    expect(grant).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
+    expect(authorityReads).toBe(1);
+    expect(writes).toBe(0);
+    expect(client.getQueryData(queryKey)).toEqual(accepted);
+    expect(useNotifications.getState().notifications).toHaveLength(1);
+  },
+);
+
+test('a scoped authority read completed after a Property switch cannot update either scope cache', async () => {
+  const view = await mount(`/app/access?propertyId=${P}`);
+  await screen.findByRole('table', { name: 'Danh sách thành viên' });
+  await waitFor(() => expect(view.client.isFetching()).toBe(0));
+  const queryKey = hierarchyKeys.access(fixtureActors.Owner, P);
+  const accepted = view.client.getQueryData(queryKey);
+  let release!: () => void;
+  let started!: () => void;
+  const response = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const request = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  server.use(
+    http.get(`*/api/v1/properties/${P}/access`, async () => {
+      started();
+      await response;
+      return HttpResponse.json({
+        ...mockPropertyAccess(fixtureActors.Owner.id, P),
+        roleName: 'Obsolete authority response',
+      });
+    }),
+  );
+  let outcome!: Promise<unknown>;
+  await act(async () => {
+    outcome = view
+      .getContext()
+      .revalidateAuthority()
+      .catch((cause: unknown) => cause);
+    await request;
+  });
+  await act(async () => {
+    await view.router.navigate(`/app/access?propertyId=${Q}`);
+  });
+  await waitFor(() => expect(view.getContext().status).toBe('ready'));
+  const current = view.client.getQueryData(
+    hierarchyKeys.access(fixtureActors.Owner, Q),
+  );
+  await act(async () => {
+    release();
+    expect(await outcome).toBeInstanceOf(Error);
+  });
+  expect(view.getContext().selection).toEqual({
+    kind: 'property',
+    propertyId: Q,
+  });
+  expect(view.getContext().error).toBeNull();
+  expect(view.client.getQueryData(queryKey)).toEqual(accepted);
+  expect(
+    view.client.getQueryData(hierarchyKeys.access(fixtureActors.Owner, Q)),
+  ).toEqual(current);
 });
 
 test('staging Owner conversion clears assignments and toggling back does not restore discarded rows', async () => {

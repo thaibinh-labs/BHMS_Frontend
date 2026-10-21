@@ -73,9 +73,10 @@ export const getPropertyAccess = async (
   propertyId: string,
   signal?: AbortSignal,
 ) =>
-  parseContract(
+  parseHierarchy(
     propertyAccessSchema,
     await api.get<unknown>(apiRoutes.properties.access(propertyId), {
       signal,
     }),
+    { propertyId },
   );

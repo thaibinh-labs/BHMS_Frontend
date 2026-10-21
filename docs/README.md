@@ -92,6 +92,7 @@ Work tracking and decisions; read each document status before implementation.
 
 - [administration-modules-plan](implementation/plans/administration-modules-plan.md)
 - [frontend-architecture-hardening-plan](implementation/plans/frontend-architecture-hardening-plan.md) — architecture findings, ordered refactoring checklists, module boundaries, and acceptance gates.
+- [frontend-maintainability-refactor-plan](implementation/plans/frontend-maintainability-refactor-plan.md) — follow-up R0–R7 checklist; current execution covers authority hardening in R0/R1.
 - [frontend-implementation-strategy](implementation/plans/frontend-implementation-strategy.md)
 - [missing-api-integration-plan](implementation/plans/missing-api-integration-plan.md) — current OpenAPI gaps, Property/Building/Floor workflows, and staged acceptance checklist.
 - [page-system-plan](implementation/plans/page-system-plan.md)
@@ -105,6 +106,7 @@ Dated results and limitations; historical passes do not establish current live a
 - [administration-foundation-verification](evidence/administration-foundation-verification.md)
 - [administration-users-verification](evidence/administration-users-verification.md)
 - [frontend-architecture-hardening-verification](evidence/frontend-architecture-hardening-verification.md) — AR0 baseline and AR1 delivery checks, contract drift, production requests, and unresolved browser acceptance.
+- [frontend-maintainability-refactor-verification](evidence/frontend-maintainability-refactor-verification.md) — R0/R1 implementation evidence and remaining acceptance boundaries.
 - [current-ui-verification](evidence/current-ui-verification.md)
 - [hierarchy-detail-ui-verification](evidence/hierarchy-detail-ui-verification.md)
 - [design-migration-verification](evidence/design-migration-verification.md)

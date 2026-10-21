@@ -1,12 +1,13 @@
-import { useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 
-import { notifyApiError } from '@/components/ui/notifications';
-import { getPropertyAccess } from '@/features/properties/access-reads';
+import {
+  normalizeFeedbackError,
+  notifyApiError,
+} from '@/components/ui/notifications';
 import type { ApiError } from '@/lib/api-error';
 import { normalizeFieldPath } from '@/lib/form-feedback';
-import { hierarchyKeys } from '@/lib/query-keys';
+import type { CurrentActor } from '@/lib/session/session-contract';
 
 import { useAccessScope } from './access-common';
 
@@ -16,14 +17,12 @@ export const useEditorAuthority = (
   enabled = true,
 ) => {
   const scope = useAccessScope();
-  const client = useQueryClient();
   const [checked, setChecked] = React.useState(false);
   const [error, setError] = React.useState<ApiError | null>(null);
   const latest = React.useRef(scope);
   latest.current = scope;
   const verify = React.useCallback(async () => {
     const currentScope = latest.current;
-    const actor = await currentScope.revalidateActor();
     const deny = () => {
       throw {
         kind: 'forbidden',
@@ -32,9 +31,22 @@ export const useEditorAuthority = (
         fieldErrors: {},
       } satisfies ApiError;
     };
-    if (!actor || actor.id !== currentScope.actor?.id) return deny();
+    const unchanged = (actor: CurrentActor | null) =>
+      Boolean(
+        actor?.isActive &&
+          actor.id === currentScope.actor?.id &&
+          latest.current.actor?.id === actor.id &&
+          latest.current.actor.accessVersion === actor.accessVersion &&
+          latest.current.propertyId === currentScope.propertyId &&
+          latest.current.global === currentScope.global &&
+          latest.current.context.selection.kind ===
+            currentScope.context.selection.kind,
+      );
     if (currentScope.global) {
+      const actor = await currentScope.revalidateActor();
       if (
+        !actor ||
+        !unchanged(actor) ||
         !actor.hasGlobalPropertyAccess ||
         !actor.globalCapabilities.includes(capability)
       )
@@ -46,13 +58,13 @@ export const useEditorAuthority = (
       };
     }
     if (!currentScope.propertyId) return deny();
-    const access = await getPropertyAccess(currentScope.propertyId);
-    client.setQueryData(
-      hierarchyKeys.access(actor, currentScope.propertyId),
-      access,
-    );
+    const { actor, access } = await currentScope.context.revalidateAuthority({
+      errorScope: 'caller',
+    });
     if (
-      latest.current.propertyId !== currentScope.propertyId ||
+      !unchanged(actor) ||
+      !access ||
+      access.propertyId !== currentScope.propertyId ||
       access.accessVersion !== actor.accessVersion ||
       !access.effectiveCapabilities.includes(capability)
     )
@@ -62,7 +74,7 @@ export const useEditorAuthority = (
       capabilities: access.effectiveCapabilities,
       access,
     };
-  }, [capability, client]);
+  }, [capability]);
   React.useEffect(() => {
     let active = true;
     setChecked(false);
@@ -74,7 +86,7 @@ export const useEditorAuthority = (
       })
       .catch((cause) => {
         if (active) {
-          setError(cause as ApiError);
+          setError(normalizeFeedbackError(cause));
           notifyApiError(cause, {
             actorId: scope.actor?.id,
             resource: `authority:${target}:${scope.propertyId ?? 'global'}`,
@@ -101,7 +113,7 @@ export const useEditorAuthority = (
       setChecked(true);
       return true;
     } catch (cause) {
-      setError(cause as ApiError);
+      setError(normalizeFeedbackError(cause));
       notifyApiError(cause, {
         actorId: scope.actor?.id,
         resource: `authority:${target}:${scope.propertyId ?? 'global'}`,

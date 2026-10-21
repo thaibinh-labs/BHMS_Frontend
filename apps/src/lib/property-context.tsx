@@ -9,6 +9,10 @@ export type PropertySelection =
   | { kind: 'property'; propertyId: string }
   | { kind: 'none' }
   | { kind: 'invalid' };
+export type AuthorityRevalidationOptions = {
+  /** Editor-owned failures must not replace a mounted draft with context error UI. */
+  errorScope?: 'context' | 'caller';
+};
 export type PropertyContextValue = {
   selection: PropertySelection;
   status: 'loading' | 'ready' | 'empty' | 'error';
@@ -17,7 +21,7 @@ export type PropertyContextValue = {
   error: ApiError | null;
   can: (capability: string) => boolean;
   switchTo: (propertyId: string | null) => void;
-  revalidateAuthority: () => Promise<{
+  revalidateAuthority: (options?: AuthorityRevalidationOptions) => Promise<{
     actor: CurrentActor;
     access: PropertyAccess | null;
   }>;

@@ -20,9 +20,16 @@ endpoints. Audit remains unavailable without a released read contract.
 ## Authority, revisions, and feedback
 
 `PropertyContext.revalidateAuthority()` reads the actor once, then selected Property
-access. The pair must still match the actor, Property, and revision. Scoped hierarchy
-commands consume it; global Property create/lifecycle freshly verify global
+access. The API validates requested Property identity; the coordinator validates the
+actor/access pair before adopting it into the scoped cache. Scoped hierarchy commands
+and Access editors consume it; global Property create/lifecycle freshly verify global
 `property.create`. Scoped hierarchy commands require `property.manage`.
+
+Access editors use `revalidateAuthority({ errorScope: 'caller' })` so failures stay
+editor-owned and preserve mounted drafts. Authority reads do not fail the observed
+Property access query. The default error scope and explicit `revalidate()` retain
+context-wide error reporting. Global Access editors freshly verify an active
+global actor; Property authority cannot grant global account administration.
 
 Use `lib/query-keys.ts` factories and named refresh policies. Ordinary profile/
 hierarchy edits target the acting actor/revision and affected resources/parents.
