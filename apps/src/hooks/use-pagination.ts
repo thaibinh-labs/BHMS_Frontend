@@ -12,6 +12,8 @@ const range = (start: number, end: number) =>
     (_, index) => start + index,
   );
 
+type PaginationItem = number | 'ellipsis';
+
 export const usePagination = ({
   currentPage,
   totalPages,
@@ -25,51 +27,29 @@ export const usePagination = ({
     );
     const visiblePageCount = Math.max(3, paginationItemsToDisplay);
 
-    if (normalizedTotalPages <= visiblePageCount) {
-      return {
-        pages: range(1, normalizedTotalPages),
-        showLeftEllipsis: false,
-        showRightEllipsis: false,
-      };
-    }
-
     const middlePageCount = visiblePageCount - 2;
-    const currentNearStart = normalizedCurrentPage <= middlePageCount;
-    const currentNearEnd =
-      normalizedCurrentPage >= normalizedTotalPages - middlePageCount + 1;
-
-    if (currentNearStart) {
-      return {
-        pages: [...range(2, middlePageCount + 1), normalizedTotalPages],
-        showLeftEllipsis: false,
-        showRightEllipsis: true,
-      };
+    const start = Math.min(
+      Math.max(2, normalizedCurrentPage - Math.floor(middlePageCount / 2)),
+      normalizedTotalPages - middlePageCount,
+    );
+    const pages =
+      normalizedTotalPages <= visiblePageCount
+        ? range(1, normalizedTotalPages)
+        : [
+            1,
+            ...range(start, start + middlePageCount - 1),
+            normalizedTotalPages,
+          ];
+    const items: PaginationItem[] = [];
+    for (const page of pages) {
+      const previous = items[items.length - 1];
+      if (typeof previous === 'number' && page - previous > 1)
+        items.push('ellipsis');
+      items.push(page);
     }
-
-    if (currentNearEnd) {
-      return {
-        pages: [
-          1,
-          ...range(
-            normalizedTotalPages - middlePageCount,
-            normalizedTotalPages - 1,
-          ),
-        ],
-        showLeftEllipsis: true,
-        showRightEllipsis: false,
-      };
-    }
-
     return {
-      pages: [
-        1,
-        ...range(
-          normalizedCurrentPage - Math.floor(middlePageCount / 2),
-          normalizedCurrentPage + Math.ceil(middlePageCount / 2) - 1,
-        ),
-        normalizedTotalPages,
-      ],
-      showLeftEllipsis: true,
-      showRightEllipsis: true,
+      items,
+      currentPage: normalizedCurrentPage,
+      totalPages: normalizedTotalPages,
     };
   }, [currentPage, paginationItemsToDisplay, totalPages]);

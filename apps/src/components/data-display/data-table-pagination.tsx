@@ -21,16 +21,16 @@ export type DataTablePaginationProps = {
 const pageHref = (page: number) => `#page-${page}`;
 
 export const DataTablePagination = ({
-  currentPage,
-  totalPages,
+  currentPage: requestedPage,
+  totalPages: requestedTotalPages,
   totalRecords,
   onPageChange,
   paginationItemsToDisplay = 5,
 }: DataTablePaginationProps) => {
-  const { pages, showLeftEllipsis, showRightEllipsis } = usePagination({
-    currentPage,
+  const { items, currentPage, totalPages } = usePagination({
+    currentPage: requestedPage,
     paginationItemsToDisplay,
-    totalPages,
+    totalPages: requestedTotalPages,
   });
   const canPrevious = currentPage > 1;
   const canNext = currentPage < totalPages;
@@ -57,8 +57,11 @@ export const DataTablePagination = ({
           `${totalRecords} bản ghi`
         )}
       </p>
-      <Pagination aria-label="Phân trang danh sách" className="mx-0 w-auto">
-        <PaginationContent>
+      <Pagination
+        aria-label="Phân trang danh sách"
+        className="mx-0 w-auto max-w-full"
+      >
+        <PaginationContent className="flex-wrap justify-end">
           <PaginationItem>
             <PaginationLink
               aria-disabled={!canPrevious}
@@ -72,29 +75,25 @@ export const DataTablePagination = ({
               <span className="hidden sm:inline">Trước</span>
             </PaginationLink>
           </PaginationItem>
-          {showLeftEllipsis && (
-            <PaginationItem>
-              <PaginationEllipsis />
-            </PaginationItem>
-          )}
-          {pages.map((page) => (
-            <PaginationItem key={page}>
-              <PaginationLink
-                aria-label={`Trang ${page}`}
-                href={pageHref(page)}
-                isActive={page === currentPage}
-                size="sm"
-                onClick={goToPage(page)}
-              >
-                {page}
-              </PaginationLink>
+          {items.map((item, index) => (
+            <PaginationItem
+              key={item === 'ellipsis' ? `gap-${items[index - 1]}` : item}
+            >
+              {item === 'ellipsis' ? (
+                <PaginationEllipsis />
+              ) : (
+                <PaginationLink
+                  aria-label={`Trang ${item}`}
+                  href={pageHref(item)}
+                  isActive={item === currentPage}
+                  size="sm"
+                  onClick={goToPage(item)}
+                >
+                  {item}
+                </PaginationLink>
+              )}
             </PaginationItem>
           ))}
-          {showRightEllipsis && (
-            <PaginationItem>
-              <PaginationEllipsis />
-            </PaginationItem>
-          )}
           <PaginationItem>
             <PaginationLink
               aria-disabled={!canNext}

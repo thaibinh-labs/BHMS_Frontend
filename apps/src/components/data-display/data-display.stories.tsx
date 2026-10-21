@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
+import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 
@@ -58,6 +59,27 @@ export const DataStates: Story = {
       <DataTable data={[]} columns={[]} getRowId={() => ''} state="forbidden" />
     </div>
   ),
+};
+
+export const PaginationBoundaries: Story = {
+  render: function PaginationExample() {
+    const [page, setPage] = useState(1);
+    return (
+      <div className="p-6">
+        <DataTable
+          label="Danh sách phân trang"
+          data={rows}
+          getRowId={(row) => row.id}
+          columns={[
+            { id: 'code', header: 'Mã phòng', cell: (row) => row.code },
+            { id: 'name', header: 'Tên phòng', cell: (row) => row.name },
+          ]}
+          pagination={{ page, pageSize: 20, totalPages: 10, totalRecords: 200 }}
+          onPageChange={setPage}
+        />
+      </div>
+    );
+  },
 };
 
 export const StatusTones: Story = {

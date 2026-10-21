@@ -1,11 +1,11 @@
 # Frontend maintainability refactor — implementation checklist
 
 - Review date: 2026-10-21.
-- Status: R0/R1 locally complete; R2–R7 not started; actual GitHub CI not run.
+- Status: R0–R2 locally complete; R3–R7 not started; actual GitHub CI not run.
 - Baseline: `bcaca131536add13087d8bd488ff348bd2bf9076`, branch `main`, clean working tree.
 - Runtime: Node 24.16.0; Yarn Classic 1.22.22; runnable application `apps`.
 - Approach: incremental refactoring of the existing React/Vite application.
-- Current execution scope: R0 and R1 only; changes remain uncommitted.
+- Current execution scope: R2 only; changes remain uncommitted. R0/R1 were delivered in `c83c767`.
 
 This follows the [earlier architecture-hardening plan](frontend-architecture-hardening-plan.md).
 Preserve its completed tasks and historical evidence, including its separate pending
@@ -45,7 +45,7 @@ into reviewable batches. A checklist item requires implementation and relevant e
 | --- | --- | --- | --- |
 | R0 | Baseline and tracking | None | Complete |
 | R1 | Authority and response identity | R0 | Locally complete |
-| R2 | Correct shared pagination | R1 | Not started |
+| R2 | Correct shared pagination | R1 | Locally complete |
 | R3 | Working component generator | R2 | Not started |
 | R4 | Controller/presentation ownership | R3 | Not started |
 | R5 | Single Property route interpretation | R4 | Not started |
@@ -103,13 +103,13 @@ must preserve mounted drafts. Context reload retains its existing error surface.
 
 ### R2 — Shared pagination
 
-- [ ] **R2-01** Produce and render one ordered page/ellipsis sequence.
-- [ ] **R2-02** Preserve existing page normalization and minimum display-count behavior.
-- [ ] **R2-03** Include first, last, and current pages exactly once.
-- [ ] **R2-04** Insert ellipses only between omitted ranges.
-- [ ] **R2-05** Preserve consumer navigation, callbacks, labels, and disabled previous/next behavior.
-- [ ] **R2-06** Remove obsolete ellipsis flags after migrating the consumer.
-- [ ] **R2-07** Test calculations, active-page accessibility, and rendered boundary behavior.
+- [x] **R2-01** Produce and render one ordered page/ellipsis sequence.
+- [x] **R2-02** Preserve existing page normalization and minimum display-count behavior.
+- [x] **R2-03** Include first, last, and current pages exactly once.
+- [x] **R2-04** Insert ellipses only between omitted ranges.
+- [x] **R2-05** Preserve consumer navigation, callbacks, labels, and disabled previous/next behavior.
+- [x] **R2-06** Remove obsolete ellipsis flags after migrating the consumer.
+- [x] **R2-07** Test calculations, active-page accessibility, and rendered boundary behavior.
 
 Default ten-page expectations: page 1 → `1, 2, 3, 4, …, 10`; page 5 →
 `1, …, 4, 5, 6, …, 10`; page 10 → `1, …, 7, 8, 9, 10`.
@@ -231,6 +231,9 @@ Final browser/component acceptance:
 Use unused ports and existing configurations. R0/R1 acceptance runs affected Access
 mock browser journeys plus the local type/lint/boundary/test/build/artifact gates.
 The full final browser/Storybook gate remains pending until the full plan is delivered.
+R2 acceptance uses focused calculation/render tests, the full serial suite, and
+Storybook browser checks including ten-page first/middle/last and keyboard/reflow
+scenarios at 375/1280 px. Phase evidence does not close the final whole-plan gate.
 Live backend writes and hosted acceptance remain outside this plan.
 
 ## 5. Completion rules

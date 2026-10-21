@@ -1,11 +1,11 @@
 # Frontend maintainability refactor — verification
 
 - Date: 2026-10-21 (Asia/Saigon).
-- Execution scope: R0/R1 of the [maintainability plan](../implementation/plans/frontend-maintainability-refactor-plan.md).
+- Execution scope: R0–R2 of the [maintainability plan](../implementation/plans/frontend-maintainability-refactor-plan.md); current work is R2 only.
 - Baseline: branch `main`, HEAD `bcaca131536add13087d8bd488ff348bd2bf9076`; clean working tree before changes.
 - Runtime: Node 24.16.0; Yarn Classic 1.22.22.
-- Result: R0/R1 locally complete; actual GitHub CI not run.
-- Changes are local and uncommitted. R2–R7 remain unimplemented.
+- Result: R0–R2 locally complete; actual GitHub CI not run.
+- R0/R1 were delivered in `c83c767`. R2 changes are local and uncommitted; R3–R7 remain unimplemented.
 
 ## R0 — source baseline
 
@@ -61,10 +61,62 @@ e2e/access-d3.spec.ts e2e/access-patterns.spec.ts --workers=1 --reporter=line` w
 `PLAYWRIGHT_PORT=4187`. Do not infer the cause of the exploratory focus failures from
 an isolated pass. No login notification implementation or browser assertions were changed.
 
-R0's six and R1's eleven checklist tasks are complete. R2–R7 and final whole-plan
-acceptance remain unchecked. The final full-suite and browser passes supersede
+R0's six and R1's eleven checklist tasks are complete. R2 and later whole-plan
+acceptance are tracked separately below. The R0/R1 full-suite and browser passes supersede
 intermediate development results for R0/R1 acceptance; those failures remain recorded
 above rather than being presented as clean first attempts.
+
+## R2 — shared pagination
+
+- Baseline: `c83c767cc36fc98f760b5e9ea54d3e56481cc4bf`, branch `main`, clean working tree.
+- Runtime: Node 24.16.0 and Yarn Classic 1.22.22, unchanged from R0/R1.
+- Replaced page-array/ellipsis flags with one ordered sequence of page numbers and
+  gap markers. The only consumer renders that sequence directly.
+- First, last, and current pages are retained once. Gaps appear between omitted
+  ranges, including single omitted pages. Numeric display count retains minimum 3.
+- Returned normalized current/total values now also drive active labels and callback
+  bounds. The component's props, callback ownership, labels, and hash prevention remain intact.
+- Pagination controls wrap inside the existing footer at narrow widths, retaining
+  existing primitives, tokens, and control sizing.
+- Added 15 calculation and 8 presentation regressions, plus an interactive ten-page
+  table story and two browser checks at 375/1280 px. Browser checks block external
+  fonts, so this is fallback-font/reflow evidence, not production font acceptance.
+
+| R2 check | Result | Notes |
+| --- | --- | --- |
+| Focused pagination/table tests | 26 passed across 3 files, 6.26 s | Existing 3 DataTable tests plus 23 new cases. |
+| Initial typecheck | Failed in new test code | Removed three unsupported Testing Library `exact` options; string role names already match exactly. |
+| Final `yarn check-types` | Passed, 9.13 s | Includes new hook, presentation tests, and story. |
+| Final `yarn lint` | Passed, 29.54 s | No errors or lint warnings. |
+| `yarn check-boundaries` | 33 passed, 5.73 s | No dependency-boundary changes. |
+| `yarn build-storybook` | Passed, 51.55 s | Existing Storybook/Vite dependency, missing-MDX/font, Browserslist, eval, and chunk-size warnings. |
+| Full `yarn test:ci` | 583 passed across 60 files, 167.25 s | 23 added cases; the same four pre-existing Access/router `act(...)` warnings, none from new pagination tests. |
+| Storybook browser suite | 15 passed, 29.68 s | Existing 13 checks plus both new pagination checks; port 6187. |
+| New browser-file static checks | Passed | Targeted ESLint (0.99 s) and standalone TypeScript (5.04 s), commands below; project-wide tooling expansion stays in R7. |
+| `yarn build` | Passed, 14.98 s | Existing outdated Browserslist warning. |
+| `yarn check-production` | Passed, 0.19 s | 28 files scanned after the fresh build. |
+| Documentation/whitespace | Passed | Links, 98 unique IDs, 24 completed R0–R2 tasks, no later-phase completion, removed-flag search, and `git diff --check`. |
+
+R2 browser command, from `apps`, with `PLAYWRIGHT_STORYBOOK_PORT=6187`:
+
+```powershell
+yarn playwright test --config playwright.storybook.config.ts --reporter=line
+```
+
+Additional static checks for the new browser file, from `apps`:
+
+```powershell
+yarn eslint e2e/storybook/pagination.spec.ts --ignore-path .gitignore
+yarn tsc --noEmit --target ESNext --module ESNext --moduleResolution bundler --skipLibCheck e2e/storybook/pagination.spec.ts
+```
+
+The new browser checks navigate page 1 → 4 → 5 → 10 → 9, assert a single
+`aria-current` page, check disabled last-page navigation, preserve keyboard focus
+and URL ownership, and check horizontal overflow. Screenshots capture page 5 at
+both widths. Both screenshots were visually inspected: active page 5 remains clear,
+the desktop controls stay in one row, and mobile controls wrap without page overflow.
+R2's seven checklist tasks are locally complete; R3–R7 and final whole-plan acceptance
+remain pending. No feature/API, dependency, or authorization changes were made in R2.
 
 ## Acceptance boundaries
 
