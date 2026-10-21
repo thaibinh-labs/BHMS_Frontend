@@ -1,4 +1,3 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight } from 'lucide-react';
 import * as React from 'react';
 import { Link } from 'react-router';
@@ -17,18 +16,9 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { Capability } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
-import { useOperationFeedback } from '@/lib/operation-feedback';
-import { usePropertyContext } from '@/lib/property-context';
-import { accessKeys, actorRefreshPolicy } from '@/lib/query-keys';
-import {
-  invalidateQueriesAndWait,
-  withQueryFeedbackOwner,
-} from '@/lib/react-query';
-import { useSession } from '@/lib/session/session-provider';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
-import { accessApi } from '../api/access';
-import { capabilityLabel, localCapabilityMetadata } from '../lib/access-policy';
+import { capabilityLabel } from '../lib/access-policy';
 import {
   permissionGroupLabel,
   permissionGroups,
@@ -36,43 +26,6 @@ import {
   permissionsInGroup,
 } from '../lib/permission-groups';
 
-export const useAccessScope = () => {
-  const context = usePropertyContext();
-  const session = useSession();
-  const propertyId =
-    context.selection.kind === 'property' ? context.selection.propertyId : null;
-  const global =
-    context.selection.kind === 'all' &&
-    Boolean(session.actor?.hasGlobalPropertyAccess);
-  return {
-    context,
-    ...session,
-    propertyId,
-    global,
-    ready: context.status === 'ready',
-    canUsers: context.can('access.users.manage'),
-    canRoles: context.can('access.roles.manage'),
-    key: (...parts: unknown[]) =>
-      accessKeys.scoped(session.actor, propertyId, ...parts),
-  };
-};
-export const useCapabilities = () => {
-  const { actor } = useAccessScope();
-  const canCatalog = Boolean(
-    actor?.hasGlobalPropertyAccess &&
-      actor.globalCapabilities.includes('access.roles.manage'),
-  );
-  const query = useQuery({
-    queryKey: accessKeys.capabilities(actor),
-    queryFn: ({ signal }) => accessApi.capabilities(signal),
-    enabled: canCatalog,
-  });
-  return {
-    ...query,
-    metadata: canCatalog ? query.data ?? [] : localCapabilityMetadata,
-    canCatalog,
-  };
-};
 export const MissingRecord = () => (
   <EmptyState
     title="Không tìm thấy dữ liệu"
@@ -325,31 +278,6 @@ export const AccessDetailLink = ({
   </Button>
 );
 
-export const useMutationFeedback = (
-  resource: string,
-  skipRead?: (queryKey: readonly unknown[]) => boolean,
-) => {
-  const { actor, context } = useAccessScope();
-  const client = useQueryClient();
-  return useOperationFeedback({
-    actorId: actor?.id,
-    resource: `access:${context.contextSearch}:${resource}`,
-    refresh: () =>
-      withQueryFeedbackOwner(client, actorRefreshPolicy(actor), async () => {
-        // Revalidate even when another read fails; never retain stale authority.
-        const results = await Promise.allSettled([
-          invalidateQueriesAndWait(
-            client,
-            (query) =>
-              actorRefreshPolicy(actor)(query) && !skipRead?.(query.queryKey),
-          ),
-          context.revalidate(),
-        ]);
-        const failed = results.find((result) => result.status === 'rejected');
-        if (failed?.status === 'rejected') throw failed.reason;
-      }),
-  });
-};
 export const MutationFeedback = ({
   error,
   refreshFailed = false,

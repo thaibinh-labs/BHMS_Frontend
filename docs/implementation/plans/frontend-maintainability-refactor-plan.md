@@ -1,11 +1,11 @@
 # Frontend maintainability refactor — implementation checklist
 
 - Review date: 2026-10-21.
-- Status: R0–R3 locally complete; R4–R7 not started; actual GitHub CI not run.
+- Status: R0–R4 locally complete; R5–R7 not started; actual GitHub CI not run.
 - Baseline: `bcaca131536add13087d8bd488ff348bd2bf9076`, branch `main`, clean working tree.
 - Runtime: Node 24.16.0; Yarn Classic 1.22.22; runnable application `apps`.
 - Approach: incremental refactoring of the existing React/Vite application.
-- Current execution scope: R3 only; changes remain uncommitted. R0/R1 were delivered in `c83c767`, R2 in `1ba6d83`.
+- Current execution scope: R4 only; changes remain uncommitted. R0/R1 were delivered in `c83c767`, R2 in `1ba6d83`, R3 in `fdae69d`.
 
 This follows the [earlier architecture-hardening plan](frontend-architecture-hardening-plan.md).
 Preserve its completed tasks and historical evidence, including its separate pending
@@ -47,7 +47,7 @@ into reviewable batches. A checklist item requires implementation and relevant e
 | R1 | Authority and response identity | R0 | Locally complete |
 | R2 | Correct shared pagination | R1 | Locally complete |
 | R3 | Working component generator | R2 | Locally complete |
-| R4 | Controller/presentation ownership | R3 | Not started |
+| R4 | Controller/presentation ownership | R3 | Locally complete |
 | R5 | Single Property route interpretation | R4 | Not started |
 | R6 | Typed query keys and matching | R5 | Not started |
 | R7 | Tooling, documentation, final acceptance | R6 | Not started |
@@ -132,20 +132,20 @@ cases and previous/next callbacks are correct above the display threshold.
 
 ### R4 — Controller and presentation ownership
 
-- [ ] **R4-01** Move `useAccessScope`, `useCapabilities`, `useMutationFeedback`, and `useEditorAuthority` to focused Access hooks.
-- [ ] **R4-02** Move `applyServerErrors` to an Access form utility.
-- [ ] **R4-03** Keep permission controls, confirmation dialogs, and recovery presentation in components.
-- [ ] **R4-04** Remove controller dependencies on mixed component modules for authority/query coordination.
-- [ ] **R4-05** Preserve the named onboarding collaboration exports.
-- [ ] **R4-06** Remove superseded definitions/re-exports after consumer migration.
-- [ ] **R4-07** Extract feature-owned `useBuildingForm` first.
-- [ ] **R4-08** Extract `useFloorForm` with the same responsibility boundaries.
-- [ ] **R4-09** Move draft coordination, submit/reload, parent reads, cache adoption, and navigation handlers into controllers.
-- [ ] **R4-10** Keep field JSX, dialog framing, and page composition in components.
-- [ ] **R4-11** Reuse hierarchy draft/command, semantic changes, and shared recovery primitives.
-- [ ] **R4-12** Preserve explicit parent activity, Floor order, lifecycle, endpoint, and version differences.
-- [ ] **R4-13** Preserve Property-form and Users-workspace behavior; exclude another form-system migration.
-- [ ] **R4-14** Extend existing workflow tests only for uncovered behavior.
+- [x] **R4-01** Move `useAccessScope`, `useCapabilities`, `useMutationFeedback`, and `useEditorAuthority` to focused Access hooks.
+- [x] **R4-02** Move `applyServerErrors` to an Access form utility.
+- [x] **R4-03** Keep permission controls, confirmation dialogs, and recovery presentation in components.
+- [x] **R4-04** Remove controller dependencies on mixed component modules for authority/query coordination.
+- [x] **R4-05** Preserve the named onboarding collaboration exports.
+- [x] **R4-06** Remove superseded definitions/re-exports after consumer migration.
+- [x] **R4-07** Extract feature-owned `useBuildingForm` first.
+- [x] **R4-08** Extract `useFloorForm` with the same responsibility boundaries.
+- [x] **R4-09** Move draft coordination, submit/reload, parent reads, cache adoption, and navigation handlers into controllers.
+- [x] **R4-10** Keep field JSX, dialog framing, and page composition in components.
+- [x] **R4-11** Reuse hierarchy draft/command, semantic changes, and shared recovery primitives.
+- [x] **R4-12** Preserve explicit parent activity, Floor order, lifecycle, endpoint, and version differences.
+- [x] **R4-13** Preserve Property-form and Users-workspace behavior; exclude another form-system migration.
+- [x] **R4-14** Extend existing workflow tests only for uncovered behavior.
 
 **Exit:** background reads preserve drafts; invalid/no-op forms send zero writes;
 busy forms block duplicates/dismissal; conflicts and refresh failures remain

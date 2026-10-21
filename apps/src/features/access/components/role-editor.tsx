@@ -4,6 +4,7 @@ import { useParams } from 'react-router';
 import { FormActionBar } from '@/components/layouts';
 import { ForbiddenState, QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/form/field-error';
 import { InputField } from '@/components/ui/form/input-field';
 import { Switch } from '@/components/ui/form/switch';
 import { uuidSchema, type AccessRole } from '@/lib/api-contracts';
@@ -11,6 +12,7 @@ import type { ApiError } from '@/lib/api-error';
 import { refetchQueryData } from '@/lib/react-query';
 
 import { accessApi } from '../api/access';
+import { useAccessScope } from '../hooks/use-access-scope';
 import { useRoleEditor } from '../hooks/use-role-editor';
 import { accessDetailHref, accessListHref } from '../lib/access-navigation';
 import { protectedCapabilities } from '../lib/access-policy';
@@ -20,10 +22,8 @@ import {
   MissingRecord,
   MutationFeedback,
   UnknownPermissions,
-  useAccessScope,
 } from './access-common';
 import { AccessPage } from './access-page';
-import { FieldError } from './editor-form';
 import { RolePermissionMatrix } from './role-permission-matrix';
 
 const RoleForm = ({

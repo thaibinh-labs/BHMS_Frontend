@@ -256,25 +256,33 @@ test('permission loss during Floor editing preserves the draft with one API noti
   );
   server.events.removeAllListeners();
 });
-test('background Floor refresh never overwrites draft or accepted revision', async () => {
-  seed();
-  await mount(floorPath());
-  const dialog = within(await edit('tầng'));
-  await userEvent.clear(dialog.getByLabelText('Tên tầng'));
-  await userEvent.type(dialog.getByLabelText('Tên tầng'), 'Draft');
-  mockFloors[0].name = 'Other editor';
-  mockFloors[0].version++;
-  await act(async () => {
-    await capturedClient.invalidateQueries({
-      predicate: (query) => query.queryKey[3] === 'floor',
+test.each(['building', 'floor'] as const)(
+  'background %s refresh never overwrites draft or accepted revision',
+  async (kind) => {
+    seed();
+    const noun = kind === 'building' ? 'tòa nhà' : 'tầng';
+    const item = kind === 'building' ? mockBuildings[0] : mockFloors[0];
+    await mount(kind === 'building' ? buildingPath() : floorPath());
+    const dialog = within(await edit(noun));
+    await userEvent.clear(dialog.getByLabelText(`Tên ${noun}`));
+    await userEvent.type(dialog.getByLabelText(`Tên ${noun}`), 'Draft');
+    item.name = 'Other editor';
+    item.version++;
+    await act(async () => {
+      await capturedClient.invalidateQueries({
+        predicate: (query) => query.queryKey[3] === kind,
+      });
     });
-  });
-  expect(dialog.getByLabelText('Tên tầng')).toHaveValue('Draft');
-  await waitFor(() =>
-    expect(dialog.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled(),
-  );
-  expect(useNotifications.getState().notifications).toHaveLength(0);
-});
+    expect(dialog.getByLabelText(`Tên ${noun}`)).toHaveValue('Draft');
+    await waitFor(() =>
+      expect(
+        dialog.getByRole('button', { name: 'Lưu thay đổi' }),
+      ).toBeDisabled(),
+    );
+    expect(useNotifications.getState().notifications).toHaveLength(0);
+  },
+);
+
 test('committed Floor save with failed refetch shows one warning and never repeats the write', async () => {
   seed();
   let saved = false;

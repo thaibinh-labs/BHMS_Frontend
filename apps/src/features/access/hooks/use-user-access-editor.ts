@@ -20,15 +20,7 @@ import { accessKeys } from '@/lib/query-keys';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 import { accessApi } from '../api/access';
-import {
-  useAccessScope,
-  useCapabilities,
-  useMutationFeedback,
-} from '../components/access-common';
-import {
-  applyServerErrors,
-  useEditorAuthority,
-} from '../components/editor-form';
+import { applyServerErrors } from '../lib/access-form-errors';
 import {
   canAssignRole,
   capabilityProblem,
@@ -36,6 +28,11 @@ import {
   unknownCapabilities,
 } from '../lib/access-policy';
 import { projectUserAccess, type PanelProps } from '../lib/user-access-form';
+
+import { useAccessScope } from './use-access-scope';
+import { useCapabilities } from './use-capabilities';
+import { useEditorAuthority } from './use-editor-authority';
+import { useMutationFeedback } from './use-mutation-feedback';
 const schema = z
   .object({
     accessVersion: uuidSchema,

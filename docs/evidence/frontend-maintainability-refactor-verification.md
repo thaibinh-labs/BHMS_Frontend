@@ -1,11 +1,11 @@
 # Frontend maintainability refactor — verification
 
 - Date: 2026-10-21 (Asia/Saigon).
-- Execution scope: R0–R3 of the [maintainability plan](../implementation/plans/frontend-maintainability-refactor-plan.md); current work is R3 only.
+- Execution scope: R0–R4 of the [maintainability plan](../implementation/plans/frontend-maintainability-refactor-plan.md); current work is R4 only.
 - Baseline: branch `main`, HEAD `bcaca131536add13087d8bd488ff348bd2bf9076`; clean working tree before changes.
 - Runtime: Node 24.16.0; Yarn Classic 1.22.22.
-- Result: R0–R3 locally complete; actual GitHub CI not run.
-- R0/R1 were delivered in `c83c767`, R2 in `1ba6d83`. R3 changes are local and uncommitted; R4–R7 remain unimplemented.
+- Result: R0–R4 locally complete; actual GitHub CI not run.
+- R0/R1 were delivered in `c83c767`, R2 in `1ba6d83`, R3 in `fdae69d`. R4 changes are local and uncommitted; R5–R7 remain unimplemented.
 
 ## R0 — source baseline
 
@@ -148,6 +148,57 @@ were pending. No feature/API, dependency, or authorization changes were made in 
 
 All eight R3 checklist tasks are locally complete. Browser/Storybook runtime checks were not rerun for this tooling-only phase; generated stories passed lint and type checks. CI wiring remains explicitly assigned to R7-08. Existing browser/runtime acceptance
 is separate from generator-output lint/type checks; no new application UI is introduced.
+
+## R4 — controller and presentation ownership
+
+- Baseline: `fdae69d` (`fix(generator): produce validated component scaffolding`),
+  branch `main`, clean working tree after the user-requested R3 commit.
+- Access scope, capability reads, mutation feedback, and editor authority now live
+  in focused feature hooks. Server-field mapping lives in `lib/access-form-errors.ts`.
+  All consumers import their new owners directly; the superseded `editor-form.tsx`
+  module and shared FieldError re-export were removed. The authority tests moved
+  beside the hook. Permission controls, confirmations, and recovery JSX remain in
+  components; the named onboarding collaboration exports are unchanged.
+- Extracted `useBuildingForm` followed by `useFloorForm`. Controllers own drafts,
+  submission/reload, parent reads, cache adoption, retry and navigation handlers.
+  Field JSX, dialog framing, and page composition remain in their components.
+  Shared hierarchy recovery moved to a hook; Property forms only change its import.
+- Reused existing draft, command, semantic-change, and recovery behavior. Building
+  versus Floor parent activity, order parsing, lifecycle endpoints, and numeric
+  versions remain explicit. No new form framework, dependency, API or policy change.
+- A TypeScript AST/printer comparison confirmed original controller statements
+  and submit bodies match their extracted implementations. Existing tests already
+  cover invalid/no-op writes, pending dismissal/duplicates, conflicts, recovery,
+  focus, and return context. Extended only the existing background-refresh test
+  with the missing Building case; Floor remains covered.
+- Initial validation found extraction import-order/duplicate/unused-import issues;
+  these were corrected. An initial full test run became invalid when the authority
+  test was moved during execution; the final suite runs against settled source.
+
+| R4 check | Result | Notes |
+| --- | --- | --- |
+| `yarn lint` | Passed | Source lint, including new hooks and moved tests. |
+| `yarn build` | Passed | Includes TypeScript; existing Browserslist freshness warning. |
+| `yarn check-boundaries` | Passed | 33 checks; no controller imports from mixed feature component modules. |
+| `yarn check-production` | Passed | 28 production files. |
+| `yarn check-generator` | Passed | Nine generated files, lint/types, overwrite protection, cleanup. |
+| `yarn test:ci` | Passed | 584 tests across 60 files, 178.86 s; existing four React `act` warnings. |
+| Affected mocked Chromium workflows | Passed | 36 checks, 159.46 s; hierarchy, compact modals, Access integration/D3, Users workflows. |
+
+The initial browser run passed 34/36 checks. Two checks lost page state during
+concurrent source cleanup (toast focus and conflict recovery); the latter snapshot
+showed an unexpected login page. The complete rerun passed all 36 checks against settled source. No runtime
+code or browser assertions were changed to obtain a pass.
+
+Browser command, from `apps`:
+
+```powershell
+yarn playwright test e2e/hierarchy-workflows.spec.ts e2e/compact-property-modals.spec.ts e2e/access-integration.spec.ts e2e/access-d3.spec.ts e2e/users-workflows.spec.ts --workers=1 --reporter=line
+```
+
+All 14 R4 tasks are locally complete. Documentation links, checklist ownership,
+and `git diff --check` pass. Actual GitHub CI, live backend integration, and
+whole-plan final acceptance remain separate. R5–R7 are not implemented by this phase.
 
 ## Acceptance boundaries
 

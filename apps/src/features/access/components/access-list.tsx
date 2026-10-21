@@ -24,9 +24,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { AccessRole, AccessUser } from '@/lib/api-contracts';
 
 import { accessApi } from '../api/access';
+import { useAccessScope } from '../hooks/use-access-scope';
 import { accessDetailHref } from '../lib/access-navigation';
 
-import { AccessDetailLink, useAccessScope } from './access-common';
+import { AccessDetailLink } from './access-common';
 import { AccessPage } from './access-page';
 
 export const AccessList = () => {

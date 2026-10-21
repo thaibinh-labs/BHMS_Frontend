@@ -17,7 +17,7 @@ import {
   mockPropertyAccess,
 } from '@/testing/mocks/access-fixtures';
 
-import { useEditorAuthority } from './editor-form';
+import { useEditorAuthority } from './use-editor-authority';
 
 const propertyId = fixtureIds.propertyA;
 const capability = 'access.roles.manage';

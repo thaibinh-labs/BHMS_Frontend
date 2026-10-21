@@ -23,6 +23,7 @@ import {
   type PropertyCreate as PropertyCreateInput,
 } from '../api/hierarchy-contracts';
 import { getProperty, propertiesApi } from '../api/properties';
+import { useHierarchyRecovery } from '../hooks/use-hierarchy-recovery';
 import { usePropertyCommand } from '../hooks/use-property-command';
 import { propertyHref, propertyReturnHref } from '../lib/property-navigation';
 
@@ -31,7 +32,6 @@ import {
   HierarchyFormDialog,
   HierarchyFormFooter,
   hierarchyFormClass,
-  useHierarchyRecovery,
 } from './hierarchy-form-dialog';
 
 type Errors = Record<string, string>;

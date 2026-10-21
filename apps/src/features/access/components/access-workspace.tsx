@@ -9,7 +9,9 @@ import {
   withQueryFeedbackOwner,
 } from '@/lib/react-query';
 
-import { MissingRecord, useAccessScope } from './access-common';
+import { useAccessScope } from '../hooks/use-access-scope';
+
+import { MissingRecord } from './access-common';
 import { AccessList } from './access-list';
 import { AccessPage } from './access-page';
 import { MemberEditor } from './member-editor';

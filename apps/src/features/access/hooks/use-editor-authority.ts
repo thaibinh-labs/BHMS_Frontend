@@ -1,15 +1,13 @@
 import * as React from 'react';
-import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 
 import {
   normalizeFeedbackError,
   notifyApiError,
 } from '@/components/ui/notifications';
 import type { ApiError } from '@/lib/api-error';
-import { normalizeFieldPath } from '@/lib/form-feedback';
 import type { CurrentActor } from '@/lib/session/session-contract';
 
-import { useAccessScope } from './access-common';
+import { useAccessScope } from './use-access-scope';
 
 export const useEditorAuthority = (
   target: string,
@@ -123,25 +121,3 @@ export const useEditorAuthority = (
   };
   return { checked, error, verify, recheck };
 };
-
-export const applyServerErrors = <T extends FieldValues>(
-  form: UseFormReturn<T>,
-  error: ApiError,
-) => {
-  for (const [key, messages] of Object.entries(error.fieldErrors ?? {})) {
-    const field = normalizeFieldPath(key);
-    // Map only editable contract fields; arbitrary server paths cannot create form state.
-    if (
-      !Object.prototype.hasOwnProperty.call(
-        form.getValues(),
-        field.split('.')[0],
-      )
-    )
-      continue;
-    form.setError(field as Path<T>, {
-      type: 'server',
-      message: messages.join(' '),
-    });
-  }
-};
-export { FieldError } from '@/components/ui/form/field-error';

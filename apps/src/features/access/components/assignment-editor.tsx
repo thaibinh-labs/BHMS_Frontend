@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { type UseFormReturn } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/form/field-error';
 import {
   uuidSchema,
   type Capability,
@@ -10,14 +11,10 @@ import {
 import { accessKeys } from '@/lib/query-keys';
 
 import { accessApi } from '../api/access';
+import { useAccessScope } from '../hooks/use-access-scope';
 import { canAssignRole, resultingPermissions } from '../lib/access-policy';
 
-import {
-  PermissionPicker,
-  PermissionPreview,
-  useAccessScope,
-} from './access-common';
-import { FieldError } from './editor-form';
+import { PermissionPicker, PermissionPreview } from './access-common';
 import { PropertyPicker } from './property-picker';
 
 export const AssignmentEditor = ({

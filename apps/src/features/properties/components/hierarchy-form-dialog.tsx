@@ -94,22 +94,3 @@ export const HierarchyFormFooter = ({
 }: React.PropsWithChildren<{ modal: boolean }>) => (
   <div className={modal ? 'shrink-0 px-6' : undefined}>{children}</div>
 );
-
-/** Recovery refreshes reads only; a committed creation is never sent again. */
-export const useHierarchyRecovery = (
-  command: {
-    recover: () => Promise<void>;
-    isRecovering: boolean;
-    refreshFailed: boolean;
-  },
-  close?: () => void,
-) => {
-  const [attempted, setAttempted] = React.useState(false);
-  React.useEffect(() => {
-    if (attempted && !command.isRecovering && !command.refreshFailed) close?.();
-  }, [attempted, command.isRecovering, command.refreshFailed, close]);
-  return async () => {
-    await command.recover();
-    setAttempted(true);
-  };
-};

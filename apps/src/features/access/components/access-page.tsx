@@ -8,9 +8,8 @@ import {
   type PageWidth,
 } from '@/components/layouts';
 
+import { useAccessScope } from '../hooks/use-access-scope';
 import { accessListHref } from '../lib/access-navigation';
-
-import { useAccessScope } from './access-common';
 
 /** Feature composition only; authority and commands remain in the owning editor. */
 export const AccessPage = ({
