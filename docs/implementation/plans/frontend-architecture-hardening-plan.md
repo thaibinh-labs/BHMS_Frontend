@@ -844,15 +844,21 @@ does not itself authorize source edits.
 | --- | --- | --- | --- | --- |
 | R1 — Contract ownership map | Inventory every import from `lib/api-contracts.ts`; classify neutral primitives versus Property, Access, and Users contracts; define narrow feature collaboration exports and an import migration map. Update ownership docs only after the map is reviewed. | D-CORE-01; D-BW-01; D-R1-01. Keep generic UUID/integer/page/list primitives in shared infrastructure. Do not duplicate runtime schemas or change API behavior. | Complete (read-only inventory; decisions recorded) | Complete consumer inventory; boundary-compatible dependency map; no source moved in this slice. |
 | R2 — Feature-owned API contracts | Move Property contracts to Properties, Access/assignment contracts to Access, and account request/response contracts to Users. Keep neutral scalar/paging and query-identity input types in `lib`; define a narrow Property-context consumer projection there, mapped from feature API documents by app composition. Expose assignment and global directory read contracts through narrow Access collaboration interfaces required by Users. | R1. Preserve schema validation, exported inferred types, error privacy, field semantics, and all released HTTP payloads/statuses. Keep Audit unavailable. | Implemented; validation not run | Source reference and boundary review completed; run focused type/build checks, affected adapter/component tests, and boundary validation in a separately approved verification step. |
-| R3 — Shared global A01 read | Make Users and global Access target lists call one A01 adapter and use one actor/input cache identity. Keep Property-scoped A08 member reads as Access-owned and separately keyed. Update invalidation and documentation to reflect the confirmed ownership. | R2 and D-BW-01. Do not conflate global users with Property membership; preserve capability guards, page/search inputs, cancellation, return context, and list display contract. | Ready after R2 review | Focused tests proving both screens reuse A01 cache data and refresh correctly after relevant mutations; confirm Property member keys/results remain distinct; run boundary check. |
+| R3 — Shared global A01 read | Make Users and global Access target lists call one A01 adapter and use one actor/input cache identity. Keep Property-scoped A08 member reads as Access-owned and separately keyed. Update invalidation and documentation to reflect the confirmed ownership. | R2 and D-BW-01. Do not conflate global users with Property membership; preserve capability guards, page/search inputs, cancellation, return context, and list display contract. | Implemented; validation not run | Source reference review completed; run focused tests proving both screens reuse A01 cache data and refresh correctly after relevant mutations, confirm Property member keys/results remain distinct, and run boundary check in a separately approved verification step. |
 | R4 — Documentation and inherited guidance reconciliation | Align `module-boundaries.md`, API/state guides, and inherited error/security guides with the implemented ownership and current runtime behavior. Keep the Audit filter contract explicitly deferred until a released read API defines query semantics. | R2–R3; no security/storage migration inferred from stale docs. | Pending R2–R3 | Source-to-doc cross-check; documentation validation only after the relevant edits. |
 | R5 — Final architecture acceptance | Review resulting dependency graph, query ownership, feature collaboration, and affected end-to-end account/access workflows. Record actual verification and unresolved rollout gates in the existing evidence system. | R1–R4 complete; preserve separate authenticated live/backend gates. | Pending R1–R4 | Run only the explicitly selected repository gates at implementation time; report command output and distinguish local/mock/live evidence. |
 
 R1's read-only import map is complete and the Property-access owner is resolved
-below. R2 source changes were authorized and implemented on 2026-10-22. The
-implementation preserves released requests and responses and leaves A01 adapter
-and cache consolidation for R3. Validation has not been run; no test, type,
-build, or lint result is claimed here.
+below. R2 source changes were authorized and implemented on 2026-10-22. R2
+preserved released requests and responses and left A01 adapter/cache consolidation
+for the separately tracked R3 slice, now implemented below. Validation has not
+been run; no test, type, build, or lint result is claimed here.
+
+R3 source changes were authorized on 2026-10-22. The global Users list and
+global Access list now share the Access-owned A01 adapter and the `users` query
+identity keyed by actor revision and list input. Property-scoped member reads
+remain Access-owned with their existing Property-scoped adapter and keys.
+Validation has not been run; no test, type, build, or lint result is claimed.
 
 #### R1 contract ownership inventory — source snapshot 2026-10-22
 

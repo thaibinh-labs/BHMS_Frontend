@@ -147,7 +147,7 @@ const factories = [
   {
     name: 'access users',
     key: accessKeys.users(actor, null, list),
-    tail: ['access', 'global', 'users', list],
+    tail: ['users', list],
   },
   {
     name: 'access user',

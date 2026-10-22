@@ -24,6 +24,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { AccessRole, AccessUser } from '../api/access-contracts';
 
 import { accessApi } from '../api/access';
+import { listGlobalUsers } from '../user-directory';
 import { useAccessScope } from '../hooks/use-access-scope';
 import { accessDetailHref } from '../lib/access-navigation';
 
@@ -64,7 +65,10 @@ export const AccessList = () => {
   const input = { search: querySearch, page, pageSize: 20 };
   const users = useQuery({
     queryKey: keys.users(input),
-    queryFn: ({ signal }) => accessApi.users(propertyId, input, signal),
+    queryFn: ({ signal }) =>
+      global
+        ? listGlobalUsers(input, signal)
+        : accessApi.users(propertyId, input, signal),
     enabled: ready && canUsers && tab === 'users' && validPage,
   });
   const roles = useQuery({

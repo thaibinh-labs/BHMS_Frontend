@@ -58,7 +58,10 @@ export const accessKeys = {
     actor: QueryActor,
     propertyId: string | null,
     input: Readonly<ListInput>,
-  ) => actorQueryKey(actor, 'access', propertyId ?? 'global', 'users', input),
+  ) =>
+    propertyId === null
+      ? usersKeys.list(actor, input)
+      : actorQueryKey(actor, 'access', propertyId, 'users', input),
   user: (actor: QueryActor, propertyId: string | null, userId: string) =>
     actorQueryKey(actor, 'access', propertyId ?? 'global', 'user', userId),
   member: (actor: QueryActor, propertyId: string | null, userId: string) =>
