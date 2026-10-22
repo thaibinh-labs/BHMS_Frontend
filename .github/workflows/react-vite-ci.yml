@@ -37,6 +37,8 @@ jobs:
         run: yarn lint
       - name: Verify boundary enforcement
         run: yarn check-boundaries
+      - name: Verify component generator
+        run: yarn check-generator
       - name: Run tests
         run: yarn test:ci
       - name: Build application

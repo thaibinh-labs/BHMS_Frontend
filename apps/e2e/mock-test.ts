@@ -1,6 +1,6 @@
 import { test as base } from '@playwright/test';
 
-export * from '@playwright/test';
+export { expect, type Page } from '@playwright/test';
 
 /** Mock acceptance must not depend on the external font provider being available. */
 export const test = base.extend({

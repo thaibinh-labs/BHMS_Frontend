@@ -1,11 +1,11 @@
 # Frontend maintainability refactor — verification
 
 - Latest execution: 2026-10-22 (Asia/Saigon); initial execution: 2026-10-21.
-- Execution scope: R0–R6 of the [maintainability plan](../implementation/plans/frontend-maintainability-refactor-plan.md); current work is R6 only.
+- Execution scope: R0–R7 of the [maintainability plan](../implementation/plans/frontend-maintainability-refactor-plan.md); current work is R7 only.
 - Baseline: branch `main`, HEAD `bcaca131536add13087d8bd488ff348bd2bf9076`; clean working tree before changes.
 - Runtime: Node 24.16.0; Yarn Classic 1.22.22.
-- Result: R0–R6 locally complete; actual GitHub CI not run.
-- R0/R1 were delivered in `c83c767`, R2 in `1ba6d83`, R3 in `fdae69d`, R4 in `fda59bd`, R5 in `e8af537`. R6 changes are local and uncommitted; R7 remains unimplemented.
+- Result: R0–R7 and final local acceptance complete; actual GitHub CI pending.
+- R0/R1 were delivered in `c83c767`, R2 in `1ba6d83`, R3 in `fdae69d`, R4 in `fda59bd`, R5 in `e8af537`, R6 in `e4029dc`. R7 implementation and local acceptance are complete.
 
 ## R0 — source baseline
 
@@ -301,10 +301,83 @@ All 12 R6 tasks are locally complete. Documentation links, 98 unique checklist I
 R7 tooling/final whole-plan acceptance, actual GitHub CI and live backend integration
 remain separate. R6 changes remain local and uncommitted.
 
+## R7 — tooling, documentation and final local acceptance
+
+- Baseline: `e4029dc` (`refactor(cache): type query keys and centralize resource matching`),
+  branch `main`, clean working tree after the user-requested R6 commit.
+- `check-types` aggregates `check-types:app` and `check-types:tooling`. The new tooling
+  config includes maintained E2E (including live sources), Playwright, Vite and
+  Storybook roots; dependencies, builds, reports and raw templates are excluded.
+- `lint` aggregates application and tooling checks. Tooling includes E2E, Storybook,
+  root configuration, Node scripts and generator implementation. RTL/Vitest rules
+  apply only to source tests/helpers, Playwright rules only to E2E. Production
+  restriction/cycle rules remain active. Two regression checks verify these scopes
+  and maintained tooling type roots; the boundary suite now has 35 checks.
+- Storybook configuration uses its installed types and an ES-module default export;
+  decorator typing is explicit. Removed the empty MDX glob because no such sources
+  exist. Tooling formatting/import fixes retain browser assertions and behavior.
+  The shared mock fixture now exports only its consumed `expect` and `Page` symbols
+  alongside its custom test fixture, removing an ambiguous wildcard re-export.
+- CLI CI now runs `check-generator`. No tracked hook, hook-path setting, lifecycle
+  script or command referenced lint-staged. Removed its dormant configuration and
+  dependency using Yarn: 24 obsolete lockfile selectors removed, zero added, zero
+  retained version changes. A frozen install succeeds.
+- Updated setup, standards, tests and module boundaries for actual commands,
+  controller ownership, typed routing, authority, query-key matching and evidence
+  boundaries. No new dependency, application feature, API or deployment change.
+
+| Final check | Result | Notes |
+| --- | --- | --- |
+| Frozen install | Passed | Existing Yarn `url.parse()` deprecation; install/removal also reports existing peer/workspace warnings. |
+| Aggregate types | Passed | Application plus tooling configuration. |
+| Boundary/tooling regression checks | Passed | 35 checks. |
+| Generator | Passed | Nine generated files, lint/types, overwrite protection, success/failure cleanup. |
+| Aggregate lint | Passed | 115.55 s; 0 errors, 61 baseline Playwright warnings independently reproduced against committed R6. |
+| Full serial Vitest | Passed | 656 tests across 60 files, 317.96 s. |
+| Production build/artifacts | Passed | Build 46.99 s; 28 production files scanned in 0.49 s. |
+| Storybook build/browser | Passed | Build 111.67 s; all 15 browser checks, 36.47 s, port 6187. |
+| Full mock browser suite | Passed | All 108 checks in 15 files, 505.15 s; single worker, port 4187; no retries/reruns. |
+
+Warnings are kept visible rather than disabled: Playwright viewport conditionals,
+conditional assertions, two notification-lifetime waits and the guarded live skip
+are the committed baseline. Other existing warnings: four React `act` messages in
+serial tests; outdated
+Browserslist data; Storybook/Vite CJS API deprecation, two `telejson` eval locations,
+and chunks above 500 kB. The empty-MDX-glob warning is removed. Final execution
+counts are recorded in the table. Live specs are typechecked/linted but not executed here.
+
+Final browser commands, from `apps`, with unused ports:
+
+```powershell
+$env:PLAYWRIGHT_PORT = '4187'
+yarn playwright test --workers=1 --reporter=line
+$env:PLAYWRIGHT_STORYBOOK_PORT = '6187'
+yarn playwright test --config playwright.storybook.config.ts --reporter=line
+```
+
+Coverage is split by layer: full mock journeys exercise scoped/global Access,
+role/member editing, onboarding, hierarchy commands, deep links, list returns,
+keyboard and busy-dismissal behavior. Serial workflow tests additionally exercise
+hierarchy conflict, obsolete authority and committed-save/refresh-failure recovery.
+Storybook checks cover ten-page pagination first/middle/last, keyboard focus and
+375/1280 px reflow. No live backend or hosted behavior is inferred from these runs.
+
+All 14 R7 tasks, seven final verification tasks and ten completion criteria are
+locally checked: 98 unique checklist IDs, 98 complete. C-07 records remote CI as
+explicitly pending; it does not certify remote execution. All 27 local Markdown
+links in the six updated guidance/evidence files resolve. Obsolete-consumer,
+removed-dependency, source-scope and whitespace checks pass. No `src` files changed
+in R7. The CI workflow parses and contains every required local CLI gate.
+
+Actual GitHub CI is **pending**: this R7 delivery has not been pushed or executed
+by GitHub Actions. Local workflow-equivalent checks do not count
+as a successful remote run. Live backend and hosted acceptance remain outside scope.
+
 ## Acceptance boundaries
 
 Local checks, mocked browser acceptance, frozen-contract assertions, actual GitHub CI,
 live backend integration, and hosting are separate evidence. This execution does not
 establish actual GitHub CI, live backend authorization, database behavior, or deployment.
-Full-plan mock/Storybook acceptance remains assigned to final completion. Record any
-environmental blocker explicitly; do not mark an unexecuted gate passed.
+Full-plan mock/Storybook acceptance passed locally as recorded above. Actual
+GitHub CI remains pending. Record environmental blockers explicitly; never mark
+an unexecuted gate passed.

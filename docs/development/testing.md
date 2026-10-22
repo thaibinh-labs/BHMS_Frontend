@@ -17,6 +17,13 @@ yarn build
 yarn --cwd apps check-production
 ```
 
+`check-types` checks both `src` and maintained E2E/Playwright/Vite/Storybook sources;
+`lint` checks application code plus E2E, configurations, Node scripts and generators.
+From `apps`, use `check-types:app`, `check-types:tooling`, `lint:app`, or `lint:tooling`
+for a focused run. Build/report/dependency folders and raw generator templates are
+excluded. Unit-test and browser-test lint rules are scoped to their own consumers.
+The generator check separately typechecks/lints rendered template output.
+
 Vitest runs serially for shared MSW fixtures. Pure presentation uses minimal
 providers (`testing/test-utils.view` is bare Testing Library render); workflows
 use application providers. Architecture checks use Node's test runner, not Vitest.
@@ -59,3 +66,11 @@ GitHub CI must actually execute before its gate passes. Live acceptance requires
 dedicated credentials/dataset and explicit write scope; see
 [live integration](../integration/live-integration-testing.md). Mock, production
 interception, live backend, and hosted deployment evidence remain distinct.
+
+## CLI CI
+
+The [workflow](../../.github/workflows/react-vite-ci.yml) runs frozen installs,
+aggregate types/lint, boundary and generator checks, serial Vitest, production
+build/artifact checks and Storybook build. Its browser job runs the full mock suite
+and Storybook browser checks. Live scenarios are typechecked/linted but require a
+separate, explicitly configured live run. No Git hook invokes these commands.

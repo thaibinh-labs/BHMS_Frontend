@@ -10,7 +10,13 @@ module.exports = {
   ignorePatterns: [
     'node_modules/*',
     'public/mockServiceWorker.js',
-    'generators/*',
+    'generators/**/*.hbs',
+    'dist/**',
+    'storybook-static/**',
+    'test-results/**',
+    'playwright-report/**',
+    'blob-report/**',
+    'coverage/**',
   ],
   extends: ['eslint:recommended'],
   plugins: ['check-file'],
@@ -72,10 +78,7 @@ module.exports = {
         'plugin:react-hooks/recommended',
         'plugin:jsx-a11y/recommended',
         'plugin:prettier/recommended',
-        'plugin:testing-library/react',
-        'plugin:jest-dom/recommended',
         'plugin:tailwindcss/recommended',
-        'plugin:vitest/legacy-recommended',
       ],
       rules: {
         'import/no-restricted-paths': [
@@ -148,6 +151,24 @@ module.exports = {
         'src/testing/**',
       ],
       rules: { 'import/no-restricted-paths': 'off' },
+    },
+    {
+      files: [
+        'src/**/*.test.ts',
+        'src/**/*.test.tsx',
+        'src/**/__tests__/**',
+        'src/testing/**/*.ts',
+        'src/testing/**/*.tsx',
+      ],
+      extends: [
+        'plugin:testing-library/react',
+        'plugin:jest-dom/recommended',
+        'plugin:vitest/legacy-recommended',
+      ],
+    },
+    {
+      files: ['*.cjs', 'scripts/**/*.cjs', 'generators/**/*.cjs'],
+      extends: ['plugin:prettier/recommended'],
     },
   ],
 };

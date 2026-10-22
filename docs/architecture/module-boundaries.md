@@ -63,11 +63,15 @@ are unchanged. Legacy Access entry points remain supported.
 
 - Properties command and URL-filter behavior lives in `features/properties/hooks`.
   `useHierarchyDraft` owns accepted snapshots, semantic changes, lifecycle input,
-  and committed creation state. Building/Floor forms supply projections and retain
-  their own schema parsing, parent checks, activity rules, endpoints, and versions.
+  and committed creation state. `useBuildingForm` and `useFloorForm` supply projections
+  and retain schema parsing, parent checks,
+  activity rules, endpoints, and versions. Field JSX and dialog/page framing stay
+  in components; shared recovery coordination lives in `useHierarchyRecovery`.
   Only explicit reload and authoritative commit adopt values; background reads do not.
 - Access controllers live in `features/access/hooks`; the role permission matrix
-  and user assignment editor remain Access presentation. `lib/permission-groups`
+  and user assignment editor remain Access presentation. Focused scope, capability,
+  authority and feedback hooks do not import mixed feature component modules; server
+  field mapping lives in `lib/access-form-errors`. `lib/permission-groups`
   supplies common grouping and labels without owning grant/ceiling policy.
 - Users owns onboarding command coordination and secret clearing. Step and assignment
   components render the existing atomic account-creation workflow.
@@ -78,9 +82,21 @@ are unchanged. Legacy Access entry points remain supported.
 
 The extraction preserves feature policy; current authority/cache coordination is documented below.
 
+## Routing ownership
+
+`app/route-catalog.ts` owns module navigation/authorization; `app/page-catalog.ts`
+owns terminal presentation. `propertyRouteContext` owns Property URL interpretation
+and returns typed targets with named Property/Building/Floor identifiers. Route
+dispatch consumes those targets; the router selects explicit lazy imports from a
+typed module map. Keep directory/create detached, canonicalize only missing scope,
+and reject contradictory scope. Return helpers preserve immediate-parent filters.
+
 ## Authority and cache ownership
 
-Shared `lib/query-keys.ts` owns actor keys and Users/Access/hierarchy factories.
+Shared `lib/query-keys.ts` owns readonly actor tuples, typed Users/Access/hierarchy
+read factories, key validation and named resource matching. Consumers must not
+decode tuple offsets or construct variadic Access keys. Header options retain their
+dedicated factory. Query keys contain read inputs and identities, never credentials.
 Ordinary profile/hierarchy refresh policies match actor, revision, and affected
 resources/parents. Access, onboarding, and account lifecycle retain conservative
 actor-wide refresh. Old actor/revision reads are cancelled/removed; revisions are

@@ -15,6 +15,9 @@ yarn dev
 `yarn setup` runs `yarn --cwd apps install --frozen-lockfile`. Root `build`,
 `check-types`, `lint`, and `test:ci` forward to the application. `yarn --cwd apps test`
 remains interactive; `yarn test:ci` runs the serial, non-watch suite.
+`check-types` aggregates `check-types:app` and `check-types:tooling`; `lint` aggregates
+`lint:app` and `lint:tooling`. Run those narrower scripts from `apps` while iterating.
+There is no automatic Git-hook/lint-staged step; see [project standards](project-standards.md).
 
 For mock browser checks, stop any development server on the chosen port, then:
 
@@ -50,5 +53,5 @@ repository root) to exercise shared, feature, and fallback generation without pr
 The check uses Plop's installed engine and a temporary workspace with the current
 ESLint, boundary, formatting, and TypeScript configuration. It validates generated
 output, rejects duplicate generation, and checks cleanup after success/failure.
-No fixture components are written into application source. CI adoption is tracked
-by R7 of the maintainability plan; this command currently runs explicitly.
+No fixture components are written into application source. CLI CI runs this check
+explicitly after boundary verification.

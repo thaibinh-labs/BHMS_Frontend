@@ -1,81 +1,41 @@
-# ⚙️ Project Standards
+# Frontend project standards
 
-Enforcing project standards is crucial for maintaining code quality, consistency, and scalability in a React application. By establishing and adhering to a set of best practices, developers can ensure that the codebase remains clean, organized, and easy to maintain.
+Use the shared [BHMS Commit Convention](../../../BHMS_Specifications/00-foundation/commit-convention.md).
+Keep changes incremental and preserve released API, authorization and workflow contracts.
 
-#### Commit messages
+## Checks and formatting
 
-Use the shared [BHMS Commit Convention](../../../BHMS_Specifications/00-foundation/commit-convention.md) for every commit. Frontend examples and rules in that policy cover feature, session, UI, API-client, test, Storybook, and tooling changes.
+`yarn check-types` and `yarn lint` run application and tooling checks from the
+repository root. Their `:app` and `:tooling` scripts can be run individually from
+`apps` during development. Use [the testing guide](testing.md) for the complete
+local, mock-browser, Storybook and CI commands.
 
-#### ESLint
+[ESLint](../../apps/.eslintrc.cjs) enforces production dependency boundaries,
+resolution, cycles, naming and formatting. React Testing Library/Vitest rules apply
+to source tests and helpers; Playwright rules apply to E2E sources through their
+local configuration. Maintained configuration, scripts and generator implementation
+participate in tooling lint; generated output and raw templates do not.
 
-ESLint serves as a valuable linting tool for JavaScript, helping developers in maintaining code quality and adhering to coding standards. By configuring rules in the `.eslintrc.js` file, ESLint helps identify and prevent common errors, ensuring code correctness and promoting consistency throughout the codebase. This approach not only helps in catching mistakes early but also enforces uniformity in coding practices, thereby enhancing the overall quality and readability of the code.
+[Prettier](../../apps/.prettierrc) defines formatting; enable format-on-save or run
+it explicitly on changed files. Keep related logic together and avoid unrelated
+formatting changes. Use `kebab-case` for files and source folders.
 
-[ESLint Configuration Example Code](../../apps/.eslintrc.cjs)
+[Application TypeScript](../../apps/tsconfig.json) covers `src`.
+[Tooling TypeScript](../../apps/tsconfig.tooling.json) covers E2E, Playwright,
+Vite and Storybook configuration. Type checks do not replace response validation,
+workflow tests or browser acceptance.
 
-#### Prettier
+## Imports and ownership
 
-Prettier is a useful tool for maintaining consistent code formatting in your project. By enabling the "format on save" feature in your IDE, code is automatically formatted according to the rules set in the `.prettierrc` configuration file. This practice ensures a uniform code style across your codebase and provides helpful feedback on code issues. If the auto-formatting fails, it signals potential syntax error. Furthermore, Prettier can be integrated with ESLint to handle code formatting tasks alongside enforcing coding standards effectively throughout the development process.
+Use `@/*` for shared/application imports and local relative paths within a feature.
+Follow [module boundaries](../architecture/module-boundaries.md) for cross-feature
+collaboration, route ownership, form controllers, authority and cache matching.
+Prefer existing primitives and explicit feature policy over generic CRUD abstractions.
 
-[Prettier Configuration Example Code](../../apps/.prettierrc)
+## Git workflow
 
-#### TypeScript
-
-ESLint is effective for detecting language-related bugs in JavaScript. However, due to JavaScript's dynamic nature, ESLint may not catch all runtime data issues, especially in complex projects. To address this, TypeScript is recommended. TypeScript is valuable for identifying issues during large refactoring processes that may go unnoticed. When refactoring, prioritize updating type declarations first, then resolving TypeScript errors throughout the project. It's important to note that while TypeScript enhances development confidence by performing type checking at build time, it does not prevent runtime failures. Here is a [great resource on using TypeScript with React](https://react-typescript-cheatsheet.netlify.app/).
-
-#### Husky
-
-Husky is a valuable tool for implementing and executing git hooks in your workflow. By utilizing Husky to run code validations before each commit, you can ensure that your code maintains high standards and that no faulty commits are pushed to the repository. Husky enables you to perform various tasks such as linting, code formatting, and type checking before allowing code pushes. You can check how to configure it [here](https://typicode.github.io/husky/#/?id=usage).
-
-#### Absolute imports
-
-Absolute imports should always be configured and used because it makes it easier to move files around and avoid messy import paths such as `../../../component`. Wherever you move the file, all the imports will remain intact. Here is how to configure it:
-
-For JavaScript (`jsconfig.json`) projects:
-
-```json
-"compilerOptions": {
-    "baseUrl": ".",
-    "paths": {
-      "@/*": ["./src/*"]
-    }
-  }
-```
-
-For TypeScript (`tsconfig.json`) projects:
-
-```json
-"compilerOptions": {
-    "baseUrl": ".",
-    "paths": {
-      "@/*": ["./src/*"]
-    }
-  }
-```
-
-It is also possible to define multiple paths for various folders(such as `@components`, `@hooks`, etc.), but using `@/*` works very well because it is short enough so there is no need to configure multiple paths and it differs from other dependency modules so there is no confusion in what comes from `node_modules` and what is our source folder. That means that anything in the `src` folder can be accessed via `@`, e.g some file that lives in `src/components/my-component` can be accessed using `@/components/my-component` instead of `../../../components/my-component`.
-
-#### File naming conventions
-
-We can also enforce the file naming conventions and folder naming conventions in the project. For example, you can enforce that all files should be named in `kebab-case`. This can help you to keep your codebase consistent and easier to navigate.
-
-To enforce this, you can use ESLint:
-
-```js
-'check-file/filename-naming-convention': [
-  'error',
-  {
-      '**/*.{ts,tsx}': 'KEBAB_CASE',
-  },
-  {
-      // ignore the middle extensions of the filename to support filename like bable.config.js or smoke.spec.ts
-      ignoreMiddleExtensions: true,
-  },
-],
-'check-file/folder-naming-convention': [
-  'error',
-  {
-    // all folders within src (except __tests__)should be named in kebab-case
-    'src/**/!(__tests__)': 'KEBAB_CASE',
-  },
-],
-```
+No tracked Git hook or install lifecycle runs checks automatically. The removed
+lint-staged setup had no consumer; no Bash wrapper or hook installation is required.
+Run the documented checks before committing. CI uses the same aggregate commands,
+plus generator, boundary, artifact and browser checks. A local pass does not certify
+GitHub CI execution; record unexecuted CI/live acceptance explicitly.

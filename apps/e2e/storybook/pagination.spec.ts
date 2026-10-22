@@ -36,10 +36,10 @@ for (const width of [375, 1280]) {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-      await page.screenshot({
-        path: `test-results/storybook/pagination-${width}.png`,
-        fullPage: true,
-      });
+    await page.screenshot({
+      path: `test-results/storybook/pagination-${width}.png`,
+      fullPage: true,
+    });
     await navigation
       .getByRole('link', { name: 'Trang 10', exact: true })
       .click();

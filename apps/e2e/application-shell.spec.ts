@@ -64,7 +64,9 @@ test.describe('Mock access and application shell', () => {
         .getByRole('navigation', { name: 'Đường dẫn trang' })
         .locator('[aria-current="page"]'),
     ).toHaveText('Khu trọ và phòng');
-    await expect(page.getByRole('table', { name: 'Danh sách khu trọ' })).toBeVisible();
+    await expect(
+      page.getByRole('table', { name: 'Danh sách khu trọ' }),
+    ).toBeVisible();
   });
 
   test('signs out to login and remains anonymous after a refresh', async ({

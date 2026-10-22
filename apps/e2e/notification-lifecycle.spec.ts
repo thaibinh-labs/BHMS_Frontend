@@ -1,6 +1,5 @@
 /* eslint-disable playwright/no-wait-for-timeout -- Deliberately cross lifetime deadlines to verify paused and reduced-motion states. */
 import { expect, test, type Page } from './mock-test';
-
 import {
   expectContinuousProgress,
   progressScale,

@@ -175,7 +175,9 @@ test('own password locks dismissal while pending, clears secrets after failure, 
     document.documentElement.dataset.passwordWrites = '0';
     window.addEventListener('remaining-surface-write', () => {
       const root = document.documentElement;
-      root.dataset.passwordWrites = String(Number(root.dataset.passwordWrites) + 1);
+      root.dataset.passwordWrites = String(
+        Number(root.dataset.passwordWrites) + 1,
+      );
     });
   });
   await pauseWrite(page, '/api/v1/users/change-password');
@@ -191,7 +193,10 @@ test('own password locks dismissal while pending, clears secrets after failure, 
     exact: true,
   });
   await confirm.click();
-  await expect(page.locator('html')).toHaveAttribute('data-password-writes', '1');
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-password-writes',
+    '1',
+  );
   await expect(confirm).toBeDisabled();
   await expect(confirm).toHaveAttribute('aria-busy', 'true');
   await expect(
@@ -223,7 +228,10 @@ test('own password locks dismissal while pending, clears secrets after failure, 
   await page.getByRole('button', { name: 'Hủy', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(account).toBeFocused();
-  await expect(page.locator('html')).toHaveAttribute('data-password-writes', '1');
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-password-writes',
+    '1',
+  );
 });
 
 test('lifecycle confirmation is a draft; pending action keeps its label and blocks close', async ({

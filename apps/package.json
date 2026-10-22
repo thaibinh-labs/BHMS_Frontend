@@ -11,15 +11,19 @@
     "test-e2e": "playwright test",
     "test-e2e-live": "playwright test --config playwright.live.config.ts",
     "test-e2e-storybook": "yarn build-storybook && playwright test --config playwright.storybook.config.ts",
-    "lint": "eslint src --ignore-path .gitignore",
-    "check-types": "tsc --project tsconfig.json --pretty --noEmit",
+    "lint": "yarn lint:app && yarn lint:tooling",
+    "check-types": "yarn check-types:app && yarn check-types:tooling",
     "generate": "plop",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "test:ci": "vitest run --maxWorkers=1 --minWorkers=1",
     "check-boundaries": "node --test scripts/architecture-boundaries.check.cjs",
     "check-generator": "node scripts/component-generator.check.cjs",
-    "check-production": "node scripts/production-artifacts.check.cjs"
+    "check-production": "node scripts/production-artifacts.check.cjs",
+    "check-types:app": "tsc --project tsconfig.json --pretty --noEmit",
+    "check-types:tooling": "tsc --project tsconfig.tooling.json --pretty --noEmit",
+    "lint:app": "eslint src --ignore-path .gitignore",
+    "lint:tooling": "eslint e2e .storybook *.ts *.cjs scripts generators --ext .ts,.tsx,.cjs --ignore-path .gitignore"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.3.4",
@@ -66,6 +70,7 @@
     "@storybook/addon-a11y": "^8.0.10",
     "@storybook/addon-actions": "^8.0.9",
     "@storybook/addon-essentials": "^8.0.9",
+    "@storybook/addon-interactions": "8.0.9",
     "@storybook/addon-links": "^8.0.9",
     "@storybook/react": "^8.0.9",
     "@storybook/react-vite": "^8.0.9",
@@ -99,7 +104,6 @@
     "jest-environment-jsdom": "^29.7.0",
     "js-cookie": "^3.0.5",
     "jsdom": "^24.0.0",
-    "lint-staged": "^15.2.2",
     "msw": "^2.2.14",
     "plop": "^4.0.1",
     "postcss": "^8.4.38",
@@ -109,17 +113,10 @@
     "typescript": "^5.4.5",
     "vite": "^5.2.10",
     "vite-tsconfig-paths": "^4.3.2",
-    "vitest": "^2.1.4",
-    "@storybook/addon-interactions": "8.0.9"
+    "vitest": "^2.1.4"
   },
   "msw": {
     "workerDirectory": "public"
-  },
-  "lint-staged": {
-    "*.+(ts|tsx)": [
-      "yarn lint",
-      "bash -c 'yarn check-types'"
-    ]
   },
   "resolutions": {
     "aria-hidden": "1.2.6"

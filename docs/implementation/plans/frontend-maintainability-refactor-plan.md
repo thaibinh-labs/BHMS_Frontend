@@ -1,11 +1,11 @@
 # Frontend maintainability refactor — implementation checklist
 
 - Review date: 2026-10-21; latest execution: 2026-10-22.
-- Status: R0–R6 locally complete; R7 not started; actual GitHub CI not run.
+- Status: R0–R7 and final acceptance locally complete; actual GitHub CI pending.
 - Baseline: `bcaca131536add13087d8bd488ff348bd2bf9076`, branch `main`, clean working tree.
 - Runtime: Node 24.16.0; Yarn Classic 1.22.22; runnable application `apps`.
 - Approach: incremental refactoring of the existing React/Vite application.
-- Current execution scope: R6 only; changes remain uncommitted. R0/R1 were delivered in `c83c767`, R2 in `1ba6d83`, R3 in `fdae69d`, R4 in `fda59bd`, R5 in `e8af537`.
+- Current execution scope: R7 only; implementation and local acceptance complete. R0/R1 were delivered in `c83c767`, R2 in `1ba6d83`, R3 in `fdae69d`, R4 in `fda59bd`, R5 in `e8af537`, R6 in `e4029dc`.
 
 This follows the [earlier architecture-hardening plan](frontend-architecture-hardening-plan.md).
 Preserve its completed tasks and historical evidence, including its separate pending
@@ -50,7 +50,7 @@ into reviewable batches. A checklist item requires implementation and relevant e
 | R4 | Controller/presentation ownership | R3 | Locally complete |
 | R5 | Single Property route interpretation | R4 | Locally complete |
 | R6 | Typed query keys and matching | R5 | Locally complete |
-| R7 | Tooling, documentation, final acceptance | R6 | Not started |
+| R7 | Tooling, documentation, final acceptance | R6 | Locally complete |
 
 Internal decisions:
 
@@ -184,20 +184,20 @@ recoverable; focus restoration and return navigation remain intact.
 
 ### R7 — Tooling, documentation, and acceptance
 
-- [ ] **R7-01** Add tooling typechecking for maintained E2E, Playwright, Vite, and Storybook sources.
-- [ ] **R7-02** Exclude generated builds, reports, dependencies, and raw templates.
-- [ ] **R7-03** Add application/tooling scripts; aggregate them under existing `check-types`.
-- [ ] **R7-04** Lint maintained E2E, configuration, scripts, and generator implementation.
-- [ ] **R7-05** Scope RTL/Vitest and Playwright lint rules to their respective consumers.
-- [ ] **R7-06** Retain production architecture restrictions.
-- [ ] **R7-07** Aggregate required checks under existing `lint`.
-- [ ] **R7-08** Add `check-generator` to CLI CI.
-- [ ] **R7-09** Confirm the dormant lint-staged configuration has no consumer, then remove configuration/dependency.
-- [ ] **R7-10** Remove obsolete Husky/Bash guidance and document actual local/CI commands.
-- [ ] **R7-11** Update ownership, routing, authority, query-key, and testing guidance.
-- [ ] **R7-12** Fix introduced warnings; record remaining baseline warnings.
-- [ ] **R7-13** Validate links, task IDs, removed-import searches, and whitespace.
-- [ ] **R7-14** Record local and actual GitHub CI results separately.
+- [x] **R7-01** Add tooling typechecking for maintained E2E, Playwright, Vite, and Storybook sources.
+- [x] **R7-02** Exclude generated builds, reports, dependencies, and raw templates.
+- [x] **R7-03** Add application/tooling scripts; aggregate them under existing `check-types`.
+- [x] **R7-04** Lint maintained E2E, configuration, scripts, and generator implementation.
+- [x] **R7-05** Scope RTL/Vitest and Playwright lint rules to their respective consumers.
+- [x] **R7-06** Retain production architecture restrictions.
+- [x] **R7-07** Aggregate required checks under existing `lint`.
+- [x] **R7-08** Add `check-generator` to CLI CI.
+- [x] **R7-09** Confirm the dormant lint-staged configuration has no consumer, then remove configuration/dependency.
+- [x] **R7-10** Remove obsolete Husky/Bash guidance and document actual local/CI commands.
+- [x] **R7-11** Update ownership, routing, authority, query-key, and testing guidance.
+- [x] **R7-12** Fix introduced warnings; record remaining baseline warnings.
+- [x] **R7-13** Validate links, task IDs, removed-import searches, and whitespace.
+- [x] **R7-14** Record local and actual GitHub CI results separately.
 
 **Exit:** maintained code participates in explicit checks and documentation matches delivery.
 
@@ -220,17 +220,17 @@ git diff --check
 
 Final browser/component acceptance:
 
-- [ ] **V-01** Run the full existing mock Playwright suite.
-- [ ] **V-02** Run existing Storybook browser checks.
-- [ ] **V-03** Cover pagination above its display threshold.
-- [ ] **V-04** Cover scoped/global Access, role/member editing, and Users onboarding.
-- [ ] **V-05** Cover Building/Floor create/edit/lifecycle/conflict/refresh-failure recovery.
-- [ ] **V-06** Verify deep links, filters, returns, keyboard focus, and busy dismissal guards.
-- [ ] **V-07** Record actual counts, warnings, and blockers; do not reuse historical counts.
+- [x] **V-01** Run the full existing mock Playwright suite.
+- [x] **V-02** Run existing Storybook browser checks.
+- [x] **V-03** Cover pagination above its display threshold.
+- [x] **V-04** Cover scoped/global Access, role/member editing, and Users onboarding.
+- [x] **V-05** Cover Building/Floor create/edit/lifecycle/conflict/refresh-failure recovery.
+- [x] **V-06** Verify deep links, filters, returns, keyboard focus, and busy dismissal guards.
+- [x] **V-07** Record actual counts, warnings, and blockers; do not reuse historical counts.
 
 Use unused ports and existing configurations. R0/R1 acceptance runs affected Access
 mock browser journeys plus the local type/lint/boundary/test/build/artifact gates.
-The full final browser/Storybook gate remains pending until the full plan is delivered.
+The full final mock browser/Storybook gate passed locally; actual GitHub CI remains pending.
 R2 acceptance uses focused calculation/render tests, the full serial suite, and
 Storybook browser checks including ten-page first/middle/last and keyboard/reflow
 scenarios at 375/1280 px. Phase evidence does not close the final whole-plan gate.
@@ -238,16 +238,16 @@ Live backend writes and hosted acceptance remain outside this plan.
 
 ## 5. Completion rules
 
-- [ ] **C-01** Every task has implementation/verification evidence.
-- [ ] **C-02** Authority, pagination, and generator defects have regressions.
-- [ ] **C-03** Feature boundaries and collaboration interfaces remain enforced.
-- [ ] **C-04** No unintended API, policy, cache-tuple, or workflow changes.
-- [ ] **C-05** Combined local gates pass.
-- [ ] **C-06** Browser and Storybook evidence is recorded.
-- [ ] **C-07** Actual GitHub CI is verified or explicitly pending.
-- [ ] **C-08** Unrelated edits are preserved.
-- [ ] **C-09** Documentation reflects final ownership and commands.
-- [ ] **C-10** Remaining warnings/deferred acceptance have explicit boundaries.
+- [x] **C-01** Every task has implementation/verification evidence.
+- [x] **C-02** Authority, pagination, and generator defects have regressions.
+- [x] **C-03** Feature boundaries and collaboration interfaces remain enforced.
+- [x] **C-04** No unintended API, policy, cache-tuple, or workflow changes.
+- [x] **C-05** Combined local gates pass.
+- [x] **C-06** Browser and Storybook evidence is recorded.
+- [x] **C-07** Actual GitHub CI is verified or explicitly pending.
+- [x] **C-08** Unrelated edits are preserved.
+- [x] **C-09** Documentation reflects final ownership and commands.
+- [x] **C-10** Remaining warnings/deferred acceptance have explicit boundaries.
 
 Mark a phase locally complete after its own applicable acceptance passes. Mark the
 whole plan locally complete only after R0–R7 and final acceptance pass. Full completion

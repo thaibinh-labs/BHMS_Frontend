@@ -62,9 +62,7 @@ test.describe('Authenticated live I0–I2 journeys', () => {
     await signIn(page, '/app/access', 'DELEGATE');
     await expect(page).toHaveURL(/propertyId=[a-f\d-]+/);
     await page.getByRole('combobox', { name: /Phạm vi khu trọ:/ }).click();
-    await expect(
-      page.getByRole('option').first(),
-    ).toBeVisible();
+    await expect(page.getByRole('option').first()).toBeVisible();
     await page.keyboard.press('Escape');
     await page.goto(
       `/app/access?propertyId=${process.env.BHMS_E2E_PROPERTY_ID}`,
