@@ -19,6 +19,7 @@ import {
   fixtureIds,
   mockBuildings,
   mockFloors,
+  mockProperties,
   mockPropertyAccess,
   resetAccessFixtures,
 } from '@/testing/mocks/access-fixtures';
@@ -683,3 +684,49 @@ test('mismatched fresh access revision rejects authority and cannot enable a com
   });
   expect(capturedAuthority.can('property.manage')).toBe(false);
 });
+
+test.each([
+  'property-detail',
+  'building-create',
+  'building-detail',
+  'floor-create',
+  'floor-detail',
+] as const)(
+  '%s deep link canonicalizes scope and renders the path target',
+  async (target) => {
+    seed();
+    const building = mockBuildings[0];
+    const floor = mockFloors[0];
+    const surfaces = {
+      'property-detail': {
+        path: `/app/properties/${p}`,
+        title: `${mockProperties[0].code} · ${mockProperties[0].name}`,
+      },
+      'building-create': {
+        path: `/app/properties/${p}/buildings/new`,
+        title: 'Tạo tòa nhà',
+      },
+      'building-detail': {
+        path: buildingPath().split('?')[0],
+        title: `${building.code} · ${building.name}`,
+      },
+      'floor-create': {
+        path: `${buildingPath().split('?')[0]}/floors/new`,
+        title: 'Tạo tầng',
+      },
+      'floor-detail': {
+        path: floorPath().split('?')[0],
+        title: `${floor.code} · ${floor.name}`,
+      },
+    };
+    const { path, title } = surfaces[target];
+    const router = await mount(path);
+    await screen.findByRole('heading', { level: 1, name: title });
+    expect(router.state.location.pathname).toBe(path);
+    expect(router.state.location.search).toBe(`?propertyId=${p}`);
+    expect(capturedAuthority.selection).toEqual({
+      kind: 'property',
+      propertyId: p,
+    });
+  },
+);

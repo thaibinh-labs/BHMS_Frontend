@@ -7,8 +7,26 @@ export const propertyHref = (id: string, returnTo?: string) => {
   return `${propertyRoot}/${id}?${params}`;
 };
 
+type SelectedPropertyTarget =
+  | { target: 'property-detail' }
+  | { target: 'building-create' }
+  | { target: 'building-detail'; buildingId: string }
+  | { target: 'floor-create'; buildingId: string }
+  | { target: 'floor-detail'; buildingId: string; floorId: string };
+
+export type PropertyRouteContext =
+  | { kind: 'other' | 'directory' | 'create' | 'invalid' }
+  | ({
+      kind: 'selected';
+      propertyId: string;
+      canonical: boolean;
+    } & SelectedPropertyTarget);
+
 /** Path identity is authoritative. An explicit contradictory scope is never repaired. */
-export const propertyRouteContext = (pathname: string, search: string) => {
+export const propertyRouteContext = (
+  pathname: string,
+  search: string,
+): PropertyRouteContext => {
   if (!/^\/app\/properties(?:\/|$)/.test(pathname))
     return { kind: 'other' } as const;
   const segments = pathname
@@ -43,12 +61,19 @@ export const propertyRouteContext = (pathname: string, search: string) => {
         params.get('propertyId') !== propertyId))
   )
     return { kind: 'invalid' } as const;
-  return {
+  const selected = {
     kind: 'selected',
     propertyId,
     canonical: params.has('propertyId'),
-    future: segments.length > 1,
   } as const;
+  if (segments.length === 1) return { ...selected, target: 'property-detail' };
+  if (segments.length === 3)
+    return buildingId === 'new'
+      ? { ...selected, target: 'building-create' }
+      : { ...selected, target: 'building-detail', buildingId };
+  return floorId === 'new'
+    ? { ...selected, target: 'floor-create', buildingId }
+    : { ...selected, target: 'floor-detail', buildingId, floorId };
 };
 
 export const propertyReturnHref = (

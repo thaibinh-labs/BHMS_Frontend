@@ -27,50 +27,38 @@ const PropertiesRoute = () => {
     return <PropertyList key={actor?.id} />;
   if (!denied && route.kind === 'create')
     return <PropertyCreate key={actor?.id} />;
-  if (!denied && route.kind === 'selected' && !route.future && route.canonical)
-    return (
-      <PropertyDetail
-        key={`${actor?.id}:${route.propertyId}`}
-        id={route.propertyId}
-      />
-    );
-  if (!denied && route.kind === 'selected' && route.canonical && route.future) {
-    const segments = location.pathname.split('/').filter(Boolean);
-    const buildingId = segments[4];
-    if (segments.length === 5)
-      return buildingId === 'new' ? (
-        <BuildingCreate
-          key={`${actor?.id}:${route.propertyId}`}
-          propertyId={route.propertyId}
-        />
-      ) : (
-        <BuildingDetail
-          key={`${actor?.id}:${route.propertyId}:${buildingId}`}
-          propertyId={route.propertyId}
-          id={buildingId}
-        />
-      );
-  }
-  if (!denied && route.kind === 'selected' && route.canonical && route.future) {
-    const segments = location.pathname.split('/').filter(Boolean);
-    if (segments.length === 7) {
-      const buildingId = segments[4];
-      const floorId = segments[6];
-      const key = `${actor?.id}:${route.propertyId}:${buildingId}:${floorId}`;
-      return floorId === 'new' ? (
-        <FloorCreate
-          key={key}
-          propertyId={route.propertyId}
-          buildingId={buildingId}
-        />
-      ) : (
-        <FloorDetail
-          key={key}
-          propertyId={route.propertyId}
-          buildingId={buildingId}
-          id={floorId}
-        />
-      );
+  if (route.kind === 'selected' && route.canonical) {
+    const key = `${actor?.id}:${route.propertyId}`;
+    switch (route.target) {
+      case 'property-detail':
+        return <PropertyDetail key={key} id={route.propertyId} />;
+      case 'building-create':
+        return <BuildingCreate key={key} propertyId={route.propertyId} />;
+      case 'building-detail':
+        return (
+          <BuildingDetail
+            key={`${key}:${route.buildingId}`}
+            propertyId={route.propertyId}
+            id={route.buildingId}
+          />
+        );
+      case 'floor-create':
+        return (
+          <FloorCreate
+            key={`${key}:${route.buildingId}:new`}
+            propertyId={route.propertyId}
+            buildingId={route.buildingId}
+          />
+        );
+      case 'floor-detail':
+        return (
+          <FloorDetail
+            key={`${key}:${route.buildingId}:${route.floorId}`}
+            propertyId={route.propertyId}
+            buildingId={route.buildingId}
+            id={route.floorId}
+          />
+        );
     }
   }
   return (

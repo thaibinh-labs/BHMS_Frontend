@@ -1,11 +1,11 @@
 # Frontend maintainability refactor — verification
 
-- Date: 2026-10-21 (Asia/Saigon).
-- Execution scope: R0–R4 of the [maintainability plan](../implementation/plans/frontend-maintainability-refactor-plan.md); current work is R4 only.
+- Latest execution: 2026-10-22 (Asia/Saigon); initial execution: 2026-10-21.
+- Execution scope: R0–R5 of the [maintainability plan](../implementation/plans/frontend-maintainability-refactor-plan.md); current work is R5 only.
 - Baseline: branch `main`, HEAD `bcaca131536add13087d8bd488ff348bd2bf9076`; clean working tree before changes.
 - Runtime: Node 24.16.0; Yarn Classic 1.22.22.
-- Result: R0–R4 locally complete; actual GitHub CI not run.
-- R0/R1 were delivered in `c83c767`, R2 in `1ba6d83`, R3 in `fdae69d`. R4 changes are local and uncommitted; R5–R7 remain unimplemented.
+- Result: R0–R5 locally complete; actual GitHub CI not run.
+- R0/R1 were delivered in `c83c767`, R2 in `1ba6d83`, R3 in `fdae69d`, R4 in `fda59bd`. R5 changes are local and uncommitted; R6–R7 remain unimplemented.
 
 ## R0 — source baseline
 
@@ -199,6 +199,51 @@ yarn playwright test e2e/hierarchy-workflows.spec.ts e2e/compact-property-modals
 All 14 R4 tasks are locally complete. Documentation links, checklist ownership,
 and `git diff --check` pass. Actual GitHub CI, live backend integration, and
 whole-plan final acceptance remain separate. R5–R7 are not implemented by this phase.
+
+## R5 — Property route interpretation
+
+- Baseline: `fda59bd` (`refactor(forms): separate controllers from presentation`),
+  branch `main`, clean working tree before this phase.
+- `propertyRouteContext` now returns explicit selected targets: Property detail,
+  Building create/detail, Floor create/detail. Named `propertyId`, `buildingId`,
+  and `floorId` are narrowed by the target. Validation and scope rules remain in
+  this parser; dispatch no longer splits pathname or reads numeric segments.
+- Removed the `future` flag. Dispatch consumes the typed target and preserves
+  existing component keys. Directory/create stay detached; missing scope is
+  canonicalized by the existing provider; contradictory scope remains rejected.
+  Return parsing and immediate-parent filter restoration are unchanged.
+- Router conversion uses an explicit lazy module contract for components and
+  QueryClient-bound loader/action factories. A complete route-ID map retains
+  explicit dynamic imports and the existing deferred-module fallback. Route and
+  page catalogs retain their current responsibilities and URLs.
+- Added parser coverage for all five selected surfaces, trailing slashes,
+  canonical/missing/contradictory scope, malformed branches/IDs and unrelated paths.
+  Added real-provider deep-link rendering for all five targets and lazy resolution
+  coverage for every module. Existing directory/create and return-state tests remain.
+
+| R5 check | Result | Notes |
+| --- | --- | --- |
+| Type checking | Passed | `yarn check-types`. |
+| Focused tests | Passed | 93 tests across 4 files, 64.93 s: navigation, router, hierarchy, Property context. |
+| `yarn lint` | Passed | Source lint, 102.48 s. |
+| `yarn build` | Passed | Includes TypeScript, 42.45 s; existing outdated Browserslist warning. |
+| `yarn check-boundaries` | Passed | 33 checks, 14.40 s. |
+| `yarn check-generator` | Passed | Nine files; lint/types, overwrite protection and cleanup, 33.48 s. |
+| `yarn check-production` | Passed | 28 production files, 0.82 s. |
+| `yarn test:ci` | Passed | 620 tests across 60 files, 265.52 s; existing React `act` warnings. |
+| Affected mocked Chromium workflows | Passed | 16 checks, 166.61 s; hierarchy, Property workflows, compact modals and administration foundation. |
+
+Browser command, from `apps`:
+
+```powershell
+yarn playwright test e2e/hierarchy-workflows.spec.ts e2e/property-workflows.spec.ts e2e/compact-property-modals.spec.ts e2e/administration-foundation.spec.ts --workers=1 --reporter=line
+```
+
+All nine R5 tasks are locally complete. Documentation links, 98 unique checklist
+IDs (55 completed in R0–R5), removal of the old dispatch flag/splitting, and
+`git diff --check` pass. R6 query-key migration and R7 tooling/final whole-plan
+acceptance remain pending.
+Actual GitHub CI and live backend integration are separate evidence.
 
 ## Acceptance boundaries
 

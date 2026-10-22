@@ -162,3 +162,26 @@ test('derives base titles and child URL prefixes from a renamed module', async (
     vi.resetModules();
   }
 });
+
+test.each(appRouteCatalog.map(({ id }) => id))(
+  'lazy-loads the registered module for %s',
+  async (routeId) => {
+    const route = createAppRoutes(new QueryClient())[2].children?.find(
+      (child) => child.handle?.routeId === routeId,
+    );
+    if (typeof route?.lazy !== 'function')
+      throw new Error(`Missing lazy route: ${routeId}`);
+    const loaded = await route.lazy();
+    const expected =
+      routeId === 'property-room'
+        ? await import('../routes/app/properties')
+        : routeId === 'users'
+          ? await import('../routes/app/users')
+          : routeId === 'access'
+            ? await import('../routes/app/access')
+            : routeId === 'audit'
+              ? await import('../routes/app/audit')
+              : await import('../routes/app/module-entry');
+    expect(loaded.Component).toBe(expected.default);
+  },
+);

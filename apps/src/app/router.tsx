@@ -1,14 +1,45 @@
 import { QueryClient, useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
-import { createBrowserRouter, type RouteObject } from 'react-router';
+import { useMemo, type ComponentType } from 'react';
+import {
+  createBrowserRouter,
+  type RouteObject,
+  type LoaderFunction,
+  type ActionFunction,
+} from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 
 import { appPageCatalog, dedicatedPageContracts } from '@/app/page-catalog';
+import type { AppRouteMetadata } from '@/app/route-catalog';
 import { RouteErrorFallback } from '@/components/errors/main';
 import { paths } from '@/config/paths';
 import { ProtectedRoute } from '@/lib/auth';
 
-const convert = (queryClient: QueryClient) => (module: any) => {
+type LazyRouteModule = {
+  default: ComponentType;
+  clientLoader?: (queryClient: QueryClient) => LoaderFunction;
+  clientAction?: (queryClient: QueryClient) => ActionFunction;
+} & Pick<
+  RouteObject,
+  'ErrorBoundary' | 'errorElement' | 'handle' | 'shouldRevalidate'
+>;
+
+type RouteModuleLoader = () => Promise<LazyRouteModule>;
+
+const loadModuleEntry: RouteModuleLoader = () =>
+  import('./routes/app/module-entry');
+const appRouteLoaders: Record<AppRouteMetadata['id'], RouteModuleLoader> = {
+  dashboard: loadModuleEntry,
+  'property-room': () => import('./routes/app/properties'),
+  'tenant-occupancy': loadModuleEntry,
+  'contract-deposit': loadModuleEntry,
+  'meter-service': loadModuleEntry,
+  'invoice-payment-debt': loadModuleEntry,
+  users: () => import('./routes/app/users'),
+  access: () => import('./routes/app/access'),
+  audit: () => import('./routes/app/audit'),
+};
+
+const convert = (queryClient: QueryClient) => (module: LazyRouteModule) => {
   const { clientLoader, clientAction, default: Component, ...rest } = module;
   return {
     ...rest,
@@ -43,18 +74,7 @@ export const createAppRoutes = (queryClient: QueryClient): RouteObject[] => [
     children: appPageCatalog.map(({ path, routeId, page }) => ({
       path,
       handle: { routeId, page },
-      lazy: () =>
-        routeId === 'property-room'
-          ? import('./routes/app/properties').then(convert(queryClient))
-          : routeId === 'access'
-            ? import('./routes/app/access').then(convert(queryClient))
-            : routeId === 'users'
-              ? import('./routes/app/users').then(convert(queryClient))
-              : routeId === 'audit'
-                ? import('./routes/app/audit').then(convert(queryClient))
-                : import('./routes/app/module-entry').then(
-                    convert(queryClient),
-                  ),
+      lazy: () => appRouteLoaders[routeId]().then(convert(queryClient)),
     })),
   },
   {

@@ -1,11 +1,11 @@
 # Frontend maintainability refactor — implementation checklist
 
-- Review date: 2026-10-21.
-- Status: R0–R4 locally complete; R5–R7 not started; actual GitHub CI not run.
+- Review date: 2026-10-21; latest execution: 2026-10-22.
+- Status: R0–R5 locally complete; R6–R7 not started; actual GitHub CI not run.
 - Baseline: `bcaca131536add13087d8bd488ff348bd2bf9076`, branch `main`, clean working tree.
 - Runtime: Node 24.16.0; Yarn Classic 1.22.22; runnable application `apps`.
 - Approach: incremental refactoring of the existing React/Vite application.
-- Current execution scope: R4 only; changes remain uncommitted. R0/R1 were delivered in `c83c767`, R2 in `1ba6d83`, R3 in `fdae69d`.
+- Current execution scope: R5 only; changes remain uncommitted. R0/R1 were delivered in `c83c767`, R2 in `1ba6d83`, R3 in `fdae69d`, R4 in `fda59bd`.
 
 This follows the [earlier architecture-hardening plan](frontend-architecture-hardening-plan.md).
 Preserve its completed tasks and historical evidence, including its separate pending
@@ -48,7 +48,7 @@ into reviewable batches. A checklist item requires implementation and relevant e
 | R2 | Correct shared pagination | R1 | Locally complete |
 | R3 | Working component generator | R2 | Locally complete |
 | R4 | Controller/presentation ownership | R3 | Locally complete |
-| R5 | Single Property route interpretation | R4 | Not started |
+| R5 | Single Property route interpretation | R4 | Locally complete |
 | R6 | Typed query keys and matching | R5 | Not started |
 | R7 | Tooling, documentation, final acceptance | R6 | Not started |
 
@@ -153,15 +153,15 @@ recoverable; focus restoration and return navigation remain intact.
 
 ### R5 — Property route interpretation
 
-- [ ] **R5-01** Add selected-route targets for Property detail, Building create/detail, and Floor create/detail.
-- [ ] **R5-02** Return named Property/Building/Floor identifiers from the parser.
-- [ ] **R5-03** Remove duplicate pathname splitting and numeric segment indexes from dispatch.
-- [ ] **R5-04** Replace `future` with the typed target throughout consumers.
-- [ ] **R5-05** Preserve detached directory/create, missing-scope canonicalization, and contradictory-scope rejection.
-- [ ] **R5-06** Preserve nested returns and immediate-parent list/filter restoration.
-- [ ] **R5-07** Replace router converter `any` with an explicit lazy-route module type.
-- [ ] **R5-08** Replace nested loader selection conditionals with a typed map and explicit dynamic imports.
-- [ ] **R5-09** Test every Property surface, invalid identifiers, contradictory scope, and deep links.
+- [x] **R5-01** Add selected-route targets for Property detail, Building create/detail, and Floor create/detail.
+- [x] **R5-02** Return named Property/Building/Floor identifiers from the parser.
+- [x] **R5-03** Remove duplicate pathname splitting and numeric segment indexes from dispatch.
+- [x] **R5-04** Replace `future` with the typed target throughout consumers.
+- [x] **R5-05** Preserve detached directory/create, missing-scope canonicalization, and contradictory-scope rejection.
+- [x] **R5-06** Preserve nested returns and immediate-parent list/filter restoration.
+- [x] **R5-07** Replace router converter `any` with an explicit lazy-route module type.
+- [x] **R5-08** Replace nested loader selection conditionals with a typed map and explicit dynamic imports.
+- [x] **R5-09** Test every Property surface, invalid identifiers, contradictory scope, and deep links.
 
 **Exit:** one URL interpretation owner; existing URLs and route/page catalog responsibilities remain unchanged.
 
