@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { KeyRound } from 'lucide-react';
 import * as React from 'react';
 import { useNavigate } from 'react-router';
 
@@ -228,6 +229,7 @@ export const OwnPasswordDialog = ({
             </Button>
             <Button
               type="submit"
+              icon={<KeyRound aria-hidden="true" className="size-4" />}
               className="h-auto min-h-touch max-w-full whitespace-normal"
               isLoading={command.busy}
               disabled={loading || !version || command.busy || command.blocked}

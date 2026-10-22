@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Plus, Save } from 'lucide-react';
 import { useParams } from 'react-router';
 
 import { FormActionBar } from '@/components/layouts';
@@ -7,12 +8,12 @@ import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/form/field-error';
 import { InputField } from '@/components/ui/form/input-field';
 import { Switch } from '@/components/ui/form/switch';
-import type { ApiError } from '@/lib/api-error';
 import { uuidSchema } from '@/lib/api-contracts';
+import type { ApiError } from '@/lib/api-error';
 import { refetchQueryData } from '@/lib/react-query';
 
-import type { AccessRole } from '../api/access-contracts';
 import { accessApi } from '../api/access';
+import type { AccessRole } from '../api/access-contracts';
 import { useAccessScope } from '../hooks/use-access-scope';
 import { useRoleEditor } from '../hooks/use-role-editor';
 import { accessDetailHref, accessListHref } from '../lib/access-navigation';
@@ -242,6 +243,13 @@ const RoleForm = ({
           pending={mutation.isPending}
           unchanged={Boolean(initial && !changes.changed)}
           submitLabel={initial ? 'Lưu thay đổi' : 'Tạo vai trò'}
+          submitIcon={
+            initial ? (
+              <Save aria-hidden="true" className="size-4" />
+            ) : (
+              <Plus aria-hidden="true" className="size-4" />
+            )
+          }
           disabledReason={
             disabled
               ? 'Vai trò chỉ được xem hoặc cần khôi phục quyền và dữ liệu trước khi lưu.'

@@ -211,9 +211,24 @@ test('empty Property discovery does not block global Users but gives contextual 
   await screen.findByText('Chưa có khu trọ được phân quyền');
   unmountCurrent?.();
   await mount('/app/users');
-  expect(
-    await screen.findByRole('table', { name: 'Danh sách tài khoản' }),
-  ).toBeInTheDocument();
+  const usersTable = await screen.findByRole('table', {
+    name: 'Danh sách tài khoản',
+  });
+  const ownerLink = within(usersTable).getByRole('link', {
+    name: /Chủ hệ thống.*Owner toàn hệ thống/,
+  });
+  const ownerDescription = within(ownerLink).getByText('Owner toàn hệ thống');
+  const ownerName = within(ownerLink).getByText('Chủ hệ thống', {
+    exact: true,
+  });
+  expect(ownerName).toHaveClass(
+    'group-hover:underline',
+    'group-focus-visible:underline',
+  );
+  expect(ownerDescription).not.toHaveClass(
+    'group-hover:underline',
+    'group-focus-visible:underline',
+  );
 });
 
 test('inactive mock session cannot authenticate into administration', async () => {

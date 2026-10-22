@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { ArrowRight, UserPlus } from 'lucide-react';
 import * as React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
@@ -298,6 +299,13 @@ export const UserCreate = () => {
           placement="sticky"
           pending={command.busy}
           submitLabel={step === 3 ? 'Tạo tài khoản' : 'Tiếp tục'}
+          submitIcon={
+            step === 3 ? (
+              <UserPlus aria-hidden="true" className="size-4" />
+            ) : (
+              <ArrowRight aria-hidden="true" className="size-4" />
+            )
+          }
           disabledReason={
             unknown
               ? 'Kiểm tra kết quả tạo trước khi tiếp tục.'

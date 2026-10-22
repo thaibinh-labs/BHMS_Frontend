@@ -1,3 +1,4 @@
+import { CirclePause, CirclePlay, KeyRound } from 'lucide-react';
 import * as React from 'react';
 import { Link } from 'react-router';
 
@@ -263,6 +264,15 @@ export const AccountAction = ({
                 action === 'password' || snapshot.isActive
                   ? 'destructive'
                   : 'default'
+              }
+              icon={
+                action === 'password' ? (
+                  <KeyRound aria-hidden="true" className="size-4" />
+                ) : snapshot.isActive ? (
+                  <CirclePause aria-hidden="true" className="size-4" />
+                ) : (
+                  <CirclePlay aria-hidden="true" className="size-4" />
+                )
               }
               isLoading={command.busy}
               disabled={!confirmed || command.busy || blocked}

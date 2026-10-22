@@ -7,18 +7,15 @@ import { cn } from '@/utils/cn';
 export const ActionReason = ({
   id,
   children,
-  pending = false,
   className,
 }: {
   id: string;
   children: ReactNode;
-  pending?: boolean;
   className?: string;
 }) => (
   <p
     id={id}
     tabIndex={0}
-    role={pending ? 'status' : undefined}
     className={cn(
       'mt-2 break-words text-metadata text-muted-foreground',
       className,

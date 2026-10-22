@@ -23,9 +23,15 @@ test('list search, profile no-op, successful edit, and list return state', async
       writes.push(new URL(request.url()).pathname);
   });
   await signIn(page, '/app/users?scope=all&q=Quản');
-  await page
-    .getByRole('link', { name: 'Xem tài khoản Quản lý khu trọ', exact: true })
-    .click();
+  const table = page.getByRole('table', { name: 'Danh sách tài khoản' });
+  const primary = table.getByRole('link', { name: /^Quản lý khu trọ/ });
+  const eyeAction = table.getByRole('link', {
+    name: 'Xem tài khoản Quản lý khu trọ',
+    exact: true,
+  });
+  const href = await primary.getAttribute('href');
+  await expect(eyeAction).toHaveAttribute('href', href!);
+  await primary.click();
   await expect(page.getByText('manager@local', { exact: true })).toBeVisible();
   await page
     .getByRole('button', { name: 'Chỉnh sửa hồ sơ', exact: true })
@@ -208,9 +214,8 @@ test('staff onboarding uses scoped roles and a secret-free review, with one fina
   await page.getByRole('button', { name: 'Thêm khu trọ', exact: true }).click();
   await page.getByLabel('Khu trọ 1', { exact: true }).click();
   await page.getByRole('button', { name: /AN-BINH|An Bình/ }).click();
-  await page
-    .getByLabel('Vai trò tại khu trọ 1', { exact: true })
-    .selectOption({ label: 'Manager' });
+  await page.getByLabel('Vai trò tại khu trọ 1', { exact: true }).click();
+  await page.getByRole('option', { name: 'Manager', exact: true }).click();
   await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
   await expect(
     page.getByText('Xác nhận tài khoản mới', { exact: true }),

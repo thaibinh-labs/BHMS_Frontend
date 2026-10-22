@@ -63,8 +63,12 @@ export const FormActions = ({
       >
         {cancelLabel}
       </Button>
-      <Button type="submit" disabled={formState.isSubmitting}>
-        {formState.isSubmitting ? 'Đang lưu…' : submitLabel}
+      <Button
+        type="submit"
+        disabled={formState.isSubmitting}
+        isLoading={formState.isSubmitting}
+      >
+        {submitLabel}
       </Button>
     </div>
   );

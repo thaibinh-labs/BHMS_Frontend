@@ -1,3 +1,5 @@
+import { Check, Plus, Save } from 'lucide-react';
+
 import {
   FormActionBar,
   PageShell,
@@ -305,6 +307,15 @@ const FloorForm = ({
               : mode === 'edit'
                 ? 'Lưu thay đổi'
                 : 'Xác nhận'
+          }
+          submitIcon={
+            mode === 'create' ? (
+              <Plus aria-hidden="true" className="size-4" />
+            ) : mode === 'edit' ? (
+              <Save aria-hidden="true" className="size-4" />
+            ) : (
+              <Check aria-hidden="true" className="size-4" />
+            )
           }
           onCancel={cancel}
         />

@@ -7,20 +7,22 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import * as React from 'react';
-import { Link, useLocation } from 'react-router';
+import { useLocation } from 'react-router';
 
-import { DataTable } from '@/components/data-display';
+import { DataTable, TablePrimaryLink } from '@/components/data-display';
 import { PageShell, backToListAction } from '@/components/layouts';
 import { EmptyState, QueryState } from '@/components/states';
 import { usePropertyContext } from '@/lib/property-context';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
-import type { Property } from '../api/property-contracts';
 import { getBuildings } from '../api/building-queries';
+import type { Building } from '../api/hierarchy-contracts';
 import { getProperty } from '../api/properties';
+import type { Property } from '../api/property-contracts';
 import { useHierarchyFilters } from '../hooks/use-hierarchy-filters';
 import { buildingHref, propertyReturnHref } from '../lib/property-navigation';
+
 import { BuildingCreateDialog } from './building-form';
 import {
   HierarchyDetailLink,
@@ -71,6 +73,8 @@ export const PropertyDetail = ({ id }: { id: string }) => {
       actor?.hasGlobalPropertyAccess &&
       actor.globalCapabilities.includes('property.create'),
   );
+  const getBuildingHref = (item: Building) =>
+    buildingHref(id, item.id, `${location.pathname}${location.search}`);
   const open = async (next: 'edit' | 'lifecycle') => {
     if (opening) return;
     opener.current =
@@ -250,11 +254,7 @@ export const PropertyDetail = ({ id }: { id: string }) => {
                     getRowId={(item) => item.id}
                     rowActions={(item) => (
                       <HierarchyDetailLink
-                        to={buildingHref(
-                          id,
-                          item.id,
-                          `${location.pathname}${location.search}`,
-                        )}
+                        to={getBuildingHref(item)}
                         label={`tòa nhà ${item.code} · ${item.name}`}
                       />
                     )}
@@ -263,16 +263,9 @@ export const PropertyDetail = ({ id }: { id: string }) => {
                         id: 'name',
                         header: 'Tòa nhà',
                         cell: (item) => (
-                          <Link
-                            className="inline-flex min-h-11 items-center break-words underline-offset-4 hover:underline"
-                            to={buildingHref(
-                              id,
-                              item.id,
-                              `${location.pathname}${location.search}`,
-                            )}
-                          >
+                          <TablePrimaryLink href={getBuildingHref(item)}>
                             {item.code} · {item.name}
-                          </Link>
+                          </TablePrimaryLink>
                         ),
                       },
                       {

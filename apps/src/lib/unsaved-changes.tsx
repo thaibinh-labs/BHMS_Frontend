@@ -1,3 +1,4 @@
+import { Undo2 } from 'lucide-react';
 import * as React from 'react';
 import { useBlocker } from 'react-router';
 
@@ -152,6 +153,7 @@ export const UnsavedChangesProvider = ({
             </AlertDialogCancel>
             <Button
               variant="destructive"
+              icon={<Undo2 aria-hidden="true" className="size-4" />}
               disabled={busy}
               onClick={() => {
                 const pending = action;

@@ -1,7 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 
-import { DataTable, StatusBadge } from '@/components/data-display';
+import {
+  DataTable,
+  StatusBadge,
+  TableDetailLink,
+  TablePrimaryLink,
+} from '@/components/data-display';
 import {
   ContentActionBar,
   PageContent,
@@ -31,17 +36,25 @@ export const UserList = () => {
     queryFn: ({ signal }) => usersApi.list(input, signal),
     enabled: validPage,
   });
+  const getUserHref = (user: AccessUser) =>
+    userDetailHref(user.id, params.toString());
   const columns = [
     {
       id: 'name',
       header: 'Người dùng',
       cell: (user: AccessUser) => (
-        <div className="min-w-0 break-words">
-          <p className="font-medium">{user.displayName}</p>
-          {user.isGlobalOwner && (
-            <p className="text-xs text-muted-foreground">Owner toàn hệ thống</p>
-          )}
-        </div>
+        <TablePrimaryLink href={getUserHref(user)} underlineOnHover={false}>
+          <div className="min-w-0 break-words">
+            <p className="font-medium group-hover:underline group-focus-visible:underline">
+              {user.displayName}
+            </p>
+            {user.isGlobalOwner && (
+              <p className="text-xs text-muted-foreground">
+                Owner toàn hệ thống
+              </p>
+            )}
+          </div>
+        </TablePrimaryLink>
       ),
     },
     {
@@ -138,14 +151,10 @@ export const UserList = () => {
                 })
               }
               rowActions={(user) => (
-                <Button asChild variant="link">
-                  <Link
-                    aria-label={`Xem tài khoản ${user.displayName}`}
-                    to={userDetailHref(user.id, params.toString())}
-                  >
-                    Xem tài khoản
-                  </Link>
-                </Button>
+                <TableDetailLink
+                  label={`Xem tài khoản ${user.displayName}`}
+                  to={getUserHref(user)}
+                />
               )}
             />
           )}

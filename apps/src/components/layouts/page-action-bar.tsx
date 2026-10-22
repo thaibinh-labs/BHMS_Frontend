@@ -10,6 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown';
+import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/utils/cn';
 
 import { resolveActionLayout } from './action-layout';
@@ -140,8 +141,8 @@ export const PageActionBar = ({
         />
       </div>
       {direct.map((action) => {
-        const reason =
-          action.disabledReason ?? (action.pending ? 'Đang xử lý' : undefined);
+        const reason = action.disabledReason;
+        const blocked = Boolean(reason || action.pending);
         const descriptionId = `${id}-${action.id}-reason`;
         const content = (
           <>
@@ -161,13 +162,14 @@ export const PageActionBar = ({
         return (
           <div key={action.id} className="min-w-0 max-w-full">
             {action.kind === 'link' ? (
-              reason ? (
+              blocked ? (
                 <span
                   role="link"
                   aria-label={action.label}
                   aria-disabled="true"
+                  aria-busy={action.pending || undefined}
                   tabIndex={0}
-                  aria-describedby={descriptionId}
+                  aria-describedby={reason ? descriptionId : undefined}
                   data-action-bar={id}
                   data-action-id={action.id}
                   className={cn(
@@ -176,6 +178,11 @@ export const PageActionBar = ({
                     'h-auto min-h-touch max-w-full whitespace-normal opacity-50',
                   )}
                 >
+                  {action.pending && (
+                    <span aria-hidden="true" className="inline-flex shrink-0">
+                      <Spinner size="sm" className="text-current" />
+                    </span>
+                  )}
                   {content}
                 </span>
               ) : (
@@ -207,14 +214,15 @@ export const PageActionBar = ({
                   'h-auto min-h-touch max-w-full whitespace-normal',
                   toneClass(action),
                 )}
-                disabled={Boolean(reason)}
+                disabled={blocked}
                 isLoading={action.pending}
                 aria-label={action.label}
                 aria-describedby={reason ? descriptionId : undefined}
+                aria-busy={action.pending || undefined}
                 data-action-bar={id}
                 data-action-id={action.id}
                 onClick={() => {
-                  if (!reason) action.onSelect();
+                  if (!blocked) action.onSelect();
                 }}
               >
                 {content}
@@ -252,17 +260,20 @@ export const PageActionBar = ({
             }}
           >
             {overflow.map((action, index) => {
-              const reason =
-                action.disabledReason ??
-                (action.pending ? 'Đang xử lý' : undefined);
+              const reason = action.disabledReason;
+              const blocked = Boolean(reason || action.pending);
               const content = (
                 <>
-                  {action.icon && (
+                  {(action.icon || action.pending) && (
                     <span
                       aria-hidden="true"
                       className="size-4 shrink-0 [&>svg]:size-full"
                     >
-                      {action.icon}
+                      {action.pending ? (
+                        <Spinner size="sm" className="text-current" />
+                      ) : (
+                        action.icon
+                      )}
                     </span>
                   )}
                   <span className="min-w-0 break-words">
@@ -278,7 +289,7 @@ export const PageActionBar = ({
               const props = {
                 'data-action-bar': id,
                 'data-action-id': action.id,
-                'aria-disabled': reason ? true : undefined,
+                'aria-disabled': blocked ? true : undefined,
                 'aria-busy': action.pending || undefined,
                 className:
                   action.tone === 'destructive'
@@ -294,7 +305,7 @@ export const PageActionBar = ({
                       (action.tone === 'destructive') && (
                       <DropdownMenuSeparator />
                     )}
-                  {action.kind === 'link' && !reason ? (
+                  {action.kind === 'link' && !blocked ? (
                     <DropdownMenuItem {...props} asChild>
                       <Link to={action.to}>{content}</Link>
                     </DropdownMenuItem>
@@ -302,7 +313,7 @@ export const PageActionBar = ({
                     <DropdownMenuItem
                       {...props}
                       onSelect={(event) => {
-                        if (reason) event.preventDefault();
+                        if (blocked) event.preventDefault();
                         else if (action.kind === 'command') action.onSelect();
                       }}
                     >

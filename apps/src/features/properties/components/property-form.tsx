@@ -1,3 +1,4 @@
+import { Check, Plus, Save } from 'lucide-react';
 import * as React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
@@ -21,11 +22,12 @@ import {
   propertyUpdateSchema,
   type PropertyCreate as PropertyCreateInput,
 } from '../api/hierarchy-contracts';
-import type { Property } from '../api/property-contracts';
 import { getProperty, propertiesApi } from '../api/properties';
+import type { Property } from '../api/property-contracts';
 import { useHierarchyRecovery } from '../hooks/use-hierarchy-recovery';
 import { usePropertyCommand } from '../hooks/use-property-command';
 import { propertyHref, propertyReturnHref } from '../lib/property-navigation';
+
 import {
   HierarchyFormBody,
   HierarchyFormDialog,
@@ -238,6 +240,7 @@ const PropertyCreateForm = ({
               : undefined
           }
           submitLabel="Tạo khu trọ"
+          submitIcon={<Plus aria-hidden="true" className="size-4" />}
           onCancel={() => {
             if (busy) return;
             if (close) close();
@@ -507,6 +510,13 @@ export const PropertyDialog = ({
                 : undefined
             }
             submitLabel={mode === 'edit' ? 'Lưu thay đổi' : 'Xác nhận'}
+            submitIcon={
+              mode === 'edit' ? (
+                <Save aria-hidden="true" className="size-4" />
+              ) : (
+                <Check aria-hidden="true" className="size-4" />
+              )
+            }
             onCancel={requestClose}
           />
         </HierarchyFormFooter>

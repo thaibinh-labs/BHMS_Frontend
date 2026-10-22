@@ -130,6 +130,47 @@ test('access search is URL-backed and exposes clear only while active', async ()
     screen.queryByRole('button', { name: 'Xóa bộ lọc' }),
   ).not.toBeInTheDocument();
 });
+test('primary Access user cell and eye action share the scoped detail destination', async () => {
+  const { router, user } = await mount('/app/access?scope=all');
+  const table = await screen.findByRole('table', {
+    name: 'Danh sách người dùng',
+  });
+  const primary = within(table).getByRole('link', {
+    name: /^Quản lý khu trọ/,
+  });
+  const eyeAction = within(table).getByRole('link', {
+    name: 'Xem quyền của Quản lý khu trọ',
+  });
+  const ownerLink = within(table).getByRole('link', {
+    name: /Chủ hệ thống.*Owner toàn hệ thống/,
+  });
+  const ownerDescription = within(ownerLink).getByText('Owner toàn hệ thống');
+  const ownerName = within(ownerLink).getByText('Chủ hệ thống', {
+    exact: true,
+  });
+  const ownerAvatar = within(ownerLink).getByText('CH', { exact: true });
+
+  expect(primary).toHaveAttribute('href', eyeAction.getAttribute('href'));
+  expect(ownerName).toHaveClass(
+    'group-hover:underline',
+    'group-focus-visible:underline',
+  );
+  expect(ownerDescription).not.toHaveClass(
+    'group-hover:underline',
+    'group-focus-visible:underline',
+  );
+  expect(ownerAvatar).not.toHaveClass(
+    'group-hover:underline',
+    'group-focus-visible:underline',
+  );
+  await user.click(primary);
+
+  expect(router.state.location.pathname).toBe(`/app/access/users/${manager}`);
+  const returnTo = new URLSearchParams(router.state.location.search).get(
+    'returnTo',
+  );
+  expect(returnTo).toBe('/app/access?scope=all');
+});
 test('explicit URL context wins over remembered choice and invalid IDs are never substituted', async () => {
   sessionStorage.setItem(`bhms.property.${fixtureActors.Owner.id}`, Q);
   const { router } = await mount(`/app/access?propertyId=${P}`);
@@ -527,7 +568,8 @@ test('Owner onboards a pre-existing unassigned account through the complete assi
   );
   const role = screen.getByLabelText('Vai trò', { exact: true });
   await waitFor(() => expect(role).toBeEnabled());
-  await user.selectOptions(role, managerRole);
+  await user.click(role);
+  await user.click(await screen.findByRole('option', { name: 'Manager' }));
   await user.click(save);
   await screen.findByText('Đã lưu thay đổi.');
   expect(useNotifications.getState().notifications[0].type).toBe('success');
@@ -574,9 +616,9 @@ test('member editor rejects unreadable role assignments before a write', async (
       screen.getByRole('checkbox', { name: /tenant\.manage/ }),
     ).toBeEnabled(),
   );
-  await user.selectOptions(
-    screen.getByLabelText('Vai trò khu trọ'),
-    fixtureIds.localRole,
+  await user.click(screen.getByLabelText('Vai trò khu trọ'));
+  await user.click(
+    await screen.findByRole('option', { name: 'Tra cứu khu trọ' }),
   );
   let writes = 0;
   server.use(
@@ -596,6 +638,25 @@ test('member editor rejects unreadable role assignments before a write', async (
   expect(useNotifications.getState().notifications).toHaveLength(0);
   expect(writes).toBe(0);
 });
+test('member role selector retains the unassigned choice and inline required validation', async () => {
+  const { user } = await mount(
+    `/app/access/members/${manager}?propertyId=${P}`,
+    'delegate',
+  );
+  const role = await screen.findByLabelText('Vai trò khu trọ');
+  const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
+  await waitFor(() => expect(role).toBeEnabled());
+  await user.click(role);
+  await user.click(await screen.findByRole('option', { name: 'Chọn vai trò' }));
+  await user.click(save);
+  expect(
+    await screen.findByText('Chọn vai trò đang hoạt động trong khu trọ.'),
+  ).toBeVisible();
+  expect(role).toHaveAttribute('aria-invalid', 'true');
+  expect(mockAccess[manager].accessVersion).toBe(
+    fixtureActors.Manager.accessVersion,
+  );
+});
 test('delegate cannot grant a role whose complete permission set exceeds its ceiling', async () => {
   mockAccess[fixtureActors.Delegate.id].assignments = [
     {
@@ -612,9 +673,9 @@ test('delegate cannot grant a role whose complete permission set exceeds its cei
   await waitFor(() =>
     expect(screen.getByLabelText('Vai trò khu trọ')).toBeEnabled(),
   );
-  await user.selectOptions(
-    screen.getByLabelText('Vai trò khu trọ'),
-    fixtureIds.cashierRole,
+  await user.click(screen.getByLabelText('Vai trò khu trọ'));
+  await user.click(
+    await screen.findByRole('option', { name: 'Cashier/Accountant' }),
   );
   await user.click(save);
   await screen.findByText(
@@ -825,9 +886,14 @@ test('role search and activity filters use the complete scoped response and reta
   await waitFor(() => expect(router.state.location.search).toContain('q=Tra'));
   const table = screen.getByRole('table', { name: 'Danh sách vai trò' });
   expect(within(table).queryByText('Manager')).not.toBeInTheDocument();
-  await user.click(
-    within(table).getByRole('link', { name: 'Xem vai trò Tra cứu khu trọ' }),
-  );
+  const primary = within(table).getByRole('link', {
+    name: /^Tra cứu khu trọ/,
+  });
+  const eyeAction = within(table).getByRole('link', {
+    name: 'Xem vai trò Tra cứu khu trọ',
+  });
+  expect(primary).toHaveAttribute('href', eyeAction.getAttribute('href'));
+  await user.click(primary);
   await user.click(screen.getByRole('link', { name: 'Quay lại danh sách' }));
   await waitFor(() =>
     expect(router.state.location.search).toContain('status=inactive'),
@@ -912,10 +978,8 @@ test('duplicate Property assignments show a group error and focus without writes
       name: 'A · Khu trọ An Bình',
     }),
   );
-  await user.selectOptions(
-    within(second).getByLabelText('Vai trò', { exact: true }),
-    managerRole,
-  );
+  await user.click(within(second).getByLabelText('Vai trò', { exact: true }));
+  await user.click(await screen.findByRole('option', { name: 'Manager' }));
   await user.click(save);
   expect(
     await screen.findByText('Mỗi khu trọ chỉ được phân quyền một lần.'),

@@ -1,17 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
+import { Trash2 } from 'lucide-react';
 import { type UseFormReturn } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/form/field-error';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  SELECT_EMPTY_VALUE,
+} from '@/components/ui/select';
 import { uuidSchema } from '@/lib/api-contracts';
 import { accessKeys } from '@/lib/query-keys';
 
-import type {
-  Capability,
-  UserAccessWrite,
-} from '../api/access-contracts';
-
 import { accessApi } from '../api/access';
+import type { Capability, UserAccessWrite } from '../api/access-contracts';
 import { useAccessScope } from '../hooks/use-access-scope';
 import { canAssignRole, resultingPermissions } from '../lib/access-policy';
 
@@ -81,32 +86,40 @@ export const AssignmentEditor = ({
       >
         Vai trò
       </label>
-      <select
-        id={`field-assignments.${index}.roleId`}
+      <Select
+        value={assignment.roleId || SELECT_EMPTY_VALUE}
+        onValueChange={(value) =>
+          setRole(value === SELECT_EMPTY_VALUE ? '' : value)
+        }
         disabled={disabled || !roles.data}
-        className="min-h-11 w-full min-w-0 max-w-xl rounded-control border border-input bg-input-surface px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        value={assignment.roleId}
-        onChange={(event) => setRole(event.target.value)}
-        aria-describedby={`assignment-role-error-${index}`}
-        aria-invalid={Boolean(fieldError?.roleId)}
       >
-        <option value="">Chọn vai trò</option>
-        {roles.data
-          ?.filter(
-            (item) =>
-              canAssignRole(item, assignment.propertyId) ||
-              item.id === assignment.roleId,
-          )
-          .map((item) => (
-            <option
-              key={item.id}
-              value={item.id}
-              disabled={!canAssignRole(item, assignment.propertyId)}
-            >
-              {item.name}
-            </option>
-          ))}
-      </select>
+        <SelectTrigger
+          id={`field-assignments.${index}.roleId`}
+          className="max-w-xl"
+          aria-describedby={`assignment-role-error-${index}`}
+          aria-invalid={Boolean(fieldError?.roleId)}
+        >
+          <SelectValue placeholder="Chọn vai trò" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={SELECT_EMPTY_VALUE}>Chọn vai trò</SelectItem>
+          {roles.data
+            ?.filter(
+              (item) =>
+                canAssignRole(item, assignment.propertyId) ||
+                item.id === assignment.roleId,
+            )
+            .map((item) => (
+              <SelectItem
+                key={item.id}
+                value={item.id}
+                disabled={!canAssignRole(item, assignment.propertyId)}
+              >
+                {item.name}
+              </SelectItem>
+            ))}
+        </SelectContent>
+      </Select>
       {roles.isError && (
         <p role="alert">
           Không thể tải vai trò.{' '}
@@ -160,10 +173,11 @@ export const AssignmentEditor = ({
       <Button
         type="button"
         variant="destructive"
+        icon={<Trash2 aria-hidden="true" className="size-4" />}
         disabled={disabled}
         onClick={onRemove}
       >
-        Gỡ phân quyền khu trọ {index + 1}
+        Gỡ khu trọ {index + 1}
       </Button>
     </fieldset>
   );

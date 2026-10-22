@@ -1,7 +1,7 @@
 import { act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-import { screen, userEvent, view, waitFor } from '@/testing/test-utils';
+import { screen, userEvent, view } from '@/testing/test-utils';
 
 import { resolveActionLayout } from './action-layout';
 import { FormActionBar } from './form-action-bar';
@@ -161,6 +161,60 @@ test('renders one interactive action copy, native links and explained disabled o
   expect(blocked).toHaveTextContent('Cần chọn khu trọ.');
 });
 
+test('pending direct actions keep their label and expose only the button loading state', () => {
+  const action: PageAction = {
+    id: 'edit',
+    kind: 'command',
+    label: 'Chỉnh sửa',
+    pending: true,
+    onSelect: vi.fn(),
+  };
+  view(
+    <MemoryRouter>
+      <PageActionBar actions={[action]} />
+    </MemoryRouter>,
+  );
+
+  const button = screen.getByRole('button', { name: 'Chỉnh sửa' });
+  expect(button).toBeDisabled();
+  expect(button).toHaveAttribute('aria-busy', 'true');
+  expect(button).toHaveTextContent('Chỉnh sửa');
+  expect(screen.queryByText('Đang xử lý')).not.toBeInTheDocument();
+  expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  // eslint-disable-next-line testing-library/no-node-access
+  expect(button.querySelector('svg.animate-spin')).not.toBeNull();
+});
+
+test('pending overflow actions use a spinner and retain explicit disabled reasons', async () => {
+  const user = userEvent.setup();
+  const onSelect = vi.fn();
+  const action: PageAction = {
+    id: 'edit',
+    kind: 'command',
+    label: 'Chỉnh sửa',
+    pending: true,
+    disabledReason: 'Khu trọ phải đang hoạt động.',
+    placement: 'overflow',
+    onSelect,
+  };
+  view(
+    <MemoryRouter>
+      <PageActionBar actions={[action]} />
+    </MemoryRouter>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Thêm thao tác trang' }));
+  const item = await screen.findByRole('menuitem', { name: /Chỉnh sửa/ });
+  expect(item).toHaveAttribute('aria-disabled', 'true');
+  expect(item).toHaveAttribute('aria-busy', 'true');
+  expect(item).toHaveTextContent('Khu trọ phải đang hoạt động.');
+  expect(item).not.toHaveTextContent('Đang xử lý');
+  // eslint-disable-next-line testing-library/no-node-access
+  expect(item.querySelector('svg.animate-spin')).not.toBeNull();
+  await user.click(item);
+  expect(onSelect).not.toHaveBeenCalled();
+});
+
 test('empty and unauthorized action groups produce no action controls', () => {
   view(
     <MemoryRouter>
@@ -239,8 +293,24 @@ test('external form association keeps native submission and blocks unchanged/pen
   );
   expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Hủy' })).toBeDisabled();
-  await waitFor(() =>
-    expect(screen.getByRole('status')).toHaveTextContent('Đang lưu thay đổi'),
+  const pendingSubmit = screen.getByRole('button', { name: 'Lưu thay đổi' });
+  expect(pendingSubmit).toHaveAttribute('aria-busy', 'true');
+  expect(screen.queryByText('Đang lưu thay đổi')).not.toBeInTheDocument();
+  expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  rerender(
+    <>
+      <form id="edit" onSubmit={submit} />
+      <FormActionBar
+        form="edit"
+        disabledReason="Quyền truy cập không còn hợp lệ."
+        onCancel={cancel}
+      />
+    </>,
+  );
+  const explainedSubmit = screen.getByRole('button', { name: 'Lưu thay đổi' });
+  expect(explainedSubmit).toBeDisabled();
+  expect(explainedSubmit).toHaveAccessibleDescription(
+    'Quyền truy cập không còn hợp lệ.',
   );
 });
 

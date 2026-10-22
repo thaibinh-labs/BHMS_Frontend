@@ -20,6 +20,14 @@ for (const width of [375, 768, 1440]) {
     const tableAction = page.getByRole('link', {
       name: /Xem chi tiết tòa nhà B1/,
     });
+    const buildingPrimary = page.getByRole('link', {
+      name: 'B1 · Tòa nhà A',
+      exact: true,
+    });
+    await expect(buildingPrimary).toHaveAttribute(
+      'href',
+      await tableAction.getAttribute('href'),
+    );
     await expect(tableAction.locator('svg')).toHaveCount(1);
     await expect(tableAction).toHaveText('');
     const actionBox = await tableAction.boundingBox();
@@ -140,7 +148,7 @@ for (const width of [375, 768, 1440]) {
     ).toHaveCount(0);
     await page.keyboard.press('Escape');
 
-    await tableAction.click();
+    await buildingPrimary.press('Enter');
     await expect(
       page.getByRole('heading', { level: 1, name: 'B1 · Tòa nhà A' }),
     ).toBeVisible();
@@ -194,13 +202,21 @@ for (const width of [375, 768, 1440]) {
       name: 'Xem chi tiết khu trọ A · Khu trọ An Bình',
       exact: true,
     });
+    const propertyPrimary = page.getByRole('link', {
+      name: 'A · Khu trọ An Bình',
+      exact: true,
+    });
+    await expect(propertyPrimary).toHaveAttribute(
+      'href',
+      await propertyAction.getAttribute('href'),
+    );
     await expect(propertyAction).toHaveText('');
     await expect(propertyAction.locator('svg')).toHaveCount(1);
     await propertyAction.focus();
     await expect(
       page.getByRole('tooltip', { name: 'Xem chi tiết' }),
     ).toBeVisible();
-    await propertyAction.press('Enter');
+    await propertyPrimary.press('Enter');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       'A · Khu trọ An Bình',
     );

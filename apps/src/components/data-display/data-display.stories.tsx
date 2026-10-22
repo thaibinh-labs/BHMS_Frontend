@@ -1,11 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 
-import { Button } from '@/components/ui/button';
-
 import { DataTable } from './data-table';
 import { OperationalFilters } from './operational-filters';
 import { StatusBadge } from './status-badge';
+import { TableDetailLink } from './table-detail-link';
 const rows = [
   { id: 'room-101', code: 'P-101', name: 'Phòng 101', status: 'Sẵn sàng' },
   { id: 'room-102', code: 'P-102', name: 'Phòng 102', status: 'Đang sử dụng' },
@@ -41,10 +40,11 @@ export const OperationalList: Story = {
           },
         ]}
         pagination={{ page: 1, pageSize: 10, totalRecords: 2, totalPages: 1 }}
-        rowActions={() => (
-          <Button size="sm" variant="ghost">
-            Xem
-          </Button>
+        rowActions={(row) => (
+          <TableDetailLink
+            to={`/app/rooms/${row.id}`}
+            label={`Xem phòng ${row.code}`}
+          />
         )}
       />
     </div>

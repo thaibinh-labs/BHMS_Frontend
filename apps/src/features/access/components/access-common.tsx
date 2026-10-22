@@ -1,6 +1,5 @@
-import { ArrowRight } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
 import * as React from 'react';
-import { Link } from 'react-router';
 
 import { EmptyState } from '@/components/states';
 import {
@@ -14,10 +13,10 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import type { Capability } from '../api/access-contracts';
 import type { ApiError } from '@/lib/api-error';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
+import type { Capability } from '../api/access-contracts';
 import { capabilityLabel } from '../lib/access-policy';
 import {
   permissionGroupLabel,
@@ -261,23 +260,6 @@ export const PermissionPreview = ({
   );
 };
 
-export const AccessDetailLink = ({
-  to,
-  label,
-  ariaLabel,
-}: {
-  to: string;
-  label: string;
-  ariaLabel: string;
-}) => (
-  <Button asChild variant="link" size="sm">
-    <Link aria-label={ariaLabel} to={to}>
-      <ArrowRight aria-hidden="true" className="size-4" />
-      {label}
-    </Link>
-  </Button>
-);
-
 export const MutationFeedback = ({
   error,
   refreshFailed = false,
@@ -374,6 +356,7 @@ export const ConfirmChange = ({
         <Button
           type="button"
           variant="destructive"
+          icon={<ShieldAlert aria-hidden="true" className="size-4" />}
           disabled={busy}
           isLoading={busy}
           onClick={onConfirm}

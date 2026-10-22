@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { UserMinus } from 'lucide-react';
 import * as React from 'react';
 import { useForm } from 'react-hook-form';
 import { useLocation, useNavigate, useParams } from 'react-router';
@@ -9,6 +10,14 @@ import { FormActionBar } from '@/components/layouts';
 import { QueryState, ForbiddenState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/form/field-error';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  SELECT_EMPTY_VALUE,
+} from '@/components/ui/select';
 import { uuidSchema } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
 import {
@@ -19,12 +28,12 @@ import { accessMemberQuery } from '@/lib/query-keys';
 import { refetchQueryData } from '@/lib/react-query';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
+import { accessApi } from '../api/access';
 import type {
   AccessRole,
   MemberAccessWrite,
   PropertyAccess,
 } from '../api/access-contracts';
-import { accessApi } from '../api/access';
 import { useAccessScope } from '../hooks/use-access-scope';
 import { useCapabilities } from '../hooks/use-capabilities';
 import { useEditorAuthority } from '../hooks/use-editor-authority';
@@ -301,57 +310,51 @@ const MemberForm = ({
         <label htmlFor="field-roleId" className="block text-sm font-medium">
           Vai trò khu trọ
         </label>
-        <select
-          id="field-roleId"
-          className="min-h-11 w-full min-w-0 max-w-xl rounded-control border border-input bg-input-surface px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          aria-invalid={Boolean(form.formState.errors.roleId)}
-          aria-describedby="role-error"
-          value={values.roleId ?? ''}
-          onChange={(event) =>
-            form.setValue('roleId', event.target.value || null, {
-              shouldDirty: true,
-              shouldValidate: true,
-            })
+        <Select
+          value={values.roleId ?? SELECT_EMPTY_VALUE}
+          onValueChange={(value) =>
+            form.setValue(
+              'roleId',
+              value === SELECT_EMPTY_VALUE ? null : value,
+              {
+                shouldDirty: true,
+                shouldValidate: true,
+              },
+            )
           }
         >
-          <option value="">Chọn vai trò</option>
-          {roles
-            .filter(
-              (candidate) =>
-                canAssignRole(candidate, scope.propertyId!) ||
-                candidate.id === values.roleId,
-            )
-            .map((candidate) => (
-              <option
-                key={candidate.id}
-                value={candidate.id}
-                disabled={!canAssignRole(candidate, scope.propertyId!)}
-              >
-                {candidate.name}
-                {!candidate.isActive ? ' (ngưng hoạt động)' : ''}
-              </option>
-            ))}
-        </select>
+          <SelectTrigger
+            id="field-roleId"
+            className="max-w-xl"
+            aria-invalid={Boolean(form.formState.errors.roleId)}
+            aria-describedby="role-error"
+          >
+            <SelectValue placeholder="Chọn vai trò" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={SELECT_EMPTY_VALUE}>Chọn vai trò</SelectItem>
+            {roles
+              .filter(
+                (candidate) =>
+                  canAssignRole(candidate, scope.propertyId!) ||
+                  candidate.id === values.roleId,
+              )
+              .map((candidate) => (
+                <SelectItem
+                  key={candidate.id}
+                  value={candidate.id}
+                  disabled={!canAssignRole(candidate, scope.propertyId!)}
+                >
+                  {candidate.name}
+                  {!candidate.isActive ? ' (ngưng hoạt động)' : ''}
+                </SelectItem>
+              ))}
+          </SelectContent>
+        </Select>
         <FieldError
           id="role-error"
           message={form.formState.errors.roleId?.message}
         />
-        <Button
-          type="button"
-          variant="outline"
-          className="border-destructive text-destructive-text hover:bg-destructive-surface"
-          disabled={disabled || !values.roleId}
-          onClick={() => {
-            feedback.setError(null);
-            setConfirmation({
-              accessVersion: values.accessVersion,
-              roleId: null,
-              extraCapabilities: [],
-            });
-          }}
-        >
-          Gỡ thành viên khỏi khu trọ
-        </Button>
         <h2 className="text-base font-medium">Quyền bổ sung</h2>
         <div
           id="field-extraCapabilities"
@@ -383,6 +386,29 @@ const MemberForm = ({
           id="grants-error"
           message={form.formState.errors.extraCapabilities?.message}
         />
+        <div
+          role="group"
+          aria-label="Thao tác thành viên"
+          className="flex justify-end border-t border-destructive/30 pt-4"
+        >
+          <Button
+            type="button"
+            variant="destructive"
+            icon={<UserMinus aria-hidden="true" className="size-4" />}
+            aria-label="Gỡ thành viên khỏi khu trọ"
+            disabled={disabled || !values.roleId}
+            onClick={() => {
+              feedback.setError(null);
+              setConfirmation({
+                accessVersion: values.accessVersion,
+                roleId: null,
+                extraCapabilities: [],
+              });
+            }}
+          >
+            Gỡ thành viên
+          </Button>
+        </div>
       </fieldset>
       <PermissionPreview
         keys={

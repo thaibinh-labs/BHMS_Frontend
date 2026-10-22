@@ -13,6 +13,7 @@ import {
   FormLabel,
   FormMessage,
 } from '../form';
+import { FormActions } from '../operational-form';
 
 const testData = {
   title: 'Hello World',
@@ -104,4 +105,27 @@ test('should fail submission if validation fails', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Required');
 
   expect(handleSubmit).toHaveBeenCalledTimes(0);
+});
+
+test('FormActions keeps its submit label stable and shows the shared spinner while submitting', async () => {
+  const pending = new Promise<void>(() => undefined);
+  view(
+    <Form
+      onSubmit={() => pending}
+      schema={schema}
+      options={{ defaultValues: { title: 'Ready' } }}
+    >
+      {() => <FormActions submitLabel="Save record" onCancel={vi.fn()} />}
+    </Form>,
+  );
+
+  const submit = screen.getByRole('button', { name: 'Save record' });
+  await userEvent.click(submit);
+  await waitFor(() => expect(submit).toHaveAttribute('aria-busy', 'true'));
+  expect(submit).toBeDisabled();
+  expect(submit).toHaveTextContent('Save record');
+  expect(screen.queryByText('Đang lưu…')).not.toBeInTheDocument();
+  // eslint-disable-next-line testing-library/no-node-access
+  expect(submit.querySelector('svg.animate-spin')).not.toBeNull();
+  expect(screen.getByRole('button', { name: 'Hủy' })).toBeDisabled();
 });

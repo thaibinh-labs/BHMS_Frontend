@@ -1,15 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import * as React from 'react';
-import { Link, useLocation } from 'react-router';
+import { useLocation } from 'react-router';
 
-import { DataTable } from '@/components/data-display';
+import { DataTable, TablePrimaryLink } from '@/components/data-display';
 import { EmptyState, QueryState } from '@/components/states';
 import { usePropertyContext } from '@/lib/property-context';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 import { getFloors } from '../api/floor-queries';
-import type { Building } from '../api/hierarchy-contracts';
+import type { Building, Floor } from '../api/hierarchy-contracts';
 import { useHierarchyFilters } from '../hooks/use-hierarchy-filters';
 import { floorHref } from '../lib/property-navigation';
 
@@ -50,6 +50,8 @@ export const FloorList = ({
     enabled: context.can('property.read') && filters.valid,
   });
   const returnTo = `${location.pathname}${location.search}`;
+  const getFloorHref = (item: Floor) =>
+    floorHref(building.propertyId, building.id, item.id, returnTo);
   return (
     <>
       {!readFailed && (
@@ -92,12 +94,7 @@ export const FloorList = ({
                   getRowId={(item) => item.id}
                   rowActions={(item) => (
                     <HierarchyDetailLink
-                      to={floorHref(
-                        building.propertyId,
-                        building.id,
-                        item.id,
-                        returnTo,
-                      )}
+                      to={getFloorHref(item)}
                       label={`tầng ${item.code} · ${item.name}`}
                     />
                   )}
@@ -106,17 +103,9 @@ export const FloorList = ({
                       id: 'name',
                       header: 'Tầng',
                       cell: (item) => (
-                        <Link
-                          className="inline-flex min-h-11 items-center break-words underline-offset-4 hover:underline"
-                          to={floorHref(
-                            building.propertyId,
-                            building.id,
-                            item.id,
-                            returnTo,
-                          )}
-                        >
+                        <TablePrimaryLink href={getFloorHref(item)}>
                           {item.code} · {item.name}
-                        </Link>
+                        </TablePrimaryLink>
                       ),
                     },
                     {

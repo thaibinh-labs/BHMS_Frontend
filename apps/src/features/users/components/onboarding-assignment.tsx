@@ -5,12 +5,23 @@ import { Link } from 'react-router';
 import { QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  SELECT_EMPTY_VALUE,
+} from '@/components/ui/select';
+import {
   PermissionPicker,
   PropertyPicker,
   getOnboardingRoles,
   localCapabilityMetadata,
 } from '@/features/access/onboarding';
-import type { AccessRole, Assignment } from '@/features/access/onboarding-contracts';
+import type {
+  AccessRole,
+  Assignment,
+} from '@/features/access/onboarding-contracts';
 import { usersKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
@@ -75,29 +86,31 @@ export const AssignmentRow = ({
           />
           <div className="grid gap-2 text-sm">
             <label htmlFor={roleInputId}>Vai trò tại khu trọ {index + 1}</label>
-            <select
-              id={roleInputId}
-              className="min-h-11 w-full min-w-0 rounded-control border bg-background px-3"
-              value={row.roleId}
+            <Select
+              value={row.roleId || SELECT_EMPTY_VALUE}
               disabled={disabled || roles.isFetching || roles.isError}
-              onChange={(event) => {
-                const role = options.find(
-                  (item) => item.id === event.target.value,
-                );
+              onValueChange={(value) => {
+                const roleId = value === SELECT_EMPTY_VALUE ? '' : value;
+                const role = options.find((item) => item.id === roleId);
                 change({
                   ...row,
-                  roleId: event.target.value,
+                  roleId,
                   roleLabel: role?.name,
                 });
               }}
             >
-              <option value="">Chọn vai trò</option>
-              {options.map((role) => (
-                <option key={role.id} value={role.id}>
-                  {role.name}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger id={roleInputId}>
+                <SelectValue placeholder="Chọn vai trò" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={SELECT_EMPTY_VALUE}>Chọn vai trò</SelectItem>
+                {options.map((role) => (
+                  <SelectItem key={role.id} value={role.id}>
+                    {role.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           {roles.isSuccess && options.length === 0 && (
             <div className="text-sm">

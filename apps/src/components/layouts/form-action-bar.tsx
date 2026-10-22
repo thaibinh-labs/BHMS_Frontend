@@ -1,3 +1,4 @@
+import { Save } from 'lucide-react';
 import { useId, useLayoutEffect, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,7 @@ const updateScrollInset = () => {
 export type FormActionBarProps = {
   form?: string;
   submitLabel?: string;
+  submitIcon?: ReactNode;
   cancelLabel?: string;
   onCancel?: () => void;
   pending?: boolean;
@@ -29,6 +31,7 @@ export type FormActionBarProps = {
 export const FormActionBar = ({
   form,
   submitLabel = 'Lưu thay đổi',
+  submitIcon = <Save aria-hidden="true" className="size-4" />,
   cancelLabel = 'Hủy',
   onCancel,
   pending = false,
@@ -39,9 +42,8 @@ export const FormActionBar = ({
 }: FormActionBarProps) => {
   const id = useId();
   const { ref, height } = useElementSize<HTMLDivElement>();
-  const reason = pending
-    ? 'Đang lưu thay đổi'
-    : disabledReason ?? (unchanged ? 'Không có thay đổi' : undefined);
+  const reason =
+    disabledReason ?? (!pending && unchanged ? 'Không có thay đổi' : undefined);
   useLayoutEffect(() => {
     const element = ref.current;
     if (placement !== 'sticky' || !element) return;
@@ -81,15 +83,16 @@ export const FormActionBar = ({
           aria-label={submitLabel}
           form={form}
           size="lg"
-          disabled={Boolean(reason)}
+          disabled={pending || Boolean(reason)}
           isLoading={pending}
+          icon={submitIcon}
           aria-describedby={reason ? id : undefined}
         >
           {submitLabel}
         </Button>
       </div>
       {reason && (
-        <ActionReason id={id} pending={pending} className="text-right">
+        <ActionReason id={id} className="text-right">
           {reason}
         </ActionReason>
       )}

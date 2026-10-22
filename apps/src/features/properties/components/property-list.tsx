@@ -1,17 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
 import * as React from 'react';
-import { Link, useLocation } from 'react-router';
+import { useLocation } from 'react-router';
 
-import { DataTable, StatusBadge } from '@/components/data-display';
+import {
+  DataTable,
+  StatusBadge,
+  TablePrimaryLink,
+} from '@/components/data-display';
 import { PageContent, PageShell } from '@/components/layouts';
 import { EmptyState, QueryState } from '@/components/states';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
-import type { Property } from '../api/property-contracts';
 import { getProperties } from '../api/properties';
+import type { Property } from '../api/property-contracts';
 import { useHierarchyFilters } from '../hooks/use-hierarchy-filters';
 import { propertyHref } from '../lib/property-navigation';
+
 import { HierarchyDetailLink } from './hierarchy-detail-presentation';
 import { HierarchyFilters } from './hierarchy-filters';
 import {
@@ -36,6 +41,7 @@ export const PropertyList = () => {
       actor.globalCapabilities.includes('property.create'),
   );
   const returnTo = `${location.pathname}${location.search}`;
+  const getPropertyHref = (item: Property) => propertyHref(item.id, returnTo);
   return (
     <PageShell
       breadcrumbCollapse="leading"
@@ -83,7 +89,7 @@ export const PropertyList = () => {
               getRowId={(item) => item.id}
               rowActions={(item) => (
                 <HierarchyDetailLink
-                  to={propertyHref(item.id, returnTo)}
+                  to={getPropertyHref(item)}
                   label={`khu trọ ${item.code} · ${item.name}`}
                 />
               )}
@@ -92,12 +98,11 @@ export const PropertyList = () => {
                   id: 'name',
                   header: 'Khu trọ',
                   cell: (item) => (
-                    <Link
-                      className="inline-flex min-h-11 items-center break-words font-medium underline-offset-4 hover:underline"
-                      to={propertyHref(item.id, returnTo)}
-                    >
-                      {item.code} · {item.name}
-                    </Link>
+                    <TablePrimaryLink href={getPropertyHref(item)}>
+                      <span className="font-medium">
+                        {item.code} · {item.name}
+                      </span>
+                    </TablePrimaryLink>
                   ),
                 },
                 {

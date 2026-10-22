@@ -3,7 +3,12 @@ import { FilterX, Search } from 'lucide-react';
 import * as React from 'react';
 import { useSearchParams } from 'react-router';
 
-import { DataTable, StatusBadge } from '@/components/data-display';
+import {
+  DataTable,
+  StatusBadge,
+  TableDetailLink,
+  TablePrimaryLink,
+} from '@/components/data-display';
 import {
   PageContent,
   ContentActionBar,
@@ -21,14 +26,13 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import type { AccessRole, AccessUser } from '../api/access-contracts';
 
 import { accessApi } from '../api/access';
-import { listGlobalUsers } from '../user-directory';
+import type { AccessRole, AccessUser } from '../api/access-contracts';
 import { useAccessScope } from '../hooks/use-access-scope';
 import { accessDetailHref } from '../lib/access-navigation';
+import { listGlobalUsers } from '../user-directory';
 
-import { AccessDetailLink } from './access-common';
 import { AccessPage } from './access-page';
 
 export const AccessList = () => {
@@ -78,6 +82,18 @@ export const AccessList = () => {
       ready && (global ? canRoles : canRoles || canUsers) && tab === 'roles',
   });
   const roleStatus = params.get('status') ?? 'all';
+  const getAccessUserHref = (user: AccessUser) =>
+    accessDetailHref(
+      `/app/access/${global ? 'users' : 'members'}/${user.id}`,
+      context.contextSearch,
+      params.toString(),
+    );
+  const getAccessRoleHref = (role: AccessRole) =>
+    accessDetailHref(
+      `/app/access/roles/${role.id}`,
+      context.contextSearch,
+      params.toString(),
+    );
   const visibleRoles = roles.data?.filter(
     (role) =>
       role.name
@@ -94,27 +110,34 @@ export const AccessList = () => {
       id: 'identity',
       header: 'Người dùng',
       cell: (user: AccessUser) => (
-        <div className="flex min-w-0 items-center gap-3">
-          <Avatar aria-hidden="true">
-            <AvatarFallback>
-              {user.displayName
-                .split(/\s+/)
-                .filter(Boolean)
-                .slice(0, 2)
-                .map((part) => part[0])
-                .join('')
-                .toLocaleUpperCase('vi-VN')}
-            </AvatarFallback>
-          </Avatar>
-          <div className="min-w-0">
-            <p className="break-words font-medium">{user.displayName}</p>
-            {user.isGlobalOwner && (
-              <p className="text-xs text-muted-foreground">
-                Owner toàn hệ thống
+        <TablePrimaryLink
+          href={getAccessUserHref(user)}
+          underlineOnHover={false}
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <Avatar aria-hidden="true">
+              <AvatarFallback>
+                {user.displayName
+                  .split(/\s+/)
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map((part) => part[0])
+                  .join('')
+                  .toLocaleUpperCase('vi-VN')}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0">
+              <p className="break-words font-medium group-hover:underline group-focus-visible:underline">
+                {user.displayName}
               </p>
-            )}
+              {user.isGlobalOwner && (
+                <p className="text-xs text-muted-foreground">
+                  Owner toàn hệ thống
+                </p>
+              )}
+            </div>
           </div>
-        </div>
+        </TablePrimaryLink>
       ),
     },
     {
@@ -133,16 +156,18 @@ export const AccessList = () => {
       id: 'name',
       header: 'Vai trò',
       cell: (role: AccessRole) => (
-        <div>
-          <p className="break-words font-medium">{role.name}</p>
-          <p className="text-xs text-muted-foreground">
-            {role.isProtected
-              ? 'Được bảo vệ'
-              : role.propertyId
-                ? 'Vai trò khu trọ'
-                : 'Vai trò dùng chung'}
-          </p>
-        </div>
+        <TablePrimaryLink href={getAccessRoleHref(role)}>
+          <div className="min-w-0">
+            <p className="break-words font-medium">{role.name}</p>
+            <p className="text-xs text-muted-foreground">
+              {role.isProtected
+                ? 'Được bảo vệ'
+                : role.propertyId
+                  ? 'Vai trò khu trọ'
+                  : 'Vai trò dùng chung'}
+            </p>
+          </div>
+        </TablePrimaryLink>
       ),
     },
     {
@@ -276,14 +301,9 @@ export const AccessList = () => {
                     }}
                     onPageChange={(next) => change('page', String(next))}
                     rowActions={(user) => (
-                      <AccessDetailLink
-                        ariaLabel={`Xem quyền của ${user.displayName}`}
-                        label="Xem quyền"
-                        to={accessDetailHref(
-                          `/app/access/${global ? 'users' : 'members'}/${user.id}`,
-                          context.contextSearch,
-                          params.toString(),
-                        )}
+                      <TableDetailLink
+                        label={`Xem quyền của ${user.displayName}`}
+                        to={getAccessUserHref(user)}
                       />
                     )}
                   />
@@ -382,14 +402,9 @@ export const AccessList = () => {
                     columns={rolesColumns}
                     getRowId={(role) => role.id}
                     rowActions={(role) => (
-                      <AccessDetailLink
-                        ariaLabel={`Xem vai trò ${role.name}`}
-                        label="Xem vai trò"
-                        to={accessDetailHref(
-                          `/app/access/roles/${role.id}`,
-                          context.contextSearch,
-                          params.toString(),
-                        )}
+                      <TableDetailLink
+                        label={`Xem vai trò ${role.name}`}
+                        to={getAccessRoleHref(role)}
                       />
                     )}
                   />
