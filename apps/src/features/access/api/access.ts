@@ -1,19 +1,19 @@
 import { api } from '@/lib/api-client';
+import { parseContract, type ListInput } from '@/lib/api-contracts';
+import { apiRoutes } from '@/lib/api-routes';
+
 import {
   accessPageSchema,
-  userAccessSchema,
+  capabilitiesSchema,
   propertyAccessSchema,
   rolesSchema,
   roleSchema,
-  capabilitiesSchema,
-  parseContract,
-  type ListInput,
-  type UserAccessWrite,
+  userAccessSchema,
   type MemberAccessWrite,
-  type RoleWrite,
   type RoleCreate,
-} from '@/lib/api-contracts';
-import { apiRoutes } from '@/lib/api-routes';
+  type RoleWrite,
+  type UserAccessWrite,
+} from './access-contracts';
 
 const usersPath = (propertyId: string | null) =>
   propertyId
@@ -32,6 +32,13 @@ export const accessApi = {
     parseContract(
       accessPageSchema,
       await api.get<unknown>(usersPath(propertyId), { params: input, signal }),
+    ),
+  propertyAuthority: async (propertyId: string, signal?: AbortSignal) =>
+    parseContract(
+      propertyAccessSchema.refine((value) => value.propertyId === propertyId),
+      await api.get<unknown>(apiRoutes.properties.access(propertyId), {
+        signal,
+      }),
     ),
   user: async (id: string, signal?: AbortSignal) =>
     parseContract(

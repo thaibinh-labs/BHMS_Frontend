@@ -1,4 +1,4 @@
-import type { AccessRole, Capability } from '@/lib/api-contracts';
+import type { AccessRole, Capability } from '../api/access-contracts';
 
 export const moduleLabels: Record<string, string> = {
   property: 'Khu trọ',

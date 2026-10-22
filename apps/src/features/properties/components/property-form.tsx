@@ -10,7 +10,6 @@ import { ForbiddenState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/form/field-error';
 import { InputField } from '@/components/ui/form/input-field';
-import type { Property } from '@/lib/api-contracts';
 import { useFormChanges } from '@/lib/form-changes';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
@@ -22,11 +21,11 @@ import {
   propertyUpdateSchema,
   type PropertyCreate as PropertyCreateInput,
 } from '../api/hierarchy-contracts';
+import type { Property } from '../api/property-contracts';
 import { getProperty, propertiesApi } from '../api/properties';
 import { useHierarchyRecovery } from '../hooks/use-hierarchy-recovery';
 import { usePropertyCommand } from '../hooks/use-property-command';
 import { propertyHref, propertyReturnHref } from '../lib/property-navigation';
-
 import {
   HierarchyFormBody,
   HierarchyFormDialog,

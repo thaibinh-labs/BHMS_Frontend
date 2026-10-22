@@ -6,10 +6,10 @@ import type {
 import type { UserAccount } from '@/features/users/api/users';
 import type {
   AccessRole,
-  Property,
   UserAccess,
   PropertyAccess,
-} from '@/lib/api-contracts';
+} from '@/features/access/api/access-contracts';
+import type { Property } from '@/features/properties/api/property-contracts';
 import { fixtureActors, type FixtureRole } from '@/lib/session/fixture-actors';
 
 export const fixtureIds = {

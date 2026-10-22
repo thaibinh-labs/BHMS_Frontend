@@ -7,10 +7,11 @@ import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/form/field-error';
 import { InputField } from '@/components/ui/form/input-field';
 import { Switch } from '@/components/ui/form/switch';
-import { uuidSchema, type AccessRole } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
+import { uuidSchema } from '@/lib/api-contracts';
 import { refetchQueryData } from '@/lib/react-query';
 
+import type { AccessRole } from '../api/access-contracts';
 import { accessApi } from '../api/access';
 import { useAccessScope } from '../hooks/use-access-scope';
 import { useRoleEditor } from '../hooks/use-role-editor';

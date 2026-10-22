@@ -1,4 +1,4 @@
-import { propertySchema } from '@/lib/api-contracts';
+import { propertySchema } from './property-contracts';
 
 import {
   floorSchema,

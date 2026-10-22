@@ -9,12 +9,7 @@ import { FormActionBar } from '@/components/layouts';
 import { QueryState, ForbiddenState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/form/field-error';
-import {
-  uuidSchema,
-  type PropertyAccess,
-  type AccessRole,
-  type MemberAccessWrite,
-} from '@/lib/api-contracts';
+import { uuidSchema } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
 import {
   handleSubmitWithFeedback,
@@ -24,6 +19,11 @@ import { accessMemberQuery } from '@/lib/query-keys';
 import { refetchQueryData } from '@/lib/react-query';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
+import type {
+  AccessRole,
+  MemberAccessWrite,
+  PropertyAccess,
+} from '../api/access-contracts';
 import { accessApi } from '../api/access';
 import { useAccessScope } from '../hooks/use-access-scope';
 import { useCapabilities } from '../hooks/use-capabilities';

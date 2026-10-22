@@ -1,8 +1,28 @@
 import * as React from 'react';
 
-import type { Property, PropertyAccess } from './api-contracts';
 import type { ApiError } from './api-error';
 import type { CurrentActor } from './session/session-contract';
+
+/** Stable application projection; API response schemas remain feature-owned. */
+export type PropertyContextProperty = {
+  id: string;
+  code: string;
+  name: string;
+  address: string | null;
+  description: string | null;
+  status: 'active' | 'inactive';
+  version: number;
+};
+export type PropertyContextAccess = {
+  propertyId: string;
+  roleId: string | null;
+  roleName: string | null;
+  roleCapabilities: string[];
+  extraCapabilities: string[];
+  effectiveCapabilities: string[];
+  accessVersion: string;
+  hasGlobalAccess: boolean;
+};
 
 export type PropertySelection =
   | { kind: 'all' }
@@ -16,16 +36,16 @@ export type AuthorityRevalidationOptions = {
 export type PropertyContextValue = {
   selection: PropertySelection;
   status: 'loading' | 'ready' | 'empty' | 'error';
-  property: Property | null;
-  access: PropertyAccess | null;
+  property: PropertyContextProperty | null;
+  access: PropertyContextAccess | null;
   error: ApiError | null;
   can: (capability: string) => boolean;
   switchTo: (propertyId: string | null) => void;
   revalidateAuthority: (options?: AuthorityRevalidationOptions) => Promise<{
     actor: CurrentActor;
-    access: PropertyAccess | null;
+    access: PropertyContextAccess | null;
   }>;
-  revalidate: () => Promise<PropertyAccess | null>;
+  revalidate: () => Promise<PropertyContextAccess | null>;
   contextSearch: string;
   /** Navigation may restore a remembered Property while a global page is open. */
   navigationSearch?: string;

@@ -7,7 +7,7 @@ import {
   type RoleCreate,
   type RoleWrite,
   type UserAccessWrite,
-} from '@/lib/api-contracts';
+} from '@/features/access/api/access-contracts';
 import { apiRoutes } from '@/lib/api-routes';
 import { type FixtureRole } from '@/lib/session/fixture-actors';
 

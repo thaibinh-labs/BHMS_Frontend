@@ -1,4 +1,4 @@
-import type { UserAccess, UserAccessWrite } from '@/lib/api-contracts';
+import type { UserAccess, UserAccessWrite } from '../api/access-contracts';
 export type PanelProps = {
   active?: boolean;
   targetRevision?: string;

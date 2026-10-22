@@ -8,7 +8,8 @@ import { ForbiddenState, QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { FieldError } from '@/components/ui/form/field-error';
-import { uuidSchema, type UserAccess } from '@/lib/api-contracts';
+import { uuidSchema } from '@/lib/api-contracts';
+import type { UserAccess } from '../api/access-contracts';
 import type { ApiError } from '@/lib/api-error';
 import { refetchQueryData } from '@/lib/react-query';
 

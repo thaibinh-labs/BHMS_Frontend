@@ -9,7 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { type Capability } from '@/lib/api-contracts';
+import type { Capability } from '../api/access-contracts';
 
 import { capabilityGroup, capabilityLabel } from '../lib/access-policy';
 import {

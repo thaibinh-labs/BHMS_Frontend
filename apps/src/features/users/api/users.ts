@@ -1,10 +1,10 @@
 import { z } from 'zod';
 
+import { assignmentSchema } from '@/features/access/onboarding-contracts';
+import { accessPageSchema } from '@/features/access/user-directory';
 import { api } from '@/lib/api-client';
 import {
-  accessPageSchema,
   type ListInput,
-  assignmentSchema,
   parseContract,
   uuidSchema,
 } from '@/lib/api-contracts';

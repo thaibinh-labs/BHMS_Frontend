@@ -11,7 +11,7 @@ import {
 import { EmptyState, QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import type { AccessUser } from '@/lib/api-contracts';
+import type { AccessUser } from '@/features/access/user-directory';
 import { usersKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 

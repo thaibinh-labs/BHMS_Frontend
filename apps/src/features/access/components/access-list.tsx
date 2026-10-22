@@ -21,7 +21,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import type { AccessRole, AccessUser } from '@/lib/api-contracts';
+import type { AccessRole, AccessUser } from '../api/access-contracts';
 
 import { accessApi } from '../api/access';
 import { useAccessScope } from '../hooks/use-access-scope';

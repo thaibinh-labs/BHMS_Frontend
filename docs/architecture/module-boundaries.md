@@ -17,14 +17,27 @@ Only these cross-feature directions are permitted:
 
 | Consumer | Provider interface | Available operations |
 | --- | --- | --- |
-| Access | [`properties/access-reads.ts`](../../apps/src/features/properties/access-reads.ts) | `getProperties`, `getProperty`, `getPropertyAccess` |
-| Users onboarding | [`access/onboarding.ts`](../../apps/src/features/access/onboarding.ts) | `getOnboardingRoles`, `PermissionPicker`, `PropertyPicker`, `localCapabilityMetadata` |
+| Access | [`properties/access-reads.ts`](../../apps/src/features/properties/access-reads.ts) | `getProperties`, `getProperty` |
+| Users onboarding UI | [`access/onboarding.ts`](../../apps/src/features/access/onboarding.ts) | `getOnboardingRoles`, `PermissionPicker`, `PropertyPicker`, `localCapabilityMetadata` |
+| Users onboarding contracts | [`access/onboarding-contracts.ts`](../../apps/src/features/access/onboarding-contracts.ts) | Assignment schema/type and AccessRole type; safe for Users API contracts |
+| Users directory contract | [`access/user-directory.ts`](../../apps/src/features/access/user-directory.ts) | Global Access user page/item schema and types |
 
 Do not export mutation adapters or an entire feature barrel through a collaboration
 interface. Additions require a concrete workflow need and boundary-check coverage.
 Properties cannot import Access. Users must not import Access implementation files.
-The global Users list uses `usersApi.list`; Access retains its existing directory
-adapter for standalone and delegated Access routes.
+The global Users list currently uses `usersApi.list`; Access currently uses its
+own global directory adapter plus its Property-member adapter. D-BW-01 sets the
+target that Users and global Access share one A01 adapter/cache identity, while
+Property-member reads stay Access-owned; the source consolidation is tracked in
+R3 of the architecture-hardening plan.
+
+Access owns Access API schemas and types, including the Property authority
+document and its `GET /properties/{propertyId}/access` adapter. The app composes
+that authority read with Property identity/discovery reads. Shared
+`lib/property-context.tsx` exposes a consumer projection and does not import
+feature response types or schemas. Users may consume Access contracts only via
+the listed narrow interfaces; the global list adapter/cache consolidation is
+tracked separately from this contract ownership move.
 
 Application composition may import feature implementations. Features must not
 import application code. Production shared `components`, `config`, `hooks`, `lib`,

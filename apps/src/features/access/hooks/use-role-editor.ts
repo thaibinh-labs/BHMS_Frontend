@@ -5,7 +5,8 @@ import { useForm } from 'react-hook-form';
 import { useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
 
-import { uuidSchema, type AccessRole } from '@/lib/api-contracts';
+import { uuidSchema } from '@/lib/api-contracts';
+import type { AccessRole } from '../api/access-contracts';
 import type { ApiError } from '@/lib/api-error';
 import {
   handleSubmitWithFeedback,

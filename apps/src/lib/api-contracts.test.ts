@@ -8,15 +8,14 @@ import {
   mockPropertyAccess,
 } from '@/testing/mocks/access-fixtures';
 import { server } from '@/testing/mocks/server';
-
-import { createHttpClient } from './api-client';
 import {
-  integerSchema,
-  parseContract,
-  propertyPageSchema,
   propertyAccessSchema,
   roleSchema,
-} from './api-contracts';
+} from '@/features/access/api/access-contracts';
+import { propertyPageSchema } from '@/features/properties/api/property-contracts';
+
+import { createHttpClient } from './api-client';
+import { integerSchema, parseContract } from './api-contracts';
 import { toApiError } from './api-error';
 import { retryTransientRead } from './react-query';
 

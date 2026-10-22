@@ -10,7 +10,11 @@ const features = fs
 // use these read/control surfaces; all other cross-feature directions are closed.
 const collaboration = {
   'access:properties': ['./access-reads.ts'],
-  'users:access': ['./onboarding.ts'],
+  'users:access': [
+    './onboarding.ts',
+    './onboarding-contracts.ts',
+    './user-directory.ts',
+  ],
 };
 
 exports.architectureZones = [

@@ -1,8 +1,5 @@
 import { api } from '@/lib/api-client';
 import {
-  propertyAccessSchema,
-  propertyPageSchema,
-  propertySchema,
   parseContract,
   type HierarchyListInput,
 } from '@/lib/api-contracts';
@@ -18,6 +15,7 @@ import {
   type PropertyUpdate,
   type HierarchyLifecycle,
 } from './hierarchy-contracts';
+import { propertyPageSchema, propertySchema } from './property-contracts';
 
 export const getProperties = async (
   input: HierarchyListInput = {},
@@ -69,14 +67,3 @@ export const propertiesApi = {
       { id },
     ),
 };
-export const getPropertyAccess = async (
-  propertyId: string,
-  signal?: AbortSignal,
-) =>
-  parseHierarchy(
-    propertyAccessSchema,
-    await api.get<unknown>(apiRoutes.properties.access(propertyId), {
-      signal,
-    }),
-    { propertyId },
-  );

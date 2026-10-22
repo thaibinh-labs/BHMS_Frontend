@@ -1,7 +1,7 @@
 import * as React from 'react';
 import type { FieldValues, UseFormReturn } from 'react-hook-form';
 
-import type { MemberAccessWrite } from '@/lib/api-contracts';
+import type { MemberAccessWrite } from '../api/access-contracts';
 import { useRHFFormChanges, type SemanticValue } from '@/lib/form-changes';
 import { useDirtyForm } from '@/lib/unsaved-changes';
 

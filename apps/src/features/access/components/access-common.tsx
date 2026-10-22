@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import type { Capability } from '@/lib/api-contracts';
+import type { Capability } from '../api/access-contracts';
 import type { ApiError } from '@/lib/api-error';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 

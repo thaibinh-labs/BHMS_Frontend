@@ -4,10 +4,11 @@ import {
   integerSchema,
   pageSchema,
   parseContract,
-  propertySchema,
   uuidSchema,
   versionSchema,
 } from '@/lib/api-contracts';
+
+import { propertySchema } from './property-contracts';
 
 const hasNoControls = (value: string | null) =>
   value === null ||

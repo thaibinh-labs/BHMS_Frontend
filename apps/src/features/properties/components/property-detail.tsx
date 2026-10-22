@@ -12,16 +12,15 @@ import { Link, useLocation } from 'react-router';
 import { DataTable } from '@/components/data-display';
 import { PageShell, backToListAction } from '@/components/layouts';
 import { EmptyState, QueryState } from '@/components/states';
-import type { Property } from '@/lib/api-contracts';
 import { usePropertyContext } from '@/lib/property-context';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
+import type { Property } from '../api/property-contracts';
 import { getBuildings } from '../api/building-queries';
 import { getProperty } from '../api/properties';
 import { useHierarchyFilters } from '../hooks/use-hierarchy-filters';
 import { buildingHref, propertyReturnHref } from '../lib/property-navigation';
-
 import { BuildingCreateDialog } from './building-form';
 import {
   HierarchyDetailLink,

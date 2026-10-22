@@ -5,14 +5,13 @@ import { Link, useLocation } from 'react-router';
 import { DataTable, StatusBadge } from '@/components/data-display';
 import { PageContent, PageShell } from '@/components/layouts';
 import { EmptyState, QueryState } from '@/components/states';
-import type { Property } from '@/lib/api-contracts';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
+import type { Property } from '../api/property-contracts';
 import { getProperties } from '../api/properties';
 import { useHierarchyFilters } from '../hooks/use-hierarchy-filters';
 import { propertyHref } from '../lib/property-navigation';
-
 import { HierarchyDetailLink } from './hierarchy-detail-presentation';
 import { HierarchyFilters } from './hierarchy-filters';
 import {

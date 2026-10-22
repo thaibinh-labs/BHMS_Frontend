@@ -3,7 +3,6 @@ import * as React from 'react';
 import { z } from 'zod';
 
 import { normalizeFeedbackError } from '@/components/ui/notifications';
-import type { Property } from '@/lib/api-contracts';
 import { focusInvalidField, normalizeFieldPath } from '@/lib/form-feedback';
 import { useOperationFeedback } from '@/lib/operation-feedback';
 import { usePropertyContext } from '@/lib/property-context';
@@ -14,6 +13,7 @@ import {
 } from '@/lib/react-query';
 import { useSession } from '@/lib/session/session-provider';
 
+import type { Property } from '../api/property-contracts';
 import { hierarchyFieldError } from '../lib/hierarchy-validation';
 
 type Errors = Record<string, string>;

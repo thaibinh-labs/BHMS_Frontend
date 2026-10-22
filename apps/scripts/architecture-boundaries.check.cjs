@@ -31,6 +31,12 @@ const cases = [
     false,
   ],
   [
+    'Users API to Access onboarding contract internals',
+    'features/users/api',
+    '@/features/access/api/access-contracts',
+    false,
+  ],
+  [
     'Users to Access controls',
     'features/users/components',
     '@/features/access/components/property-picker',
@@ -46,6 +52,18 @@ const cases = [
     'Users to onboarding (relative)',
     'features/users/components',
     '../../access/onboarding',
+    true,
+  ],
+  [
+    'Users API to onboarding contract surface',
+    'features/users/api',
+    '@/features/access/onboarding-contracts',
+    true,
+  ],
+  [
+    'Users to directory contract surface',
+    'features/users/components',
+    '@/features/access/user-directory',
     true,
   ],
   [

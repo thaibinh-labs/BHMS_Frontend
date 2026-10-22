@@ -3,12 +3,13 @@ import { type UseFormReturn } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/form/field-error';
-import {
-  uuidSchema,
-  type Capability,
-  type UserAccessWrite,
-} from '@/lib/api-contracts';
+import { uuidSchema } from '@/lib/api-contracts';
 import { accessKeys } from '@/lib/query-keys';
+
+import type {
+  Capability,
+  UserAccessWrite,
+} from '../api/access-contracts';
 
 import { accessApi } from '../api/access';
 import { useAccessScope } from '../hooks/use-access-scope';

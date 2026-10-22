@@ -2,5 +2,4 @@
 export {
   getProperties,
   getProperty,
-  getPropertyAccess,
 } from './api/properties';

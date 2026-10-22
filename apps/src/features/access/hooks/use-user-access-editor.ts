@@ -4,12 +4,7 @@ import * as React from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
-import {
-  assignmentSchema,
-  uuidSchema,
-  type UserAccess,
-  type UserAccessWrite,
-} from '@/lib/api-contracts';
+import { uuidSchema } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
 import { useRHFFormChanges } from '@/lib/form-changes';
 import {
@@ -19,6 +14,11 @@ import {
 import { accessKeys } from '@/lib/query-keys';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
+import {
+  assignmentSchema,
+  type UserAccess,
+  type UserAccessWrite,
+} from '../api/access-contracts';
 import { accessApi } from '../api/access';
 import { applyServerErrors } from '../lib/access-form-errors';
 import {

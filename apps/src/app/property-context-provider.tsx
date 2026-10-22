@@ -3,19 +3,20 @@ import * as React from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { normalizeFeedbackError } from '@/components/ui/notifications';
+import { getPropertyAccess } from '@/features/access/authority-reads';
 import {
-  getProperties,
   getProperty,
-  getPropertyAccess,
+  getProperties,
 } from '@/features/properties/api/properties';
 import {
   propertyHref,
   propertyRouteContext,
 } from '@/features/properties/lib/property-navigation';
-import { uuidSchema, type PropertyAccess } from '@/lib/api-contracts';
+import { uuidSchema } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
 import {
   PropertyContext,
+  type PropertyContextAccess,
   type AuthorityRevalidationOptions,
   type PropertySelection,
 } from '@/lib/property-context';
@@ -367,7 +368,7 @@ export const PropertyContextProvider = ({
       setValidating(authorityRequests.current > 0);
     }
   };
-  const revalidate = async (): Promise<PropertyAccess | null> =>
+  const revalidate = async (): Promise<PropertyContextAccess | null> =>
     (await revalidateAuthority()).access;
   return (
     <PropertyContext.Provider

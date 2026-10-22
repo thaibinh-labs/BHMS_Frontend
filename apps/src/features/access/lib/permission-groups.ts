@@ -1,4 +1,4 @@
-import type { Capability } from '@/lib/api-contracts';
+import type { Capability } from '../api/access-contracts';
 
 import {
   capabilityGroup,

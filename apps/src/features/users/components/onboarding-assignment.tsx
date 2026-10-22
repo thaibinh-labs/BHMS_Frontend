@@ -10,7 +10,7 @@ import {
   getOnboardingRoles,
   localCapabilityMetadata,
 } from '@/features/access/onboarding';
-import type { AccessRole, Assignment } from '@/lib/api-contracts';
+import type { AccessRole, Assignment } from '@/features/access/onboarding-contracts';
 import { usersKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
