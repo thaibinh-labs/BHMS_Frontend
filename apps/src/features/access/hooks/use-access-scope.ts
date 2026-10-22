@@ -1,3 +1,4 @@
+import type { ListInput } from '@/lib/api-contracts';
 import { usePropertyContext } from '@/lib/property-context';
 import { accessKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
@@ -18,7 +19,14 @@ export const useAccessScope = () => {
     ready: context.status === 'ready',
     canUsers: context.can('access.users.manage'),
     canRoles: context.can('access.roles.manage'),
-    key: (...parts: unknown[]) =>
-      accessKeys.scoped(session.actor, propertyId, ...parts),
+    keys: {
+      users: (input: ListInput) =>
+        accessKeys.users(session.actor, propertyId, input),
+      user: (userId: string) =>
+        accessKeys.user(session.actor, propertyId, userId),
+      member: (userId: string) =>
+        accessKeys.member(session.actor, propertyId, userId),
+      roles: () => accessKeys.roles(session.actor, propertyId),
+    },
   };
 };

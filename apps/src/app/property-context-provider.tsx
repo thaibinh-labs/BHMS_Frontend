@@ -19,11 +19,7 @@ import {
   type AuthorityRevalidationOptions,
   type PropertySelection,
 } from '@/lib/property-context';
-import {
-  actorQueryParts,
-  actorRefreshPolicy,
-  hierarchyKeys,
-} from '@/lib/query-keys';
+import { propertyQueryPolicy, hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
@@ -221,9 +217,7 @@ export const PropertyContextProvider = ({
     previous.current = id;
     if (oldId && oldId !== id)
       void client.cancelQueries({
-        predicate: (query) =>
-          actorRefreshPolicy(actor)(query) &&
-          actorQueryParts(query).parentId === oldId,
+        predicate: propertyQueryPolicy(actor, oldId),
       });
   }, [id, actor, client]);
   React.useEffect(() => {

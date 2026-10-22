@@ -271,7 +271,7 @@ export const RoleEditor = () => {
     : uuidSchema.safeParse(roleId).success &&
       (scope.global ? scope.canRoles : scope.canRoles || scope.canUsers);
   const query = useQuery({
-    queryKey: scope.key('roles'),
+    queryKey: scope.keys.roles(),
     queryFn: ({ signal }) => accessApi.roles(scope.propertyId, signal),
     enabled: scope.ready && allowed && !create,
   });

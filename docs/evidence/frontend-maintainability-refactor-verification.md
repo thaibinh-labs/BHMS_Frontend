@@ -1,11 +1,11 @@
 # Frontend maintainability refactor — verification
 
 - Latest execution: 2026-10-22 (Asia/Saigon); initial execution: 2026-10-21.
-- Execution scope: R0–R5 of the [maintainability plan](../implementation/plans/frontend-maintainability-refactor-plan.md); current work is R5 only.
+- Execution scope: R0–R6 of the [maintainability plan](../implementation/plans/frontend-maintainability-refactor-plan.md); current work is R6 only.
 - Baseline: branch `main`, HEAD `bcaca131536add13087d8bd488ff348bd2bf9076`; clean working tree before changes.
 - Runtime: Node 24.16.0; Yarn Classic 1.22.22.
-- Result: R0–R5 locally complete; actual GitHub CI not run.
-- R0/R1 were delivered in `c83c767`, R2 in `1ba6d83`, R3 in `fdae69d`, R4 in `fda59bd`. R5 changes are local and uncommitted; R6–R7 remain unimplemented.
+- Result: R0–R6 locally complete; actual GitHub CI not run.
+- R0/R1 were delivered in `c83c767`, R2 in `1ba6d83`, R3 in `fdae69d`, R4 in `fda59bd`, R5 in `e8af537`. R6 changes are local and uncommitted; R7 remains unimplemented.
 
 ## R0 — source baseline
 
@@ -244,6 +244,62 @@ IDs (55 completed in R0–R5), removal of the old dispatch flag/splitting, and
 `git diff --check` pass. R6 query-key migration and R7 tooling/final whole-plan
 acceptance remain pending.
 Actual GitHub CI and live backend integration are separate evidence.
+
+## R6 — query-key contracts and matching
+
+- Baseline: `e8af537` (`refactor(routing): centralize property route interpretation`),
+  branch `main`, clean working tree after the user-requested R5 commit.
+- Generic readonly actor tuples retain literal resource positions. Exported hierarchy,
+  Users, Access and combined key unions derive from their typed factories. List
+  factories accept existing read-input contracts; the hierarchy list type now lives
+  in shared contracts with its existing feature export retained for compatibility.
+- Access callers use named users/user/member/roles factories, including the scoped
+  hooks. Removed the variadic scoped factory. Header Property options have a named
+  factory preserving the exact `properties`, `switcher-options` tuple.
+- Centralized shape validation, actor identity and named resource decoding in
+  `query-keys.ts`. Refresh, Property cancellation, feedback/session consumers and
+  hierarchy acceptance tests no longer decode tuple positions themselves. Member
+  removal skips its named member resource rather than searching arbitrary values.
+- Authority-changing refresh stays actor-wide across revisions and unknown resources.
+  Ordinary profile/hierarchy policies retain their valid read dependency sets,
+  parent identity and revision boundaries. Resource matching rejects malformed and
+  unrelated keys, including credential-bearing list shapes. Property cancellation
+  selects actual Property-bound resources, excluding unrelated account IDs.
+- Tests cover exact tuple values for every factory, anonymous/global sentinels,
+  malformed keys, actors/revisions, Property/Building/target-user partitions, Header
+  options, ordinary versus authority refresh, cancellation and feedback aggregation.
+  Compile-time assertions verify readonly tuples and read-input parameter types.
+  No HTTP contracts, command payloads, new dependencies or credentials enter keys.
+
+| R6 check | Result | Notes |
+| --- | --- | --- |
+| Focused query/cache tests | Passed | Query-key, read-feedback and session-cancellation suites; final full suite below supersedes the initial focused run. |
+| `yarn lint` | Passed | 83.63 s. |
+| `yarn build` | Passed | Includes type checking, 39.22 s; existing outdated Browserslist warning. |
+| `yarn check-boundaries` | Passed | 33 checks, 16.82 s. |
+| `yarn check-generator` | Passed | Nine generated files, lint/types, overwrite protection and cleanup, 16.59 s. |
+| `yarn check-production` | Passed | 28 fresh production files, 0.33 s. |
+| `yarn test:ci` | Passed | 656 tests across 60 files, 267.64 s; existing React `act` warnings. |
+| Affected mocked Chromium workflows | Passed with rerun | Initial 32/33 passed; all 9 Users checks passed on rerun, 39.29 s. |
+
+Browser command, from `apps`:
+
+```powershell
+yarn playwright test e2e/users-workflows.spec.ts e2e/access-integration.spec.ts e2e/access-d3.spec.ts e2e/hierarchy-workflows.spec.ts --workers=1 --reporter=line
+```
+
+The initial browser failure was a 30-second timeout waiting for the login Email
+field in the self-profile scenario, before reaching the edited workflow. The entire
+Users file passed on rerun with unchanged code, assertions and timeout:
+
+```powershell
+yarn playwright test e2e/users-workflows.spec.ts --workers=1 --reporter=line
+```
+
+All 12 R6 tasks are locally complete. Documentation links, 98 unique checklist IDs
+(67 complete in R0–R6), obsolete-consumer search and `git diff --check` pass.
+R7 tooling/final whole-plan acceptance, actual GitHub CI and live backend integration
+remain separate. R6 changes remain local and uncommitted.
 
 ## Acceptance boundaries
 

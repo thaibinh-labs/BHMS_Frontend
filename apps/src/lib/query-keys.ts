@@ -1,49 +1,42 @@
-export const actorQueryKey = (
-  actor: { id: string; accessVersion: string } | null,
-  ...parts: unknown[]
-) =>
-  [
-    'actor',
-    actor?.id ?? 'anonymous',
-    actor?.accessVersion ?? 'none',
-    ...parts,
-  ] as const;
+import type { HierarchyListInput, ListInput } from './api-contracts';
 
-export type QueryActor = Parameters<typeof actorQueryKey>[0];
+export type QueryActor = { id: string; accessVersion: string } | null;
+export type ActorQueryKey<
+  Parts extends readonly unknown[] = readonly unknown[],
+> = readonly ['actor', string, string, ...Parts];
 type KeyedQuery = { queryKey: readonly unknown[] };
-export const actorQueryParts = ({ queryKey }: KeyedQuery) => ({
-  prefix: queryKey[0],
-  actorId: queryKey[1],
-  revision: queryKey[2],
-  resource: queryKey[3],
-  parentId: queryKey[4],
-  childId: queryKey[5],
-});
-/** Access-changing refreshes include every revision for this actor, never other actors. */
-export const actorRefreshPolicy =
-  (actor: QueryActor) => (query: KeyedQuery) => {
-    const key = actorQueryParts(query);
-    return Boolean(actor && key.prefix === 'actor' && key.actorId === actor.id);
-  };
-export const actorRevisionPolicy = (actor: QueryActor) => (query: KeyedQuery) =>
-  actorRefreshPolicy(actor)(query) &&
-  actorQueryParts(query).revision === actor?.accessVersion;
+
+export const actorQueryKey = <const Parts extends readonly unknown[]>(
+  actor: QueryActor,
+  ...parts: Parts
+): ActorQueryKey<Parts> => [
+  'actor',
+  actor?.id ?? 'anonymous',
+  actor?.accessVersion ?? 'none',
+  ...parts,
+];
+
 export const hierarchyKeys = {
-  properties: (actor: QueryActor, input: unknown) =>
+  properties: (actor: QueryActor, input: Readonly<HierarchyListInput>) =>
     actorQueryKey(actor, 'properties', input),
+  propertyOptions: (actor: QueryActor) =>
+    actorQueryKey(actor, 'properties', 'switcher-options'),
   property: (actor: QueryActor, propertyId: string | null) =>
     actorQueryKey(actor, 'property', propertyId),
   access: (actor: QueryActor, propertyId: string | null) =>
     actorQueryKey(actor, 'property-access', propertyId),
-  buildings: (actor: QueryActor, propertyId: string, input: unknown) =>
-    actorQueryKey(actor, 'buildings', propertyId, input),
+  buildings: (
+    actor: QueryActor,
+    propertyId: string,
+    input: Readonly<HierarchyListInput>,
+  ) => actorQueryKey(actor, 'buildings', propertyId, input),
   building: (actor: QueryActor, propertyId: string, buildingId: string) =>
     actorQueryKey(actor, 'building', propertyId, buildingId),
   floors: (
     actor: QueryActor,
     propertyId: string,
     buildingId: string,
-    input: unknown,
+    input: Readonly<HierarchyListInput>,
   ) => actorQueryKey(actor, 'floors', propertyId, buildingId, input),
   floor: (
     actor: QueryActor,
@@ -53,7 +46,7 @@ export const hierarchyKeys = {
   ) => actorQueryKey(actor, 'floor', propertyId, buildingId, floorId),
 };
 export const usersKeys = {
-  list: (actor: QueryActor, input: unknown) =>
+  list: (actor: QueryActor, input: Readonly<ListInput>) =>
     actorQueryKey(actor, 'users', input),
   account: (actor: QueryActor, userId: string) =>
     actorQueryKey(actor, 'user-account', userId),
@@ -61,44 +54,201 @@ export const usersKeys = {
     actorQueryKey(actor, 'onboarding-roles', propertyId),
 };
 export const accessKeys = {
-  scoped: (actor: QueryActor, propertyId: string | null, ...parts: unknown[]) =>
-    actorQueryKey(actor, 'access', propertyId ?? 'global', ...parts),
+  users: (
+    actor: QueryActor,
+    propertyId: string | null,
+    input: Readonly<ListInput>,
+  ) => actorQueryKey(actor, 'access', propertyId ?? 'global', 'users', input),
+  user: (actor: QueryActor, propertyId: string | null, userId: string) =>
+    actorQueryKey(actor, 'access', propertyId ?? 'global', 'user', userId),
+  member: (actor: QueryActor, propertyId: string | null, userId: string) =>
+    actorQueryKey(actor, 'access', propertyId ?? 'global', 'member', userId),
+  roles: (actor: QueryActor, propertyId: string | null) =>
+    actorQueryKey(actor, 'access', propertyId ?? 'global', 'roles'),
   capabilities: (actor: QueryActor) => actorQueryKey(actor, 'capabilities'),
+};
+export type HierarchyQueryKey = ReturnType<
+  (typeof hierarchyKeys)[keyof typeof hierarchyKeys]
+>;
+export type UsersQueryKey = ReturnType<
+  (typeof usersKeys)[keyof typeof usersKeys]
+>;
+export type AccessQueryKey = ReturnType<
+  (typeof accessKeys)[keyof typeof accessKeys]
+>;
+export type AppQueryKey = HierarchyQueryKey | UsersQueryKey | AccessQueryKey;
+
+/** Identity matching stays broad so authority changes also clear older/unknown resources. */
+export const actorQueryIdentity = ({ queryKey }: KeyedQuery) =>
+  queryKey[0] === 'actor' &&
+  typeof queryKey[1] === 'string' &&
+  typeof queryKey[2] === 'string'
+    ? { actorId: queryKey[1], revision: queryKey[2] }
+    : undefined;
+
+const isListInput = (value: unknown, hierarchy = false): boolean => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) return false;
+  return Object.entries(value).every(([key, item]) => {
+    if (item === undefined)
+      return [
+        'search',
+        'page',
+        'pageSize',
+        ...(hierarchy ? ['status'] : []),
+      ].includes(key);
+    if (key === 'search') return typeof item === 'string';
+    if (key === 'page' || key === 'pageSize') return typeof item === 'number';
+    return (
+      hierarchy &&
+      key === 'status' &&
+      (item === 'active' || item === 'inactive')
+    );
+  });
+};
+
+/** All positional resource decoding is kept here; consumers use named identities. */
+export const isAppQueryKey = (key: readonly unknown[]): key is AppQueryKey => {
+  if (!actorQueryIdentity({ queryKey: key })) return false;
+  const parent = typeof key[4] === 'string';
+  const child = typeof key[5] === 'string';
+  switch (key[3]) {
+    case 'properties':
+      return (
+        key.length === 5 &&
+        (key[4] === 'switcher-options' || isListInput(key[4], true))
+      );
+    case 'property':
+    case 'property-access':
+      return key.length === 5 && (parent || key[4] === null);
+    case 'buildings':
+      return key.length === 6 && parent && isListInput(key[5], true);
+    case 'building':
+      return key.length === 6 && parent && child;
+    case 'floors':
+      return key.length === 7 && parent && child && isListInput(key[6], true);
+    case 'floor':
+      return key.length === 7 && parent && child && typeof key[6] === 'string';
+    case 'users':
+      return key.length === 5 && isListInput(key[4]);
+    case 'user-account':
+    case 'onboarding-roles':
+      return key.length === 5 && parent;
+    case 'capabilities':
+      return key.length === 4;
+    case 'access':
+      if (!parent) return false;
+      if (key[5] === 'roles') return key.length === 6;
+      if (key[5] === 'users') return key.length === 7 && isListInput(key[6]);
+      return (
+        key.length === 7 &&
+        (key[5] === 'user' || key[5] === 'member') &&
+        typeof key[6] === 'string'
+      );
+    default:
+      return false;
+  }
+};
+
+export const queryResource = ({ queryKey: key }: KeyedQuery) => {
+  if (!isAppQueryKey(key)) return undefined;
+  switch (key[3]) {
+    case 'properties':
+    case 'users':
+    case 'capabilities':
+      return { resource: key[3] } as const;
+    case 'property':
+    case 'property-access':
+    case 'buildings':
+    case 'onboarding-roles':
+      return { resource: key[3], propertyId: key[4] } as const;
+    case 'building':
+    case 'floors':
+      return {
+        resource: key[3],
+        propertyId: key[4],
+        buildingId: key[5],
+      } as const;
+    case 'floor':
+      return {
+        resource: key[3],
+        propertyId: key[4],
+        buildingId: key[5],
+        floorId: key[6],
+      } as const;
+    case 'user-account':
+      return { resource: key[3], userId: key[4] } as const;
+    case 'access':
+      return {
+        resource: key[3],
+        propertyId: key[4] === 'global' ? null : key[4],
+        target: key[5],
+        userId: key[5] === 'user' || key[5] === 'member' ? key[6] : undefined,
+      } as const;
+  }
+};
+export const actorRefreshPolicy = (actor: QueryActor) => (query: KeyedQuery) =>
+  Boolean(actor && actorQueryIdentity(query)?.actorId === actor.id);
+export const actorRevisionPolicy = (actor: QueryActor) => (query: KeyedQuery) =>
+  actorRefreshPolicy(actor)(query) &&
+  actorQueryIdentity(query)?.revision === actor?.accessVersion;
+
+export const propertyQueryPolicy =
+  (actor: QueryActor, propertyId: string) => (query: KeyedQuery) => {
+    const key = queryResource(query);
+    return (
+      actorRefreshPolicy(actor)(query) &&
+      Boolean(key && 'propertyId' in key && key.propertyId === propertyId)
+    );
+  };
+export const accessMemberQuery = (
+  queryKey: readonly unknown[],
+  userId: string,
+) => {
+  const key = queryResource({ queryKey });
+  return (
+    key?.resource === 'access' &&
+    key.target === 'member' &&
+    key.userId === userId
+  );
 };
 export const profileRefreshPolicy =
   (actor: QueryActor, userId: string) => (query: KeyedQuery) => {
-    const key = actorQueryParts(query);
+    if (!actorRevisionPolicy(actor)(query)) return false;
+    const key = queryResource(query);
     return (
-      actorRevisionPolicy(actor)(query) &&
-      (key.resource === 'users' ||
-        (key.resource === 'user-account' && key.parentId === userId) ||
-        (key.resource === 'access' &&
-          (key.childId === 'users' ||
-            (key.childId === 'user' && query.queryKey[6] === userId))))
+      key?.resource === 'users' ||
+      (key?.resource === 'user-account' && key.userId === userId) ||
+      (key?.resource === 'access' &&
+        (key.target === 'users' ||
+          (key.target === 'user' && key.userId === userId)))
     );
   };
 export const hierarchyRefreshPolicy =
   (actor: QueryActor, scope?: { propertyId: string; buildingId?: string }) =>
   (query: KeyedQuery) => {
-    const key = actorQueryParts(query);
+    if (!actorRevisionPolicy(actor)(query)) return false;
+    const key = queryResource(query);
     if (
-      !actorRevisionPolicy(actor)(query) ||
+      !key ||
       ![
-        'property',
         'properties',
+        'property',
         'property-access',
         'buildings',
         'building',
         'floors',
         'floor',
-      ].includes(String(key.resource))
+      ].includes(key.resource)
     )
       return false;
     if (!scope || key.resource === 'properties') return true;
-    if (key.parentId !== scope.propertyId) return false;
+    if (!('propertyId' in key) || key.propertyId !== scope.propertyId)
+      return false;
     return (
       !scope.buildingId ||
-      !['floors', 'floor'].includes(String(key.resource)) ||
-      key.childId === scope.buildingId
+      (key.resource !== 'floors' && key.resource !== 'floor') ||
+      key.buildingId === scope.buildingId
     );
   };

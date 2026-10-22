@@ -31,7 +31,7 @@ import { AccessDetailLink } from './access-common';
 import { AccessPage } from './access-page';
 
 export const AccessList = () => {
-  const { propertyId, global, context, ready, canUsers, canRoles, key } =
+  const { propertyId, global, context, ready, canUsers, canRoles, keys } =
     useAccessScope();
   const [params, setParams] = useSearchParams();
   const canViewRoles = global ? canRoles : canRoles || canUsers;
@@ -63,12 +63,12 @@ export const AccessList = () => {
   }, [change, querySearch, search]);
   const input = { search: querySearch, page, pageSize: 20 };
   const users = useQuery({
-    queryKey: key('users', input),
+    queryKey: keys.users(input),
     queryFn: ({ signal }) => accessApi.users(propertyId, input, signal),
     enabled: ready && canUsers && tab === 'users' && validPage,
   });
   const roles = useQuery({
-    queryKey: key('roles'),
+    queryKey: keys.roles(),
     queryFn: ({ signal }) => accessApi.roles(propertyId, signal),
     enabled:
       ready && (global ? canRoles : canRoles || canUsers) && tab === 'roles',

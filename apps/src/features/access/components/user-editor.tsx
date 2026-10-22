@@ -287,7 +287,7 @@ export const UserAccessPanel = ({
     scope.canUsers &&
     uuidSchema.safeParse(userId).success;
   const query = useQuery({
-    queryKey: scope.key('user', userId),
+    queryKey: scope.keys.user(userId),
     queryFn: ({ signal }) => accessApi.user(userId, signal),
     enabled,
   });

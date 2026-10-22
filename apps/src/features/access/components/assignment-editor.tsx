@@ -33,7 +33,7 @@ export const AssignmentEditor = ({
   const { actor } = useAccessScope();
   const assignment = form.watch(`assignments.${index}`);
   const roles = useQuery({
-    queryKey: accessKeys.scoped(actor, assignment.propertyId, 'roles'),
+    queryKey: accessKeys.roles(actor, assignment.propertyId),
     queryFn: ({ signal }) => accessApi.roles(assignment.propertyId, signal),
     enabled: uuidSchema.safeParse(assignment.propertyId).success,
   });

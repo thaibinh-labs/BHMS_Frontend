@@ -130,7 +130,7 @@ export const useRoleEditor = ({
     },
     onSuccess: async (result) => {
       setConfirmation(null);
-      client.setQueryData<AccessRole[]>(scope.key('roles'), (current) =>
+      client.setQueryData<AccessRole[]>(scope.keys.roles(), (current) =>
         initial
           ? current?.map((role) => (role.id === result.id ? result : role))
           : [...(current ?? []), result],

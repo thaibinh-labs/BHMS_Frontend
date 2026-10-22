@@ -1,5 +1,14 @@
+import { expectTypeOf } from 'vitest';
+
+import type { HierarchyListInput, ListInput } from './api-contracts';
 import {
+  type ActorQueryKey,
   accessKeys,
+  accessMemberQuery,
+  actorQueryIdentity,
+  isAppQueryKey,
+  propertyQueryPolicy,
+  queryResource,
   actorQueryKey,
   actorRefreshPolicy,
   actorRevisionPolicy,
@@ -13,6 +22,15 @@ const query = (...parts: unknown[]) => ({
   queryKey: actorQueryKey(actor, ...parts),
 });
 test('factories preserve released tuple ordering without caching command inputs', () => {
+  expectTypeOf(hierarchyKeys.floor(actor, 'p', 'b', 'f')).toEqualTypeOf<
+    ActorQueryKey<readonly ['floor', string, string, string]>
+  >();
+  expectTypeOf<Parameters<typeof accessKeys.users>[2]>().toEqualTypeOf<
+    Readonly<ListInput>
+  >();
+  expectTypeOf<Parameters<typeof hierarchyKeys.properties>[1]>().toEqualTypeOf<
+    Readonly<HierarchyListInput>
+  >();
   expect(hierarchyKeys.floor(actor, 'p', 'b', 'f')).toEqual([
     'actor',
     'a',
@@ -29,7 +47,7 @@ test('factories preserve released tuple ordering without caching command inputs'
     'user-account',
     'u',
   ]);
-  expect(accessKeys.scoped(actor, null, 'users', { page: 1 })).toEqual([
+  expect(accessKeys.users(actor, null, { page: 1 })).toEqual([
     'actor',
     'a',
     'v1',
@@ -70,4 +88,226 @@ test('ordinary refresh policies match revision and parents while authority refre
   expect(profile(query('user-account', 'other'))).toBe(false);
   expect(profile(query('users', { page: 1 }))).toBe(true);
   expect(profile(query('property', 'p'))).toBe(false);
+});
+
+const list = { search: 'A', page: 2, pageSize: 20 };
+const hierarchyList = { ...list, status: 'active' as const };
+const factories = [
+  {
+    name: 'properties',
+    key: hierarchyKeys.properties(actor, hierarchyList),
+    tail: ['properties', hierarchyList],
+  },
+  {
+    name: 'options',
+    key: hierarchyKeys.propertyOptions(actor),
+    tail: ['properties', 'switcher-options'],
+  },
+  {
+    name: 'property',
+    key: hierarchyKeys.property(actor, 'p'),
+    tail: ['property', 'p'],
+  },
+  {
+    name: 'access',
+    key: hierarchyKeys.access(actor, 'p'),
+    tail: ['property-access', 'p'],
+  },
+  {
+    name: 'buildings',
+    key: hierarchyKeys.buildings(actor, 'p', hierarchyList),
+    tail: ['buildings', 'p', hierarchyList],
+  },
+  {
+    name: 'building',
+    key: hierarchyKeys.building(actor, 'p', 'b'),
+    tail: ['building', 'p', 'b'],
+  },
+  {
+    name: 'floors',
+    key: hierarchyKeys.floors(actor, 'p', 'b', hierarchyList),
+    tail: ['floors', 'p', 'b', hierarchyList],
+  },
+  {
+    name: 'floor',
+    key: hierarchyKeys.floor(actor, 'p', 'b', 'f'),
+    tail: ['floor', 'p', 'b', 'f'],
+  },
+  { name: 'accounts', key: usersKeys.list(actor, list), tail: ['users', list] },
+  {
+    name: 'account',
+    key: usersKeys.account(actor, 'u'),
+    tail: ['user-account', 'u'],
+  },
+  {
+    name: 'onboarding',
+    key: usersKeys.onboardingRoles(actor, 'p'),
+    tail: ['onboarding-roles', 'p'],
+  },
+  {
+    name: 'access users',
+    key: accessKeys.users(actor, null, list),
+    tail: ['access', 'global', 'users', list],
+  },
+  {
+    name: 'access user',
+    key: accessKeys.user(actor, null, 'u'),
+    tail: ['access', 'global', 'user', 'u'],
+  },
+  {
+    name: 'member',
+    key: accessKeys.member(actor, 'p', 'u'),
+    tail: ['access', 'p', 'member', 'u'],
+  },
+  {
+    name: 'roles',
+    key: accessKeys.roles(actor, 'p'),
+    tail: ['access', 'p', 'roles'],
+  },
+  {
+    name: 'capabilities',
+    key: accessKeys.capabilities(actor),
+    tail: ['capabilities'],
+  },
+];
+
+test.each(factories)(
+  '$name retains its exact tuple and matches only its actor/revision',
+  ({ key, tail }) => {
+    expect(key).toEqual(['actor', 'a', 'v1', ...tail]);
+    expect(isAppQueryKey(key)).toBe(true);
+    expect(queryResource({ queryKey: key })).toBeDefined();
+    expect(actorRefreshPolicy(actor)({ queryKey: key })).toBe(true);
+    expect(
+      actorRevisionPolicy({ ...actor, accessVersion: 'older' })({
+        queryKey: key,
+      }),
+    ).toBe(false);
+    expect(
+      actorRefreshPolicy({ ...actor, id: 'other' })({ queryKey: key }),
+    ).toBe(false);
+  },
+);
+
+test.each([
+  [],
+  ['other', 'a', 'v1', 'properties', {}],
+  ['actor', 'a'],
+  ['actor', 'a', 1, 'floor', 'p', 'b', 'f'],
+  actorQueryKey(actor, 'floor', 'p', 'b'),
+  actorQueryKey(actor, 'floor', 'p', 'b', 'f', 'extra'),
+  actorQueryKey(actor, 'floors', 'p', 'b', 'not-a-list'),
+  actorQueryKey(actor, 'users', { page: 'wrong' }),
+  actorQueryKey(actor, 'properties', { status: 'unknown' }),
+  actorQueryKey(actor, 'properties', new Date()),
+  actorQueryKey(actor, 'users', { password: 'secret' }),
+  actorQueryKey(actor, 'access', 'p', 'user'),
+  actorQueryKey(actor, 'access', 'p', 'user', {}),
+  actorQueryKey(actor, 'access', 'p', 'roles', 'extra'),
+  actorQueryKey(actor, 'access', 'p', 'unknown', 'u'),
+  actorQueryKey(actor, 'unknown-resource', 'p'),
+])(
+  'resource matching safely rejects malformed/unrelated key %#',
+  (...queryKey) => {
+    // Vitest spreads array cases into arguments.
+    expect(isAppQueryKey(queryKey)).toBe(false);
+    expect(queryResource({ queryKey })).toBeUndefined();
+    expect(profileRefreshPolicy(actor, 'u')({ queryKey })).toBe(false);
+    expect(hierarchyRefreshPolicy(actor)({ queryKey })).toBe(false);
+  },
+);
+
+test('authority refresh includes old and unknown resources but rejects other actor identities', () => {
+  const key = actorQueryKey(
+    { ...actor, accessVersion: 'old' },
+    'unknown-resource',
+  );
+  expect(actorQueryIdentity({ queryKey: key })).toEqual({
+    actorId: 'a',
+    revision: 'old',
+  });
+  expect(actorRefreshPolicy(actor)({ queryKey: key })).toBe(true);
+  expect(actorRevisionPolicy(actor)({ queryKey: key })).toBe(false);
+  expect(
+    actorQueryIdentity({ queryKey: ['actor', 123, 'v1'] }),
+  ).toBeUndefined();
+  expect(hierarchyKeys.property(null, null)).toEqual([
+    'actor',
+    'anonymous',
+    'none',
+    'property',
+    null,
+  ]);
+});
+
+test('profile refresh includes account lists and target user access across scopes, never member/roles/hierarchy', () => {
+  const match = (queryKey: readonly unknown[]) =>
+    profileRefreshPolicy(actor, 'u')({ queryKey });
+  for (const scope of [null, 'p', 'other']) {
+    expect(match(accessKeys.users(actor, scope, list))).toBe(true);
+    expect(match(accessKeys.user(actor, scope, 'u'))).toBe(true);
+    expect(match(accessKeys.user(actor, scope, 'other'))).toBe(false);
+    expect(match(accessKeys.member(actor, scope, 'u'))).toBe(false);
+    expect(match(accessKeys.roles(actor, scope))).toBe(false);
+  }
+  expect(match(usersKeys.list(actor, list))).toBe(true);
+  expect(match(usersKeys.account(actor, 'u'))).toBe(true);
+  expect(match(usersKeys.account(actor, 'other'))).toBe(false);
+  expect(match(hierarchyKeys.property(actor, 'p'))).toBe(false);
+});
+
+test('hierarchy refresh preserves its Property/Building dependency sets and Header options', () => {
+  const match = (queryKey: readonly unknown[]) =>
+    hierarchyRefreshPolicy(actor, { propertyId: 'p', buildingId: 'b' })({
+      queryKey,
+    });
+  for (const key of [
+    hierarchyKeys.properties(actor, {}),
+    hierarchyKeys.propertyOptions(actor),
+    hierarchyKeys.property(actor, 'p'),
+    hierarchyKeys.access(actor, 'p'),
+    hierarchyKeys.buildings(actor, 'p', {}),
+    hierarchyKeys.building(actor, 'p', 'other'),
+    hierarchyKeys.floors(actor, 'p', 'b', {}),
+    hierarchyKeys.floor(actor, 'p', 'b', 'f'),
+  ])
+    expect(match(key)).toBe(true);
+  for (const key of [
+    hierarchyKeys.property(actor, 'other'),
+    hierarchyKeys.floor(actor, 'p', 'other', 'f'),
+    hierarchyKeys.floors(actor, 'p', 'other', {}),
+    usersKeys.onboardingRoles(actor, 'p'),
+    accessKeys.roles(actor, 'p'),
+  ])
+    expect(match(key)).toBe(false);
+  expect(
+    hierarchyRefreshPolicy(actor)({
+      queryKey: hierarchyKeys.floor(actor, 'other', 'other', 'f'),
+    }),
+  ).toBe(true);
+  expect(
+    hierarchyRefreshPolicy(actor, { propertyId: 'p' })({
+      queryKey: hierarchyKeys.floor(actor, 'p', 'other', 'f'),
+    }),
+  ).toBe(true);
+});
+
+test('Property cancellation and member-removal skip checks use named resource identities', () => {
+  const match = (queryKey: readonly unknown[]) =>
+    propertyQueryPolicy(actor, 'p')({ queryKey });
+  expect(match(accessKeys.member(actor, 'p', 'u'))).toBe(true);
+  expect(
+    match(usersKeys.onboardingRoles({ ...actor, accessVersion: 'old' }, 'p')),
+  ).toBe(true);
+  expect(match(hierarchyKeys.floor(actor, 'other', 'b', 'f'))).toBe(false);
+  expect(match(usersKeys.account(actor, 'p'))).toBe(false);
+  expect(match(accessKeys.member({ ...actor, id: 'other' }, 'p', 'u'))).toBe(
+    false,
+  );
+  expect(accessMemberQuery(accessKeys.member(actor, 'p', 'u'), 'u')).toBe(true);
+  expect(accessMemberQuery(accessKeys.member(actor, 'p', 'other'), 'u')).toBe(
+    false,
+  );
+  expect(accessMemberQuery(accessKeys.user(actor, 'p', 'u'), 'u')).toBe(false);
+  expect(accessMemberQuery(['member', 'u'], 'u')).toBe(false);
 });

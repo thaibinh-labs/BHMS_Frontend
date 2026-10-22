@@ -97,7 +97,7 @@ export const useUserAccessEditor = ({
   const values = form.watch();
   const assignmentRoles = useQueries({
     queries: values.assignments.map((assignment) => ({
-      queryKey: accessKeys.scoped(scope.actor, assignment.propertyId, 'roles'),
+      queryKey: accessKeys.roles(scope.actor, assignment.propertyId),
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         accessApi.roles(assignment.propertyId, signal),
       enabled:
@@ -144,7 +144,7 @@ export const useUserAccessEditor = ({
     },
     onSuccess: async (result) => {
       setConfirmation(null);
-      client.setQueryData(scope.key('user', initial.userId), result);
+      client.setQueryData(scope.keys.user(initial.userId), result);
       form.reset(result);
       setBaseline(result);
       changes.acceptCommitted(result);

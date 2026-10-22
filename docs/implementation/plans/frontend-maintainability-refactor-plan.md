@@ -1,11 +1,11 @@
 # Frontend maintainability refactor — implementation checklist
 
 - Review date: 2026-10-21; latest execution: 2026-10-22.
-- Status: R0–R5 locally complete; R6–R7 not started; actual GitHub CI not run.
+- Status: R0–R6 locally complete; R7 not started; actual GitHub CI not run.
 - Baseline: `bcaca131536add13087d8bd488ff348bd2bf9076`, branch `main`, clean working tree.
 - Runtime: Node 24.16.0; Yarn Classic 1.22.22; runnable application `apps`.
 - Approach: incremental refactoring of the existing React/Vite application.
-- Current execution scope: R5 only; changes remain uncommitted. R0/R1 were delivered in `c83c767`, R2 in `1ba6d83`, R3 in `fdae69d`, R4 in `fda59bd`.
+- Current execution scope: R6 only; changes remain uncommitted. R0/R1 were delivered in `c83c767`, R2 in `1ba6d83`, R3 in `fdae69d`, R4 in `fda59bd`, R5 in `e8af537`.
 
 This follows the [earlier architecture-hardening plan](frontend-architecture-hardening-plan.md).
 Preserve its completed tasks and historical evidence, including its separate pending
@@ -49,7 +49,7 @@ into reviewable batches. A checklist item requires implementation and relevant e
 | R3 | Working component generator | R2 | Locally complete |
 | R4 | Controller/presentation ownership | R3 | Locally complete |
 | R5 | Single Property route interpretation | R4 | Locally complete |
-| R6 | Typed query keys and matching | R5 | Not started |
+| R6 | Typed query keys and matching | R5 | Locally complete |
 | R7 | Tooling, documentation, final acceptance | R6 | Not started |
 
 Internal decisions:
@@ -167,18 +167,18 @@ recoverable; focus restoration and return navigation remain intact.
 
 ### R6 — Query-key contracts
 
-- [ ] **R6-01** Define readonly tuple types for current hierarchy, Users, and Access resources.
-- [ ] **R6-02** Replace unknown list inputs with existing typed input contracts.
-- [ ] **R6-03** Add explicit Access factories for users, user detail, member detail, and roles.
-- [ ] **R6-04** Migrate production callers away from variadic scoped keys.
-- [ ] **R6-05** Add resource matchers that safely reject unrelated/malformed keys.
-- [ ] **R6-06** Remove direct positional decoding from refresh-policy consumers, including index 6.
-- [ ] **R6-07** Centralize tuple interpretation in typed key/matching infrastructure.
-- [ ] **R6-08** Preserve tuple values, resource names, actor/revision partitioning, and parent identities.
-- [ ] **R6-09** Preserve conservative actor-wide refresh for authority-changing operations.
-- [ ] **R6-10** Preserve ordinary profile/hierarchy refresh dependency sets.
-- [ ] **R6-11** Test matching across actors, revisions, resources, Properties, Buildings, and target users.
-- [ ] **R6-12** Retain cancellation, feedback aggregation, and secret exclusion.
+- [x] **R6-01** Define readonly tuple types for current hierarchy, Users, and Access resources.
+- [x] **R6-02** Replace unknown list inputs with existing typed input contracts.
+- [x] **R6-03** Add explicit Access factories for users, user detail, member detail, and roles.
+- [x] **R6-04** Migrate production callers away from variadic scoped keys.
+- [x] **R6-05** Add resource matchers that safely reject unrelated/malformed keys.
+- [x] **R6-06** Remove direct positional decoding from refresh-policy consumers, including index 6.
+- [x] **R6-07** Centralize tuple interpretation in typed key/matching infrastructure.
+- [x] **R6-08** Preserve tuple values, resource names, actor/revision partitioning, and parent identities.
+- [x] **R6-09** Preserve conservative actor-wide refresh for authority-changing operations.
+- [x] **R6-10** Preserve ordinary profile/hierarchy refresh dependency sets.
+- [x] **R6-11** Test matching across actors, revisions, resources, Properties, Buildings, and target users.
+- [x] **R6-12** Retain cancellation, feedback aggregation, and secret exclusion.
 
 **Exit:** stronger compile-time guarantees without cache-identity or refresh-behavior changes.
 

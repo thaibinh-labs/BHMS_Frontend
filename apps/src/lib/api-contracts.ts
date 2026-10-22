@@ -94,6 +94,7 @@ export type RoleWrite = {
 };
 export type RoleCreate = { name: string; capabilities: string[] };
 export type ListInput = { search?: string; page?: number; pageSize?: number };
+export type HierarchyListInput = ListInput & { status?: 'active' | 'inactive' };
 
 export const parseContract = <Schema extends z.ZodTypeAny>(
   schema: Schema,

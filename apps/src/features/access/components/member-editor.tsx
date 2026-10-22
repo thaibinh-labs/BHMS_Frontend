@@ -20,6 +20,7 @@ import {
   handleSubmitWithFeedback,
   reportInvalidForm,
 } from '@/lib/form-feedback';
+import { accessMemberQuery } from '@/lib/query-keys';
 import { refetchQueryData } from '@/lib/react-query';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
@@ -87,7 +88,7 @@ const MemberForm = ({
   const feedback = useMutationFeedback(
     `member:${userId}`,
     // A committed removal has no member document to refetch. Authority still revalidates.
-    (key) => removed.current && key.includes('member') && key.includes(userId),
+    (key) => removed.current && accessMemberQuery(key, userId),
   );
   const [confirmation, setConfirmation] =
     React.useState<MemberAccessWrite | null>(null);
@@ -127,11 +128,11 @@ const MemberForm = ({
     onSuccess: async (result) => {
       setConfirmation(null);
       removed.current = result.roleId === null;
-      client.setQueryData(scope.key('member', userId), result);
+      client.setQueryData(scope.keys.member(userId), result);
       changes.acceptCommitted(result);
       if (removed.current)
         await client.invalidateQueries({
-          queryKey: scope.key('member', userId),
+          queryKey: scope.keys.member(userId),
           exact: true,
           refetchType: 'none',
         });
@@ -431,13 +432,13 @@ export const MemberEditor = () => {
     Boolean(scope.propertyId) &&
     uuidSchema.safeParse(userId).success;
   const member = useQuery({
-    queryKey: scope.key('member', userId),
+    queryKey: scope.keys.member(userId),
     queryFn: ({ signal }) =>
       accessApi.member(scope.propertyId!, userId, signal),
     enabled,
   });
   const roles = useQuery({
-    queryKey: scope.key('roles'),
+    queryKey: scope.keys.roles(),
     queryFn: ({ signal }) => accessApi.roles(scope.propertyId!, signal),
     enabled,
   });

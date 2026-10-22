@@ -81,12 +81,7 @@ export type PropertyUpdate = z.output<typeof propertyUpdateSchema>;
 export type HierarchyLifecycle = z.output<typeof hierarchyLifecycleSchema>;
 export type Building = z.output<typeof buildingSchema>;
 export type Floor = z.output<typeof floorSchema>;
-export type HierarchyListInput = {
-  search?: string;
-  status?: 'active' | 'inactive';
-  page?: number;
-  pageSize?: number;
-};
+export type { HierarchyListInput } from '@/lib/api-contracts';
 
 /** Response identity is part of the contract, not just its structural shape. */
 export const parseHierarchy = <Schema extends z.ZodTypeAny>(

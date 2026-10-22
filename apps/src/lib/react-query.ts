@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/notifications';
 
 import type { ApiError } from './api-error';
+import { actorQueryIdentity } from './query-keys';
 
 export const retryTransientRead = (failureCount: number, error: unknown) => {
   if (failureCount >= 1 || isCancel(error)) return false;
@@ -107,13 +108,13 @@ export const createAppQueryClient = () => {
         )
           return;
         const session = useNotifications.getState();
-        const actorId =
-          query.queryKey[0] === 'actor' ? String(query.queryKey[1]) : undefined;
+        const identity = actorQueryIdentity(query);
+        const actorId = identity?.actorId;
         if (
           actorId &&
           session.actorId !== undefined &&
           (actorId !== session.actorId ||
-            query.queryKey[2] !== session.accessVersion)
+            identity?.revision !== session.accessVersion)
         )
           return;
         notifyApiError(error, { actorId, resource: query.queryHash });

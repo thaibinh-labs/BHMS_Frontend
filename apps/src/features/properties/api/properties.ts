@@ -4,7 +4,7 @@ import {
   propertyPageSchema,
   propertySchema,
   parseContract,
-  type ListInput,
+  type HierarchyListInput,
 } from '@/lib/api-contracts';
 import { apiRoutes } from '@/lib/api-routes';
 
@@ -20,7 +20,7 @@ import {
 } from './hierarchy-contracts';
 
 export const getProperties = async (
-  input: ListInput & { status?: 'active' | 'inactive' } = {},
+  input: HierarchyListInput = {},
   signal?: AbortSignal,
 ) =>
   parseContract(

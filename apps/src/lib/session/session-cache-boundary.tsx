@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
-import { actorQueryParts, actorRefreshPolicy } from '../query-keys';
+import { actorQueryIdentity, actorRefreshPolicy } from '../query-keys';
 
 import { useSession } from './session-provider';
 
@@ -30,7 +30,7 @@ export const SessionCacheBoundary = () => {
       const filters = {
         predicate: (query: { queryKey: readonly unknown[] }) =>
           actorRefreshPolicy({ id: actorId, accessVersion: revision })(query) &&
-          (actorReplaced || actorQueryParts(query).revision === revision),
+          (actorReplaced || actorQueryIdentity(query)?.revision === revision),
       };
       void client
         .cancelQueries(filters)

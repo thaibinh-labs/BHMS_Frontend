@@ -12,6 +12,7 @@ import {
   usePropertyContext,
   type PropertyContextValue,
 } from '@/lib/property-context';
+import { queryResource } from '@/lib/query-keys';
 import { createHttpSessionPort } from '@/lib/session/http-session-port';
 import { tokenStore } from '@/lib/session/token-store';
 import {
@@ -128,7 +129,7 @@ test.each(['buildings', 'floors'] as const)(
     );
     await act(async () => {
       await capturedClient.invalidateQueries({
-        predicate: (query) => query.queryKey[3] === kind,
+        predicate: (query) => queryResource(query)?.resource === kind,
       });
     });
     await section.findByRole('button', { name: 'Thử lại' });
@@ -167,7 +168,7 @@ test.each(['buildings', 'floors'] as const)(
     await waitFor(() => {
       expect(
         capturedClient.isFetching({
-          predicate: (query) => query.queryKey[3] === kind,
+          predicate: (query) => queryResource(query)?.resource === kind,
         }),
       ).toBe(0);
     });
@@ -271,7 +272,7 @@ test.each(['building', 'floor'] as const)(
     item.version++;
     await act(async () => {
       await capturedClient.invalidateQueries({
-        predicate: (query) => query.queryKey[3] === kind,
+        predicate: (query) => queryResource(query)?.resource === kind,
       });
     });
     expect(dialog.getByLabelText(`Tên ${noun}`)).toHaveValue('Draft');

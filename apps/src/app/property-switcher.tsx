@@ -31,7 +31,7 @@ export const PropertySwitcher = () => {
   const [open, setOpen] = React.useState(false);
   const feedbackId = React.useId();
   const query = useQuery({
-    queryKey: hierarchyKeys.properties(actor, 'switcher-options'),
+    queryKey: hierarchyKeys.propertyOptions(actor),
     queryFn: async ({ signal }) => {
       const first = await getProperties({ page: 1, pageSize: 100 }, signal);
       const items = [...first.items];
