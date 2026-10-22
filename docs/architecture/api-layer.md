@@ -13,9 +13,23 @@ endpoints. Audit remains unavailable without a released read contract.
   normalized failures, and cancellation. Pass query AbortSignals through reads.
 - `lib/session/http-session-port.ts` adapts sessions/tokens. Tokens never enter
   query keys, server-data caches, notifications, or command snapshots.
+- `lib/api-contracts.ts` owns only neutral UUID, integer/version, paging, and list
+  input primitives. Properties owns Property and hierarchy response schemas in
+  `features/properties/api`; Access owns authority, assignment, directory, role,
+  and capability schemas in `features/access/api`; Users owns account request and
+  response schemas in `features/users/api/users.ts`.
+- `features/access/user-directory.ts` is the narrow collaboration interface for
+  the global A01 directory schema and `listGlobalUsers` adapter. Users and global
+  Access call this same adapter. `usersApi.list` remains a Users-facing alias.
+  Property-scoped member reads remain Access-owned and use a distinct adapter.
 - Feature API folders own commands and response validation. Parse resource identity,
   parent, activity, and revision before adoption. Keep business policy in the feature.
   Application composition joins modules through [documented interfaces](module-boundaries.md).
+
+The Access API owns `GET /api/v1/properties/{propertyId}/access` and its response
+contract. The app composes it with Properties discovery/detail reads. Shared
+`lib/property-context.tsx` exposes a consumer projection; it does not import either
+feature's response schema.
 
 ## Authority, revisions, and feedback
 
@@ -31,7 +45,10 @@ Property access query. The default error scope and explicit `revalidate()` retai
 context-wide error reporting. Global Access editors freshly verify an active
 global actor; Property authority cannot grant global account administration.
 
-Use `lib/query-keys.ts` factories and named refresh policies. Ordinary profile/
+Use `lib/query-keys.ts` factories and named refresh policies. The global Users and
+Access directories share the `usersKeys.list` actor/revision/input identity;
+`accessKeys.users(actor, null, input)` delegates to that same factory. Scoped
+Property-member keys remain Access-owned and Property-specific. Ordinary profile/
 hierarchy edits target the acting actor/revision and affected resources/parents.
 Access, roles, account lifecycle, and onboarding retain conservative actor-wide
 refresh. Reverify authority after relevant mutations.

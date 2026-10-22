@@ -39,6 +39,11 @@ The component does not fetch data, interpret business statuses, or establish a
 global search. A feature decides which supported controls to render and maps the
 resulting URL query to its released API contract.
 
+There is currently no production feature consumer; the component is demonstrated
+in Storybook only. Its keys are not approved for Audit. Keep Audit filters deferred
+until a released Audit read contract defines supported query fields and URL
+semantics; do not treat the component's available controls as that contract.
+
 ## DataTable responsive decision record
 
 Every released list screen must add a completed record before it uses

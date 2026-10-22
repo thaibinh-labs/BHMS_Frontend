@@ -1,21 +1,37 @@
-# ⚠️ Error Handling
+# Error handling
 
-> Inherited template guidance. Examples involving Teams, Discussions, Comments,
-> registration, or ADMIN/USER roles are historical and do not define BHMS behavior.
-> Use the [documentation index](../README.md) for current implementation contracts.
+Errors cross explicit boundaries: the HTTP client normalizes transport failures,
+feature adapters validate successful response documents, and UI surfaces render
+safe feedback with workflow-owned recovery.
 
-### API Errors
+## API failures
 
-Implement an interceptor to manage errors effectively. This interceptor can be utilized to trigger notification toasts informing users of errors, log out unauthorized users, or send requests to refresh tokens to maintain secure and seamless application operation.
+- `lib/api-client.ts` converts HTTP failures through `lib/api-error.ts` into the
+  `ApiError` shape. Stable backend codes and status determine the error kind;
+  correlation IDs and valid `Retry-After` values are retained when present.
+- `components/states/ApiErrorState` and `components/ui/notifications` map the
+  normalized kind to local copy. Notifications do not display raw Problem Details
+  title/detail. Validation may show bounded field messages; response-validation
+  failures use `invalid_response` without attaching the response body.
+- API adapters use `parseContract` and feature-owned Zod schemas. A malformed
+  response is an unexpected error; private response payloads are not copied into
+  the error.
+- Axios cancellation is ignored as a user-facing failure. Reads pass their
+  AbortSignal through the adapter to the transport.
 
-[API Errors Notification Example Code](../../apps/src/lib/api-client.ts)
+## Recovery and writes
 
-### In App Errors
+Query surfaces provide retry where the owning screen supports it. Mutation
+feedback is reported at the command boundary, not during render. Invalid/no-op
+forms stay local. A committed write remains committed if refresh fails: report
+the refresh failure and recover with reads; never replay the write automatically.
+Conflicts preserve drafts until the user explicitly reloads. Credential forms
+clear secret fields at their workflow's defined completion or dismissal points.
 
-Utilize error boundaries in React to handle errors within specific parts of your application. Instead of having only one error boundary for the entire app, consider placing multiple error boundaries in different areas. This way, if an error occurs, it can be contained and managed locally without disrupting the entire application's functionality, ensuring a smoother user experience.
+Render and route error boundaries show a local fallback and reload/retry actions;
+they do not render exception data. Keep business authorization and recovery policy
+in the feature, with shared feedback mechanics in the UI/infrastructure layer.
 
-Error Boundary Example Code (legacy reference: `../../apps/react-vite/src/app/routes/app/discussions/discussion.tsx`; unavailable in this checkout)
-
-### Error Tracking
-
-You should track any errors that occur in production. Although it's possible to implement your own solution, it is a better idea to use tools like [Sentry](https://sentry.io/). It will report any issue that breaks the app. You will also be able to see on which platform, browser, etc. did it occur. Make sure to upload source maps to sentry to see where in your source code did the error happen.
+See [API coordination](api-layer.md), [state ownership](state-management.md),
+and the [testing guide](../development/testing.md). Backend and specification
+contracts remain authoritative for error codes and business outcomes.

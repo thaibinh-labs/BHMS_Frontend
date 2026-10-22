@@ -11,7 +11,7 @@ Run commands in `apps`, or use root forwarding scripts. Source is `apps/src`;
 | `app/shell`, `app/users` | Shell and cross-feature workspace/dialog composition |
 | `features/auth`, `users`, `access`, `properties` | Domain presentation, APIs, hooks, and workflow policy |
 | `components/layouts`, `components/states`, `components/ui` | Page composition, states, accessible primitives |
-| `lib/session`, `lib/api-*`, `lib/query-keys.ts` | Session, transport/contracts/routes/errors, scoped query identity |
+| `lib/session`, `lib/api-*`, `lib/query-keys.ts` | Session, transport, neutral contract primitives, routes/errors, scoped query identity |
 | `lib/operation-feedback.ts`, `lib/form-*`, `lib/unsaved-changes.tsx` | Shared feedback and draft/focus mechanics |
 | `config`, `hooks`, `utils` | Feature-independent configuration/utilities |
 | `testing` | Test hosts and development-only MSW; never a production feature interface |
@@ -23,6 +23,12 @@ in `app`. Narrow documented interfaces are the only cross-feature exceptions;
 see [module boundaries](module-boundaries.md). Use direct feature imports and
 supported shared presentation exports. Do not restore removed PageContainer,
 Breadcrumb4, or SectionCard adapters.
+
+`lib/api-contracts.ts` contains only neutral UUID/integer/version/page and list
+input primitives. Property and Access response contracts live under their owning
+feature API folders; Users account request/response contracts live in
+`features/users/api/users.ts`. The shared Property context uses a consumer
+projection, and app composition joins it with feature-owned reads.
 
 ESLint enforces cycles/ownership across alias, relative, dynamic, and re-export
 imports. New feature folders participate in closed-by-default rules. Tests/stories

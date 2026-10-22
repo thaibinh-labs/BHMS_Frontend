@@ -1,59 +1,48 @@
-# 🔐 Security
+# Frontend security boundaries
 
-> Inherited template guidance. Examples involving Teams, Discussions, Comments,
-> registration, or ADMIN/USER roles are historical and do not define BHMS behavior.
-> Use the [documentation index](../README.md) for current implementation contracts.
+The frontend improves safe interaction and limits accidental disclosure. It is
+not an authorization boundary: the backend must authenticate and authorize every
+request using the released API and BHMS policy. Route metadata, Property context,
+capability checks, and hidden controls do not prove server enforcement.
 
-## Auth
+## Session and token handling
 
-NOTE: While managing authentication on the client side is crucial, it is equally vital to implement robust security measures on the server to protect resources. Client-side authentication enhances user experience and complements server-side security measures.
+`lib/session/token-store.ts` currently stores validated bearer access and refresh
+tokens in `sessionStorage`. `lib/session/http-session-port.ts` owns session
+restore, sign-in/out, token refresh, and local token cleanup. `lib/api-client.ts`
+attaches the bearer token and permits one bounded refresh/retry after a 401 where
+the request is eligible. This documents the current implementation; it does not
+make session storage equivalent to an HttpOnly cookie.
 
-Protecting resources comprises two key components:
+Tokens and credentials must not enter query keys, server-data caches, feedback,
+notifications, or command snapshots. Account and own-password workflows keep
+passwords in transient form state and clear them at workflow-defined completion
+and dismissal boundaries. See [state ownership](../architecture/state-management.md).
 
-### Authentication
+## Authorization and cached data
 
-Authentication is the process of verifying the identity of a user. In single-page applications (SPAs), the prevalent method of authenticating users is through JSON Web Tokens ([JWT](https://jwt.io/)). When a user logs in or registers, they receive a token that is stored within the application. Subsequently, for each authenticated request, the token is sent in the header or via a cookie along with the request to validate the user's identity and access permissions.
+The backend is authoritative. The application uses `route-catalog.ts` for route
+presentation/authorization metadata and `PropertyContext` for current actor and
+selected Property authority. Access editors revalidate authority before writes;
+the current actor's access revision is opaque and compared as a whole. Do not
+persist client capability snapshots as proof of authorization or infer global
+account access from a Property role.
 
-The most secure practice is to store the token in the application state. However, it's important to note that if the user refreshes the application, the token will be reset. That can lead to the loss of the user's authentication status.
+Query keys include actor identity and access revision. Session cache boundaries
+cancel and remove data when that identity changes. Feature workflows keep their
+own command policy and prevent stale authority from being used for a write. See
+[module boundaries](../architecture/module-boundaries.md) and the
+[API layer](../architecture/api-layer.md).
 
-That is why tokens need to be stored in a cookie or `localStorage/sessionStorage`.
+## Error and input handling
 
-#### `localStorage` vs cookie for storing tokens
+Render server-backed text through normal React rendering; do not introduce raw
+HTML rendering for untrusted values. The shared feedback layer uses local copy
+instead of displaying raw Problem Details. API response-validation errors do not
+include the malformed payload. Never log request bodies or credentials as a
+substitute for the current feedback/error contracts.
 
-Storing authentication tokens in localStorage can pose a security risk, especially in the context of Cross-Site Scripting ([XSS](https://owasp.org/www-community/attacks/xss/)) vulnerabilities, potentially leading to token theft by malicious actors.
-
-Opting to store tokens in cookies, configured with the `HttpOnly` attribute, can enhance security as they are inaccessible to client-side JavaScript. In our sample app, we utilize js-cookie for cookie management, assuming the real API would enforce the HttpOnly attribute for enhanced security, and the application does not have access to the cookie from the client side.
-
-In addition to securely storing tokens, it's crucial to protect the entire application from Cross-Site Scripting (XSS) attacks. One key strategy is to sanitize all user inputs before displaying them in the application. By carefully sanitizing inputs, you can reduce the risk of XSS vulnerabilities, making the application more resilient to malicious attacks and enhancing overall security for users.
-
-HTML Sanitization Example Code (legacy reference: `../../apps/react-vite/src/components/ui/md-preview/md-preview.tsx`; unavailable in this checkout)
-
-For a full list of security risks, check [OWASP](https://owasp.org/www-project-top-10-client-side-security-risks/).
-
-#### Handling user data
-
-User info should be considered a global piece of state which should be available from anywhere in the application. If you are already using `react-query`, you can use [react-query-auth](https://github.com/alan2207/react-query-auth) library for handling user state which will handle all the things for you after you provide it some configuration. Otherwise, you can use react context + hooks, or some 3rd party state management library.
-
-[Auth Configuration Example Code](../../apps/src/lib/auth.tsx)
-
-The application will assume the user is authenticated if a user object is present.
-
-### Authorization
-
-Authorization is the process of verifying whether a user has permission to access a specific resource within the application.
-
-#### RBAC (Role based access control)
-
-Authorization Configuration Example Code (legacy reference: `../../apps/react-vite/src/lib/authorization.tsx`; unavailable in this checkout)
-
-In a role-based authorization model, access to resources is determined by defining specific roles and associating them with permissions. For example, roles such as USER and ADMIN can be assigned different levels of access rights within the application. Users are then granted access based on their roles; for instance, restricting certain functionalities to regular users while permitting administrators to access all features and functionalities.
-
-RBAC Example Code (legacy reference: `../../apps/react-vite/src/features/discussions/components/delete-discussion.tsx`; unavailable in this checkout)
-
-#### PBAC (Permission based access control)
-
-While Role-Based Access Control (RBAC) provides a structured methodology for authorization, there are instances where a more granular approach is necessary. Permission-Based Access Control (PBAC) offers a more flexible solution, particularly in scenarios where access permissions need to be finely tuned based on specific criteria, such as allowing only the owner of a resource to perform certain operations. For example, in the case of a user's comment, PBAC ensures that only the author of the comment has the privilege to delete it, adding a layer of precision and customization to access control mechanisms.
-
-For RBAC protection, you can use the RBAC component by passing allowed roles to it. On the other hand, if you need more strict protection, you can pass policies check to it.
-
-PBAC Example Code (legacy reference: `../../apps/react-vite/src/features/comments/components/comments-list.tsx`; unavailable in this checkout)
+For current API behavior and acceptance limits, see
+[current API integration](../integration/current-api-integration.md). This guide
+does not authorize changes to token storage, backend authorization, or released
+business contracts.
