@@ -1,9 +1,10 @@
 import * as React from 'react';
 import type { FieldValues, UseFormReturn } from 'react-hook-form';
 
-import type { MemberAccessWrite } from '../api/access-contracts';
 import { useRHFFormChanges, type SemanticValue } from '@/lib/form-changes';
 import { useDirtyForm } from '@/lib/unsaved-changes';
+
+import type { MemberAccessWrite } from '../api/access-contracts';
 
 export const projectMemberAccess = (value: MemberAccessWrite) => ({
   roleId: value.roleId,

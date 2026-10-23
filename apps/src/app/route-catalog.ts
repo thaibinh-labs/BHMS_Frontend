@@ -155,7 +155,7 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     breadcrumb: 'include',
     requiredCapabilities: ['audit.read'],
     propertyScope: 'optional',
-    availability: 'unavailable',
+    availability: 'available',
     authorization: 'contextual',
   },
 ] as const;

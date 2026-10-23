@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Plus, Save } from 'lucide-react';
-import { useParams } from 'react-router';
+import { useLocation, useParams } from 'react-router';
 
 import { FormActionBar } from '@/components/layouts';
 import { ForbiddenState, QueryState } from '@/components/states';
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/form/field-error';
 import { InputField } from '@/components/ui/form/input-field';
 import { Switch } from '@/components/ui/form/switch';
+import { auditEntry } from '@/config/audit-entry';
 import { uuidSchema } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
 import { refetchQueryData } from '@/lib/react-query';
@@ -274,6 +275,7 @@ const RoleForm = ({
 export const RoleEditor = () => {
   const { roleId = '' } = useParams();
   const scope = useAccessScope();
+  const location = useLocation();
   const create = roleId === 'new';
   const allowed = create
     ? Boolean(scope.propertyId && scope.canRoles)
@@ -294,6 +296,32 @@ export const RoleEditor = () => {
       title={create ? 'Tạo vai trò' : role?.name ?? 'Thông tin vai trò'}
       back
       showScope={false}
+      actions={
+        role &&
+        !query.isError &&
+        (role.propertyId
+          ? role.propertyId === scope.propertyId &&
+            scope.context.can('audit.read')
+          : scope.actor?.isActive &&
+            scope.actor.hasGlobalPropertyAccess &&
+            scope.actor.globalCapabilities.includes('audit.read'))
+          ? [
+              {
+                id: 'role-history',
+                kind: 'link',
+                label: 'Lịch sử vai trò',
+                to: auditEntry(
+                  role.propertyId,
+                  'Role',
+                  role.id,
+                  role.propertyId
+                    ? location.pathname + location.search
+                    : `${location.pathname}?scope=all`,
+                ),
+              },
+            ]
+          : []
+      }
     >
       {!allowed ? (
         <>

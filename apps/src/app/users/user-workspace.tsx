@@ -10,6 +10,8 @@ import {
 } from '@/components/layouts';
 import { QueryState } from '@/components/states';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { auditEntry } from '@/config/audit-entry';
+import { auditHref } from '@/config/audit-navigation';
 import { UserAccessPanel } from '@/features/access/components/user-editor';
 import { usersApi, type UserAccount } from '@/features/users/api/users';
 import { AccountPanel } from '@/features/users/components/account-panel';
@@ -96,7 +98,38 @@ export const UserWorkspace = ({ id }: { id: string }) => {
         },
         { label: authorizedData?.displayName ?? 'Thông tin người dùng' },
       ]}
-      actions={[backToListAction(back)]}
+      actions={[
+        backToListAction(back),
+        ...(authorizedData &&
+        actor?.isActive &&
+        actor.hasGlobalPropertyAccess &&
+        actor.globalCapabilities.includes('audit.read')
+          ? [
+              {
+                id: 'user-history',
+                kind: 'link' as const,
+                label: 'Lịch sử về người dùng',
+                to: auditEntry(
+                  null,
+                  'User',
+                  id,
+                  `/app/users/${id}?scope=all&tab=${tab}`,
+                ),
+              },
+              {
+                id: 'actor-history',
+                kind: 'link' as const,
+                label: 'Thao tác của người dùng',
+                to: auditHref({
+                  propertyId: null,
+                  filters: { actorId: id },
+                  range: 'recent',
+                  returnTo: `/app/users/${id}?scope=all&tab=${tab}`,
+                }),
+              },
+            ]
+          : []),
+      ]}
     >
       {!authorizedData ? (
         <QueryState

@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 
 import AccessRoute from '@/app/routes/app/access';
 import AuditRoute from '@/app/routes/app/audit';
+import AuditLayout from '@/app/routes/app/audit-layout';
 import AppRoot from '@/app/routes/app/root';
 import UsersRoute from '@/app/routes/app/users';
 import { accessDetailHref } from '@/features/access/lib/access-navigation';
@@ -67,7 +68,13 @@ const mount = async (path: string, account = 'owner') => {
             'access/members/:userId',
             'access/roles/:roleId',
           ].map((path) => ({ path, element: <AccessRoute /> })),
-          { path: 'audit', element: <AuditRoute /> },
+          {
+            element: <AuditLayout />,
+            children: [
+              { path: 'audit', element: <AuditRoute /> },
+              { path: 'audit/:eventId', element: <AuditRoute /> },
+            ],
+          },
         ],
       },
     ],
@@ -154,7 +161,7 @@ test.each([
       'delegate',
     );
     if (table) await screen.findByRole('table', { name: table });
-    else await screen.findByText('Nhật ký chưa khả dụng');
+    else await screen.findByRole('form', { name: 'Bộ lọc nhật ký' });
     expect(
       within(
         screen.getByRole('navigation', { name: 'Điều hướng chính' }),
@@ -183,24 +190,30 @@ test.each([
   },
 );
 
-test('authorized Audit placeholder performs zero Audit requests and displays selected scope', async () => {
+test('authorized Audit history requests the selected scope', async () => {
   const auditRequests = vi.fn();
   server.use(
-    http.get('*/api/v1/audit/*', () => {
-      auditRequests();
-      return new HttpResponse(null, { status: 500 });
+    http.get('*/api/v1/audit-events', ({ request }) => {
+      auditRequests(new URL(request.url).searchParams.get('PropertyId'));
+      return HttpResponse.json({
+        items: [],
+        hasMore: false,
+        nextCursor: null,
+        effectiveFromUtc: null,
+        effectiveToUtc: '2026-10-22T12:00:00Z',
+      });
     }),
   );
   const { router } = await mount('/app/audit?scope=all');
-  await screen.findByText('Nhật ký chưa khả dụng');
+  await waitFor(() => expect(auditRequests).toHaveBeenCalledWith(null));
   await act(() => router.navigate(`/app/audit?propertyId=${P}`));
-  await screen.findByText('Nhật ký chưa khả dụng');
+  await waitFor(() => expect(auditRequests).toHaveBeenCalledWith(P));
   await waitFor(() =>
     expect(screen.getByLabelText('Phạm vi nhật ký')).toHaveTextContent(
       'An Bình',
     ),
   );
-  expect(auditRequests).not.toHaveBeenCalled();
+  expect(auditRequests).toHaveBeenCalledTimes(2);
 });
 
 test('empty Property discovery does not block global Users but gives contextual administration an empty state', async () => {

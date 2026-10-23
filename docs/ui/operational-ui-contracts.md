@@ -40,9 +40,22 @@ global search. A feature decides which supported controls to render and maps the
 resulting URL query to its released API contract.
 
 There is currently no production feature consumer; the component is demonstrated
-in Storybook only. Its keys are not approved for Audit. Keep Audit filters deferred
-until a released Audit read contract defines supported query fields and URL
-semantics; do not treat the component's available controls as that contract.
+in Storybook only. Its keys do not define Audit semantics. Audit A2 uses its own
+explicitly applied filter form and validated URL helpers against the released
+cursor contract. Do not substitute generic page-number filters for that workflow.
+
+## Audit history - A2 responsive record (2026-10-22)
+
+| Field | Decision |
+| --- | --- |
+| Screen and API | `/app/audit` and `/app/audit/:eventId`; scoped summaries, actor directory, metadata, and dedicated event detail. |
+| Small screens | Retain essential columns inside the shared keyboard-scrollable table region at every width. Detail facts stack below xl. Page-level overflow is prohibited. |
+| Essential information | Time (UTC+07:00), actor, action, resource, scope, outcome, reason code, and shared detail links. Known current actor/context names have explicit ID fallbacks; no fabricated names or per-row domain enrichment. |
+| Filters | Primary period/action/actor/outcome controls precede custom dates. Action and advanced resource type use shared SearchableSelect with label/code search; no manual code-entry action. Existing historical codes from URLs remain selected even when absent from metadata. Resource target, actor kind, reason, workflow and limit live under Advanced Filters with a draft count; UUID entry requires a separate technical disclosure. Local edits require Apply and show an unapplied-change indicator. Apply is disabled when unchanged or busy. Clear is disabled when busy or when neither draft, committed optional criteria nor validation errors differ from the investigation baseline. Chip removal commits immediately and restores focus. Reset clears local drafts/errors even when the URL is unchanged, retaining entry target/period; clear-target returns to central history. Refresh sits at the right of the results summary above the table. No redundant global-scope caption appears above filters. |
+| Traversal | Previous uses visited pages; Next sends an opaque cursor; Refresh starts a new search. No page counts, random jumps, polling, focus/reconnect refetch, or persistent result storage. |
+| Accessibility | Labelled shared Select/inputs and searchable combobox/listbox controls, inline errors and first-invalid focus, dropdown/actor-popover keyboard and focus return, chip-removal focus, named table/results regions, cursor focus, polite updates, and native detail links. Main actions retain leading Lucide icons and visible text; Apply is the only filled primary action. |
+| Scope and recovery | Session/context gate precedes Audit reads. Scope/revision changes replace the investigation and clear local state; authorization failures hide evidence. Actor errors remain local except authorization failures. |
+| Evidence | [Audit evidence](../evidence/audit-api-integration-verification.md); mock Chromium layouts at 375/768/1440px. A dark OS preference keeps the existing single light theme. This is not live/backend or complete WCAG evidence. |
 
 ## DataTable responsive decision record
 
@@ -188,3 +201,87 @@ Submission retains all existing constraints and first-invalid focus. Local and
 server field errors use Vietnamese, including the shared notification path, with a
 field-specific fallback for unknown server wording. Invalid values send no writes.
 See [detail UI verification](../evidence/hierarchy-detail-ui-verification.md).
+
+### Audit detail page and contextual links (2026-10-22)
+
+Event links open `/app/audit/:eventId`. The detail uses the shared wide PageShell,
+breadcrumbs and back action. Card/PageSection groups present event facts and
+historical actor access in a 3:2 grid from xl, with natural stacking below it.
+A full-width field/before/after table precedes business reason, related
+investigations and technical identifiers. Labels use metadata with raw-code
+fallbacks; redacted, absent, empty-string and minimized values remain distinct.
+
+A shared route session retains applied filters, cursor traversal, actor labels,
+list scroll and initiating-link focus between list and detail. A direct detail
+URL makes no list request. Legacy query links redirect to the canonical path.
+Property switching from either page clears investigation state and opens the list.
+Detail authorization loss hides the whole investigation, including a cached list.
+
+Property history remains Property-wide for seven days. Building/Floor and local
+Role history target the exact resource for all recorded time. Shared Role and
+global User history require active global Audit authority. User target history
+and actor activity have separate labels. No Room history entry is introduced.
+
+Current verification is recorded in the [Audit evidence](../evidence/audit-api-integration-verification.md).
+Earlier sheet/focus-trap evidence is historical and does not certify this page.
+Authenticated live acceptance remains a separate gate.
+
+
+### Shared date-time picker (2026-10-23)
+
+`components/ui/date-time-picker` combines the shared editable InputField with a
+custom Radix Popover calendar and a right-hand panel with independent hour/minute scroll columns. Calendar surfaces
+use existing ocean/semantic tokens, radii, focus rings and 44px day/action targets.
+Use a Monday-first Vietnamese calendar, one roving day focus target, arrow keys,
+Home/End, PageUp/PageDown (Shift changes year), Escape dismissal and trigger focus restoration. Month
+navigation alone must not change the selected value. Bound the popup to available
+viewport height/width and keep it scrollable.
+
+The controlled value is a local `YYYY-MM-DDTHH:mm` wall-clock string. The optional
+`timeZone` determines the initial calendar date when no value is selected; it does
+not convert values. Audit supplies `Asia/Ho_Chi_Minh` and retains conversion,
+exclusive-end validation and explicit Apply in its existing adapters. Day changes
+preserve time; the popup stays open for time editing. Xong dismisses the popup and
+does not submit Audit filters. The editable native datetime field remains available
+for direct entry; its segment format follows the browser locale. The popup calendar
+is custom styled. The shared wheel dependency is isolated as described below;
+no timezone provider is required.
+
+
+The calendar header opens month and year selection views. Years are browsed in
+12-year pages; choosing a year leads to month selection, then day selection.
+Browsing never commits a date, and month/year transitions clamp focus to a valid
+calendar day. Hour choices cover 00–23 and minute choices 00–59 without rounding.
+The main date-time field retains direct typing. Hôm nay selects the configured
+zone's current date and preserves time (00:00 when empty); Bây giờ selects both
+current date and minute-precision time. Both update drafts only and keep the
+popover open. Today's day is marked independently from the selected day.
+
+
+For compact date-time layout, cap the desktop popup at 468px and the viewport
+width minus 16px. From sm, place calendar left and an 8rem time panel right, with
+an internal separator. Time columns use compact 192px drums and retain 44px selection targets;
+select values without scrolling the page. Arrow,
+Home/End and PageUp/PageDown keys select within the focused time list, without
+carrying into another hour/date. Below sm, use keyboard-operable Ngày/Giờ tabs
+instead of squeezing both panels; Today returns to the date panel. Keep one shared
+footer and preserve current values on panel changes. Layout is informed by Ant
+Design DatePicker/TimePicker and MUI X calendar/clock separation; BHMS retains its
+own components, tokens, non-modal popover and API behavior.
+
+
+### Direct reference wheel integration
+
+Use the shared WheelPickerWrapper and WheelPicker as a thin styling/form adapter
+around @ncdai/react-wheel-picker 1.2.3. The official group, CSS, geometry, default
+visible count, row height, drag sensitivity and scroll sensitivity own interaction.
+Audit enables infinite clock columns independently. Customize only semantic color,
+font weight, radius and focus presentation. Do not intercept gestures or replay keys.
+
+Keep labels, errors, inert disabled state, canonical semantic options and pending
+value reads in the adapter. Use internal primitive state to avoid the installed
+version's stale controlled setter; reinitialize only for external value/panel changes.
+Reduced motion uses scroll sensitivity 100 and drag sensitivity 30 via the
+library's public props for short bounded settling (about 100ms for one wheel step), retaining library geometry and direct drag feedback. It is
+not a promise of zero animation frames. No custom reduced-motion engine is used.
+Keep timezone, validation, Today/Now and explicit Apply outside this adapter.

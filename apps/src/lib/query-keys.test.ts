@@ -51,8 +51,6 @@ test('factories preserve released tuple ordering without caching command inputs'
     'actor',
     'a',
     'v1',
-    'access',
-    'global',
     'users',
     { page: 1 },
   ]);

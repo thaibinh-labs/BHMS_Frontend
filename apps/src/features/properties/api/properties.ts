@@ -1,8 +1,5 @@
 import { api } from '@/lib/api-client';
-import {
-  parseContract,
-  type HierarchyListInput,
-} from '@/lib/api-contracts';
+import { parseContract, type HierarchyListInput } from '@/lib/api-contracts';
 import { apiRoutes } from '@/lib/api-routes';
 
 import {

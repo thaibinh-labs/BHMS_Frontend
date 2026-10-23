@@ -8,6 +8,12 @@ const floors = (propertyId: string, buildingId: string) =>
   `${buildings(propertyId)}/${buildingId}/floors`;
 
 export const apiRoutes = {
+  audit: {
+    collection: `${apiV1}/audit-events`,
+    detail: (eventId: string) => `${apiV1}/audit-events/${eventId}`,
+    actors: `${apiV1}/audit-events/actors`,
+    filterOptions: `${apiV1}/audit-events/filter-options`,
+  },
   session: {
     login: `${users}/login`,
     refresh: `${users}/refresh`,

@@ -1,6 +1,11 @@
 import { CanceledError, isCancel } from 'axios';
 import { http, HttpResponse } from 'msw';
 
+import {
+  propertyAccessSchema,
+  roleSchema,
+} from '@/features/access/api/access-contracts';
+import { propertyPageSchema } from '@/features/properties/api/property-contracts';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import {
   fixtureIds,
@@ -8,11 +13,6 @@ import {
   mockPropertyAccess,
 } from '@/testing/mocks/access-fixtures';
 import { server } from '@/testing/mocks/server';
-import {
-  propertyAccessSchema,
-  roleSchema,
-} from '@/features/access/api/access-contracts';
-import { propertyPageSchema } from '@/features/properties/api/property-contracts';
 
 import { createHttpClient } from './api-client';
 import { integerSchema, parseContract } from './api-contracts';

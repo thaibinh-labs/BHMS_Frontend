@@ -5,6 +5,7 @@ import { Link, useLocation } from 'react-router';
 
 import { PageShell, backToListAction } from '@/components/layouts';
 import { QueryState } from '@/components/states';
+import { auditEntry } from '@/config/audit-entry';
 import { usePropertyContext } from '@/lib/property-context';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
@@ -95,6 +96,21 @@ export const FloorDetail = ({
         { label: item?.name ?? 'Tầng' },
       ]}
       actions={[
+        ...(item && !query.isError && context.can('audit.read')
+          ? [
+              {
+                id: 'audit-history',
+                kind: 'link' as const,
+                label: 'Lịch sử thao tác',
+                to: auditEntry(
+                  propertyId,
+                  'Floor',
+                  id,
+                  location.pathname + location.search,
+                ),
+              },
+            ]
+          : []),
         backToListAction(back),
         ...(item &&
         !query.isError &&

@@ -1,6 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 
+import { getPropertyAccess } from '@/features/access/authority-reads';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import {
@@ -8,8 +9,6 @@ import {
   mockPropertyAccess,
 } from '@/testing/mocks/access-fixtures';
 import { server } from '@/testing/mocks/server';
-
-import { getPropertyAccess } from './properties';
 
 const actor = fixtureActors.Delegate;
 const propertyId = fixtureIds.propertyA;

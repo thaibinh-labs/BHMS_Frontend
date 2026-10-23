@@ -12,6 +12,7 @@ import { useLocation } from 'react-router';
 import { DataTable, TablePrimaryLink } from '@/components/data-display';
 import { PageShell, backToListAction } from '@/components/layouts';
 import { EmptyState, QueryState } from '@/components/states';
+import { auditEntry } from '@/config/audit-entry';
 import { usePropertyContext } from '@/lib/property-context';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
@@ -113,6 +114,21 @@ export const PropertyDetail = ({ id }: { id: string }) => {
         { label: snapshot?.name ?? 'Chi tiết khu trọ' },
       ]}
       actions={[
+        ...(ready && context.can('audit.read')
+          ? [
+              {
+                id: 'audit-history',
+                kind: 'link' as const,
+                label: 'Lịch sử thao tác',
+                to: auditEntry(
+                  id,
+                  undefined,
+                  undefined,
+                  location.pathname + location.search,
+                ),
+              },
+            ]
+          : []),
         backToListAction(propertyReturnHref(location.search)),
         ...(snapshot && context.can('access.users.manage')
           ? [

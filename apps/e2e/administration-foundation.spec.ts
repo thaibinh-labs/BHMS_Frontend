@@ -41,9 +41,11 @@ for (const width of [375, 768, 1440]) {
       nav.getByRole('link', { name: 'Phân quyền', exact: true }),
     ).toBeVisible();
     await nav.getByRole('link', { name: 'Nhật ký', exact: true }).click();
-    await expect(page.getByText('Nhật ký chưa khả dụng')).toBeVisible();
+    await expect(
+      page.getByRole('table', { name: 'Lịch sử thao tác' }),
+    ).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    expect(audit).toHaveLength(0);
+    expect(audit.length).toBeGreaterThan(0);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

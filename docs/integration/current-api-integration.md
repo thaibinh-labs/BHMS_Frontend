@@ -1,5 +1,18 @@
 # I0–I2 integration record — 2026-10-06
 
+Audit update, 2026-10-22: A0-A5 implement and frontend-verify all four released Audit read workflows:
+scoped history, actor lookup, filter metadata, and URL-linked event inspection.
+The UI redesign uses `/app/audit/:eventId`, a shared transient list/detail session,
+shared filter controls, and structured detail sections; see the current verification record.
+Property, Building, Floor, User and Role detail screens expose authorized history
+links. The supplied 52-operation baseline now has 46 operations with frontend
+consumers; six Room operations remain pending. Mock browser, unit, type, lint,
+boundary, generator, build and Storybook gates pass. Authenticated live acceptance
+is blocked on approved isolated fixtures and remains A6.
+See the [Audit plan](../implementation/plans/audit-api-integration-plan.md) and
+[verification record](../evidence/audit-api-integration-verification.md).
+The dated 42-operation records below retain their original contract boundary.
+
 Hierarchy update, 2026-10-11: all 42 frozen operations have supported frontend
 consumers. Building/Floor list/detail/create/edit/lifecycle workflows extend the
 Property baseline below. Scoped identity checks, accepted revisions, ancestor

@@ -4,8 +4,13 @@ import { apiRoutes } from '@/lib/api-routes';
 import { type FixtureRole } from '@/lib/session/fixture-actors';
 import type { SignInInput } from '@/lib/session/session-contract';
 
-import { fixtureActor } from './access-fixtures';
+import {
+  fixtureActor,
+  mockProperties,
+  mockPropertyAccess,
+} from './access-fixtures';
 import { createAccessHandlers } from './access-handlers';
+import { createAuditHandlers } from './audit-handlers';
 import { createPropertyHandlers } from './property-handlers';
 import { createUserHandlers } from './user-handlers';
 
@@ -98,6 +103,26 @@ export const handlers = [
     return HttpResponse.json({});
   }),
   ...createAccessHandlers(authenticatedRole),
+  ...createAuditHandlers((request) => {
+    const role = authenticatedRole(request);
+    if (!role) return null;
+    const actor = fixtureActor(role);
+    return {
+      id: actor.id,
+      accessVersion: actor.accessVersion,
+      hasGlobalAccess:
+        actor.hasGlobalPropertyAccess &&
+        actor.globalCapabilities.includes('audit.read'),
+      propertyIds: mockProperties
+        .filter((property) =>
+          mockPropertyAccess(
+            actor.id,
+            property.id,
+          )?.effectiveCapabilities.includes('audit.read'),
+        )
+        .map((property) => property.id),
+    };
+  }),
   ...createPropertyHandlers(authenticatedRole),
   ...createUserHandlers(authenticatedRole, (userId) => {
     if (currentFixtureRole && fixtureActor(currentFixtureRole).id === userId) {

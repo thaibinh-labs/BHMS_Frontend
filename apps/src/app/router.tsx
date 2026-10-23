@@ -9,7 +9,7 @@ import {
 import { RouterProvider } from 'react-router/dom';
 
 import { appPageCatalog, dedicatedPageContracts } from '@/app/page-catalog';
-import type { AppRouteMetadata } from '@/app/route-catalog';
+import { appRouteCatalog, type AppRouteMetadata } from '@/app/route-catalog';
 import { RouteErrorFallback } from '@/components/errors/main';
 import { paths } from '@/config/paths';
 import { ProtectedRoute } from '@/lib/auth';
@@ -27,16 +27,23 @@ type RouteModuleLoader = () => Promise<LazyRouteModule>;
 
 const loadModuleEntry: RouteModuleLoader = () =>
   import('./routes/app/module-entry');
-const appRouteLoaders: Record<AppRouteMetadata['id'], RouteModuleLoader> = {
-  dashboard: loadModuleEntry,
-  'property-room': () => import('./routes/app/properties'),
-  'tenant-occupancy': loadModuleEntry,
-  'contract-deposit': loadModuleEntry,
-  'meter-service': loadModuleEntry,
-  'invoice-payment-debt': loadModuleEntry,
-  users: () => import('./routes/app/users'),
-  access: () => import('./routes/app/access'),
-  audit: () => import('./routes/app/audit'),
+type AppRouteModule = {
+  page: RouteModuleLoader;
+  layout?: RouteModuleLoader;
+};
+const appRouteModules: Record<AppRouteMetadata['id'], AppRouteModule> = {
+  dashboard: { page: loadModuleEntry },
+  'property-room': { page: () => import('./routes/app/properties') },
+  'tenant-occupancy': { page: loadModuleEntry },
+  'contract-deposit': { page: loadModuleEntry },
+  'meter-service': { page: loadModuleEntry },
+  'invoice-payment-debt': { page: loadModuleEntry },
+  users: { page: () => import('./routes/app/users') },
+  access: { page: () => import('./routes/app/access') },
+  audit: {
+    page: () => import('./routes/app/audit'),
+    layout: () => import('./routes/app/audit-layout'),
+  },
 };
 
 const convert = (queryClient: QueryClient) => (module: LazyRouteModule) => {
@@ -71,11 +78,24 @@ export const createAppRoutes = (queryClient: QueryClient): RouteObject[] => [
         ),
       })),
     ErrorBoundary: RouteErrorFallback,
-    children: appPageCatalog.map(({ path, routeId, page }) => ({
-      path,
-      handle: { routeId, page },
-      lazy: () => appRouteLoaders[routeId]().then(convert(queryClient)),
-    })),
+    children: appRouteCatalog.flatMap(({ id }): RouteObject[] => {
+      const { page: loadPage, layout: loadLayout } = appRouteModules[id];
+      const pages: RouteObject[] = appPageCatalog
+        .filter(({ routeId }) => routeId === id)
+        .map(({ path, routeId, page }) => ({
+          path,
+          handle: { routeId, page },
+          lazy: () => loadPage().then(convert(queryClient)),
+        }));
+      return loadLayout
+        ? [
+            {
+              lazy: () => loadLayout().then(convert(queryClient)),
+              children: pages,
+            },
+          ]
+        : pages;
+    }),
   },
   {
     path: '*',

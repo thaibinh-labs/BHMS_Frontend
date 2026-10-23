@@ -1,6 +1,5 @@
 import { http, HttpResponse, type JsonBodyType } from 'msw';
 
-import { localCapabilityMetadata } from '@/features/access/lib/access-policy';
 import {
   assignmentSchema,
   type MemberAccessWrite,
@@ -8,6 +7,7 @@ import {
   type RoleWrite,
   type UserAccessWrite,
 } from '@/features/access/api/access-contracts';
+import { localCapabilityMetadata } from '@/features/access/lib/access-policy';
 import { apiRoutes } from '@/lib/api-routes';
 import { type FixtureRole } from '@/lib/session/fixture-actors';
 

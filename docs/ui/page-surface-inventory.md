@@ -43,7 +43,8 @@ is a separate concern and is unchanged.
 | SF-09 | `/app/access/members/:userId?propertyId=P`                                       | [MemberEditor](../../apps/src/features/access/components/member-editor.tsx); available, delegated P workflow                                                    | form / app / wide                                                   | PS-3 Done |
 | SF-10 | `/app/access/roles/new?propertyId=P`                                             | [RoleEditor](../../apps/src/features/access/components/role-editor.tsx); `roleId === 'new'` mode; route remains `access/roles/:roleId`                          | form / app / wide                                                   | PS-3 Done |
 | SF-11 | `/app/access/roles/:roleId` with explicit scope                                  | Same RoleEditor; update/read-only modes; semantic revision baseline                                                                                             | form / app / wide; common sticky footer                             | PS-3 Done |
-| SF-12 | `/app/audit` with global/P context                                               | [Audit route](../../apps/src/app/routes/app/audit.tsx); authorized unavailable state, no read API                                                               | state / app / fluid                                                 | PS-4 Done |
+| SF-12 | `/app/audit` with global/P context                                               | [Audit route](../../apps/src/app/routes/app/audit.tsx); authorized history, explicit filters, actors, cursor navigation; canonical detail links and contextual history links                                         | list / app / fluid                                                  | A0-A5 frontend verified; A6 live acceptance blocked |
+| SF-27 | `/app/audit/:eventId` with global/P context | Shared Audit layout and dedicated event detail; historical facts, changes, related history and validated list return | detail / app / wide | UI redesign; see current Audit evidence |
 | SF-13 | `/app`                                                                           | [ModuleEntryRoute](../../apps/src/app/routes/app/module-entry.tsx); dashboard placeholder, unavailable                                                          | state / app / fluid; no dashboard activation                        | PS-4 Done |
 | SF-14 | `/app/properties` | [PropertyList](../../apps/src/features/properties/components/property-list.tsx); available authenticated collection, independent of selected P | list / app / fluid | Property frontend done; live pending |
 | SF-15 | `/app/tenants`                                                                   | Same ModuleEntryRoute; tenant/occupancy placeholder, unavailable                                                                                                | state / app / fluid                                                 | PS-4 Done |
@@ -67,8 +68,8 @@ Property and hierarchy surfaces supersede SF-14's historical unavailable placeho
 
 There are 20 terminal app registrations and three standalone terminal routes.
 `/app` also owns the AppRoot layout/protected parent; that parent is not a second
-terminal page. The five placeholders remain unavailable, and Audit remains
-unavailable behind its existing authorization. Users, Access and Property catalogue
+terminal page. The five placeholders remain unavailable. Audit now provides
+authorized history and event inspection; A0-A5 frontend acceptance passes; authenticated A6 is blocked on isolated fixtures. Users, Access and Property catalogue
 entries are available, including Building/Floor workflows. Viewing an unavailable operational placeholder as an active
 account does not establish effective Property access or release business features.
 

@@ -454,7 +454,12 @@ test('host portals notifications to document.body in the top-right viewport', ()
   expect(container).toBeEmptyDOMElement();
   const viewport = screen.getByRole('region', { name: 'Thông báo' });
   expect(document.body).toContainElement(viewport);
-  expect(viewport).toHaveClass('fixed', 'top-4', 'right-4');
+  expect(viewport).toHaveClass(
+    'fixed',
+    'top-4',
+    'right-4',
+    'w-[calc(100%-2rem)]',
+  );
   expect(viewport).toContainElement(screen.getByText('Saved'));
 });
 

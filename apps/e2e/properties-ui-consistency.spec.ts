@@ -26,7 +26,7 @@ for (const width of [375, 768, 1440]) {
     });
     await expect(buildingPrimary).toHaveAttribute(
       'href',
-      await tableAction.getAttribute('href'),
+      (await tableAction.getAttribute('href'))!,
     );
     await expect(tableAction.locator('svg')).toHaveCount(1);
     await expect(tableAction).toHaveText('');
@@ -208,7 +208,7 @@ for (const width of [375, 768, 1440]) {
     });
     await expect(propertyPrimary).toHaveAttribute(
       'href',
-      await propertyAction.getAttribute('href'),
+      (await propertyAction.getAttribute('href'))!,
     );
     await expect(propertyAction).toHaveText('');
     await expect(propertyAction.locator('svg')).toHaveCount(1);

@@ -6,7 +6,6 @@ import { useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
 
 import { uuidSchema } from '@/lib/api-contracts';
-import type { AccessRole } from '../api/access-contracts';
 import type { ApiError } from '@/lib/api-error';
 import {
   handleSubmitWithFeedback,
@@ -15,6 +14,7 @@ import {
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 import { accessApi } from '../api/access';
+import type { AccessRole } from '../api/access-contracts';
 import { applyServerErrors } from '../lib/access-form-errors';
 import {
   accessRecoveryRequired,

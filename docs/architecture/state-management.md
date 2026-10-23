@@ -41,9 +41,35 @@ replay; committed saves with failed refresh offer reads only. Credentials remain
 transient local input and are cleared per workflow, never cached or included in feedback.
 
 `OperationalFilters` is a presentation primitive currently shown only in its
-Storybook example. Its URL keys are not an Audit API or URL contract. Defer any
-Audit adoption until a released read contract defines supported filters.
+Storybook example. Its URL keys are not an Audit API or URL contract. Audit A2
+owns separate draft/applied filters, actor lookup, and transient cursor traversal
+against its released contract. Scope/revision changes discard that investigation;
+results and cursors are not persisted or put into shareable URLs.
 
 Lazy password loading can cancel and restore account-menu focus. Failed downloads
 retry through page reload after the draft guard. See [ownership](module-boundaries.md),
 [API coordination](api-layer.md), and [form contracts](../ui/operational-ui-contracts.md).
+
+### Audit event inspection (A3/A4)
+
+Event selection is path state (`/app/audit/:eventId`) and is excluded from the history
+query fingerprint. A shared Audit route layout owns the transient investigation
+above the list and detail pages through `AuditInvestigationProvider`. This is
+feature workflow state; authentication remains in SessionProvider and current
+Property authority remains in PropertyContext. Detail navigation retains visited
+cursor batches, resolved actor names, list scroll, and the initiating link. Direct detail entry
+loads detail and metadata without starting a list request; refreshing creates a new
+transient investigation. Legacy `?eventId=` links redirect with replacement
+navigation.
+The detail page's validated list URL is separate from the originating resource's
+validated `returnTo`. Scope switches from either page return to a clean Audit list.
+Details fetch on open with actor/revision/Property/event keys, zero retention,
+and no displayed cached snapshot during revalidation. Detail 401/403 hides the
+whole investigation; 404 uses one neutral missing/inaccessible message.
+Explicit recovery keeps evidence hidden while awaiting fresh actor/Property
+authority, then reloads metadata and restarts traversal. Failed authority or
+metadata recovery leaves the investigation blocked. Recovery results from an
+unmounted investigation cannot restart its reads.
+Resource/workflow drilldowns use all recorded history; actor activity uses seven
+days. Contextual PageAction links retain the router's existing dirty/busy blocker.
+Return destinations pass the shared Audit route validator.

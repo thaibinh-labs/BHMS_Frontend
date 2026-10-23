@@ -47,9 +47,13 @@ for (const width of [375, 768, 1440]) {
         await dialog.getByLabel(`Mã ${noun}`, { exact: true }).fill('Dirty');
         await expect(page).toHaveURL(url);
         await expect(dialog).toBeInViewport({ ratio: 1 });
+        // Stable scrollbar gutters reduce the containing viewport on scrolling pages.
+        const available = await page.evaluate(
+          () => document.documentElement.getBoundingClientRect().width,
+        );
         await expect
           .poll(async () => (await dialog.boundingBox())!.width)
-          .toBeCloseTo(Math.min(width - 32, 768), 0);
+          .toBeCloseTo(Math.min(available - 32, 768), 0);
         if (dismissal === 'cancel')
           await dialog
             .getByRole('button', { name: 'Hủy', exact: true })

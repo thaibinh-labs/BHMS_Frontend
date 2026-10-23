@@ -9,11 +9,11 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { FieldError } from '@/components/ui/form/field-error';
 import { uuidSchema } from '@/lib/api-contracts';
-import type { UserAccess } from '../api/access-contracts';
 import type { ApiError } from '@/lib/api-error';
 import { refetchQueryData } from '@/lib/react-query';
 
 import { accessApi } from '../api/access';
+import type { UserAccess } from '../api/access-contracts';
 import { useAccessScope } from '../hooks/use-access-scope';
 import { useUserAccessEditor } from '../hooks/use-user-access-editor';
 import { projectUserAccess, type PanelProps } from '../lib/user-access-form';

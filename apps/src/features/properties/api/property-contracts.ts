@@ -1,10 +1,6 @@
 import { z } from 'zod';
 
-import {
-  pageSchema,
-  uuidSchema,
-  versionSchema,
-} from '@/lib/api-contracts';
+import { pageSchema, uuidSchema, versionSchema } from '@/lib/api-contracts';
 
 export const propertySchema = z.object({
   id: uuidSchema,

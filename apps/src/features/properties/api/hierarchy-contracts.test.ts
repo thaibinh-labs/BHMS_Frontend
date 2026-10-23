@@ -1,5 +1,3 @@
-import { propertySchema } from './property-contracts';
-
 import {
   floorSchema,
   floorCreateSchema,
@@ -7,6 +5,7 @@ import {
   propertyCreateSchema,
   propertyUpdateSchema,
 } from './hierarchy-contracts';
+import { propertySchema } from './property-contracts';
 
 const id = '11111111-1111-4111-8111-111111111111';
 test('normalize optional values without narrowing printable business codes', () => {

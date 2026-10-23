@@ -18,28 +18,36 @@ test('registers all P1 module entries from the route catalogue', () => {
     '/app',
     '*',
   ]);
-  expect(routes[2]?.children?.map((route) => route.path)).toEqual(
+  expect(
+    routes[2]?.children?.flatMap((route) =>
+      route.path !== undefined
+        ? [route.path]
+        : route.children?.map((child) => child.path) ?? [],
+    ),
+  ).toEqual(
     appRouteCatalog.flatMap((route) =>
-      route.id === 'access'
-        ? [
-            'access',
-            'access/users/:userId',
-            'access/members/:userId',
-            'access/roles/:roleId',
-          ]
-        : route.id === 'users'
-          ? ['users', 'users/new', 'users/:userId']
-          : route.id === 'property-room'
-            ? [
-                'properties',
-                'properties/new',
-                'properties/:propertyId',
-                'properties/:propertyId/buildings/new',
-                'properties/:propertyId/buildings/:buildingId',
-                'properties/:propertyId/buildings/:buildingId/floors/new',
-                'properties/:propertyId/buildings/:buildingId/floors/:floorId',
-              ]
-            : [route.path],
+      route.id === 'audit'
+        ? ['audit', 'audit/:eventId']
+        : route.id === 'access'
+          ? [
+              'access',
+              'access/users/:userId',
+              'access/members/:userId',
+              'access/roles/:roleId',
+            ]
+          : route.id === 'users'
+            ? ['users', 'users/new', 'users/:userId']
+            : route.id === 'property-room'
+              ? [
+                  'properties',
+                  'properties/new',
+                  'properties/:propertyId',
+                  'properties/:propertyId/buildings/new',
+                  'properties/:propertyId/buildings/:buildingId',
+                  'properties/:propertyId/buildings/:buildingId/floors/new',
+                  'properties/:propertyId/buildings/:buildingId/floors/:floorId',
+                ]
+              : [route.path],
     ),
   );
 });
@@ -57,6 +65,29 @@ test('derives sidebar, mobile navigation, and breadcrumbs from one catalogue', (
   ]);
 });
 
+test('keeps Audit terminals under one lazy layout with their catalog metadata', async () => {
+  const routes = createAppRoutes(new QueryClient());
+  const list = matchRoutes(routes, '/app/audit')!;
+  const detail = matchRoutes(
+    routes,
+    '/app/audit/50000000-0000-4000-8000-000000000001',
+  )!;
+  const layout = list.at(-2)!.route;
+  expect(detail.at(-2)!.route).toBe(layout);
+  expect(layout.path).toBeUndefined();
+  expect(layout.children?.map(({ handle }) => handle.page)).toEqual(
+    appPageCatalog
+      .filter(({ routeId }) => routeId === 'audit')
+      .map(({ page }) => page),
+  );
+  if (typeof layout.lazy !== 'function')
+    throw new Error('Missing module layout.');
+  const loaded = await layout.lazy();
+  expect(loaded.Component).toBe(
+    (await import('../routes/app/audit-layout')).default,
+  );
+});
+
 test('covers each navigation entry with one base page and keeps deferred entries unavailable', () => {
   for (const route of appRouteCatalog) {
     const basePages = appPageCatalog.filter(
@@ -72,13 +103,15 @@ test('covers each navigation entry with one base page and keeps deferred entries
     appRouteCatalog
       .filter((route) => route.availability === 'available')
       .map((route) => route.id),
-  ).toEqual(['property-room', 'users', 'access']);
+  ).toEqual(['property-room', 'users', 'access', 'audit']);
   expect(
     appRouteCatalog.filter((route) => route.authorization === 'placeholder'),
   ).toHaveLength(5);
 });
 
 test.each([
+  ['/app/audit', 'list'],
+  ['/app/audit/50000000-0000-4000-8000-000000000001', 'detail'],
   ['/app/users', 'list'],
   ['/app/users/new', 'wizard'],
   ['/app/users/example?tab=access', 'detail'],
@@ -87,7 +120,7 @@ test.each([
   ['/app/access/members/example', 'form'],
   ['/app/access/roles/new', 'form'],
   ['/app/access/roles/example', 'form'],
-  ['/app/audit', 'state'],
+  ['/app/audit', 'list'],
   ['/app', 'state'],
   ['/app/properties', 'list'],
   ['/app/tenants', 'state'],
@@ -166,9 +199,11 @@ test('derives base titles and child URL prefixes from a renamed module', async (
 test.each(appRouteCatalog.map(({ id }) => id))(
   'lazy-loads the registered module for %s',
   async (routeId) => {
-    const route = createAppRoutes(new QueryClient())[2].children?.find(
-      (child) => child.handle?.routeId === routeId,
-    );
+    const route = createAppRoutes(new QueryClient())[2]
+      .children?.flatMap((child) =>
+        child.path !== undefined ? [child] : child.children ?? [],
+      )
+      .find((child) => child.handle?.routeId === routeId);
     if (typeof route?.lazy !== 'function')
       throw new Error(`Missing lazy route: ${routeId}`);
     const loaded = await route.lazy();

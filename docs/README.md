@@ -91,6 +91,7 @@ Local engineering, testing, and deployment guidance.
 Work tracking and decisions; read each document status before implementation.
 
 - [administration-modules-plan](implementation/plans/administration-modules-plan.md)
+- [audit-api-integration-plan](implementation/plans/audit-api-integration-plan.md) - A0-A5 frontend verified; A6 authenticated acceptance blocked on isolated live fixtures.
 - [frontend-architecture-hardening-plan](implementation/plans/frontend-architecture-hardening-plan.md) — architecture findings, ordered refactoring checklists, module boundaries, and acceptance gates.
 - [frontend-maintainability-refactor-plan](implementation/plans/frontend-maintainability-refactor-plan.md) — follow-up R0–R7 checklist; current execution covers authority hardening in R0/R1.
 - [frontend-implementation-strategy](implementation/plans/frontend-implementation-strategy.md)
@@ -105,6 +106,7 @@ Dated results and limitations; historical passes do not establish current live a
 - [administration-access-verification](evidence/administration-access-verification.md)
 - [administration-foundation-verification](evidence/administration-foundation-verification.md)
 - [administration-users-verification](evidence/administration-users-verification.md)
+- [audit-api-integration-verification](evidence/audit-api-integration-verification.md) - A0-A5 implementation and frontend gate results; A6 live preflight blocker and evidence limits.
 - [frontend-architecture-hardening-verification](evidence/frontend-architecture-hardening-verification.md) — AR0 baseline and AR1 delivery checks, contract drift, production requests, and unresolved browser acceptance.
 - [frontend-maintainability-refactor-verification](evidence/frontend-maintainability-refactor-verification.md) — R0/R1 implementation evidence and remaining acceptance boundaries.
 - [current-ui-verification](evidence/current-ui-verification.md)

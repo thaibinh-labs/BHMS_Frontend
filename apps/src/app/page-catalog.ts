@@ -116,7 +116,12 @@ export const appPageCatalog = [
     title: 'Vai trò',
     width: 'wide',
   }),
-  basePage('audit', 'state', 'fluid'),
+  basePage('audit', 'list', 'fluid'),
+  childPage('audit', ':eventId', {
+    pattern: 'detail',
+    title: 'Chi tiết sự kiện',
+    width: 'wide',
+  }),
 ] as const satisfies readonly AppPageRegistration[];
 
 export const dedicatedPageContracts = {

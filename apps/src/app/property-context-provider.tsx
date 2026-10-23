@@ -8,10 +8,7 @@ import {
   getProperty,
   getProperties,
 } from '@/features/properties/api/properties';
-import {
-  propertyHref,
-  propertyRouteContext,
-} from '@/features/properties/lib/property-navigation';
+import { propertyRouteContext } from '@/features/properties/lib/property-navigation';
 import { uuidSchema } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
 import {
@@ -24,6 +21,7 @@ import { propertyQueryPolicy, hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
+import { propertyScopeSwitchHref } from './property-scope-navigation';
 import { isUsersRoute } from './route-catalog';
 
 export const PropertyContextProvider = ({
@@ -287,29 +285,7 @@ export const PropertyContextProvider = ({
     )
       return;
     const apply = () => {
-      if (management.kind !== 'other') {
-        navigate(nextId ? propertyHref(nextId) : '/app/properties');
-        return;
-      }
-      const next = new URLSearchParams(location.search);
-      [
-        'scope',
-        'propertyId',
-        'page',
-        'q',
-        'tab',
-        'returnTo',
-        'buildingId',
-        'floorId',
-        'status',
-        'pageSize',
-      ].forEach((key) => next.delete(key));
-      if (nextId) next.set('propertyId', nextId);
-      else next.set('scope', 'all');
-      const path = location.pathname.startsWith('/app/access/')
-        ? '/app/access'
-        : location.pathname;
-      navigate(`${path}?${next.toString()}`);
+      navigate(propertyScopeSwitchHref(location, nextId));
     };
     if (guard) guard.requestAction(apply);
     else apply();

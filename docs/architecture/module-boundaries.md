@@ -101,7 +101,14 @@ The extraction preserves feature policy; current authority/cache coordination is
 owns terminal presentation. `propertyRouteContext` owns Property URL interpretation
 and returns typed targets with named Property/Building/Floor identifiers. Route
 dispatch consumes those targets; the router selects explicit lazy imports from a
-typed module map. Keep directory/create detached, canonicalize only missing scope,
+typed module map. Each module declares its page loader and an optional layout
+loader. One catalog-driven composition path registers all terminal pages, wrapping
+them in a persistent parent only when that module declares a layout. Module
+layouts compose existing guards and feature state; catalogs remain metadata-only.
+`app/property-scope-navigation.ts` owns destinations and URL cleanup for Property
+switches, including dropping Audit investigations and returning Access to its base
+route. PropertyContext retains authority checks and dirty/busy navigation guards.
+Keep directory/create detached, canonicalize only missing scope,
 and reject contradictory scope. Return helpers preserve immediate-parent filters.
 
 ## Authority and cache ownership

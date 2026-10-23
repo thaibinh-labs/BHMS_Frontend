@@ -1,0 +1,146 @@
+import { z } from 'zod';
+
+import { uuidSchema } from './api-contracts';
+import type { ApiError } from './api-error';
+
+export const auditIdSchema = uuidSchema.refine(
+  (value) => value !== '00000000-0000-0000-0000-000000000000',
+  'ID không được để trống.',
+);
+export const auditTimestampSchema = z
+  .string()
+  .datetime({ offset: true })
+  .refine(
+    (value) => Number.isFinite(Date.parse(value)),
+    'Thời điểm không hợp lệ.',
+  );
+const optionalText = (max: number) =>
+  z.preprocess(
+    (value) => (typeof value === 'string' ? value.trim() || undefined : value),
+    z.string().max(max).optional(),
+  );
+const scopeAndDates = {
+  propertyId: auditIdSchema.optional(),
+  fromUtc: auditTimestampSchema.optional(),
+  toUtc: auditTimestampSchema.optional(),
+};
+const validateDates = (
+  value: { fromUtc?: string; toUtc?: string },
+  ctx: z.RefinementCtx,
+) => {
+  if (Boolean(value.fromUtc) !== Boolean(value.toUtc))
+    ctx.addIssue({
+      code: 'custom',
+      path: [value.fromUtc ? 'toUtc' : 'fromUtc'],
+      message: 'Cần nhập cả thời điểm bắt đầu và kết thúc.',
+    });
+  if (
+    value.fromUtc &&
+    value.toUtc &&
+    Date.parse(value.fromUtc) >= Date.parse(value.toUtc)
+  )
+    ctx.addIssue({
+      code: 'custom',
+      path: ['toUtc'],
+      message: 'Thời điểm kết thúc phải sau thời điểm bắt đầu.',
+    });
+};
+
+/** Shared request vocabulary only; safe response projections remain feature-owned. */
+export const auditFiltersSchema = z
+  .object({
+    ...scopeAndDates,
+    actorId: auditIdSchema.optional(),
+    actorKind: z.enum(['User', 'System']).optional(),
+    action: optionalText(128),
+    resourceType: optionalText(128),
+    resourceId: auditIdSchema.optional(),
+    outcome: z.enum(['Succeeded', 'Denied']).optional(),
+    reasonCode: optionalText(128),
+    workflowReference: optionalText(128),
+    limit: z.number().int().min(1).max(100).optional(),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    validateDates(value, ctx);
+    if (value.resourceId && !value.resourceType)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['resourceType'],
+        message: 'Cần chọn loại tài nguyên.',
+      });
+    if (value.actorKind === 'System' && value.actorId)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['actorId'],
+        message: 'Tác nhân hệ thống không có ID người dùng.',
+      });
+  });
+export const auditActorFiltersSchema = z
+  .object({
+    ...scopeAndDates,
+    search: optionalText(100),
+    limit: z.number().int().min(1).max(50).optional(),
+  })
+  .strict()
+  .superRefine(validateDates);
+export const auditContinuationSchema = z
+  .object({
+    cursor: z.string().min(1).max(8192),
+  })
+  .strict();
+export const auditEventRequestSchema = z.union([
+  auditContinuationSchema,
+  auditFiltersSchema,
+]);
+export const auditActorRequestSchema = z.union([
+  auditContinuationSchema,
+  auditActorFiltersSchema,
+]);
+export type AuditFilters = z.output<typeof auditFiltersSchema>;
+export type AuditActorFilters = z.output<typeof auditActorFiltersSchema>;
+export type AuditEventRequest = z.output<typeof auditEventRequestSchema>;
+export type AuditActorRequest = z.output<typeof auditActorRequestSchema>;
+
+export const normalizeAuditFilters = (input: unknown): AuditFilters =>
+  auditFiltersSchema.parse(input);
+
+const fields = [
+  'propertyId',
+  'actorId',
+  'actorKind',
+  'action',
+  'resourceType',
+  'resourceId',
+  'outcome',
+  'reasonCode',
+  'workflowReference',
+  'fromUtc',
+  'toUtc',
+  'limit',
+  'cursor',
+  'search',
+] as const;
+
+/** Explicit mapping keeps UI-only parameters out of the HTTP query. */
+export const auditRequestParameters = (
+  input: AuditEventRequest | AuditActorRequest,
+) =>
+  Object.fromEntries(
+    Object.entries(input)
+      .filter(([, value]) => value !== undefined)
+      .map(([key, value]) => [key[0].toUpperCase() + key.slice(1), value]),
+  );
+
+export const auditFieldErrors = (error: Pick<ApiError, 'fieldErrors'>) =>
+  Object.entries(error.fieldErrors).reduce<Record<string, string[]>>(
+    (result, [key, messages]) => {
+      const leaf = key.split('.').at(-1) ?? key;
+      const field =
+        fields.find((field) => field.toLowerCase() === leaf.toLowerCase()) ??
+        key;
+      result[field] = [...(result[field] ?? []), ...messages];
+      return result;
+    },
+    {},
+  );

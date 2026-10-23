@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { clearOperationalFilters } from '@/components/data-display/operational-filters';
+import { auditKeys } from '@/lib/query-keys';
 import { view, screen, userEvent, waitFor } from '@/testing/test-utils';
 
 import { fixtureActors } from './fixture-actors';
@@ -33,6 +34,11 @@ const mount = (
     'older',
   );
   client.setQueryData(['public'], 'public');
+  client.setQueryData(auditKeys.filterOptions(actor, null), 'audit metadata');
+  client.setQueryData(
+    auditKeys.detail(actor, null, '50000000-0000-4000-8000-000000000001'),
+    'audit evidence',
+  );
   const port: SessionPort = {
     restore: async () => actor,
     getCurrentActor: getActor,
@@ -83,6 +89,15 @@ test('logout cancels pending actor reads and removes all actor-owned revisions w
   );
   expect(canceled).toHaveBeenCalledOnce();
   expect(client.getQueryData(['public'])).toBe('public');
+  expect(
+    client.getQueryData(
+      auditKeys.detail(
+        fixtureActors.Owner,
+        null,
+        '50000000-0000-4000-8000-000000000001',
+      ),
+    ),
+  ).toBeUndefined();
 });
 test('account replacement removes prior actor data and stale actor revalidation cannot restore a logged-out session', async () => {
   const client = mount(async () => fixtureActors.Manager);
@@ -147,4 +162,12 @@ test('revision cleanup treats colon-containing access revisions as opaque', asyn
     ).toBeUndefined(),
   );
   expect(client.getQueryData(['public'])).toBe('public');
+  expect(
+    client.getQueryData(auditKeys.filterOptions(initial, null)),
+  ).toBeUndefined();
+  expect(
+    client.getQueryData(
+      auditKeys.detail(initial, null, '50000000-0000-4000-8000-000000000001'),
+    ),
+  ).toBeUndefined();
 });

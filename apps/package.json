@@ -27,6 +27,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^3.3.4",
+    "@ncdai/react-wheel-picker": "1.2.3",
     "@ngneat/falso": "^7.2.0",
     "@radix-ui/react-alert-dialog": "1.1.23",
     "@radix-ui/react-avatar": "^1.1.10",

@@ -58,8 +58,15 @@ for (const scope of ['global', 'property']) {
     await expect(
       page.getByRole('link', { name: 'Tạo vai trò', exact: true }),
     ).toHaveCount(0);
-    const detail = page.locator(
-      `a[href^="/app/access/${scope === 'global' ? 'users' : 'members'}/${memberId}"]`,
+    const detail = page.getByRole('link', {
+      name: 'Quản lý khu trọ',
+      exact: true,
+    });
+    await expect(detail).toHaveAttribute(
+      'href',
+      new RegExp(
+        `/app/access/${scope === 'global' ? 'users' : 'members'}/${memberId}`,
+      ),
     );
     await detail.click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);

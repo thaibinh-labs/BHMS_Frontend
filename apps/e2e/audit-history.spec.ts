@@ -1,0 +1,748 @@
+import { expect, test, type Page } from './mock-test';
+
+const signIn = async (page: Page, path = '/app/audit?scope=all') => {
+  await page.goto(path);
+  await page.getByLabel('Email', { exact: true }).fill('owner@local');
+  await page.getByLabel('Mật khẩu').fill('demo');
+  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  await expect(
+    path.includes('eventId=') || /\/audit\/[^?]+/.test(path)
+      ? page.getByRole('region', { name: 'Chi tiết sự kiện' })
+      : page.getByRole('table', { name: 'Lịch sử thao tác' }),
+  ).toBeVisible();
+  // The development-only query launcher is not part of the operational surface.
+  await page.addStyleTag({
+    content: '.tsqd-parent-container { display: none !important; }',
+  });
+};
+const selectAudit = async (page: Page, label: string, option: string) => {
+  await page.getByRole('combobox', { name: label, exact: true }).click();
+  await page.getByRole('option', { name: option, exact: true }).click();
+};
+const searchCode = async (page: Page, label: string, value: string) => {
+  await page.getByRole('combobox', { name: label, exact: true }).click();
+  await page
+    .getByRole('combobox', {
+      name: `Tìm ${label.toLocaleLowerCase('vi-VN')}`,
+      exact: true,
+    })
+    .fill(value);
+  await page.getByRole('option', { name: value, exact: true }).click();
+};
+
+for (const [width, mode] of [
+  [375, 'light'],
+  [768, 'dark'],
+  [1024, 'light'],
+  [1440, 'light'],
+] as const) {
+  test(`Audit history filters and actor selection at ${width}px with ${mode} system preference`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' });
+    const histories: string[] = [];
+    const users: string[] = [];
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (url.pathname === '/api/v1/audit-events') histories.push(url.search);
+      if (url.pathname === '/api/v1/users' && request.method() === 'GET')
+        users.push(url.pathname);
+    });
+    await signIn(page);
+    const form = page.getByRole('form', { name: 'Bộ lọc nhật ký' });
+    await expect(
+      page.getByText('Quản trị toàn hệ thống', { exact: true }),
+    ).toHaveCount(0);
+    const results = page.getByRole('region', { name: 'Kết quả nhật ký' });
+    const refresh = results.getByRole('button', { name: 'Làm mới nhật ký' });
+    await expect(refresh).toBeVisible();
+    const refreshBox = await refresh.boundingBox();
+    const tableBox = await results.getByRole('table').boundingBox();
+    const resultsBox = await results.boundingBox();
+    expect(refreshBox!.y + refreshBox!.height).toBeLessThanOrEqual(tableBox!.y);
+    expect(refreshBox!.x + refreshBox!.width).toBeCloseTo(
+      resultsBox!.x + resultsBox!.width,
+      0,
+    );
+    const primary = form.getByRole('combobox');
+    await expect(primary).toHaveCount(3);
+    await expect(
+      form.getByRole('button', { name: 'Tác nhân Chọn tác nhân', exact: true }),
+    ).toBeVisible();
+    for (const label of ['Áp dụng bộ lọc', 'Xóa bộ lọc']) {
+      const button = form.getByRole('button', { name: label, exact: true });
+      await expect(button.locator('svg[aria-hidden="true"]')).toHaveCount(1);
+      await expect(button).toBeDisabled();
+      const box = await button.boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+      expect(
+        await button.evaluate(
+          (element) => element.scrollWidth <= element.clientWidth,
+        ),
+      ).toBe(true);
+    }
+    await form
+      .getByRole('combobox', { name: 'Hành động', exact: true })
+      .click();
+    const search = page.getByRole('combobox', {
+      name: 'Tìm hành động',
+      exact: true,
+    });
+    await expect(search).toBeFocused();
+    await search.fill('cap nhat');
+    await expect(
+      page.getByRole('button', { name: 'Nhập mã chính xác' }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole('option', { name: 'Cập nhật khu trọ', exact: true }),
+    ).toBeVisible();
+    const overlay = page.getByRole('listbox').locator('..');
+    const bounds = await overlay.boundingBox();
+    expect(bounds!.x).toBeGreaterThanOrEqual(0);
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
+    await page.screenshot({
+      path: testInfo.outputPath(`audit-searchable-${width}.png`),
+      fullPage: true,
+    });
+    await page.keyboard.press('Escape');
+    await expect(
+      form.getByRole('combobox', { name: 'Hành động', exact: true }),
+    ).toBeFocused();
+    // DESIGN.md deliberately retains one light theme, including under a dark OS preference.
+    await expect(page.locator('body')).toHaveCSS(
+      'background-color',
+      'rgb(255, 255, 255)',
+    );
+    await expect(page.getByLabel('Khoảng thời gian hiệu lực')).toContainText(
+      'UTC+07:00',
+    );
+    const original = histories.length;
+    await searchCode(page, 'Hành động', 'Historical.CustomAction');
+    await expect(
+      form.getByRole('button', { name: 'Áp dụng bộ lọc' }),
+    ).toBeEnabled();
+    await expect(
+      form.getByRole('button', { name: 'Xóa bộ lọc' }),
+    ).toBeEnabled();
+    expect(histories).toHaveLength(original);
+    await page.getByRole('button', { name: 'Áp dụng bộ lọc' }).click();
+    await expect(
+      page.getByRole('table', { name: 'Lịch sử thao tác' }),
+    ).toContainText('Historical.CustomAction');
+    await expect(page).toHaveURL(/action=Historical.CustomAction/);
+    await expect(
+      form.getByRole('button', { name: 'Áp dụng bộ lọc' }),
+    ).toBeDisabled();
+    await expect(
+      form.getByRole('button', { name: 'Xóa bộ lọc' }),
+    ).toBeEnabled();
+    await page.screenshot({
+      path: testInfo.outputPath(`audit-history-${width}-${mode}.png`),
+      fullPage: true,
+    });
+    await page.getByRole('button', { name: 'Xóa bộ lọc', exact: true }).click();
+    await page
+      .getByRole('button', { name: 'Tác nhân Chọn tác nhân', exact: true })
+      .click();
+    const picker = page.getByRole('dialog', { name: 'Tìm tác nhân nhật ký' });
+    await expect(picker.getByLabel('Tìm tác nhân theo tên')).toBeFocused();
+    await picker.getByLabel('Tìm tác nhân theo tên').fill('Minh');
+    await picker
+      .getByRole('button', {
+        name: 'Nguyễn Minh An (Ngưng hoạt động)',
+        exact: true,
+      })
+      .click();
+    await expect(picker).toHaveCount(0);
+    await expect(
+      page.getByRole('button', {
+        name: 'Tác nhân Nguyễn Minh An',
+        exact: true,
+      }),
+    ).toBeFocused();
+    await page.getByRole('button', { name: 'Áp dụng bộ lọc' }).click();
+    await expect(page).toHaveURL(/actorId=/);
+    await expect(
+      page.getByRole('table', { name: 'Lịch sử thao tác' }),
+    ).toContainText('Nguyễn Minh An');
+    await page
+      .getByRole('link', { name: /^Xem chi tiết sự kiện/ })
+      .first()
+      .click();
+    await expect(
+      page.getByRole('region', { name: 'Chi tiết sự kiện' }),
+    ).toBeVisible();
+    await page.goBack();
+    await expect(
+      page.getByRole('table', { name: 'Lịch sử thao tác' }),
+    ).toContainText('Nguyễn Minh An');
+    expect(users).toHaveLength(0);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath(`audit-actor-${width}-${mode}.png`),
+      fullPage: true,
+    });
+  });
+}
+
+test('Audit custom-date errors keep focus on the invalid control and scope switching clears investigation', async ({
+  page,
+}) => {
+  await signIn(page);
+  await selectAudit(page, 'Khoảng thời gian', 'Khoảng tùy chọn');
+  await page.getByRole('button', { name: 'Áp dụng bộ lọc' }).click();
+  await expect(page.getByLabel('Từ thời điểm', { exact: true })).toBeFocused();
+  await expect(
+    page.getByLabel('Từ thời điểm', { exact: true }),
+  ).toHaveAttribute('aria-invalid', 'true');
+  await selectAudit(page, 'Khoảng thời gian', '7 ngày gần đây');
+  await searchCode(page, 'Hành động', 'Historical.CustomAction');
+  await page.getByRole('button', { name: 'Áp dụng bộ lọc' }).click();
+  await expect(page).toHaveURL(/action=Historical.CustomAction/);
+  await page.getByRole('combobox', { name: /Phạm vi khu trọ:/ }).click();
+  await page.getByRole('option', { name: /Khu trọ An Bình/ }).click();
+  await expect(page).toHaveURL(
+    /\/app\/audit\?propertyId=10000000-0000-4000-8000-000000000001$/,
+  );
+  await expect(page.getByLabel('Hành động', { exact: true })).toContainText(
+    'Tất cả',
+  );
+  await expect(
+    page.getByRole('table', { name: 'Lịch sử thao tác' }),
+  ).toBeVisible();
+});
+
+test('filter labels hide UUIDs and technical entry preserves exact values', async ({
+  page,
+}) => {
+  const id = '60000000-0000-4000-8000-000000000001';
+  await page.setViewportSize({ width: 375, height: 900 });
+  await signIn(page, `/app/audit?scope=all&actorId=${id}`);
+  const form = page.getByRole('form', { name: 'Bộ lọc nhật ký' });
+  await expect(form).not.toContainText(id);
+  await expect(
+    form.getByRole('button', {
+      name: 'Tác nhân Tác nhân đã chọn',
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.getByLabel('Bộ lọc đã áp dụng')).not.toContainText(id);
+  await form
+    .getByRole('button', { name: 'Bộ lọc nâng cao', exact: true })
+    .click();
+  await expect(form.getByLabel('ID tác nhân chính xác')).toHaveCount(0);
+  await form
+    .getByRole('button', { name: 'Nhập ID chính xác', exact: true })
+    .click();
+  await expect(form.getByLabel('ID tác nhân chính xác')).toHaveValue(id);
+  await form.getByRole('button', { name: 'Xóa bộ lọc', exact: true }).click();
+  await expect(page).not.toHaveURL(/actorId=/);
+  await expect(
+    page.getByRole('table', { name: 'Lịch sử thao tác' }),
+  ).toBeVisible();
+});
+
+const openCalendarTimePanel = async (
+  calendar: ReturnType<Page['getByRole']>,
+  width: number,
+) => {
+  if (width < 640) {
+    await calendar.getByRole('tab', { name: 'Giờ', exact: true }).click();
+    await expect(
+      calendar.getByRole('tabpanel', { name: 'Chọn ngày', exact: true }),
+    ).toBeHidden();
+  } else {
+    const dateBox = await calendar
+      .getByRole('tabpanel', { name: 'Chọn ngày', exact: true })
+      .boundingBox();
+    const timeBox = await calendar
+      .getByRole('listbox', { name: 'Giờ (24 giờ)', exact: true })
+      .boundingBox();
+    expect(timeBox!.x).toBeGreaterThan(dateBox!.x + dateBox!.width);
+  }
+};
+
+for (const width of [375, 768, 1024, 1440]) {
+  test(`Audit event detail navigation, scope and layout at ${width}px`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
+    let listRequests = 0,
+      detailRequests = 0;
+    page.on('request', (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path === '/api/v1/audit-events') listRequests++;
+      if (/\/api\/v1\/audit-events\/[a-f\d-]+$/.test(path)) detailRequests++;
+    });
+    await signIn(page);
+    expect(detailRequests).toBe(0);
+    const eventId = '50000000-0000-4000-8000-000000000002';
+    const opener = page.getByRole('link', {
+      name: new RegExp(`Xem sự kiện ${eventId}`),
+    });
+    await opener.scrollIntoViewIfNeeded();
+    await opener.focus();
+    const originalLists = listRequests;
+    const originalScroll = await page.evaluate(
+      () => document.scrollingElement?.scrollTop,
+    );
+    await page.keyboard.press('Enter');
+    const panel = page.getByRole('region', { name: 'Chi tiết sự kiện' });
+    await expect(
+      panel.getByText('Dữ liệu kiểm tra tổng hợp', { exact: true }),
+    ).toBeVisible();
+    expect(detailRequests).toBe(1);
+    expect(listRequests).toBe(originalLists);
+    await expect(page).toHaveURL(new RegExp(`/app/audit/${eventId}\\?`));
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Chi tiết sự kiện' }),
+    ).toBeVisible();
+    await expect(
+      panel.getByRole('table', { name: 'Thay đổi của sự kiện' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('dialog', { name: 'Chi tiết sự kiện' }),
+    ).toHaveCount(0);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath(`audit-event-${width}.png`),
+      fullPage: false,
+    });
+    await page.goBack();
+    await expect(panel).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    expect(
+      await page.evaluate(() => document.scrollingElement?.scrollTop),
+    ).toBe(originalScroll);
+    await page.goForward();
+    await expect(
+      panel.getByText('Dữ liệu kiểm tra tổng hợp', { exact: true }),
+    ).toBeVisible();
+    expect(detailRequests).toBe(2);
+    expect(listRequests).toBe(originalLists);
+    await panel.getByRole('link', { name: 'Lịch sử workflow' }).click();
+    await expect(panel).toHaveCount(0);
+    await expect(page).toHaveURL(/workflowReference=synthetic-workflow-1/);
+    await expect(page).toHaveURL(/range=history/);
+    await expect(
+      page.getByRole('table', { name: 'Lịch sử thao tác' }),
+    ).toBeVisible();
+  });
+}
+
+test('legacy direct event redirects and 200% zoom geometry preserve usable layout', async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await signIn(
+    page,
+    '/app/audit?scope=all&eventId=50000000-0000-4000-8000-000000000005',
+  );
+  const panel = page.getByRole('region', { name: 'Chi tiết sự kiện' });
+  await expect(panel.getByText('Nội dung thay đổi được ẩn.')).toBeVisible();
+  // Native 200% zoom on a 1440x1000 display has a 720x500 CSS viewport at DPR 2.
+  await page.setViewportSize({ width: 720, height: 500 });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: 720,
+    height: 500,
+    deviceScaleFactor: 2,
+    mobile: false,
+  });
+  expect(await page.evaluate(() => [innerWidth, devicePixelRatio])).toEqual([
+    720, 2,
+  ]);
+  expect(
+    await panel.evaluate(
+      (element) => element.scrollWidth <= element.clientWidth,
+    ),
+  ).toBe(true);
+  await (await pageAction(page, 'Quay lại danh sách')).click();
+  await expect(panel).toHaveCount(0);
+  await expect(page).toHaveURL('/app/audit?scope=all&range=recent');
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: testInfo.outputPath('audit-zoom-200.png'),
+    fullPage: false,
+  });
+});
+
+const pageAction = async (page: Page, label: string) => {
+  const direct = page.getByRole('link', { name: label, exact: true });
+  if (await direct.isVisible()) return direct;
+  await page
+    .getByRole('button', { name: 'Thêm thao tác trang', exact: true })
+    .click();
+  return direct.or(page.getByRole('menuitem', { name: label, exact: true }));
+};
+
+test('Property and exact Building history retain contextual return navigation', async ({
+  page,
+}) => {
+  await signIn(page);
+  await page
+    .getByRole('link', { name: 'Khu trọ và phòng', exact: true })
+    .click();
+  await page
+    .getByRole('link', { name: 'A · Khu trọ An Bình', exact: true })
+    .click();
+  await (await pageAction(page, 'Lịch sử thao tác')).click();
+  await expect(page).toHaveURL(
+    /propertyId=10000000-0000-4000-8000-000000000001/,
+  );
+  await expect(page).not.toHaveURL(/resourceType=/);
+  await expect(page).toHaveURL(/range=recent/);
+  await page.getByRole('button', { name: 'Quay lại tài nguyên' }).click();
+  await page.getByRole('link', { name: 'B1 · Tòa nhà A', exact: true }).click();
+  await (await pageAction(page, 'Lịch sử thao tác')).click();
+  await expect(page).toHaveURL(/resourceType=Building/);
+  await expect(page).toHaveURL(
+    /resourceId=30000000-0000-4000-8000-000000000001/,
+  );
+  await expect(page).toHaveURL(/range=history/);
+  await expect(
+    page.getByText('Không có sự kiện phù hợp', { exact: true }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Quay lại tài nguyên' }).click();
+  await expect(page).toHaveURL(
+    /\/buildings\/30000000-0000-4000-8000-000000000001/,
+  );
+});
+
+test('dirty User profile keeps its draft before opening actor activity', async ({
+  page,
+}) => {
+  await page.goto('/app/users/00000000-0000-4000-8000-000000000002?scope=all');
+  await page.getByLabel('Email', { exact: true }).fill('owner@local');
+  await page.getByLabel('Mật khẩu').fill('demo');
+  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  await page
+    .getByRole('button', { name: 'Chỉnh sửa hồ sơ', exact: true })
+    .click();
+  await page
+    .getByLabel('Tên hiển thị', { exact: true })
+    .fill('Retained Audit draft');
+  await (await pageAction(page, 'Lịch sử về người dùng')).click();
+  const guard = page.getByRole('alertdialog', {
+    name: 'Bỏ thay đổi chưa lưu?',
+  });
+  await expect(guard).toBeVisible();
+  await guard.getByRole('button', { name: 'Ở lại' }).click();
+  await expect(page.getByLabel('Tên hiển thị', { exact: true })).toHaveValue(
+    'Retained Audit draft',
+  );
+  await (await pageAction(page, 'Thao tác của người dùng')).click();
+  await guard.getByRole('button', { name: 'Bỏ thay đổi', exact: true }).click();
+  await expect(page).toHaveURL(/actorId=00000000-0000-4000-8000-000000000002/);
+  await expect(page).not.toHaveURL(/resourceId=/);
+  await expect(page).toHaveURL(/range=recent/);
+});
+
+test('keyboard-only filters, actor picker and cursor controls remain operable', async ({
+  page,
+}) => {
+  let searches = 0;
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/api/v1/audit-events') searches++;
+  });
+  await signIn(page, '/app/audit?scope=all&limit=1');
+  const next = page.getByRole('button', { name: 'Tiếp', exact: true });
+  await next.focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => searches).toBe(2);
+  const previous = page.getByRole('button', { name: 'Trước', exact: true });
+  await expect(previous).toBeEnabled();
+  await previous.focus();
+  await page.keyboard.press('Enter');
+  await expect(previous).toBeDisabled();
+  expect(searches).toBe(2);
+  await page.getByRole('combobox', { name: 'Hành động', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('combobox', { name: 'Tìm hành động', exact: true }),
+  ).toBeFocused();
+  await page.keyboard.type('Property.Updated');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  expect(searches).toBe(2);
+  await page
+    .getByRole('button', { name: 'Tác nhân Chọn tác nhân', exact: true })
+    .focus();
+  await page.keyboard.press('Enter');
+  const picker = page.getByRole('dialog', { name: 'Tìm tác nhân nhật ký' });
+  await expect(picker.getByLabel('Tìm tác nhân theo tên')).toBeFocused();
+  await page.keyboard.type('Minh');
+  const actor = picker.getByRole('button', {
+    name: 'Nguyễn Minh An (Ngưng hoạt động)',
+    exact: true,
+  });
+  await expect(actor).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(actor).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(picker).toHaveCount(0);
+  await page.getByRole('button', { name: 'Áp dụng bộ lọc' }).focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => searches).toBe(3);
+  await expect(
+    page.getByRole('table', { name: 'Lịch sử thao tác' }),
+  ).toContainText('Nguyễn Minh An');
+});
+
+test('canonical detail loads without list requests and retains cursor traversal on return', async ({
+  page,
+}) => {
+  let lists = 0;
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/api/v1/audit-events') lists++;
+  });
+  await signIn(
+    page,
+    '/app/audit/50000000-0000-4000-8000-000000000002?scope=all&limit=1',
+  );
+  await expect(
+    page.getByRole('table', { name: 'Thay đổi của sự kiện' }),
+  ).toBeVisible();
+  expect(lists).toBe(0);
+  await (await pageAction(page, 'Quay lại danh sách')).click();
+  await expect(
+    page.getByRole('table', { name: 'Lịch sử thao tác' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Tiếp', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: 'Trước', exact: true }),
+  ).toBeEnabled();
+  await expect.poll(() => lists).toBe(2);
+  const opener = page.getByRole('link', { name: /^Xem chi tiết sự kiện/ });
+  const eventHref = await opener.getAttribute('href');
+  await opener.scrollIntoViewIfNeeded();
+  const tableScroller = page.getByRole('region', {
+    name: 'Lịch sử thao tác — cuộn ngang',
+    exact: true,
+  });
+  const horizontalScroll = await tableScroller.evaluate(
+    (element) => element.scrollLeft,
+  );
+  await opener.click();
+  await expect(page).toHaveURL(eventHref!);
+  await expect(
+    page.getByRole('region', { name: 'Chi tiết sự kiện' }),
+  ).toBeVisible();
+  await (await pageAction(page, 'Quay lại danh sách')).click();
+  await expect(
+    page.getByRole('button', { name: 'Trước', exact: true }),
+  ).toBeEnabled();
+  await expect(opener).toBeFocused();
+  expect(await tableScroller.evaluate((element) => element.scrollLeft)).toBe(
+    horizontalScroll,
+  );
+  expect(lists).toBe(2);
+  await page.getByRole('combobox', { name: /Phạm vi khu trọ:/ }).click();
+  await page.getByRole('option', { name: /Khu trọ An Bình/ }).click();
+  await expect(page).toHaveURL(
+    /\/app\/audit\?propertyId=10000000-0000-4000-8000-000000000001$/,
+  );
+});
+
+for (const width of [375, 768, 1024, 1440]) {
+  test(`custom Audit calendar matches the workspace at ${width}px`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 });
+    await signIn(page);
+    await selectAudit(page, 'Khoảng thời gian', 'Khoảng tùy chọn');
+    await page
+      .getByLabel('Từ thời điểm', { exact: true })
+      .fill('2026-10-15T09:30');
+    await page
+      .getByLabel('Đến trước thời điểm', { exact: true })
+      .fill('2026-10-21T18:00');
+    const trigger = page.getByRole('button', {
+      name: 'Chọn từ thời điểm',
+      exact: true,
+    });
+    await trigger.click();
+    const calendar = page.getByRole('dialog', {
+      name: 'Chọn từ thời điểm',
+      exact: true,
+    });
+    await expect(calendar.getByRole('grid')).toBeVisible();
+    await expect(
+      calendar.getByRole('button', { name: /15 tháng 10/ }),
+    ).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await expect(page.getByLabel('Từ thời điểm', { exact: true })).toHaveValue(
+      '2026-10-16T09:30',
+    );
+    await expect(page).not.toHaveURL(/fromUtc=/);
+    const box = await calendar.boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    await page.screenshot({
+      path: testInfo.outputPath(`audit-calendar-${width}.png`),
+      fullPage: true,
+    });
+    await calendar
+      .getByRole('button', { name: 'Chọn năm', exact: true })
+      .click();
+    await page.screenshot({
+      path: testInfo.outputPath(`audit-calendar-years-${width}.png`),
+      fullPage: true,
+    });
+    await calendar.getByRole('button', { name: '2020', exact: true }).click();
+    await page.screenshot({
+      path: testInfo.outputPath(`audit-calendar-months-${width}.png`),
+      fullPage: true,
+    });
+    await calendar
+      .getByRole('button', { name: 'Tháng 2', exact: true })
+      .click();
+    await calendar.getByRole('button', { name: /29 tháng 2.*2020/ }).click();
+    await openCalendarTimePanel(calendar, width);
+    const hours = calendar.getByRole('listbox', {
+      name: 'Giờ (24 giờ)',
+      exact: true,
+    });
+    const minutes = calendar.getByRole('listbox', {
+      name: 'Phút',
+      exact: true,
+    });
+    await hours.focus();
+    await page.keyboard.type('06', { delay: 40 });
+    await expect(hours).toHaveAttribute('data-wheel-value', '06');
+    await minutes.focus();
+    await page.keyboard.type('15', { delay: 40 });
+    await expect(minutes).toHaveAttribute('data-wheel-value', '15');
+    const timeBox = await hours.boundingBox();
+    expect(timeBox!.height).toBe(192);
+    await expect(
+      minutes.getByRole('option', { name: '15', selected: true }),
+    ).toHaveAttribute('aria-selected', 'true');
+    await page.screenshot({
+      path: testInfo.outputPath(`audit-calendar-time-${width}.png`),
+      fullPage: true,
+    });
+    await expect(page.getByLabel('Từ thời điểm', { exact: true })).toHaveValue(
+      '2020-02-29T06:15',
+    );
+    await calendar
+      .getByRole('button', { name: 'Hôm nay', exact: true })
+      .click();
+    await expect(page.getByLabel('Từ thời điểm', { exact: true })).toHaveValue(
+      /T06:15$/,
+    );
+    await expect(calendar.locator('[aria-current="date"]')).toHaveCount(1);
+    await calendar
+      .getByRole('button', { name: 'Bây giờ', exact: true })
+      .click();
+    await expect(page).not.toHaveURL(/fromUtc=/);
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    await page
+      .getByLabel('Từ thời điểm', { exact: true })
+      .fill('2026-10-16T09:30');
+    await page.getByRole('button', { name: 'Áp dụng bộ lọc' }).click();
+    await expect(page).toHaveURL(/fromUtc=/);
+  });
+}
+
+const openWheelInvestigation = async (page: Page) => {
+  await signIn(page);
+  await selectAudit(page, 'Khoảng thời gian', 'Khoảng tùy chọn');
+  await page
+    .getByLabel('Từ thời điểm', { exact: true })
+    .fill('2026-10-15T09:30');
+  await page
+    .getByLabel('Đến trước thời điểm', { exact: true })
+    .fill('2026-10-21T18:00');
+  await page
+    .getByRole('button', { name: 'Chọn từ thời điểm', exact: true })
+    .click();
+  return page.getByRole('listbox', { name: 'Giờ (24 giờ)', exact: true });
+};
+
+test('direct reference wheels wrap, select and keep Audit edits local', async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const hours = await openWheelInvestigation(page);
+  await hours.focus();
+  await page.keyboard.type('23', { delay: 40 });
+  await expect(hours).toHaveAttribute('data-wheel-value', '23');
+  await page.keyboard.press('ArrowDown');
+  await expect(hours).toHaveAttribute('data-wheel-value', '00');
+  await page.keyboard.press('ArrowUp');
+  await expect(hours).toHaveAttribute('data-wheel-value', '23');
+  await expect(page).not.toHaveURL(/fromUtc=/);
+  await page.screenshot({
+    path: testInfo.outputPath('direct-reference-wheel.png'),
+    fullPage: true,
+  });
+  await page.keyboard.press('Escape');
+  await expect(page.getByLabel('Từ thời điểm', { exact: true })).toHaveValue(
+    '2026-10-15T23:30',
+  );
+});
+
+test('direct reference retains its 3D wheel with reduced motion', async ({
+  page,
+}, testInfo) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const hours = await openWheelInvestigation(page);
+  await hours.focus();
+  await page.keyboard.type('23', { delay: 40 });
+  await expect(hours).toHaveAttribute('data-wheel-value', '23');
+  await page.keyboard.press('ArrowDown');
+  await expect(hours).toHaveAttribute('data-wheel-value', '00');
+  await expect(hours.locator('[data-rwp-options]')).toHaveCount(1);
+  await page.screenshot({
+    path: testInfo.outputPath('direct-reduced-wheel.png'),
+    fullPage: true,
+  });
+});
+
+for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+  test(`continuous wheel input settles without remounting in ${reducedMotion}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    const hours = await openWheelInvestigation(page);
+    await hours.evaluate((element) => {
+      element.setAttribute('data-lifetime-probe', 'original');
+    });
+    const box = (await hours.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    for (let step = 0; step < 12; step++) await page.mouse.wheel(0, 80);
+    await expect(hours).not.toHaveAttribute('data-wheel-value', '09');
+    await expect(hours).toHaveAttribute('data-lifetime-probe', 'original');
+    await expect
+      .poll(() =>
+        hours.evaluate((element) => {
+          const transform = element.querySelector<HTMLElement>(
+            '[data-rwp-highlight-list]',
+          )!.style.transform;
+          const position =
+            -Number(transform.match(/translateY\((-?[\d.]+)px\)/)![1]) / 30;
+          return Math.abs(position - Math.round(position));
+        }),
+      )
+      .toBeLessThan(0.001);
+    await expect(page).not.toHaveURL(/fromUtc=/);
+  });
+}

@@ -3,10 +3,7 @@ import { z } from 'zod';
 import { assignmentSchema } from '@/features/access/onboarding-contracts';
 import { listGlobalUsers } from '@/features/access/user-directory';
 import { api } from '@/lib/api-client';
-import {
-  parseContract,
-  uuidSchema,
-} from '@/lib/api-contracts';
+import { parseContract, uuidSchema } from '@/lib/api-contracts';
 import { apiRoutes } from '@/lib/api-routes';
 
 const accountText = (max: number) =>

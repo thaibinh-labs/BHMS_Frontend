@@ -1,15 +1,15 @@
-import { localCapabilityMetadata } from '@/features/access/lib/access-policy';
-import type {
-  Building,
-  Floor,
-} from '@/features/properties/api/hierarchy-contracts';
-import type { UserAccount } from '@/features/users/api/users';
 import type {
   AccessRole,
   UserAccess,
   PropertyAccess,
 } from '@/features/access/api/access-contracts';
+import { localCapabilityMetadata } from '@/features/access/lib/access-policy';
+import type {
+  Building,
+  Floor,
+} from '@/features/properties/api/hierarchy-contracts';
 import type { Property } from '@/features/properties/api/property-contracts';
+import type { UserAccount } from '@/features/users/api/users';
 import { fixtureActors, type FixtureRole } from '@/lib/session/fixture-actors';
 
 export const fixtureIds = {

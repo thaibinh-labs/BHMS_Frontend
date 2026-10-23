@@ -61,9 +61,7 @@ test('scope label is hidden for global roles and retained in other access editor
     .getByRole('tab', { name: 'Quyền người dùng', exact: true })
     .click();
   await page
-    .locator(
-      'a[href^="/app/access/users/00000000-0000-4000-8000-000000000002"]',
-    )
+    .getByRole('link', { name: 'Quản lý khu trọ', exact: true })
     .click();
   await expect(page.getByLabel('Phạm vi hiện tại')).toBeVisible();
   await expect(page.getByLabel('Phạm vi hiện tại')).toContainText(

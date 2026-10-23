@@ -1,0 +1,47 @@
+import {
+  propertyHref,
+  propertyRouteContext,
+} from '@/features/properties/lib/property-navigation';
+
+import { appRouteCatalog, type AppRouteMetadata } from './route-catalog';
+
+type ScopeSwitchPolicy = { clearSearch: boolean };
+const scopeSwitchPolicies: Partial<
+  Record<AppRouteMetadata['id'], ScopeSwitchPolicy>
+> = {
+  audit: { clearSearch: true },
+  access: { clearSearch: false },
+};
+
+/** Computes navigation only; PropertyContext owns authority and dirty/busy guards. */
+export const propertyScopeSwitchHref = (
+  location: { pathname: string; search: string },
+  propertyId: string | null,
+) => {
+  if (propertyRouteContext(location.pathname, location.search).kind !== 'other')
+    return propertyId ? propertyHref(propertyId) : '/app/properties';
+
+  const route = appRouteCatalog.find(
+    ({ href }) =>
+      location.pathname === href ||
+      (href !== '/app' && location.pathname.startsWith(`${href}/`)),
+  );
+  const policy = route ? scopeSwitchPolicies[route.id] : undefined;
+  const next = new URLSearchParams(policy?.clearSearch ? '' : location.search);
+  [
+    'scope',
+    'propertyId',
+    'page',
+    'q',
+    'tab',
+    'returnTo',
+    'buildingId',
+    'floorId',
+    'status',
+    'pageSize',
+  ].forEach((key) => next.delete(key));
+  if (propertyId) next.set('propertyId', propertyId);
+  else next.set('scope', 'all');
+  const path = route && policy ? route.href : location.pathname;
+  return `${path}?${next}`;
+};

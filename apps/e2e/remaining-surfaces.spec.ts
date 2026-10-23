@@ -95,7 +95,7 @@ for (const width of [320, 768, 1440]) {
   });
 }
 
-test('Audit preserves global and Property scope, denies staff, and never requests history', async ({
+test('Audit reads authorized global and Property history and denies ungranted staff', async ({
   page,
 }) => {
   const audit: string[] = [];
@@ -116,19 +116,22 @@ test('Audit preserves global and Property scope, denies staff, and never request
   await page.getByRole('option', { name: /Khu trọ An Bình/ }).click();
   await expect(page).toHaveURL(new RegExp(`propertyId=${P}`));
   await expect(page.getByLabel('Phạm vi nhật ký')).toContainText('An Bình');
-  await expect(page.getByText('Nhật ký chưa khả dụng')).toBeVisible();
+  await expect(
+    page.getByRole('table', { name: 'Lịch sử thao tác' }),
+  ).toBeVisible();
   await picker.focus();
   await picker.press('Enter');
   await page.keyboard.press('Escape');
   await expect(picker).toBeFocused();
-  expect(audit).toHaveLength(0);
+  expect(audit.length).toBeGreaterThan(0);
+  const authorizedRequests = audit.length;
   await signIn(page, '/app/audit', 'cashier');
   await semantics(page, 'Nhật ký');
   await expect(
     page.getByText('Không có quyền truy cập', { exact: true }),
   ).toBeVisible();
   await expect(page.getByText('Nhật ký chưa khả dụng')).toHaveCount(0);
-  expect(audit).toHaveLength(0);
+  expect(audit).toHaveLength(authorizedRequests);
 });
 
 const pauseWrite = (page: Page, path: string) =>

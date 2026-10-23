@@ -1,4 +1,10 @@
 import type { HierarchyListInput, ListInput } from './api-contracts';
+import {
+  auditActorFiltersSchema,
+  auditFiltersSchema,
+  type AuditActorFilters,
+  type AuditFilters,
+} from './audit-search';
 
 export type QueryActor = { id: string; accessVersion: string } | null;
 export type ActorQueryKey<
@@ -73,13 +79,38 @@ export const accessKeys = {
 export type HierarchyQueryKey = ReturnType<
   (typeof hierarchyKeys)[keyof typeof hierarchyKeys]
 >;
+export const auditKeys = {
+  events: (
+    actor: QueryActor,
+    propertyId: string | null,
+    filters: Readonly<AuditFilters>,
+    runId: string,
+  ) => actorQueryKey(actor, 'audit', propertyId, 'events', filters, runId),
+  actors: (
+    actor: QueryActor,
+    propertyId: string | null,
+    filters: Readonly<AuditActorFilters>,
+    runId: string,
+  ) => actorQueryKey(actor, 'audit', propertyId, 'actors', filters, runId),
+  detail: (actor: QueryActor, propertyId: string | null, eventId: string) =>
+    actorQueryKey(actor, 'audit', propertyId, 'detail', eventId),
+  filterOptions: (actor: QueryActor, propertyId: string | null) =>
+    actorQueryKey(actor, 'audit', propertyId, 'filter-options'),
+};
+export type AuditQueryKey = ReturnType<
+  (typeof auditKeys)[keyof typeof auditKeys]
+>;
 export type UsersQueryKey = ReturnType<
   (typeof usersKeys)[keyof typeof usersKeys]
 >;
 export type AccessQueryKey = ReturnType<
   (typeof accessKeys)[keyof typeof accessKeys]
 >;
-export type AppQueryKey = HierarchyQueryKey | UsersQueryKey | AccessQueryKey;
+export type AppQueryKey =
+  | HierarchyQueryKey
+  | UsersQueryKey
+  | AccessQueryKey
+  | AuditQueryKey;
 
 /** Identity matching stays broad so authority changes also clear older/unknown resources. */
 export const actorQueryIdentity = ({ queryKey }: KeyedQuery) =>
@@ -117,6 +148,24 @@ export const isAppQueryKey = (key: readonly unknown[]): key is AppQueryKey => {
   const parent = typeof key[4] === 'string';
   const child = typeof key[5] === 'string';
   switch (key[3]) {
+    case 'audit': {
+      if (key[4] !== null && !parent) return false;
+      if (key[5] === 'filter-options') return key.length === 6;
+      if (key[5] === 'detail')
+        return key.length === 7 && typeof key[6] === 'string';
+      if (key.length !== 8 || typeof key[7] !== 'string') return false;
+      const parsed =
+        key[5] === 'events'
+          ? auditFiltersSchema.safeParse(key[6])
+          : key[5] === 'actors'
+            ? auditActorFiltersSchema.safeParse(key[6])
+            : undefined;
+      return Boolean(
+        parsed?.success &&
+          (parsed.data.propertyId === undefined ||
+            parsed.data.propertyId === key[4]),
+      );
+    }
     case 'properties':
       return (
         key.length === 5 &&
@@ -157,6 +206,13 @@ export const isAppQueryKey = (key: readonly unknown[]): key is AppQueryKey => {
 export const queryResource = ({ queryKey: key }: KeyedQuery) => {
   if (!isAppQueryKey(key)) return undefined;
   switch (key[3]) {
+    case 'audit':
+      return {
+        resource: 'audit',
+        propertyId: key[4],
+        target: key[5],
+        eventId: key[5] === 'detail' ? key[6] : undefined,
+      } as const;
     case 'properties':
     case 'users':
     case 'capabilities':

@@ -78,9 +78,15 @@ for (const width of [375, 1280]) {
       'Đăng nhập không thành công',
     );
     await expect(page.getByText('Private server message')).toHaveCount(0);
-    const box = (await toast.boundingBox())!;
-    expect(box.x).toBeGreaterThanOrEqual(8);
-    expect(box.x + box.width).toBeLessThanOrEqual(width - 8);
+    await expect
+      .poll(async () => (await toast.boundingBox())!.x)
+      .toBeGreaterThanOrEqual(8);
+    await expect
+      .poll(async () => {
+        const box = (await toast.boundingBox())!;
+        return box.x + box.width;
+      })
+      .toBeLessThanOrEqual(width - 8);
     const close = toast.getByRole('button', { name: 'Đóng thông báo' });
     await expect(page.getByRole('button', { name: 'Đăng nhập' })).toBeEnabled();
     await page.bringToFront();

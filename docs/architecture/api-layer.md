@@ -4,7 +4,9 @@ Current integration includes session, global Users, Access, and Property/Buildin
 Floor workflows. Earlier session-only guidance is historical. Use
 [current integration](../integration/current-api-integration.md) and released
 backend/specification contracts. Dated OpenAPI snapshots do not authorize new
-endpoints. Audit remains unavailable without a released read contract.
+endpoints. Audit A0-A4 consume all four released Audit reads, including on-open event
+inspection. Detail identity and scope are validated before adoption. See the
+[Audit evidence](../evidence/audit-api-integration-verification.md).
 
 ## Ownership and transport
 
