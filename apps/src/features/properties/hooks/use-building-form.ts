@@ -22,7 +22,6 @@ import {
 } from '../lib/property-navigation';
 
 import { useHierarchyDraft } from './use-hierarchy-draft';
-import { useHierarchyRecovery } from './use-hierarchy-recovery';
 import { usePropertyCommand } from './use-property-command';
 
 export const useBuildingForm = ({
@@ -53,11 +52,8 @@ export const useBuildingForm = ({
     setConfirmed,
     created,
     loading,
-    setLoading,
     changes,
     dirty,
-    resetLifecycle,
-    acceptReload,
     acceptCommitted,
   } = useHierarchyDraft({
     initial,
@@ -69,7 +65,7 @@ export const useBuildingForm = ({
   });
   const busy = command.busy || command.isRecovering || loading;
   useDirtyForm(dirty, busy);
-  const recover = useHierarchyRecovery(command, close);
+
   const back = hierarchyParentReturnHref(
     location.search,
     propertyHref(propertyId),
@@ -113,32 +109,7 @@ export const useBuildingForm = ({
       guard.requestAction(action, { afterDialogClose: Boolean(close) });
     else action();
   };
-  const reload = () => {
-    const action = async () => {
-      setLoading(true);
-      try {
-        const parent = await getProperty(propertyId);
-        client.setQueryData(hierarchyKeys.property(actor, propertyId), parent);
-        await context.revalidate();
-        if (snapshot) {
-          const next = await buildingsApi.detail(propertyId, snapshot.id);
-          client.setQueryData(
-            hierarchyKeys.building(actor, propertyId, next.id),
-            next,
-          );
-          acceptReload(next);
-        } else resetLifecycle();
-        command.setError(null);
-        command.setErrors({});
-      } catch (cause) {
-        command.fail(cause);
-      } finally {
-        setLoading(false);
-      }
-    };
-    if (guard && dirty) guard.requestAction(() => void action());
-    else void action();
-  };
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (
@@ -208,15 +179,9 @@ export const useBuildingForm = ({
       } else close?.();
     }
   };
-  const inspectStructure = () =>
-    leave(snapshot ? buildingHref(propertyId, snapshot.id) : back);
-  const openCreated = () => {
-    if (created) leave(buildingHref(propertyId, created.id, back));
-  };
+
   const cancel = () => leave(close ? undefined : back);
   return {
-    inspectStructure,
-    openCreated,
     cancel,
     values,
     setValues,
@@ -231,8 +196,6 @@ export const useBuildingForm = ({
     stale,
     title,
     leave,
-    reload,
-    recover,
     command,
     submit,
   };

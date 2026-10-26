@@ -58,8 +58,9 @@ refresh. Reverify authority after relevant mutations.
 Invalid/no-op forms send no authority reads, commands, or notifications. API failures
 use shared feedback once. Aggregate mutation-owned reads with
 `withQueryFeedbackOwner` and all-settled refresh coordination. A committed write
-with failed refresh stays successful: warn once, recover with reads, never replay.
-Conflicts preserve drafts until explicit reload. Unknown permission keys block
+with failed refresh stays successful: warn once, block further writes, never replay.
+Forms omit inline recovery controls. Conflicts preserve drafts until the editor is
+reopened or the page is refreshed. Unknown permission keys block
 replacement writes; protected Owner mappings retain their read-only safeguards.
 
 Bounded transport authentication recovery is separate from mutation retries;

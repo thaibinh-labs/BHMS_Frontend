@@ -85,7 +85,11 @@ const FormItem = React.forwardRef<
 
   return (
     <FormItemContext.Provider value={{ id }}>
-      <div ref={ref} className={cn('space-y-2', className)} {...props} />
+      <div
+        ref={ref}
+        className={cn('self-start space-y-2', className)}
+        {...props}
+      />
     </FormItemContext.Provider>
   );
 });
@@ -155,16 +159,16 @@ const FormMessage = React.forwardRef<
   const { error, formMessageId } = useFormField();
   const body = error ? String(error?.message) : children;
 
-  if (!body) {
-    return null;
-  }
-
   return (
     <p
       ref={ref}
       id={formMessageId}
-      role="alert"
-      className={cn('text-sm font-medium text-destructive-text', className)}
+      role={body ? 'alert' : undefined}
+      aria-hidden={body ? undefined : true}
+      className={cn(
+        'min-h-5 text-sm font-medium text-destructive-text',
+        className,
+      )}
       {...props}
     >
       {body}

@@ -9,7 +9,7 @@ Keep state with its owner; do not duplicate authoritative data in global stores.
 | Selected Property/effective access | PropertyContext; URL selection plus fresh actor/access validation |
 | Records/directories | TanStack Query; actor/revision/resource/parent keys. Global Users and Access directory views share the A01 `users` key; Property-member lists stay scoped under Access. |
 | Filters/paging/tab/return target | URL adapters/router; preserve debounce/IME and history |
-| Drafts/accepted snapshots | Local editors, useFormChanges/useHierarchyDraft; explicit commit/reload |
+| Drafts/accepted snapshots | Local editors, useFormChanges/useHierarchyDraft; committed writes or a newly opened editor |
 | Unsaved/busy guards | UnsavedChangesProvider; coordinate sibling writes and dirty navigation |
 | Command recovery | useOperationFeedback plus feature policy |
 | Notifications | Shared Zustand store scoped to actor/revision |
@@ -33,11 +33,13 @@ and mismatched revisions. It is not a persistent permission snapshot.
 ## Draft and command invariants
 
 Background refetch never overwrites a draft. Compare semantic projections;
-`acceptCommitted` follows authoritative success and `acceptReload` follows explicit
-reload. Keep account/Access drafts mounted across URL tabs; stale siblings require
-explicit recovery. Invalid/no-op submissions stay local and focus invalid fields.
+`acceptCommitted` follows authoritative success; `acceptReload` remains a local
+baseline reset/adoption primitive. Keep account/Access drafts mounted across URL tabs;
+stale siblings remain blocked until the editor is reopened or the page is refreshed.
+Forms have no inline recovery/reload panels. Invalid/no-op submissions stay local and focus invalid fields.
 Pending commands block duplicate submit/unsafe dismissal. Unknown outcomes block
-replay; committed saves with failed refresh offer reads only. Credentials remain
+replay; committed saves with failed refresh warn once and block further writes.
+Reopen the editor or refresh the page to obtain current data. Credentials remain
 transient local input and are cleared per workflow, never cached or included in feedback.
 
 `OperationalFilters` is a presentation primitive currently shown only in its

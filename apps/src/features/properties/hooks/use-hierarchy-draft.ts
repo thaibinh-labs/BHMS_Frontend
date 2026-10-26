@@ -2,7 +2,7 @@ import * as React from 'react';
 
 import { useFormChanges, type SemanticValue } from '@/lib/form-changes';
 
-/** Background reads never adopt a draft. Only explicit reload or a committed write does. */
+/** Background reads never replace a draft; a committed write adopts the saved values. */
 export const useHierarchyDraft = <RecordType, Values>({
   initial,
   toValues,
@@ -23,16 +23,11 @@ export const useHierarchyDraft = <RecordType, Values>({
     setReason('');
     setConfirmed(false);
   };
-  const adopt = (
-    record: RecordType,
-    kind: 'reload' | 'commit',
-    creation = false,
-  ) => {
+  const adopt = (record: RecordType, creation = false) => {
     const next = toValues(record);
     setSnapshot(record);
     setValues(next);
-    if (kind === 'reload') changes.acceptReload(next);
-    else changes.acceptCommitted(next);
+    changes.acceptCommitted(next);
     resetLifecycle();
     if (creation) setCreated(record);
   };
@@ -49,9 +44,7 @@ export const useHierarchyDraft = <RecordType, Values>({
     setLoading,
     changes,
     dirty: !created && (changes.changed || Boolean(reason) || confirmed),
-    resetLifecycle,
-    acceptReload: (record: RecordType) => adopt(record, 'reload'),
     acceptCommitted: (record: RecordType, creation: boolean) =>
-      adopt(record, 'commit', creation),
+      adopt(record, creation),
   };
 };

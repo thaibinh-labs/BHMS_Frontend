@@ -79,8 +79,9 @@ are unchanged. Legacy Access entry points remain supported.
   and committed creation state. `useBuildingForm` and `useFloorForm` supply projections
   and retain schema parsing, parent checks,
   activity rules, endpoints, and versions. Field JSX and dialog/page framing stay
-  in components; shared recovery coordination lives in `useHierarchyRecovery`.
-  Only explicit reload and authoritative commit adopt values; background reads do not.
+  in components. Forms report failures through notifications and field errors without
+  inline recovery panels. Hierarchy dialogs fetch a fresh record after authorization
+  when opened; committed writes adopt saved values and background reads preserve drafts.
 - Access controllers live in `features/access/hooks`; the role permission matrix
   and user assignment editor remain Access presentation. Focused scope, capability,
   authority and feedback hooks do not import mixed feature component modules; server
@@ -138,7 +139,7 @@ fresh actor/access pair and rejects obsolete scope/revision results. See the [AP
 - [ ] Select global versus scoped authority explicitly; verify it freshly before
       writes without duplicate reads or persistent permission snapshots.
 - [ ] Reuse semantic draft snapshots, no-op/inline validation/focus, busy dismissal
-      guards, explicit conflict reload, and committed-success/read-only recovery.
+      guards, conflict draft preservation, and committed-success write blocking until reopening.
 - [ ] Use shared feedback once; exclude secrets from keys/caches/notifications and
       retain workflow-specific credential clearing.
 - [ ] Cover invalid/no-op/duplicate writes, scope/revision races, parent identity,

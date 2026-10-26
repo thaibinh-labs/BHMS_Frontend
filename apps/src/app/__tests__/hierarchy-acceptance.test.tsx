@@ -312,7 +312,9 @@ test('committed Floor save with failed refetch shows one warning and never repea
   await userEvent.clear(dialog.getByLabelText('Tên tầng'));
   await userEvent.type(dialog.getByLabelText('Tên tầng'), 'Committed');
   await userEvent.click(dialog.getByRole('button', { name: 'Lưu thay đổi' }));
-  await dialog.findByText('Đã lưu thay đổi. Chưa tải lại được dữ liệu.');
+  await screen.findByText(
+    'Không thể xác thực lại dữ liệu và quyền truy cập. Hãy tải lại trước khi tiếp tục.',
+  );
   expect(dialog.getByLabelText('Tên tầng')).toHaveValue('Committed');
   expect(dialog.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
   expect(writes).toHaveBeenCalledTimes(1);
@@ -420,7 +422,7 @@ test.each(createCases)(
 );
 
 test.each(createCases)(
-  '$noun committed creation recovers without repeating the write',
+  '$noun committed creation stays blocked without recovery controls or repeated writes',
   async ({ noun, path, collection }) => {
     let saved = false;
     let failRefresh = true;
@@ -451,14 +453,14 @@ test.each(createCases)(
       'Committed creation',
     );
     await userEvent.click(dialog.getByRole('button', { name: `Tạo ${noun}` }));
-    await dialog.findByText(/Chưa tải lại được dữ liệu/);
+    await screen.findByText(
+      'Không thể xác thực lại dữ liệu và quyền truy cập. Hãy tải lại trước khi tiếp tục.',
+    );
     expect(dialog.getByRole('button', { name: `Tạo ${noun}` })).toBeDisabled();
     fireEvent.submit(dialog.getByRole('form'));
     expect(writes).toHaveBeenCalledTimes(1);
     failRefresh = false;
-    await userEvent.click(
-      dialog.getByRole('button', { name: 'Thử tải lại dữ liệu' }),
-    );
+    await userEvent.click(dialog.getByRole('button', { name: 'Hủy' }));
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
@@ -561,7 +563,7 @@ test.each(createCases)(
   },
 );
 
-test('Floor creation preserves committed recovery when the parent detail refresh fails', async () => {
+test('Floor creation remains committed without recovery controls when the parent detail refresh fails', async () => {
   let saved = false;
   let failRefresh = true;
   const writes = vi.fn();
@@ -589,20 +591,22 @@ test('Floor creation preserves committed recovery when the parent detail refresh
   await userEvent.type(dialog.getByLabelText('Mã tầng'), 'PARENT-FAIL');
   await userEvent.type(dialog.getByLabelText('Tên tầng'), 'Committed floor');
   await userEvent.click(dialog.getByRole('button', { name: 'Tạo tầng' }));
-  await dialog.findByText(/Chưa tải lại được dữ liệu/);
+  await screen.findByText(
+    'Không thể xác thực lại dữ liệu và quyền truy cập. Hãy tải lại trước khi tiếp tục.',
+  );
   expect(dialog.getByLabelText('Mã tầng')).toHaveValue('PARENT-FAIL');
   expect(writes).toHaveBeenCalledTimes(1);
   failRefresh = false;
-  await userEvent.click(
-    dialog.getByRole('button', { name: 'Thử tải lại dữ liệu' }),
-  );
+  await userEvent.click(dialog.getByRole('button', { name: 'Hủy' }));
   await waitFor(() =>
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
   );
   expect(writes).toHaveBeenCalledTimes(1);
-  expect(
-    await screen.findByRole('link', { name: 'PARENT-FAIL · Committed floor' }),
-  ).toBeInTheDocument();
+  expect(mockFloors).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ code: 'PARENT-FAIL', name: 'Committed floor' }),
+    ]),
+  );
   server.events.removeAllListeners();
 });
 

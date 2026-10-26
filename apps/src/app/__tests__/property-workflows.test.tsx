@@ -169,10 +169,17 @@ test('stale update keeps draft visible and disables resubmission', async () => {
   await userEvent.clear(name);
   await userEvent.type(name, 'Keep my draft');
   await userEvent.click(dialog.getByRole('button', { name: 'Lưu thay đổi' }));
-  await dialog.findByRole('region', { name: 'Khôi phục khu trọ' });
+  await waitFor(() =>
+    expect(dialog.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled(),
+  );
+  expect(
+    dialog.queryByRole('region', { name: 'Khôi phục khu trọ' }),
+  ).not.toBeInTheDocument();
   expect(name).toHaveValue('Keep my draft');
   expect(dialog.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
-  expect(dialog.getByRole('button', { name: 'Tải lại khu trọ' })).toBeEnabled();
+  expect(
+    dialog.queryByRole('button', { name: 'Tải lại khu trọ' }),
+  ).not.toBeInTheDocument();
 });
 
 test('lifecycle requires reason and confirmation; active descendants preserve the attempted reason', async () => {
@@ -185,7 +192,7 @@ test('lifecycle requires reason and confirmation; active descendants preserve th
   await userEvent.type(dialog.getByLabelText('Lý do'), 'Scheduled closure');
   await userEvent.click(dialog.getByRole('checkbox'));
   await userEvent.click(dialog.getByRole('button', { name: 'Xác nhận' }));
-  await dialog.findByText(/Không thể chuyển trạng thái/);
+  await screen.findByText('Trạng thái không cho phép thao tác');
   expect(dialog.getByLabelText('Lý do')).toHaveValue('Scheduled closure');
   expect(mockProperties[0].status).toBe('active');
 });
@@ -213,7 +220,7 @@ test('successful lifecycle merges partial response without discarding Property f
   ).toBeInTheDocument();
 });
 
-test('malformed create response blocks duplicate submission until explicit reconciliation', async () => {
+test('malformed create response blocks duplicate submission without recovery actions', async () => {
   const writes = vi.fn();
   server.use(
     http.post(`*${apiRoutes.properties.collection}`, () => {
@@ -228,7 +235,7 @@ test('malformed create response blocks duplicate submission until explicit recon
     'Uncertain result',
   );
   await userEvent.click(screen.getByRole('button', { name: 'Tạo khu trọ' }));
-  await screen.findByText(/Chưa xác định kết quả tạo/);
+  await screen.findByText('Không thể hoàn tất yêu cầu');
   expect(screen.getByRole('button', { name: 'Tạo khu trọ' })).toBeDisabled();
   expect(writes).toHaveBeenCalledTimes(1);
 });
@@ -272,13 +279,15 @@ test('committed edit with failed refresh stays recoverable without a second writ
   await userEvent.clear(dialog.getByLabelText('Tên khu trọ'));
   await userEvent.type(dialog.getByLabelText('Tên khu trọ'), 'Committed name');
   await userEvent.click(dialog.getByRole('button', { name: 'Lưu thay đổi' }));
-  await dialog.findByText('Đã lưu thay đổi. Chưa tải lại được dữ liệu.');
+  await screen.findByText(
+    'Không thể xác thực lại dữ liệu và quyền truy cập. Hãy tải lại trước khi tiếp tục.',
+  );
   expect(dialog.getByLabelText('Tên khu trọ')).toHaveValue('Committed name');
   expect(dialog.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
   expect(writes).toHaveBeenCalledTimes(1);
 });
 
-test('explicit reload confirms draft discard and accepts the latest revision', async () => {
+test('closing and reopening a conflicted editor loads the latest revision', async () => {
   await mount(detail());
   const dialog = within(await openEdit());
   await userEvent.clear(dialog.getByLabelText('Tên khu trọ'));
@@ -286,15 +295,22 @@ test('explicit reload confirms draft discard and accepts the latest revision', a
   mockProperties[0].version++;
   mockProperties[0].name = 'Other editor';
   await userEvent.click(dialog.getByRole('button', { name: 'Lưu thay đổi' }));
-  await dialog.findByRole('region', { name: 'Khôi phục khu trọ' });
-  await userEvent.click(
-    dialog.getByRole('button', { name: 'Tải lại khu trọ' }),
-  );
-  await userEvent.click(
-    await screen.findByRole('button', { name: 'Bỏ thay đổi' }),
-  );
   await waitFor(() =>
-    expect(dialog.getByLabelText('Tên khu trọ')).toHaveValue('Other editor'),
+    expect(dialog.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled(),
   );
-  expect(dialog.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
+  expect(
+    dialog.queryByRole('region', { name: 'Khôi phục khu trọ' }),
+  ).not.toBeInTheDocument();
+  expect(
+    dialog.queryByRole('button', { name: 'Tải lại khu trọ' }),
+  ).not.toBeInTheDocument();
+  await userEvent.click(dialog.getByRole('button', { name: 'Hủy' }));
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+  );
+  const reopened = within(await openEdit());
+  await waitFor(() =>
+    expect(reopened.getByLabelText('Tên khu trọ')).toHaveValue('Other editor'),
+  );
+  expect(reopened.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
 });

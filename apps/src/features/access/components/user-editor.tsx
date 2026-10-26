@@ -10,7 +10,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { FieldError } from '@/components/ui/form/field-error';
 import { uuidSchema } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
-import { refetchQueryData } from '@/lib/react-query';
 
 import { accessApi } from '../api/access';
 import type { UserAccess } from '../api/access-contracts';
@@ -18,17 +17,12 @@ import { useAccessScope } from '../hooks/use-access-scope';
 import { useUserAccessEditor } from '../hooks/use-user-access-editor';
 import { projectUserAccess, type PanelProps } from '../lib/user-access-form';
 
-import {
-  ConfirmChange,
-  MutationFeedback,
-  UnknownPermissions,
-} from './access-common';
+import { ConfirmChange, UnknownPermissions } from './access-common';
 import { AccessPage } from './access-page';
 import { AssignmentEditor } from './assignment-editor';
 
 const UserForm = ({
   initial,
-  reload,
   active = true,
   targetRevision,
   siblingBusy = false,
@@ -36,31 +30,24 @@ const UserForm = ({
   onCommitted,
 }: PanelProps & {
   initial: UserAccess;
-  reload: () => Promise<UserAccess | undefined>;
 }) => {
   const {
     metadata,
-    authority,
     form,
     baseline,
     changes,
-    guard,
-    stale,
     rows,
     values,
     unknown,
-    feedback,
     confirmation,
     setConfirmation,
     self,
     mutation,
-    acceptReload,
     cancel,
     disabled,
     submit,
   } = useUserAccessEditor({
     initial,
-    reload,
     active,
     targetRevision,
     siblingBusy,
@@ -86,37 +73,7 @@ const UserForm = ({
           retry={() => void metadata.refetch()}
         />
       )}
-      <MutationFeedback
-        error={feedback.error ?? authority.error}
-        refreshFailed={feedback.refreshFailed}
-        recoveryBusy={feedback.isRecovering}
-        onRecover={feedback.recover}
-        onReload={() => void acceptReload()}
-      />
-      {stale && (
-        <div
-          role="region"
-          aria-label="Phân quyền cần tải lại"
-          className="space-y-3 rounded-card border border-warning p-3 text-sm"
-        >
-          <p>
-            Tài khoản đã thay đổi. Bản nháp phân quyền vẫn được giữ; tải lại
-            trước khi lưu.
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={mutation.isPending}
-            onClick={() => {
-              if (changes.changed && guard)
-                guard.requestAction(() => void acceptReload());
-              else void acceptReload();
-            }}
-          >
-            Tải lại phân quyền
-          </Button>
-        </div>
-      )}
+
       <UnknownPermissions keys={unknown} />
       {self && (
         <p className="text-sm">Bạn không thể thay đổi quyền của chính mình.</p>
@@ -300,12 +257,7 @@ export const UserAccessPanel = ({
       <ForbiddenState />
     </>
   ) : query.data && !denied ? (
-    <UserForm
-      key={userId}
-      initial={query.data}
-      reload={() => refetchQueryData(query.refetch)}
-      {...props}
-    />
+    <UserForm key={userId} initial={query.data} {...props} />
   ) : (
     <>
       <QueryState

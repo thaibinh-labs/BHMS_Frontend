@@ -13,8 +13,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import type { ApiError } from '@/lib/api-error';
-import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 import type { Capability } from '../api/access-contracts';
 import { capabilityLabel } from '../lib/access-policy';
@@ -260,66 +258,6 @@ export const PermissionPreview = ({
   );
 };
 
-export const MutationFeedback = ({
-  error,
-  refreshFailed = false,
-  recoveryBusy = false,
-  onRecover,
-  onReload,
-}: {
-  error: ApiError | null;
-  refreshFailed?: boolean;
-  recoveryBusy?: boolean;
-  onRecover?: () => Promise<void>;
-  onReload: () => void;
-}) => {
-  const guard = useOptionalUnsavedChanges();
-  if (error?.kind === 'forbidden')
-    return (
-      <div role="region" aria-label="Khôi phục quyền truy cập">
-        <Button
-          type="button"
-          variant="outline"
-          disabled={recoveryBusy}
-          onClick={() => (guard ? guard.requestAction(onReload) : onReload())}
-        >
-          Tải lại quyền và dữ liệu
-        </Button>
-      </div>
-    );
-  if (
-    !['concurrency-conflict', 'unexpected'].includes(error?.kind ?? '') &&
-    !refreshFailed
-  )
-    return null;
-  return (
-    <div
-      role="region"
-      aria-label="Khôi phục dữ liệu"
-      className="flex flex-wrap items-center gap-3 rounded-card border border-warning p-3 text-sm"
-    >
-      <span>
-        {refreshFailed
-          ? 'Cần xác thực lại dữ liệu và quyền truy cập trước khi tiếp tục.'
-          : 'Bản nháp vẫn được giữ. Tải lại dữ liệu để xem phiên bản mới nhất.'}
-      </span>
-      <Button
-        type="button"
-        variant="outline"
-        disabled={recoveryBusy}
-        isLoading={recoveryBusy}
-        onClick={() => {
-          const recover =
-            refreshFailed && onRecover ? () => void onRecover() : onReload;
-          if (guard) guard.requestAction(recover);
-          else recover();
-        }}
-      >
-        Tải lại dữ liệu
-      </Button>
-    </div>
-  );
-};
 export const ConfirmChange = ({
   open,
   busy,

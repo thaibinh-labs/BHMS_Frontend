@@ -61,7 +61,7 @@ test('list search, profile no-op, successful edit, and list return state', async
   await expect(page).toHaveURL(/\/app\/users\?scope=all&q=Qu%E1%BA%A3n$/);
 });
 
-test('stale profile preserves draft until explicit reload', async ({
+test('stale profile preserves draft without inline recovery', async ({
   page,
 }) => {
   await signIn(page, `/app/users/${manager}?scope=all`);
@@ -108,11 +108,10 @@ test('stale profile preserves draft until explicit reload', async ({
   await page
     .getByRole('button', { name: 'Đóng thông báo', exact: true })
     .click();
-  await page
-    .getByRole('button', { name: 'Tải lại tài khoản', exact: true })
-    .click();
-  await page.getByRole('button', { name: 'Bỏ thay đổi', exact: true }).click();
-  await expect(page.getByLabel('Tên hiển thị')).toHaveValue('Quản lý khu trọ');
+  await expect(
+    page.getByRole('button', { name: 'Tải lại tài khoản', exact: true }),
+  ).toHaveCount(0);
+  await expect(page.getByLabel('Tên hiển thị')).toHaveValue('Retained draft');
 });
 
 test('lifecycle and inactive-target password reset preserve account status and clear credentials', async ({

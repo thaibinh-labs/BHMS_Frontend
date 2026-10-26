@@ -7,16 +7,16 @@ import { useLocation, useNavigate, useParams } from 'react-router';
 import { z } from 'zod';
 
 import { FormActionBar } from '@/components/layouts';
-import { QueryState, ForbiddenState } from '@/components/states';
+import { ForbiddenState, QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/form/field-error';
 import {
+  SELECT_EMPTY_VALUE,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  SELECT_EMPTY_VALUE,
 } from '@/components/ui/select';
 import { uuidSchema } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
@@ -25,7 +25,6 @@ import {
   reportInvalidForm,
 } from '@/lib/form-feedback';
 import { accessMemberQuery } from '@/lib/query-keys';
-import { refetchQueryData } from '@/lib/react-query';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 import { accessApi } from '../api/access';
@@ -46,19 +45,18 @@ import {
 } from '../lib/access-form-state';
 import { accessListHref } from '../lib/access-navigation';
 import {
-  capabilityProblem,
-  unknownCapabilities,
   canAssignRole,
+  capabilityProblem,
   membershipProblem,
   resultingPermissions,
+  unknownCapabilities,
 } from '../lib/access-policy';
 
 import {
-  UnknownPermissions,
+  ConfirmChange,
   PermissionPicker,
   PermissionPreview,
-  MutationFeedback,
-  ConfirmChange,
+  UnknownPermissions,
 } from './access-common';
 import { AccessPage } from './access-page';
 
@@ -71,12 +69,10 @@ const MemberForm = ({
   initial,
   roles,
   userId,
-  reload,
 }: {
   initial: PropertyAccess;
   roles: AccessRole[];
   userId: string;
-  reload: () => Promise<PropertyAccess | undefined>;
 }) => {
   const scope = useAccessScope();
   const client = useQueryClient();
@@ -168,14 +164,7 @@ const MemberForm = ({
     revision: (value) => value.accessVersion,
     project: projectMemberAccess,
   });
-  const reloadExplicitly = async () => {
-    if (!(await authority.recheck())) return;
-    const data = await reload();
-    if (data) {
-      changes.acceptReload(data);
-      feedback.setError(null);
-    }
-  };
+
   const cancel = () => {
     const discard = () => {
       changes.acceptReload(changes.baseline);
@@ -274,24 +263,7 @@ const MemberForm = ({
           retry={() => void metadata.refetch()}
         />
       )}
-      <MutationFeedback
-        error={
-          feedback.error ??
-          authority.error ??
-          (changes.stale
-            ? {
-                kind: 'concurrency-conflict',
-                status: 409,
-                title: 'Dữ liệu đã thay đổi',
-                fieldErrors: {},
-              }
-            : null)
-        }
-        refreshFailed={feedback.refreshFailed}
-        recoveryBusy={feedback.isRecovering}
-        onRecover={feedback.recover}
-        onReload={() => void reloadExplicitly()}
-      />
+
       {removed.current && (
         <p role="status" className="text-sm">
           Đã gỡ thành viên khỏi khu trọ. Quay lại danh sách để tiếp tục.
@@ -482,7 +454,6 @@ export const MemberEditor = () => {
           initial={member.data}
           roles={roles.data}
           userId={userId}
-          reload={() => refetchQueryData(member.refetch)}
         />
       ) : (
         <QueryState

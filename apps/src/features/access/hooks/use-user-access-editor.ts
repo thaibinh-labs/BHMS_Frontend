@@ -69,7 +69,6 @@ const schema = z
   });
 export const useUserAccessEditor = ({
   initial,
-  reload,
   active = true,
   targetRevision,
   siblingBusy = false,
@@ -77,7 +76,6 @@ export const useUserAccessEditor = ({
   onCommitted,
 }: PanelProps & {
   initial: UserAccess;
-  reload: () => Promise<UserAccess | undefined>;
 }) => {
   const scope = useAccessScope();
   const client = useQueryClient();
@@ -199,16 +197,7 @@ export const useUserAccessEditor = ({
     changes,
   ]);
   useDirtyForm(changes.changed, mutation.isPending);
-  const acceptReload = async () => {
-    if (!(await authority.recheck())) return;
-    const data = await reload();
-    if (data) {
-      form.reset(data);
-      setBaseline(data);
-      changes.acceptReload(data);
-      feedback.setError(null);
-    }
-  };
+
   const cancel = () => {
     const discard = () => {
       form.reset(baseline);
@@ -321,7 +310,6 @@ export const useUserAccessEditor = ({
     setConfirmation,
     self,
     mutation,
-    acceptReload,
     cancel,
     disabled,
     submit,

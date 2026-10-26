@@ -31,7 +31,6 @@ export const AccountPanel = ({
   siblingBusy,
   onBusyChange,
   committed,
-  reload,
 }: {
   initial: UserAccount;
   revision: string;
@@ -39,7 +38,6 @@ export const AccountPanel = ({
   siblingBusy: boolean;
   onBusyChange: (busy: boolean) => void;
   committed: (next: UserAccount) => void;
-  reload: () => Promise<UserAccount | null>;
 }) => {
   const [account, setAccount] = React.useState(initial);
   const [name, setName] = React.useState(initial.displayName);
@@ -117,14 +115,7 @@ export const AccountPanel = ({
     // Only a pristine sibling can adopt a background read. Dirty drafts keep their revision.
   }, [initial, account.accessVersion, dirty, command.busy, changes]);
   useDirtyForm(dirty, command.busy);
-  const reloadExplicitly = () => {
-    const run = () =>
-      void reload().then((next) => {
-        if (next) accept(next);
-      });
-    if (dirty && guard) guard.requestAction(run);
-    else run();
-  };
+
   const cancel = () => {
     const discard = () => {
       setName(account.displayName);
@@ -143,38 +134,7 @@ export const AccountPanel = ({
       {command.error?.kind === 'forbidden' && (
         <ApiErrorState error={command.error} />
       )}
-      {(stale || command.blocked || feedback.refreshFailed) &&
-        command.error?.kind !== 'forbidden' && (
-          <div
-            role="region"
-            aria-label="Khôi phục tài khoản"
-            className="space-y-3 rounded-card border border-warning p-3 text-sm"
-          >
-            <p>
-              {feedback.refreshFailed
-                ? 'Đã lưu thay đổi. Cần xác thực lại dữ liệu và quyền truy cập.'
-                : 'Bản nháp vẫn được giữ. Tải lại tài khoản trước khi tiếp tục.'}
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={command.busy}
-              onClick={reloadExplicitly}
-            >
-              Tải lại tài khoản
-            </Button>
-            {feedback.refreshFailed && (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={feedback.isRecovering}
-                onClick={() => void feedback.recover()}
-              >
-                Xác thực lại dữ liệu
-              </Button>
-            )}
-          </div>
-        )}
+
       <PageSection title="Thông tin tài khoản">
         <AccountFacts account={account} />
         {!editing ? (
@@ -327,7 +287,6 @@ export const AccountPanel = ({
           action={action}
           close={() => setAction(null)}
           restoreFocus={() => actionTrigger.current?.focus()}
-          reload={reload}
           committed={async (next) => {
             accept(next, true);
             committed(next);

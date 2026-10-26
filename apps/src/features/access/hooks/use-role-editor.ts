@@ -45,13 +45,7 @@ const schema = z.object({
   capabilities: z.array(z.string()),
 });
 type RoleFormInput = z.infer<typeof schema>;
-export const useRoleEditor = ({
-  initial,
-  reload,
-}: {
-  initial: AccessRole | null;
-  reload: () => Promise<AccessRole | undefined>;
-}) => {
+export const useRoleEditor = ({ initial }: { initial: AccessRole | null }) => {
   const scope = useAccessScope();
   const client = useQueryClient();
   const navigate = useNavigate();
@@ -175,14 +169,7 @@ export const useRoleEditor = ({
       capabilities: [...new Set(value.capabilities)].sort(),
     }),
   });
-  const reloadExplicitly = async () => {
-    if (!(await authority.recheck())) return;
-    const data = await reload();
-    if (data) {
-      changes.acceptReload(data);
-      feedback.setError(null);
-    }
-  };
+
   const cancel = () => {
     const discard = () => {
       changes.acceptReload(changes.baseline);
@@ -273,7 +260,6 @@ export const useRoleEditor = ({
     setConfirmation,
     mutation,
     changes,
-    reloadExplicitly,
     cancel,
     unknown,
     disabled,

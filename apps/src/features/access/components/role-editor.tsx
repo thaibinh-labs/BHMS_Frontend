@@ -11,7 +11,6 @@ import { Switch } from '@/components/ui/form/switch';
 import { auditEntry } from '@/config/audit-entry';
 import { uuidSchema } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
-import { refetchQueryData } from '@/lib/react-query';
 
 import { accessApi } from '../api/access';
 import type { AccessRole } from '../api/access-contracts';
@@ -23,26 +22,18 @@ import { protectedCapabilities } from '../lib/access-policy';
 import {
   ConfirmChange,
   MissingRecord,
-  MutationFeedback,
   UnknownPermissions,
 } from './access-common';
 import { AccessPage } from './access-page';
 import { RolePermissionMatrix } from './role-permission-matrix';
 
-const RoleForm = ({
-  initial,
-  reload,
-}: {
-  initial: AccessRole | null;
-  reload: () => Promise<AccessRole | undefined>;
-}) => {
+const RoleForm = ({ initial }: { initial: AccessRole | null }) => {
   const {
     scope,
     navigate,
     location,
     metadata,
     editable,
-    authority,
     form,
     values,
     created,
@@ -51,13 +42,12 @@ const RoleForm = ({
     setConfirmation,
     mutation,
     changes,
-    reloadExplicitly,
     cancel,
     unknown,
     disabled,
     submit,
     allowedMetadata,
-  } = useRoleEditor({ initial, reload });
+  } = useRoleEditor({ initial });
   return (
     <form
       aria-label="Chỉnh sửa vai trò"
@@ -109,36 +99,7 @@ const RoleForm = ({
           notificationOnly
         />
       )}
-      <MutationFeedback
-        error={
-          (initial || created || feedback.error?.kind !== 'unexpected'
-            ? feedback.error
-            : null) ??
-          authority.error ??
-          (changes.stale
-            ? {
-                kind: 'concurrency-conflict',
-                status: 409,
-                title: 'Dữ liệu đã thay đổi',
-                fieldErrors: {},
-              }
-            : null)
-        }
-        refreshFailed={feedback.refreshFailed}
-        recoveryBusy={feedback.isRecovering}
-        onRecover={feedback.recover}
-        onReload={() => void reloadExplicitly()}
-      />
-      {!initial && !created && feedback.error?.kind === 'unexpected' && (
-        <p
-          role="region"
-          aria-label="Kiểm tra kết quả tạo vai trò"
-          className="rounded-card border border-warning p-3 text-sm"
-        >
-          Chưa xác định kết quả tạo vai trò. Quay lại danh sách để kiểm tra
-          trước khi bắt đầu yêu cầu mới.
-        </p>
-      )}
+
       {created && !feedback.refreshFailed && (
         <Button
           type="button"
@@ -330,23 +291,11 @@ export const RoleEditor = () => {
           <ForbiddenState />
         </>
       ) : create ? (
-        <RoleForm
-          key={`${scope.propertyId}:new`}
-          initial={null}
-          reload={async () => undefined}
-        />
+        <RoleForm key={`${scope.propertyId}:new`} initial={null} />
       ) : query.data &&
         ![403, 404].includes((query.error as ApiError | null)?.status ?? 0) ? (
         role ? (
-          <RoleForm
-            key={`${scope.propertyId}:${roleId}`}
-            initial={role}
-            reload={async () =>
-              (await refetchQueryData(query.refetch))?.find(
-                (item) => item.id === roleId,
-              )
-            }
-          />
+          <RoleForm key={`${scope.propertyId}:${roleId}`} initial={role} />
         ) : (
           <MissingRecord />
         )

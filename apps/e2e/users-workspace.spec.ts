@@ -60,7 +60,7 @@ const clearFaults = (page: Page) =>
     worker.resetHandlers();
   });
 
-test('both drafts survive tab navigation; profile commit blocks dirty Access until explicit reload', async ({
+test('both drafts survive tab navigation; profile commit blocks dirty Access without inline recovery', async ({
   page,
 }) => {
   const writes: string[] = [];
@@ -99,13 +99,11 @@ test('both drafts survive tab navigation; profile commit blocks dirty Access unt
   await expect(accessSave(page)).toBeDisabled();
   await expect(
     page.getByRole('region', { name: 'Phân quyền cần tải lại' }),
-  ).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Tải lại phân quyền', exact: true })
-    .click();
-  await discard(page);
-  await expect(owner(page)).not.toBeChecked();
-  await expect(accessSave(page)).toBeDisabled();
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Tải lại phân quyền', exact: true }),
+  ).toHaveCount(0);
+  await expect(owner(page)).toBeChecked();
   expect(writes).toEqual([`/api/v1/users/${target}`]);
 });
 
@@ -136,11 +134,12 @@ test('Access commit preserves and blocks a dirty profile; cancellation discards 
   await expect(
     page.getByRole('button', { name: 'Lưu thông tin', exact: true }),
   ).toBeDisabled();
-  await page
-    .getByRole('button', { name: 'Tải lại tài khoản', exact: true })
-    .click();
-  await discard(page);
-  await expect(page.getByLabel('Tên hiển thị')).toHaveValue('Quản lý khu trọ');
+  await expect(
+    page.getByRole('button', { name: 'Tải lại tài khoản', exact: true }),
+  ).toHaveCount(0);
+  await expect(page.getByLabel('Tên hiển thị')).toHaveValue(
+    'Retained profile draft',
+  );
 });
 
 test('pristine siblings adopt revisions and Access no-op/revert sends zero writes', async ({
@@ -219,8 +218,11 @@ test('a committed profile with failed refresh stays successful and blocks furthe
     .getByRole('button', { name: 'Lưu thông tin', exact: true })
     .click();
   await expect(
-    page.getByRole('region', { name: 'Khôi phục tài khoản' }),
+    page.locator('[data-notification-type="warning"]'),
   ).toContainText('Đã lưu thay đổi');
+  await expect(
+    page.getByRole('region', { name: 'Khôi phục tài khoản' }),
+  ).toHaveCount(0);
   await expect(
     page.getByRole('heading', {
       name: 'Committed before failed read',
@@ -231,8 +233,14 @@ test('a committed profile with failed refresh stays successful and blocks furthe
     page.getByRole('button', { name: 'Chỉnh sửa hồ sơ', exact: true }),
   ).toBeDisabled();
   await clearFaults(page);
+  await expect(
+    page.getByRole('button', { name: 'Xác thực lại dữ liệu', exact: true }),
+  ).toHaveCount(0);
   await page
-    .getByRole('button', { name: 'Xác thực lại dữ liệu', exact: true })
+    .getByRole('link', { name: 'Quay lại danh sách', exact: true })
+    .click();
+  await page
+    .getByRole('link', { name: 'Committed before failed read', exact: true })
     .click();
   await expect(
     page.getByRole('button', { name: 'Chỉnh sửa hồ sơ', exact: true }),
@@ -295,15 +303,10 @@ test('uncertain onboarding never retries automatically and requires credentials 
   ).toBeDisabled();
   await expect(
     page.getByRole('link', { name: 'Tìm tài khoản bằng email (tab mới)' }),
-  ).toBeVisible();
-  expect(creates).toBe(1);
-  await page
-    .getByRole('button', { name: 'Đã kiểm tra, chuẩn bị lần tạo mới' })
-    .click();
-  await expect(page.getByLabel('Mật khẩu ban đầu')).toHaveValue('');
+  ).toHaveCount(0);
   await expect(
-    page.getByLabel('Xác nhận mật khẩu', { exact: true }),
-  ).toHaveValue('');
+    page.getByRole('button', { name: 'Đã kiểm tra, chuẩn bị lần tạo mới' }),
+  ).toHaveCount(0);
   expect(creates).toBe(1);
 });
 
@@ -437,7 +440,7 @@ test('pending Access preflight blocks sibling profile writes while tabs preserve
   );
   await expect(
     page.getByRole('region', { name: 'Khôi phục tài khoản' }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await expect(page.getByLabel('Tên hiển thị')).toHaveValue(
     'Retained profile draft',
   );
@@ -480,7 +483,7 @@ test('security dialog retained through tab history blocks an obsolete account re
   await expect(page.getByLabel('Lý do', { exact: true })).toHaveValue(
     'Retained security reason',
   );
-  await expect(page.getByRole('alert')).toContainText('Tài khoản đã thay đổi');
+  await expect(page.getByRole('dialog').getByRole('alert')).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: 'Xác nhận ngưng tài khoản', exact: true }),
   ).toBeDisabled();

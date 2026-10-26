@@ -1,22 +1,21 @@
 import { CirclePause, CirclePlay, KeyRound } from 'lucide-react';
 import * as React from 'react';
-import { Link } from 'react-router';
 
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from '@/components/ui/dialog';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 import {
-  usersApi,
-  userStatusSchema,
   resetUserPasswordSchema,
+  userStatusSchema,
+  usersApi,
   type UserAccount,
 } from '../api/users';
 
@@ -27,7 +26,6 @@ export const AccountAction = ({
   action,
   close,
   committed,
-  reload,
   active = true,
   onBusyChange,
   targetRevision,
@@ -38,7 +36,6 @@ export const AccountAction = ({
   action: 'status' | 'password';
   close: () => void;
   committed: (next: UserAccount) => Promise<void>;
-  reload: () => Promise<UserAccount | null>;
   active?: boolean;
   onBusyChange?: (busy: boolean) => void;
   targetRevision: string;
@@ -55,7 +52,7 @@ export const AccountAction = ({
   const [password, setPassword] = React.useState('');
   const [confirmation, setConfirmation] = React.useState('');
   const [confirmed, setConfirmed] = React.useState(false);
-  const [snapshot, setSnapshot] = React.useState(account);
+  const [snapshot] = React.useState(account);
   const stale = snapshot.accessVersion !== targetRevision;
   const blocked = command.blocked || stale || siblingBusy;
   const title =
@@ -82,20 +79,7 @@ export const AccountAction = ({
     Boolean(reason || password || confirmation || confirmed),
     command.busy,
   );
-  const reloadExplicitly = () => {
-    const run = () =>
-      void reload().then((next) => {
-        if (next) {
-          setSnapshot(next);
-          command.clear();
-          clearSecrets();
-          setReason('');
-          setConfirmed(false);
-        }
-      });
-    if (guard) guard.requestAction(run);
-    else run();
-  };
+
   return (
     <Dialog
       open={active}
@@ -172,28 +156,10 @@ export const AccountAction = ({
             if (result) await committed(result.value);
           }}
         >
-          {stale && (
-            <p role="alert">
-              Tài khoản đã thay đổi. Tải lại dữ liệu trước khi xác nhận.
-            </p>
-          )}
-          {command.blocked && (
-            <p role="status">
-              Cần xác thực lại dữ liệu và quyền truy cập hoặc chờ hết thời gian
-              giới hạn trước khi tiếp tục.
-            </p>
-          )}
           {siblingBusy && (
             <p role="status">Chờ thao tác khác hoàn tất trước khi tiếp tục.</p>
           )}
-          {command.error?.kind === 'lifecycle-conflict' &&
-            !snapshot.isActive && (
-              <Button asChild variant="outline">
-                <Link to={`/app/access/users/${snapshot.id}?scope=all`}>
-                  Sửa quyền truy cập rồi quay lại tải mới
-                </Link>
-              </Button>
-            )}
+
           <fieldset
             disabled={!active || command.busy || blocked}
             className="grid gap-4 border-0 p-0"
@@ -238,17 +204,6 @@ export const AccountAction = ({
             </label>
           </fieldset>
           <DialogFooter className="flex-wrap">
-            {(stale ||
-              (command.error && command.error.kind !== 'forbidden')) && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={reloadExplicitly}
-                disabled={command.busy || siblingBusy}
-              >
-                Tải lại dữ liệu
-              </Button>
-            )}
             <Button
               type="button"
               variant="secondary"

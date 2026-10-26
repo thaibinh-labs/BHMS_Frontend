@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, UserPlus } from 'lucide-react';
 import * as React from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 
 import {
   FormActionBar,
@@ -251,8 +251,6 @@ export const UserCreate = () => {
         <CreateFailure
           command={command}
           setStep={setStep}
-          login={login}
-          unknown={unknown}
           setUnknown={setUnknown}
         />
         <fieldset
@@ -338,14 +336,10 @@ export const UserCreate = () => {
 const CreateFailure = ({
   command,
   setStep,
-  login,
-  unknown,
   setUnknown,
 }: {
   command: ReturnType<typeof useUserCommand>;
   setStep: (step: number) => void;
-  login: string;
-  unknown: boolean;
   setUnknown: (value: boolean) => void;
 }) => {
   React.useEffect(() => {
@@ -383,32 +377,5 @@ const CreateFailure = ({
     // Only react to a new command error, not the retained draft.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [command.error]);
-  return (
-    <>
-      {unknown && (
-        <div className="flex flex-wrap gap-3">
-          <Button asChild variant="outline">
-            <Link
-              target="_blank"
-              rel="noopener noreferrer"
-              to={`/app/users?${new URLSearchParams({ scope: 'all', q: login.trim() })}`}
-            >
-              Tìm tài khoản bằng email (tab mới)
-            </Link>
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => {
-              setUnknown(false);
-              command.clear();
-              setStep(1);
-            }}
-          >
-            Đã kiểm tra, chuẩn bị lần tạo mới
-          </Button>
-        </div>
-      )}
-    </>
-  );
+  return null;
 };

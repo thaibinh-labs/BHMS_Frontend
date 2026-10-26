@@ -9,7 +9,8 @@ Runtime versions and clean setup are in the [setup guide](../development/setup.m
 
 - `app` composes routes, shell, session/Property context, and the unified
   account/access workspace. The authenticated root loads lazily; the own-password
-  form loads on opening with cancellation, focus restoration, and reload recovery.
+  form loads on opening with cancellation and focus restoration. Fresh hierarchy snapshots
+  are fetched after authorization; forms use notifications and field errors without recovery panels.
 - `features/auth` supplies login; `lib/session` owns session contracts, token
   storage, transport adaptation, and actor cache isolation.
 - `features/users` owns global accounts and atomic onboarding. `features/access`

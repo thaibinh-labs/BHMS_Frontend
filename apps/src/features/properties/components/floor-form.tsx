@@ -6,7 +6,6 @@ import {
   backToListAction,
 } from '@/components/layouts';
 import { QueryState } from '@/components/states';
-import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/form/field-error';
 import { InputField as PropertyField } from '@/components/ui/form/input-field';
 import { usePropertyContext } from '@/lib/property-context';
@@ -134,10 +133,6 @@ const FloorForm = ({
     stale,
     title,
     leave,
-    reload,
-    recover,
-    inspectStructure,
-    openCreated,
     cancel,
     command,
     submit,
@@ -237,60 +232,6 @@ const FloorForm = ({
             </>
           )}
         </fieldset>
-        {(!allowed || stale || command.error || command.refreshFailed) && (
-          <div
-            role="region"
-            aria-label="Khôi phục tầng"
-            className="space-y-3 rounded-control border p-3"
-          >
-            <p>
-              {command.refreshFailed
-                ? 'Đã lưu thay đổi. Chưa tải lại được dữ liệu.'
-                : command.error?.kind === 'unexpected'
-                  ? 'Chưa xác định kết quả ghi. Kiểm tra dữ liệu trước khi thử lại.'
-                  : !allowed
-                    ? 'Cần quyền quản lý và khu trọ và tòa nhà đang hoạt động để thực hiện thao tác này. Bản nháp vẫn được giữ.'
-                    : command.error?.kind === 'lifecycle-conflict'
-                      ? 'Không thể chuyển trạng thái. Kiểm tra khu trọ và tòa nhà; bản nháp vẫn được giữ.'
-                      : 'Bản nháp vẫn được giữ. Tải lại dữ liệu trước khi tiếp tục.'}
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={busy}
-              onClick={reload}
-            >
-              Tải lại dữ liệu
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={busy}
-              onClick={inspectStructure}
-            >
-              Kiểm tra cấu trúc
-            </Button>
-            {command.refreshFailed && (
-              <Button
-                type="button"
-                disabled={busy}
-                onClick={() => void recover()}
-              >
-                Thử tải lại dữ liệu
-              </Button>
-            )}
-            {created && (
-              <Button type="button" disabled={busy} onClick={openCreated}>
-                Mở tầng đã tạo
-              </Button>
-            )}
-            {mode === 'create' && command.error?.kind === 'unexpected' && (
-              <Button type="button" onClick={() => command.setError(null)}>
-                Đã kiểm tra, cho phép thử lại
-              </Button>
-            )}
-          </div>
-        )}
       </HierarchyFormBody>
       <HierarchyFormFooter modal={Boolean(close)}>
         <FormActionBar

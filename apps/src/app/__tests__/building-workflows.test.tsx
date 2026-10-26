@@ -91,6 +91,12 @@ test('Building creation validates locally, preserves duplicate code and navigate
   await userEvent.click(screen.getByRole('button', { name: 'Tạo tòa nhà' }));
   await screen.findByText('Mã đã được sử dụng trong phạm vi này.');
   expect(screen.getByLabelText('Tên tòa nhà')).toHaveValue('New building');
+  expect(
+    screen.queryByRole('region', { name: 'Khôi phục tòa nhà' }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: 'Tải lại dữ liệu' }),
+  ).not.toBeInTheDocument();
   await userEvent.clear(screen.getByLabelText('Mã tòa nhà'));
   await userEvent.type(screen.getByLabelText('Mã tòa nhà'), 'B2');
   await userEvent.click(screen.getByRole('button', { name: 'Tạo tòa nhà' }));
@@ -121,7 +127,7 @@ test('inactive Property retains Building reads and blocks creation', async () =>
   ).toBeDisabled();
   expect(mockBuildings).toHaveLength(1);
 });
-test('stale Building edit retains draft and immutable code until explicit reload', async () => {
+test('stale Building edit retains draft and immutable code without a recovery panel', async () => {
   await mount(path());
   await openAction('Chỉnh sửa tòa nhà');
   const dialog = within(await screen.findByRole('dialog'));
@@ -132,17 +138,25 @@ test('stale Building edit retains draft and immutable code until explicit reload
   mockBuildings[0].version++;
   mockBuildings[0].name = 'Other editor';
   await userEvent.click(dialog.getByRole('button', { name: 'Lưu thay đổi' }));
-  await dialog.findByRole('region', { name: 'Khôi phục tòa nhà' });
+  await waitFor(() =>
+    expect(dialog.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled(),
+  );
+  expect(
+    dialog.queryByRole('region', { name: 'Khôi phục tòa nhà' }),
+  ).not.toBeInTheDocument();
   expect(dialog.getByLabelText('Tên tòa nhà')).toHaveValue('My draft');
   expect(dialog.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
-  await userEvent.click(
-    dialog.getByRole('button', { name: 'Tải lại dữ liệu' }),
-  );
-  await userEvent.click(
-    await screen.findByRole('button', { name: 'Bỏ thay đổi' }),
-  );
+  expect(
+    dialog.queryByRole('button', { name: 'Tải lại dữ liệu' }),
+  ).not.toBeInTheDocument();
+  await userEvent.click(dialog.getByRole('button', { name: 'Hủy' }));
   await waitFor(() =>
-    expect(dialog.getByLabelText('Tên tòa nhà')).toHaveValue('Other editor'),
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+  );
+  await openAction('Chỉnh sửa tòa nhà');
+  const reopened = within(await screen.findByRole('dialog'));
+  await waitFor(() =>
+    expect(reopened.getByLabelText('Tên tòa nhà')).toHaveValue('Other editor'),
   );
 });
 test('active Floor blocks Building deactivation without cascading or losing reason', async () => {
@@ -163,7 +177,7 @@ test('active Floor blocks Building deactivation without cascading or losing reas
   await userEvent.type(dialog.getByLabelText('Lý do'), 'Closure');
   await userEvent.click(dialog.getByRole('checkbox'));
   await userEvent.click(dialog.getByRole('button', { name: 'Xác nhận' }));
-  await dialog.findByText(/Không thể chuyển trạng thái/);
+  await screen.findByText('Trạng thái không cho phép thao tác');
   expect(dialog.getByLabelText('Lý do')).toHaveValue('Closure');
   expect(mockBuildings[0].status).toBe('active');
   expect(mockFloors[0].status).toBe('active');

@@ -91,7 +91,15 @@ export const PropertyDetail = ({ id }: { id: string }) => {
           ? access?.effectiveCapabilities.includes('property.manage')
           : access?.hasGlobalAccess &&
             access.effectiveCapabilities.includes('property.create');
-      if (allowed) setMode(next);
+      if (allowed) {
+        const current = await client.fetchQuery({
+          queryKey: hierarchyKeys.property(actor, id),
+          queryFn: ({ signal }) => getProperty(id, signal),
+          staleTime: 0,
+        });
+        setSnapshot(current);
+        setMode(next);
+      }
     } catch {
       /* Provider supplies persistent recovery. */
     } finally {

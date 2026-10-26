@@ -108,9 +108,7 @@ for (const kind of ['role', 'member'] as const) {
     );
     await expect(grant(page)).toBeEnabled();
     await expect(saveButton(page)).toBeDisabled();
-    await expect(saveButton(page)).toHaveAccessibleDescription(
-      'Không có thay đổi',
-    );
+    await expect(saveButton(page)).toBeDisabled();
     await submitWithoutButton(page);
     await grant(page).check();
     await expect(saveButton(page)).toBeEnabled();
@@ -160,7 +158,7 @@ for (const kind of ['role', 'member'] as const) {
     await saveButton(page).click();
     await expect(
       page.getByRole('region', { name: 'Khôi phục dữ liệu' }),
-    ).toBeVisible();
+    ).toHaveCount(0);
     await expect(
       page.locator('[data-notification-type="warning"]'),
     ).toHaveCount(1);
@@ -168,21 +166,19 @@ for (const kind of ['role', 'member'] as const) {
     await submitWithoutButton(page);
     expect(writes).toBe(1);
     await clearFaults(page);
-    await page
-      .getByRole('button', { name: 'Tải lại dữ liệu', exact: true })
-      .click();
+    await expect(
+      page.getByRole('button', { name: 'Tải lại dữ liệu', exact: true }),
+    ).toHaveCount(0);
     await expect(
       page.getByRole('region', { name: 'Khôi phục dữ liệu' }),
     ).toHaveCount(0);
     await expect(grant(page)).toBeChecked();
-    await expect(saveButton(page)).toHaveAccessibleDescription(
-      'Không có thay đổi',
-    );
+    await expect(saveButton(page)).toBeDisabled();
     expect(writes).toBe(1);
   });
 }
 
-test('committed role creation stays recoverable before opening the created role', async ({
+test('committed role creation blocks replay without inline recovery', async ({
   page,
 }) => {
   let creates = 0;
@@ -200,17 +196,27 @@ test('committed role creation stays recoverable before opening the created role'
   await create.click();
   await expect(
     page.getByRole('region', { name: 'Khôi phục dữ liệu' }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await expect(page).toHaveURL(/\/roles\/new\?/);
   await expect(create).toBeDisabled();
   await submitWithoutButton(page);
   expect(creates).toBe(1);
   await clearFaults(page);
+  await expect(
+    page.getByRole('button', { name: 'Tải lại dữ liệu', exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Mở vai trò đã tạo', exact: true }),
+  ).toHaveCount(0);
   await page
-    .getByRole('button', { name: 'Tải lại dữ liệu', exact: true })
+    .getByRole('link', { name: 'Quay lại danh sách', exact: true })
     .click();
+  await page.getByRole('tab', { name: 'Vai trò', exact: true }).click();
   await page
-    .getByRole('button', { name: 'Mở vai trò đã tạo', exact: true })
+    .getByRole('link', {
+      name: 'Xem vai trò Vai trò chờ xác thực',
+      exact: true,
+    })
     .click();
   await expect(page).not.toHaveURL(/\/roles\/new\?/);
   await expect(page.getByLabel('Tên vai trò', { exact: true })).toHaveValue(
@@ -242,7 +248,7 @@ test('uncertain role creation keeps its draft and requires checking the list', a
   await create.click();
   await expect(
     page.getByRole('region', { name: 'Kiểm tra kết quả tạo vai trò' }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await expect(page.getByLabel('Tên vai trò', { exact: true })).toHaveValue(
     'Bản nháp chưa xác định',
   );
@@ -461,7 +467,7 @@ test('role deactivation confirms membership and grant removal; reactivation does
   expect(await readAssignments()).toEqual(remaining);
 });
 
-test('removed membership keeps failed revalidation recoverable without refetching or replaying the removed target', async ({
+test('removed membership blocks replay after failed revalidation without inline recovery', async ({
   page,
 }) => {
   await signIn(
@@ -485,7 +491,7 @@ test('removed membership keeps failed revalidation recoverable without refetchin
   await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
   await expect(
     page.getByRole('region', { name: 'Khôi phục dữ liệu' }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await expect(
     page.getByText(
       'Đã gỡ thành viên khỏi khu trọ. Quay lại danh sách để tiếp tục.',
@@ -496,9 +502,9 @@ test('removed membership keeps failed revalidation recoverable without refetchin
   await submitWithoutButton(page);
   expect({ reads, writes }).toEqual({ reads: 0, writes: 1 });
   await clearFaults(page);
-  await page
-    .getByRole('button', { name: 'Tải lại dữ liệu', exact: true })
-    .click();
+  await expect(
+    page.getByRole('button', { name: 'Tải lại dữ liệu', exact: true }),
+  ).toHaveCount(0);
   await expect(
     page.getByRole('region', { name: 'Khôi phục dữ liệu' }),
   ).toHaveCount(0);

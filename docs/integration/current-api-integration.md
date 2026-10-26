@@ -1,5 +1,12 @@
 # I0–I2 integration record — 2026-10-06
 
+Form feedback update, 2026-10-26: Property, Building, Floor, Users and Access forms
+use notifications and field errors without inline recovery panels or manual reload,
+structure-inspection and retry-unlock actions. This supersedes the form recovery controls
+described in the older sections below. Permission, stale-revision and uncertain-write guards
+remain enforced; reopen an editor or refresh the page to load current data. Hierarchy dialogs
+fetch a fresh record after authorization on opening.
+
 Audit nested v1 update, 2026-10-25: list items and detail.event require nested actor,
 resource and nullable property objects. Current labels are explicitly read-time data; recorded
 references and actorAccessSnapshot remain evidence. The snapshot owns isRedacted; the previous

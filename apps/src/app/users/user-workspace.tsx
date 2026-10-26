@@ -79,12 +79,7 @@ export const UserWorkspace = ({ id }: { id: string }) => {
     setRevision(next.accessVersion);
     client.setQueryData(key, next);
   };
-  const reload = async () => {
-    const result = await query.refetch();
-    if (result.isError || !result.data) return null;
-    setRevision(result.data.accessVersion);
-    return result.data;
-  };
+
   const back = userWorkspaceReturnHref(search);
   return (
     <PageShell
@@ -179,7 +174,6 @@ export const UserWorkspace = ({ id }: { id: string }) => {
                 siblingBusy={accessBusy}
                 onBusyChange={setAccountBusy}
                 committed={committed}
-                reload={reload}
               />
             </DraftPanel>
             <DraftPanel value="access" active={tab === 'access'}>

@@ -72,14 +72,7 @@ export const OwnPasswordDialog = ({
       setLoading(false);
     }
   };
-  const reloadExplicitly = () => {
-    const reload = () => {
-      clearSecrets();
-      void load();
-    };
-    if (guard) guard.requestAction(reload);
-    else reload();
-  };
+
   React.useEffect(() => {
     void load(); /* Initial explicit snapshot, never auto-replace on a conflict. */
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -165,12 +158,7 @@ export const OwnPasswordDialog = ({
           }}
         >
           {loading && <p role="status">Đang xác thực tài khoản…</p>}
-          {command.blocked && (
-            <p role="status">
-              Cần xác thực lại dữ liệu và quyền truy cập hoặc chờ hết thời gian
-              giới hạn trước khi tiếp tục.
-            </p>
-          )}
+
           {loadFailed && (
             <Button type="button" variant="outline" onClick={() => void load()}>
               Thử lại
@@ -209,16 +197,6 @@ export const OwnPasswordDialog = ({
             />
           </fieldset>
           <DialogFooter className="flex-wrap">
-            {command.error && command.error.kind !== 'forbidden' && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={reloadExplicitly}
-                disabled={command.busy}
-              >
-                Tải lại dữ liệu
-              </Button>
-            )}
             <Button
               type="button"
               variant="secondary"

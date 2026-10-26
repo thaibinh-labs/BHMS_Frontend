@@ -70,9 +70,7 @@ export const describeApiError = (error: ApiError): ErrorNotification => {
   return {
     type: 'error',
     title,
-    message: error.correlationId
-      ? `${message} Mã tham chiếu: ${error.correlationId}`
-      : message,
+    message,
   };
 };
 

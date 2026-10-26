@@ -23,7 +23,6 @@ import {
 } from '../lib/property-navigation';
 
 import { useHierarchyDraft } from './use-hierarchy-draft';
-import { useHierarchyRecovery } from './use-hierarchy-recovery';
 import { usePropertyCommand } from './use-property-command';
 
 export const useFloorForm = ({
@@ -70,8 +69,6 @@ export const useFloorForm = ({
     setLoading,
     changes,
     dirty,
-    resetLifecycle,
-    acceptReload,
     acceptCommitted,
   } = useHierarchyDraft({
     initial,
@@ -89,7 +86,7 @@ export const useFloorForm = ({
   });
   const busy = command.busy || command.isRecovering || loading;
   useDirtyForm(dirty, busy);
-  const recover = useHierarchyRecovery(command, close);
+
   const back = hierarchyParentReturnHref(
     location.search,
     buildingHref(propertyId, buildingId),
@@ -137,41 +134,7 @@ export const useFloorForm = ({
       guard.requestAction(action, { afterDialogClose: Boolean(close) });
     else action();
   };
-  const reload = () => {
-    const action = async () => {
-      setLoading(true);
-      try {
-        const parent = await getProperty(propertyId);
-        client.setQueryData(hierarchyKeys.property(actor, propertyId), parent);
-        const building = await buildingsApi.detail(propertyId, buildingId);
-        client.setQueryData(
-          hierarchyKeys.building(actor, propertyId, buildingId),
-          building,
-        );
-        await context.revalidate();
-        if (snapshot) {
-          const next = await floorsApi.detail(
-            propertyId,
-            buildingId,
-            snapshot.id,
-          );
-          client.setQueryData(
-            hierarchyKeys.floor(actor, propertyId, buildingId, next.id),
-            next,
-          );
-          acceptReload(next);
-        } else resetLifecycle();
-        command.setError(null);
-        command.setErrors({});
-      } catch (cause) {
-        command.fail(cause);
-      } finally {
-        setLoading(false);
-      }
-    };
-    if (guard && dirty) guard.requestAction(() => void action());
-    else void action();
-  };
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (
@@ -268,15 +231,9 @@ export const useFloorForm = ({
       setLoading(false);
     }
   };
-  const inspectStructure = () =>
-    leave(snapshot ? floorHref(propertyId, buildingId, snapshot.id) : back);
-  const openCreated = () => {
-    if (created) leave(floorHref(propertyId, buildingId, created.id, back));
-  };
+
   const cancel = () => leave(close ? undefined : back);
   return {
-    inspectStructure,
-    openCreated,
     cancel,
     values,
     setValues,
@@ -291,8 +248,6 @@ export const useFloorForm = ({
     stale,
     title,
     leave,
-    reload,
-    recover,
     command,
     submit,
     parentQuery,

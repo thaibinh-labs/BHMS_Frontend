@@ -137,7 +137,7 @@ test('delegate discovery, local role create/edit/deactivate and immutable name',
     page.getByRole('switch', { name: 'Vai trò hoạt động' }),
   ).toHaveAttribute('aria-checked', 'false');
 });
-test('conflict error announces itself, retains draft, and explicit reload is guarded', async ({
+test('conflict notification retains the draft and blocks replay without recovery controls', async ({
   page,
 }) => {
   await signIn(
@@ -188,21 +188,18 @@ test('conflict error announces itself, retains draft, and explicit reload is gua
   await save.click();
   await expect(
     page.getByRole('region', { name: 'Khôi phục dữ liệu' }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await expect(grant).toBeChecked();
   await expect(
     page.getByRole('alert').filter({ hasText: 'Dữ liệu đã thay đổi' }),
   ).toHaveCount(0, { timeout: 4_000 });
   await expect(
     page.getByRole('region', { name: 'Khôi phục dữ liệu' }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Tải lại dữ liệu' }).click();
-  await expect(page.getByRole('alertdialog')).toBeVisible();
-  await page.getByRole('button', { name: 'Ở lại' }).click();
-  await expect(grant).toBeChecked();
-  await page.getByRole('button', { name: 'Tải lại dữ liệu' }).click();
-  await page.getByRole('button', { name: 'Bỏ thay đổi', exact: true }).click();
-  await expect(grant).not.toBeChecked();
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Tải lại dữ liệu' }),
+  ).toHaveCount(0);
+  await expect(save).toBeDisabled();
   expect(writes).toBe(1);
 });
 test('self access is protected and global routes cannot be reached by a delegate', async ({

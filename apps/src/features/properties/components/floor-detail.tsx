@@ -63,8 +63,10 @@ export const FloorDetail = ({
         : null;
     try {
       const access = await context.revalidate();
-      if (access?.effectiveCapabilities.includes('property.manage'))
+      if (access?.effectiveCapabilities.includes('property.manage')) {
+        await query.refetch({ throwOnError: true });
         setMode(next);
+      }
     } catch {
       /* Context supplies recovery. */
     } finally {

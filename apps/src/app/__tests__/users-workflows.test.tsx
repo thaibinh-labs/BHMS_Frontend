@@ -156,7 +156,14 @@ test('background detail refetch preserves draft/revision; stale submit is not re
     if (request.method === 'PUT') write();
   });
   await user.click(screen.getByRole('button', { name: 'Lưu thông tin' }));
-  await screen.findByRole('region', { name: 'Khôi phục tài khoản' });
+  await waitFor(() =>
+    expect(
+      screen.getByRole('button', { name: 'Lưu thông tin' }),
+    ).toBeDisabled(),
+  );
+  expect(
+    screen.queryByRole('region', { name: 'Khôi phục tài khoản' }),
+  ).not.toBeInTheDocument();
   expect(name).toHaveValue('Retained draft');
   expect(screen.getByRole('button', { name: 'Lưu thông tin' })).toBeDisabled();
   expect(write).not.toHaveBeenCalled();
@@ -183,7 +190,7 @@ test('unchanged, reason-only, and change-and-revert profile submits send zero wr
   expect(writes).not.toHaveBeenCalled();
 });
 
-test('reactivation without readable access remains inactive and offers separate access repair', async () => {
+test('reactivation without readable access remains inactive and reports failure without recovery actions', async () => {
   mockAccounts[manager].isActive = false;
   mockAccess[manager].assignments = [];
   const { user } = await mount(`/app/users/${manager}?scope=all`);
@@ -196,11 +203,14 @@ test('reactivation without readable access remains inactive and offers separate 
   await user.click(
     within(dialog).getByRole('button', { name: 'Xác nhận kích hoạt lại' }),
   );
+  await waitFor(() =>
+    expect(useNotifications.getState().notifications).toHaveLength(1),
+  );
   expect(
-    await screen.findByRole('link', {
+    screen.queryByRole('link', {
       name: 'Sửa quyền truy cập rồi quay lại tải mới',
     }),
-  ).toHaveAttribute('href', `/app/access/users/${manager}?scope=all`);
+  ).not.toBeInTheDocument();
   expect(mockAccounts[manager].isActive).toBe(false);
 });
 
@@ -310,7 +320,7 @@ test('duplicate onboarding returns to login field, retains profile, and keeps cr
   ).not.toContain('Synthetic-New-123!');
 });
 
-test('unknown create outcome blocks replay, retains non-secret input, and offers account lookup', async () => {
+test('unknown create outcome blocks replay without inline recovery actions', async () => {
   const writes = vi.fn();
   server.use(
     http.post('*/api/v1/users', () => {
@@ -323,13 +333,13 @@ test('unknown create outcome blocks replay, retains non-secret input, and offers
   await screen.findByText(/Kết quả tạo tài khoản chưa xác định/);
   expect(screen.getByRole('button', { name: 'Tạo tài khoản' })).toBeDisabled();
   expect(
-    screen.getByRole('link', { name: 'Tìm tài khoản bằng email (tab mới)' }),
-  ).toHaveAttribute('href', '/app/users?scope=all&q=synthetic%40example.test');
+    screen.queryByRole('link', { name: 'Tìm tài khoản bằng email (tab mới)' }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: 'Đã kiểm tra, chuẩn bị lần tạo mới' }),
+  ).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
   expect(writes).toHaveBeenCalledTimes(1);
-  await user.click(
-    screen.getByRole('button', { name: 'Đã kiểm tra, chuẩn bị lần tạo mới' }),
-  );
-  expect(screen.getByLabelText('Mật khẩu ban đầu')).toHaveValue('');
 });
 
 test('password 429 obeys Retry-After, clears secrets, and does not retry', async () => {
@@ -364,7 +374,7 @@ test('password 429 obeys Retry-After, clears secrets, and does not retry', async
   expect(client.getMutationCache().getAll()).toHaveLength(0);
 });
 
-test('own-password explicit reload confirms discard and never submits a retained credential draft', async () => {
+test('own-password cancel confirms discard and reopening clears the credential draft', async () => {
   const requests = vi.fn();
   server.use(
     http.post('*/api/v1/users/change-password', () => {
@@ -391,13 +401,24 @@ test('own-password explicit reload confirms discard and never submits a retained
   );
   await screen.findByText('Wrong password', { selector: 'form p' });
   await user.type(current, 'retained draft');
-  await user.click(screen.getByRole('button', { name: 'Tải lại dữ liệu' }));
+  expect(
+    screen.queryByRole('button', { name: 'Tải lại dữ liệu' }),
+  ).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Hủy' }));
   await screen.findByRole('alertdialog');
   await user.click(screen.getByRole('button', { name: 'Ở lại' }));
   expect(current).toHaveValue('retained draft');
-  await user.click(screen.getByRole('button', { name: 'Tải lại dữ liệu' }));
+  expect(
+    screen.queryByRole('button', { name: 'Tải lại dữ liệu' }),
+  ).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Hủy' }));
   await user.click(screen.getByRole('button', { name: 'Bỏ thay đổi' }));
-  await waitFor(() => expect(current).toHaveValue(''));
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+  );
+  await user.click(screen.getByRole('button', { name: /Tài khoản:/ }));
+  await user.click(screen.getByRole('menuitem', { name: 'Đổi mật khẩu' }));
+  expect(await screen.findByLabelText('Mật khẩu hiện tại')).toHaveValue('');
   expect(requests).toHaveBeenCalledTimes(1);
 });
 

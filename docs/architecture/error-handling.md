@@ -24,8 +24,10 @@ safe feedback with workflow-owned recovery.
 Query surfaces provide retry where the owning screen supports it. Mutation
 feedback is reported at the command boundary, not during render. Invalid/no-op
 forms stay local. A committed write remains committed if refresh fails: report
-the refresh failure and recover with reads; never replay the write automatically.
-Conflicts preserve drafts until the user explicitly reloads. Credential forms
+the refresh failure and block further writes; never replay the write automatically.
+Forms use notifications and field errors without inline recovery panels, reload buttons,
+structure-inspection actions or manual retry-unlock controls. Conflicts preserve drafts;
+reopen the editor or refresh the page to start with current data. Credential forms
 clear secret fields at their workflow's defined completion or dismissal points.
 
 Render and route error boundaries show a local fallback and reload/retry actions;

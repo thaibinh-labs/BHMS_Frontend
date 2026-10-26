@@ -134,7 +134,7 @@ test('Floor edit clears order to null without altering immutable branch/code', a
     version: 2,
   });
 });
-test('Floor stale draft retains order and reload requires explicit discard', async () => {
+test('Floor stale draft retains order without inline recovery', async () => {
   seed();
   await mount(path());
   await openAction('Chỉnh sửa tầng');
@@ -144,17 +144,25 @@ test('Floor stale draft retains order and reload requires explicit discard', asy
   mockFloors[0].version++;
   mockFloors[0].displayOrder = 7;
   await userEvent.click(dialog.getByRole('button', { name: 'Lưu thay đổi' }));
-  await dialog.findByRole('region', { name: 'Khôi phục tầng' });
+  await waitFor(() =>
+    expect(dialog.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled(),
+  );
+  expect(
+    dialog.queryByRole('region', { name: 'Khôi phục tầng' }),
+  ).not.toBeInTheDocument();
   expect(dialog.getByLabelText('Thứ tự hiển thị')).toHaveValue('9');
   expect(dialog.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
-  await userEvent.click(
-    dialog.getByRole('button', { name: 'Tải lại dữ liệu' }),
-  );
-  await userEvent.click(
-    await screen.findByRole('button', { name: 'Bỏ thay đổi' }),
-  );
+  expect(
+    dialog.queryByRole('button', { name: 'Tải lại dữ liệu' }),
+  ).not.toBeInTheDocument();
+  await userEvent.click(dialog.getByRole('button', { name: 'Hủy' }));
   await waitFor(() =>
-    expect(dialog.getByLabelText('Thứ tự hiển thị')).toHaveValue('7'),
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+  );
+  await openAction('Chỉnh sửa tầng');
+  const reopened = within(await screen.findByRole('dialog'));
+  await waitFor(() =>
+    expect(reopened.getByLabelText('Thứ tự hiển thị')).toHaveValue('7'),
   );
 });
 test('Floor lifecycle requires confirmation, changes only the Floor and accepts fresh revisions', async () => {

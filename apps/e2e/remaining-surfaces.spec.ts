@@ -227,7 +227,7 @@ test('own password locks dismissal while pending, clears secrets after failure, 
   ).toHaveValue('');
   await expect(
     page.getByRole('button', { name: 'Tải lại dữ liệu' }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await page.getByRole('button', { name: 'Hủy', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(account).toBeFocused();
@@ -276,7 +276,7 @@ test('lifecycle confirmation is a draft; pending action keeps its label and bloc
   await releaseWrite(page);
   await expect(
     page.getByRole('button', { name: 'Tải lại dữ liệu' }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await page.getByRole('button', { name: 'Hủy', exact: true }).click();
   await page.getByRole('button', { name: 'Bỏ thay đổi', exact: true }).click();
   await expect(dialog).toHaveCount(0);

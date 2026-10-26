@@ -195,7 +195,12 @@ for (const width of [375, 768, 1440]) {
       .fill('Synthetic parent conflict');
     await dialog.getByRole('checkbox').check();
     await dialog.getByRole('button', { name: 'Xác nhận', exact: true }).click();
-    await expect(dialog.getByText(/Không thể chuyển trạng thái/)).toBeVisible();
+    await expect(
+      page.locator('[data-notification-type="error"]'),
+    ).toContainText('Trạng thái không cho phép thao tác');
+    await expect(
+      dialog.getByRole('button', { name: 'Kiểm tra cấu trúc' }),
+    ).toHaveCount(0);
     await expect(dialog.getByLabel('Lý do', { exact: true })).toHaveValue(
       'Synthetic parent conflict',
     );

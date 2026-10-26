@@ -1,6 +1,6 @@
 import { Check, Plus, Save } from 'lucide-react';
 import * as React from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 
 import {
   FormActionBar,
@@ -8,7 +8,6 @@ import {
   backToListAction,
 } from '@/components/layouts';
 import { ForbiddenState } from '@/components/states';
-import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/form/field-error';
 import { InputField } from '@/components/ui/form/input-field';
 import { useFormChanges } from '@/lib/form-changes';
@@ -22,9 +21,8 @@ import {
   propertyUpdateSchema,
   type PropertyCreate as PropertyCreateInput,
 } from '../api/hierarchy-contracts';
-import { getProperty, propertiesApi } from '../api/properties';
+import { propertiesApi } from '../api/properties';
 import type { Property } from '../api/property-contracts';
-import { useHierarchyRecovery } from '../hooks/use-hierarchy-recovery';
 import { usePropertyCommand } from '../hooks/use-property-command';
 import { propertyHref, propertyReturnHref } from '../lib/property-navigation';
 
@@ -134,7 +132,7 @@ const PropertyCreateForm = ({
   const changes = useFormChanges({ values, initialValues: empty, project });
   const busy = command.busy || command.isRecovering;
   useDirtyForm(!created && changes.changed, busy);
-  const recover = useHierarchyRecovery(command, close);
+
   const back = propertyReturnHref(location.search);
   const leave = (path: string) =>
     guard ? guard.approved(() => navigate(path)) : navigate(path);
@@ -179,57 +177,6 @@ const PropertyCreateForm = ({
             create
           />
         </fieldset>
-        {!permitted && (
-          <p role="alert">
-            Quyền tạo khu trọ đã thay đổi. Bản nháp vẫn được giữ.
-          </p>
-        )}
-        {command.error && (
-          <div role="alert" className="space-y-3">
-            <p>
-              {command.error.kind === 'unexpected'
-                ? 'Chưa xác định kết quả tạo. Kiểm tra danh sách trước khi thử lại.'
-                : 'Không thể lưu thông tin khu trọ. Vui lòng kiểm tra lại.'}
-            </p>
-            {command.blocked && (
-              <>
-                <Button asChild variant="outline">
-                  <Link
-                    to={`/app/properties?${new URLSearchParams({ q: values.code.trim() })}`}
-                  >
-                    Kiểm tra danh sách khu trọ
-                  </Link>
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => command.setError(null)}
-                >
-                  Đã kiểm tra, cho phép thử lại
-                </Button>
-              </>
-            )}
-          </div>
-        )}
-        {created && command.refreshFailed && (
-          <div role="status" className="space-y-3">
-            <p>Đã tạo khu trọ. Chưa tải lại được dữ liệu.</p>
-            <Button
-              type="button"
-              disabled={busy}
-              onClick={() => void recover()}
-            >
-              Thử tải lại dữ liệu
-            </Button>
-            <Button
-              type="button"
-              disabled={busy}
-              onClick={() => leave(propertyHref(created.id, back))}
-            >
-              Mở khu trọ đã tạo
-            </Button>
-          </div>
-        )}
       </HierarchyFormBody>
       <HierarchyFormFooter modal={Boolean(close)}>
         <FormActionBar
@@ -301,9 +248,8 @@ export const PropertyDialog = ({
   const [values, setValues] = React.useState<PropertyCreateInput>(initial);
   const [reason, setReason] = React.useState('');
   const [confirmed, setConfirmed] = React.useState(false);
-  const [loading, setLoading] = React.useState(false);
-  const busy = command.busy || command.isRecovering || loading;
-  const recover = useHierarchyRecovery(command, close);
+  const busy = command.busy || command.isRecovering;
+
   const changes = useFormChanges({ values, initialValues: initial, project });
   const dirty = changes.changed || Boolean(reason) || confirmed;
   const stale = context.property?.version !== snapshot.version;
@@ -330,29 +276,7 @@ export const PropertyDialog = ({
       : snapshot.status === 'active'
         ? 'Ngưng hoạt động khu trọ'
         : 'Kích hoạt lại khu trọ';
-  const reload = () => {
-    const perform = async () => {
-      setLoading(true);
-      try {
-        const next = await getProperty(snapshot.id);
-        command.accept(next);
-        setSnapshot(next);
-        setValues(next);
-        changes.acceptReload(next);
-        setReason('');
-        setConfirmed(false);
-        command.setError(null);
-        command.setErrors({});
-        await context.revalidate();
-      } catch (cause) {
-        command.fail(cause);
-      } finally {
-        setLoading(false);
-      }
-    };
-    if (guard) guard.requestAction(() => void perform());
-    else void perform();
-  };
+
   return (
     <HierarchyFormDialog
       title={title}
@@ -455,50 +379,6 @@ export const PropertyDialog = ({
               </>
             )}
           </fieldset>
-          {(stale || command.error || command.refreshFailed || !permitted) && (
-            <div
-              role="region"
-              aria-label="Khôi phục khu trọ"
-              className="space-y-3 rounded-control border p-3"
-            >
-              <p>
-                {command.refreshFailed
-                  ? 'Đã lưu thay đổi. Chưa tải lại được dữ liệu.'
-                  : !permitted
-                    ? 'Quyền thực hiện đã thay đổi. Bản nháp vẫn được giữ.'
-                    : command.error?.kind === 'lifecycle-conflict'
-                      ? 'Không thể chuyển trạng thái. Kiểm tra cấu trúc đang hoạt động và tải lại.'
-                      : 'Bản nháp vẫn được giữ. Tải lại dữ liệu trước khi tiếp tục.'}
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={busy}
-                onClick={reload}
-              >
-                Tải lại khu trọ
-              </Button>
-              {command.error?.kind === 'lifecycle-conflict' && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={requestClose}
-                >
-                  Xem danh sách tòa nhà
-                </Button>
-              )}
-              {command.refreshFailed && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() => void recover()}
-                >
-                  Thử tải lại dữ liệu
-                </Button>
-              )}
-            </div>
-          )}
         </HierarchyFormBody>
         <HierarchyFormFooter modal>
           <FormActionBar

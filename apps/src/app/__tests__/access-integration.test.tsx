@@ -235,7 +235,7 @@ test('global replacement preserves every untouched assignment and loaded revisio
     ],
   });
 });
-test('a committed update with failed refresh reports one warning and can reload without writing again', async () => {
+test('a committed update with failed refresh reports one warning and blocks replay without recovery controls', async () => {
   const { user } = await mount(`/app/access/users/${manager}?scope=all`);
   const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
   expect(save).toBeDisabled();
@@ -248,7 +248,7 @@ test('a committed update with failed refresh reports one warning and can reload 
   await user.click(
     within(assignments[0]).getByRole('checkbox', { name: /tenant\.manage/ }),
   );
-  let readsFail = true;
+  const readsFail = true;
   server.use(
     http.get(`*/api/v1/users/${manager}/access`, () =>
       readsFail
@@ -267,13 +267,13 @@ test('a committed update with failed refresh reports one warning and can reload 
   expect(mockAccess[manager].assignments[0].extraCapabilities).toContain(
     'tenant.manage',
   );
-  readsFail = false;
-  await user.click(screen.getByRole('button', { name: 'Tải lại dữ liệu' }));
-  await waitFor(() =>
-    expect(
-      screen.queryByRole('region', { name: 'Khôi phục dữ liệu' }),
-    ).not.toBeInTheDocument(),
-  );
+  expect(save).toBeDisabled();
+  expect(
+    screen.queryByRole('button', { name: 'Tải lại dữ liệu' }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('region', { name: 'Khôi phục dữ liệu' }),
+  ).not.toBeInTheDocument();
 });
 test('role footer disables during save and accepts the successful baseline', async () => {
   const { user } = await mount(
@@ -317,7 +317,7 @@ test('role footer disables during save and accepts the successful baseline', asy
     expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled(),
   );
 });
-test('RoleEditor retains guarded conflict recovery after its error notification is dismissed', async () => {
+test('RoleEditor preserves the conflicted draft and blocks replay after notification dismissal', async () => {
   const { user } = await mount(
     `/app/access/roles/${fixtureIds.localRole}?propertyId=${P}`,
     'delegate',
@@ -347,34 +347,17 @@ test('RoleEditor retains guarded conflict recovery after its error notification 
   await user.click(screen.getByRole('button', { name: 'Đóng thông báo' }));
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   expect(
-    screen.getByRole('region', { name: 'Khôi phục dữ liệu' }),
-  ).toBeVisible();
-  expect(grant).toBeChecked();
-  await user.click(screen.getByRole('button', { name: 'Tải lại dữ liệu' }));
-  await screen.findByRole('alertdialog', { name: 'Bỏ thay đổi chưa lưu?' });
-  await user.click(screen.getByRole('button', { name: 'Ở lại' }));
-  expect(grant).toBeChecked();
-  expect(writes).toBe(1);
-  server.use(
-    http.get(
-      `*/api/v1/properties/${P}/roles`,
-      () => new HttpResponse(null, { status: 500 }),
-    ),
-  );
-  await user.click(screen.getByRole('button', { name: 'Tải lại dữ liệu' }));
-  await user.click(await screen.findByRole('button', { name: 'Bỏ thay đổi' }));
+    screen.queryByRole('region', { name: 'Khôi phục dữ liệu' }),
+  ).not.toBeInTheDocument();
   expect(
-    await within(screen.getByRole('region', { name: 'Thông báo' })).findByRole(
-      'alert',
-    ),
-  ).toHaveTextContent('Không thể hoàn tất yêu cầu');
+    screen.queryByRole('button', { name: 'Tải lại dữ liệu' }),
+  ).not.toBeInTheDocument();
   expect(grant).toBeChecked();
-  expect(
-    screen.getByRole('region', { name: 'Khôi phục dữ liệu' }),
-  ).toBeVisible();
+  expect(save).toBeDisabled();
+  fireEvent.submit(screen.getByRole('form', { name: 'Chỉnh sửa vai trò' }));
   expect(writes).toBe(1);
 });
-test('delegated member conflict preserves draft and never automatically resubmits; reload explicitly discards', async () => {
+test('delegated member conflict preserves draft and never resubmits without recovery controls', async () => {
   const { user } = await mount(
     `/app/access/members/${manager}?propertyId=${P}`,
     'delegate',
@@ -398,13 +381,16 @@ test('delegated member conflict preserves draft and never automatically resubmit
     }),
   );
   await user.click(save);
-  await screen.findByRole('region', { name: 'Khôi phục dữ liệu' });
+  await screen.findByRole('alert');
+  expect(
+    screen.queryByRole('region', { name: 'Khôi phục dữ liệu' }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: 'Tải lại dữ liệu' }),
+  ).not.toBeInTheDocument();
   expect(grant).toBeChecked();
-  expect(writes).toBe(1);
-  await user.click(screen.getByRole('button', { name: 'Tải lại dữ liệu' }));
-  await screen.findByRole('alertdialog', { name: 'Bỏ thay đổi chưa lưu?' });
-  await user.click(screen.getByRole('button', { name: 'Bỏ thay đổi' }));
-  await waitFor(() => expect(grant).not.toBeChecked());
+  expect(save).toBeDisabled();
+  await user.click(save);
   expect(writes).toBe(1);
 });
 test('member removal is an explicit destructive action with a scoped confirmation', async () => {
@@ -801,17 +787,22 @@ test.each(['role', 'member'] as const)(
           );
       }
     });
-    await screen.findByRole('region', { name: 'Khôi phục dữ liệu' });
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Lưu thay đổi' }),
+      ).toBeDisabled(),
+    );
+    expect(
+      screen.queryByRole('region', { name: 'Khôi phục dữ liệu' }),
+    ).not.toBeInTheDocument();
     expect(grant).toBeChecked();
     expect(save).toBeDisabled();
     fireEvent.submit(form);
     expect(writes).toBe(0);
-    await user.click(screen.getByRole('button', { name: 'Tải lại dữ liệu' }));
-    await user.click(
-      await screen.findByRole('button', { name: 'Bỏ thay đổi' }),
-    );
-    await waitFor(() => expect(grant).not.toBeChecked());
-    expect(save).toBeDisabled();
+    expect(
+      screen.queryByRole('button', { name: 'Tải lại dữ liệu' }),
+    ).not.toBeInTheDocument();
+    expect(grant).toBeChecked();
     expect(writes).toBe(0);
   },
 );
@@ -990,7 +981,7 @@ test('duplicate Property assignments show a group error and focus without writes
   expect(useNotifications.getState().notifications).toHaveLength(0);
 });
 
-test('an initial authority rejection can recover explicitly after notification dismissal', async () => {
+test('an initial authority rejection stays blocked until the editor is reopened', async () => {
   let reads = 0;
   let deny = true;
   server.use(
@@ -1001,17 +992,25 @@ test('an initial authority rejection can recover explicitly after notification d
         : HttpResponse.json(mockPropertyAccess(fixtureActors.Delegate.id, P));
     }),
   );
-  const { user } = await mount(
+  const { user, router } = await mount(
     `/app/access/members/${manager}?propertyId=${P}`,
     'delegate',
   );
-  const recovery = await screen.findByRole('button', {
-    name: 'Tải lại quyền và dữ liệu',
-  });
-  expect(useNotifications.getState().notifications).toHaveLength(1);
+  await waitFor(() =>
+    expect(useNotifications.getState().notifications).toHaveLength(1),
+  );
+  expect(screen.getByLabelText('Vai trò khu trọ')).toBeDisabled();
   await user.click(screen.getByRole('button', { name: 'Đóng thông báo' }));
   deny = false;
-  await user.click(recovery);
+  expect(
+    screen.queryByRole('button', { name: 'Tải lại quyền và dữ liệu' }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByLabelText('Vai trò khu trọ')).toBeDisabled();
+  await act(() => router.navigate('/app/access?propertyId=' + P));
+  await screen.findByRole('table', { name: 'Danh sách thành viên' });
+  await act(() =>
+    router.navigate('/app/access/members/' + manager + '?propertyId=' + P),
+  );
   await waitFor(() =>
     expect(screen.getByLabelText('Vai trò khu trọ')).toBeEnabled(),
   );
@@ -1053,7 +1052,14 @@ test.each(['property', 'revision'] as const)(
     );
     await user.click(grant);
     await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
-    await screen.findByRole('region', { name: 'Khôi phục dữ liệu' });
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Lưu thay đổi' }),
+      ).toBeDisabled(),
+    );
+    expect(
+      screen.queryByRole('region', { name: 'Khôi phục dữ liệu' }),
+    ).not.toBeInTheDocument();
     expect(grant).toBeChecked();
     expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
     expect(authorityReads).toBe(1);
