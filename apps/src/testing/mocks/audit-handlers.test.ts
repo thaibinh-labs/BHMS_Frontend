@@ -23,7 +23,9 @@ test('synthetic audit-only scope excludes global/Q and retains inactive historic
   const events = await auditApi.list({ propertyId: fixtureIds.propertyA });
   expect(events.items.length).toBeGreaterThan(1);
   expect(
-    events.items.every((event) => event.propertyId === fixtureIds.propertyA),
+    events.items.every(
+      (event) => (event.property?.id ?? null) === fixtureIds.propertyA,
+    ),
   ).toBe(true);
   const actors = await auditApi.actors({ propertyId: fixtureIds.propertyA });
   expect(actors.items).toContainEqual(
@@ -90,7 +92,7 @@ test('synthetic detail demonstrates redaction and stale/unauthenticated failures
   expect(detail).toMatchObject({
     businessReason: null,
     isBusinessReasonRedacted: true,
-    isActorAccessRedacted: true,
+    actorAccessSnapshot: { isRedacted: true },
   });
   expect(
     detail.changes.every(

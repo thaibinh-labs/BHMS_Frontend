@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Plus, Save } from 'lucide-react';
+import { History, Plus, Save } from 'lucide-react';
 import { useLocation, useParams } from 'react-router';
 
 import { FormActionBar } from '@/components/layouts';
@@ -310,6 +310,8 @@ export const RoleEditor = () => {
                 id: 'role-history',
                 kind: 'link',
                 label: 'Lịch sử vai trò',
+                shortLabel: 'Lịch sử',
+                icon: <History aria-hidden="true" />,
                 to: auditEntry(
                   role.propertyId,
                   'Role',

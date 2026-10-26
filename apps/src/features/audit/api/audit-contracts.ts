@@ -9,16 +9,28 @@ export type {
   AuditActorRequest,
 } from '@/lib/audit-search';
 
+const currentIdentitySchema = z.object({
+  code: z.string().nullable(),
+  name: z.string().nullable(),
+});
 export const auditSummarySchema = z.object({
   id: auditIdSchema,
   occurredAtUtc: auditTimestampSchema,
-  actorKind: z.string(),
-  actorId: auditIdSchema.nullable(),
+  actor: z.object({
+    kind: z.string(),
+    id: auditIdSchema.nullable(),
+    currentDisplayName: z.string().nullable(),
+  }),
   action: z.string(),
-  resourceType: z.string(),
-  resourceId: auditIdSchema.nullable(),
-  propertyId: auditIdSchema.nullable(),
-  resourceReference: z.string().nullable(),
+  resource: z.object({
+    type: z.string(),
+    id: auditIdSchema.nullable(),
+    reference: z.string().nullable(),
+    current: currentIdentitySchema.nullable(),
+  }),
+  property: z
+    .object({ id: auditIdSchema, current: currentIdentitySchema.nullable() })
+    .nullable(),
   outcome: z.string(),
   reasonCode: z.string().nullable(),
   workflowReference: z.string().nullable(),
@@ -38,7 +50,8 @@ export const auditDetailSchema = z
   .object({
     event: auditSummarySchema,
     requiredCapability: z.string().nullable(),
-    actor: z.object({
+    actorAccessSnapshot: z.object({
+      isRedacted: z.boolean(),
       kind: z.string(),
       id: auditIdSchema.nullable(),
       roles: z.array(z.object({ id: auditIdSchema, name: z.string() })),
@@ -48,7 +61,6 @@ export const auditDetailSchema = z
     businessReason: z.string().nullable(),
     isBusinessReasonRedacted: z.boolean(),
     traceId: z.string().nullable(),
-    isActorAccessRedacted: z.boolean(),
   })
   .refine(
     (value) => !value.isBusinessReasonRedacted || value.businessReason === null,

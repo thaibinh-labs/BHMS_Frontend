@@ -209,9 +209,9 @@ test('authorized Audit history requests the selected scope', async () => {
   await act(() => router.navigate(`/app/audit?propertyId=${P}`));
   await waitFor(() => expect(auditRequests).toHaveBeenCalledWith(P));
   await waitFor(() =>
-    expect(screen.getByLabelText('Phạm vi nhật ký')).toHaveTextContent(
-      'An Bình',
-    ),
+    expect(
+      screen.getByRole('combobox', { name: /Phạm vi khu trọ:/ }),
+    ).toHaveTextContent('An Bình'),
   );
   expect(auditRequests).toHaveBeenCalledTimes(2);
 });

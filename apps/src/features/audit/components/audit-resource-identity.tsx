@@ -1,0 +1,232 @@
+import { Check, Copy, Info, Pencil, X } from 'lucide-react';
+import * as React from 'react';
+
+import { Button, IconHoverUnderline } from '@/components/ui/button';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+
+import {
+  type AuditResourceSelection,
+  shortAuditResourceId,
+} from '../lib/audit-resource-selection';
+
+export const AuditResourceIdentity = ({
+  selection,
+  typeLabel,
+  onEdit,
+  onRemove,
+}: {
+  selection: AuditResourceSelection;
+  typeLabel: string;
+  onEdit: () => void;
+  onRemove?: () => void;
+}) => {
+  const [open, setOpen] = React.useState(false);
+  const [copyStatus, setCopyStatus] = React.useState('');
+  const [copyAttempt, setCopyAttempt] = React.useState(0);
+  const [identityHelpOpen, setIdentityHelpOpen] = React.useState(false);
+  React.useEffect(() => {
+    if (!copyAttempt) return;
+    const timer = setTimeout(() => setCopyStatus(''), 2_000);
+    return () => clearTimeout(timer);
+  }, [copyAttempt]);
+  const editOnClose = React.useRef(false);
+  const titleId = React.useId();
+  const display =
+    selection.currentLabel ?? `ID ${shortAuditResourceId(selection.id)}`;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(selection.id);
+      setCopyStatus('Đã sao chép ID tài nguyên.');
+    } catch {
+      setCopyStatus('Không thể sao chép ID. Vui lòng thử lại.');
+    } finally {
+      setCopyAttempt((value) => value + 1);
+    }
+  };
+  const copyButton = (
+    <TooltipProvider delayDuration={250}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="group shrink-0 text-primary hover:bg-transparent"
+            aria-label="Sao chép ID tài nguyên"
+            onClick={() => void copy()}
+          >
+            <IconHoverUnderline>
+              {copyStatus.startsWith('Đã') ? (
+                <Check
+                  aria-hidden="true"
+                  className="size-4 text-success motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95"
+                />
+              ) : (
+                <Copy
+                  aria-hidden="true"
+                  className="size-4 motion-safe:animate-in motion-safe:fade-in"
+                />
+              )}
+            </IconHoverUnderline>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>
+          {copyStatus || 'Sao chép ID tài nguyên'}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+  const status = (
+    <p
+      role="status"
+      aria-label="Trạng thái sao chép ID"
+      className="text-xs text-muted-foreground"
+    >
+      {copyStatus}
+    </p>
+  );
+
+  if (!onRemove)
+    return (
+      <div className="grid min-w-0 content-start gap-2 text-sm">
+        <span className="font-medium">Tài nguyên</span>
+        <div
+          role="group"
+          aria-label="Tài nguyên đã chọn"
+          className="flex h-11 min-w-0 items-center gap-1"
+        >
+          <TooltipProvider delayDuration={250}>
+            <Tooltip open={identityHelpOpen} onOpenChange={setIdentityHelpOpen}>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={() => setIdentityHelpOpen((value) => !value)}
+                  className="min-w-0 flex-1 truncate rounded-control text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {selection.currentLabel ?? typeLabel}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>
+                {selection.currentLabel
+                  ? `${selection.currentLabel} · Tên hiện tại khi tra cứu`
+                  : typeLabel}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+          <code className="shrink-0 text-xs text-muted-foreground">
+            ID: {shortAuditResourceId(selection.id)}
+          </code>
+          {copyButton}
+          <TooltipProvider delayDuration={250}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="group shrink-0 text-primary hover:bg-transparent"
+                  aria-label="Chỉnh sửa ID"
+                  onClick={onEdit}
+                >
+                  <IconHoverUnderline>
+                    <Pencil aria-hidden="true" className="size-4" />
+                  </IconHoverUnderline>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Chỉnh sửa ID</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
+        <p
+          role="status"
+          aria-label="Trạng thái sao chép ID"
+          className="sr-only"
+        >
+          {copyStatus}
+        </p>
+      </div>
+    );
+
+  return (
+    <div className="inline-flex min-w-0 max-w-full items-center rounded-control bg-secondary">
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-auto min-h-11 min-w-0 max-w-full px-2 py-1 text-xs sm:min-h-8"
+            aria-label={`Thông tin tài nguyên: ${typeLabel}: ${display}`}
+          >
+            <span className="min-w-0 truncate">
+              {typeLabel}: {display}
+            </span>
+            <Info aria-hidden="true" className="size-3 shrink-0" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="start"
+          aria-labelledby={titleId}
+          className="w-80 max-w-[calc(100vw-2rem)] space-y-3"
+          onCloseAutoFocus={(event) => {
+            if (editOnClose.current) {
+              event.preventDefault();
+              editOnClose.current = false;
+              onEdit();
+            }
+          }}
+        >
+          <p id={titleId} className="break-words text-sm font-medium">
+            {typeLabel}: {selection.currentLabel ?? 'Thông tin tài nguyên'}
+          </p>
+          {selection.currentLabel && (
+            <p className="text-xs text-muted-foreground">
+              Tên hiện tại khi tra cứu; không phải tên tại thời điểm sự kiện.
+            </p>
+          )}
+          <div className="flex min-w-0 items-start gap-1">
+            <div className="min-w-0 flex-1 text-sm">
+              <span className="text-muted-foreground">ID tài nguyên</span>
+              <code className="mt-1 block break-all text-xs">
+                {selection.id}
+              </code>
+            </div>
+            {copyButton}
+          </div>
+          {status}
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            icon={<Pencil aria-hidden="true" className="size-4" />}
+            onClick={() => {
+              editOnClose.current = true;
+              setOpen(false);
+            }}
+          >
+            Chỉnh sửa ID
+          </Button>
+        </PopoverContent>
+      </Popover>
+      <Button
+        type="button"
+        variant="ghost"
+        className="h-auto min-h-11 min-w-11 shrink-0 px-2 py-1 text-xs sm:min-h-8 sm:min-w-8"
+        aria-label="Xóa ID tài nguyên"
+        data-audit-chip="resourceId"
+        onClick={onRemove}
+      >
+        <X aria-hidden="true" className="size-3" />
+      </Button>
+    </div>
+  );
+};

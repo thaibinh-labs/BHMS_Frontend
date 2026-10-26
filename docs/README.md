@@ -92,6 +92,7 @@ Work tracking and decisions; read each document status before implementation.
 
 - [administration-modules-plan](implementation/plans/administration-modules-plan.md)
 - [audit-api-integration-plan](implementation/plans/audit-api-integration-plan.md) - A0-A5 frontend verified; A6 authenticated acceptance blocked on isolated live fixtures.
+- [audit-business-readability-plan](implementation/plans/audit-business-readability-plan.md) — business-first Audit List/Detail, collapsed permission evidence, compatible identity fields, and coordinated backend acceptance.
 - [frontend-architecture-hardening-plan](implementation/plans/frontend-architecture-hardening-plan.md) — architecture findings, ordered refactoring checklists, module boundaries, and acceptance gates.
 - [frontend-maintainability-refactor-plan](implementation/plans/frontend-maintainability-refactor-plan.md) — follow-up R0–R7 checklist; current execution covers authority hardening in R0/R1.
 - [frontend-implementation-strategy](implementation/plans/frontend-implementation-strategy.md)
@@ -146,3 +147,5 @@ Prior audits, migration analysis, and adaptation records; retained for traceabil
 - [session-openapi-adaptation](archive/session-openapi-adaptation.md)
 - [shadcnuikit-source-inventory](archive/shadcnuikit-source-inventory.md)
 - [ui-template-audit](archive/ui-template-audit.md)
+
+- [Audit nested v1 verification](evidence/audit-nested-v1-verification.md) — required nested contract, current-label provenance, local acceptance and coordinated release limits.

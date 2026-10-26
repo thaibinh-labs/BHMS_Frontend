@@ -8,7 +8,6 @@ import { ApiErrorState, EmptyState, LoadingState } from '@/components/states';
 import { Card } from '@/components/ui/card';
 import { auditHref } from '@/config/audit-navigation';
 import type { ApiError } from '@/lib/api-error';
-import { usePropertyContext } from '@/lib/property-context';
 import { auditKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
@@ -17,24 +16,26 @@ import { auditReadPolicy } from '../hooks/use-audit-history';
 import { auditDate } from '../lib/audit-filters';
 import {
   auditActorLabel,
+  auditChangeLabel,
+  auditChangeValue,
   auditLabel,
   auditOutcome,
+  auditCurrentIdentityLabel,
   recordedAuditValue as recorded,
 } from '../lib/audit-presentation';
 
+import { AuditAccessSnapshot } from './audit-access-snapshot';
 import { useAuditInvestigation } from './audit-investigation';
 
 const DetailSection = ({
   title,
-  description,
   children,
 }: {
   title: string;
-  description?: string;
   children: React.ReactNode;
 }) => (
   <Card className="min-w-0 p-card">
-    <PageSection title={title} description={description}>
+    <PageSection title={title}>
       <div className="min-w-0 border-t pt-form">{children}</div>
     </PageSection>
   </Card>
@@ -46,7 +47,7 @@ const Fact = ({
   label: string;
   children: React.ReactNode;
 }) => (
-  <div className="grid min-w-0 gap-1 py-3 first:pt-0 last:pb-0 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
+  <div className="grid min-w-0 gap-1 py-3 first:pt-0 last:pb-0 sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-baseline sm:gap-4">
     <dt className="text-sm text-muted-foreground">{label}</dt>
     <dd className="min-w-0 whitespace-pre-wrap text-sm font-medium [overflow-wrap:anywhere]">
       {children}
@@ -58,8 +59,7 @@ const relatedLink =
 
 export const AuditEventDetail = () => {
   const { actor } = useSession();
-  const context = usePropertyContext();
-  const { location, history, names, deny } = useAuditInvestigation();
+  const { location, history, deny } = useAuditInvestigation();
   const eventId = location.eventId!;
   React.useLayoutEffect(() => {
     document
@@ -86,6 +86,9 @@ export const AuditEventDetail = () => {
   });
   const detail = query.isError || query.isFetching ? undefined : query.data;
   const event = detail?.event;
+  const hasActorName =
+    event?.actor.kind === 'User' &&
+    Boolean(event.actor.id && event.actor.currentDisplayName?.trim());
   const back = auditHref({ ...location, eventId: undefined });
   const investigationHref = (
     filters: typeof location.filters,
@@ -101,7 +104,6 @@ export const AuditEventDetail = () => {
     <PageShell
       title="Chi tiết sự kiện"
       contentWidth="wide"
-      headingPresentation="compact"
       breadcrumbs={[
         { label: 'BHMS', href: '/app' },
         { label: 'Nhật ký', href: back },
@@ -129,88 +131,61 @@ export const AuditEventDetail = () => {
           ))}
         {detail && event && (
           <>
-            <div className="grid min-w-0 items-start gap-section xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-stretch">
-              <DetailSection title="Thông tin sự kiện">
-                <dl className="divide-y">
-                  <Fact label="Hành động">
-                    {auditLabel(history.metadata.data, 'actions', event.action)}
-                  </Fact>
-                  <Fact label="Kết quả">
-                    <StatusBadge {...auditOutcome(event.outcome)} />
-                  </Fact>
-                  <Fact label="Thời điểm">
-                    <time dateTime={event.occurredAtUtc}>
-                      {auditDate(event.occurredAtUtc)} (UTC+07:00)
-                    </time>
-                  </Fact>
-                  <Fact label="Loại tài nguyên">
-                    {auditLabel(
-                      history.metadata.data,
-                      'resourceTypes',
-                      event.resourceType,
+            <DetailSection title="Thông tin sự kiện">
+              <dl className="divide-y">
+                <Fact label="Hành động">
+                  {auditLabel(history.metadata.data, 'actions', event.action)}
+                </Fact>
+                <Fact label="Kết quả">
+                  <StatusBadge {...auditOutcome(event.outcome)} />
+                </Fact>
+                <Fact label="Thời điểm">
+                  <time dateTime={event.occurredAtUtc}>
+                    {auditDate(event.occurredAtUtc)} (UTC+07:00)
+                  </time>
+                </Fact>
+                <Fact label="Loại tài nguyên">
+                  {auditLabel(
+                    history.metadata.data,
+                    'resourceTypes',
+                    event.resource.type,
+                  )}
+                </Fact>
+                <Fact label="Tài nguyên">
+                  {event.resource.reference?.trim()
+                    ? event.resource.reference
+                    : auditCurrentIdentityLabel(event.resource.current) ??
+                      'Không ghi nhận'}
+                  {event.resource.reference?.trim() &&
+                    auditCurrentIdentityLabel(event.resource.current) && (
+                      <span className="mt-1 block text-xs text-muted-foreground">
+                        Hiện tại:{' '}
+                        {auditCurrentIdentityLabel(event.resource.current)}
+                      </span>
                     )}
-                  </Fact>
-                  <Fact label="Tài nguyên">
-                    {recorded(event.resourceReference)}
-                  </Fact>
-                  <Fact label="Phạm vi">
-                    {!event.propertyId
-                      ? 'Toàn hệ thống'
-                      : context.property?.id === event.propertyId
-                        ? `${context.property.code} · ${context.property.name}`
-                        : `ID khu trọ: ${event.propertyId}`}
-                  </Fact>
-                  <Fact label="Tác nhân">{auditActorLabel(event, names)}</Fact>
-                </dl>
-              </DetailSection>
-              <DetailSection
-                title="Quyền tác nhân tại thời điểm sự kiện"
-                description="Thông tin lịch sử, không dùng để xác định quyền hiện tại."
-              >
-                {detail.isActorAccessRedacted && (
-                  <p className="mb-3 text-sm">
-                    Một phần thông tin quyền đã được ẩn.
-                  </p>
+                </Fact>
+                <Fact label="Phạm vi">
+                  {event.property
+                    ? auditCurrentIdentityLabel(event.property.current) ??
+                      'Không ghi nhận'
+                    : 'Toàn hệ thống'}
+                </Fact>
+                <Fact label="Tác nhân">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-3">
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
+                      {hasActorName || event.actor.kind === 'System'
+                        ? auditActorLabel(event)
+                        : 'Không ghi nhận'}
+                    </span>
+                    <AuditAccessSnapshot detail={detail} />
+                  </div>
+                </Fact>
+                {event.reasonCode !== null && (
+                  <Fact label="Mã lý do">{recorded(event.reasonCode)}</Fact>
                 )}
-                <dl className="divide-y">
-                  <Fact label="Vai trò">
-                    {detail.actor.roles.length ? (
-                      <ul className="space-y-2">
-                        {detail.actor.roles.map((role) => (
-                          <li key={role.id}>
-                            {role.name || 'Tên vai trò được ẩn'}
-                            <span className="block text-xs font-normal text-muted-foreground">
-                              {role.id}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : detail.isActorAccessRedacted ? (
-                      'Không có vai trò được phép hiển thị.'
-                    ) : (
-                      'Không ghi nhận vai trò.'
-                    )}
-                  </Fact>
-                  <Fact label="Quyền">
-                    {detail.actor.capabilities.length ? (
-                      <ul className="space-y-2">
-                        {detail.actor.capabilities.map((capability) => (
-                          <li key={capability}>{capability}</li>
-                        ))}
-                      </ul>
-                    ) : detail.isActorAccessRedacted ? (
-                      'Không có quyền được phép hiển thị.'
-                    ) : (
-                      'Không ghi nhận quyền.'
-                    )}
-                  </Fact>
-                </dl>
-              </DetailSection>
-            </div>
-            <DetailSection
-              title="Thay đổi"
-              description="Các dấu Changed, Created, set/unset là giá trị đã rút gọn; không biểu thị nội dung gốc."
-            >
+              </dl>
+            </DetailSection>
+            <DetailSection title="Thay đổi">
               {detail.changes.length ? (
                 <DataTable
                   label="Thay đổi của sự kiện"
@@ -224,7 +199,7 @@ export const AuditEventDetail = () => {
                       id: 'name',
                       header: 'Trường',
                       className: 'min-w-40 max-w-60 [overflow-wrap:anywhere]',
-                      cell: (change) => change.name,
+                      cell: (change) => auditChangeLabel(event, change),
                     },
                     {
                       id: 'before',
@@ -232,9 +207,7 @@ export const AuditEventDetail = () => {
                       className:
                         'min-w-52 max-w-96 whitespace-pre-wrap [overflow-wrap:anywhere]',
                       cell: (change) =>
-                        change.isRedacted
-                          ? 'Nội dung thay đổi được ẩn.'
-                          : recorded(change.before),
+                        auditChangeValue(event, change, 'before'),
                     },
                     {
                       id: 'after',
@@ -242,7 +215,7 @@ export const AuditEventDetail = () => {
                       className:
                         'min-w-52 max-w-96 whitespace-pre-wrap [overflow-wrap:anywhere]',
                       cell: (change) =>
-                        change.isRedacted ? 'Được ẩn' : recorded(change.after),
+                        auditChangeValue(event, change, 'after'),
                     },
                   ]}
                 />
@@ -250,77 +223,60 @@ export const AuditEventDetail = () => {
                 <p className="text-sm">Không ghi nhận thay đổi.</p>
               )}
             </DetailSection>
-            <DetailSection title="Lý do nghiệp vụ">
-              <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
-                {detail.isBusinessReasonRedacted
-                  ? 'Lý do được ẩn.'
-                  : recorded(detail.businessReason)}
-              </p>
-            </DetailSection>
-            <DetailSection
-              title="Điều tra liên quan"
-              description="Chỉ bao gồm sự kiện được phép xem trong phạm vi hiện tại. Tài nguyên chính xác không bao gồm các tài nguyên con."
-            >
-              <div className="flex flex-wrap gap-x-5 gap-y-2">
-                {event.resourceId && (
-                  <Link
-                    className={relatedLink}
-                    to={investigationHref(
-                      {
-                        resourceType: event.resourceType,
-                        resourceId: event.resourceId,
-                      },
-                      'history',
-                    )}
-                  >
-                    Lịch sử tài nguyên
-                  </Link>
-                )}
-                {event.workflowReference && (
-                  <Link
-                    className={relatedLink}
-                    to={investigationHref(
-                      { workflowReference: event.workflowReference },
-                      'history',
-                    )}
-                  >
-                    Lịch sử workflow
-                  </Link>
-                )}
-                {event.actorKind === 'User' && event.actorId && (
-                  <Link
-                    className={relatedLink}
-                    to={investigationHref({ actorId: event.actorId }, 'recent')}
-                  >
-                    Thao tác của tác nhân · 7 ngày
-                  </Link>
-                )}
-                {!event.resourceId &&
-                  !event.workflowReference &&
-                  !event.actorId && (
-                    <p className="text-sm">
-                      Không ghi nhận tham chiếu liên quan.
-                    </p>
-                  )}
-              </div>
-            </DetailSection>
-            <DetailSection title="Thông tin kỹ thuật">
+            <DetailSection title="Thông tin bổ sung">
               <dl className="divide-y">
-                <Fact label="ID sự kiện">{event.id}</Fact>
-                <Fact label="Mã hành động">{event.action}</Fact>
-                <Fact label="Mã loại tài nguyên">{event.resourceType}</Fact>
-                <Fact label="ID tài nguyên">{recorded(event.resourceId)}</Fact>
-                <Fact label="ID khu trọ">{recorded(event.propertyId)}</Fact>
-                <Fact label="Loại tác nhân">{event.actorKind}</Fact>
-                <Fact label="ID tác nhân">{recorded(event.actorId)}</Fact>
-                <Fact label="Workflow">
-                  {recorded(event.workflowReference)}
+                <Fact label="Lý do nghiệp vụ">
+                  {detail.isBusinessReasonRedacted
+                    ? 'Lý do được ẩn.'
+                    : recorded(detail.businessReason)}
                 </Fact>
-                <Fact label="Mã lý do">{recorded(event.reasonCode)}</Fact>
-                <Fact label="Quyền yêu cầu khi ghi nhận">
-                  {recorded(detail.requiredCapability)}
+                <Fact label="Điều tra liên quan">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1">
+                    {event.resource.id && (
+                      <Link
+                        className={relatedLink}
+                        to={investigationHref(
+                          {
+                            resourceType: event.resource.type,
+                            resourceId: event.resource.id,
+                          },
+                          'history',
+                        )}
+                      >
+                        Lịch sử tài nguyên
+                      </Link>
+                    )}
+                    {event.workflowReference && (
+                      <Link
+                        className={relatedLink}
+                        to={investigationHref(
+                          { workflowReference: event.workflowReference },
+                          'history',
+                        )}
+                      >
+                        Lịch sử workflow
+                      </Link>
+                    )}
+                    {event.actor.kind === 'User' && event.actor.id && (
+                      <Link
+                        className={relatedLink}
+                        to={investigationHref(
+                          { actorId: event.actor.id },
+                          'recent',
+                        )}
+                      >
+                        Thao tác của tác nhân · 7 ngày
+                      </Link>
+                    )}
+                    {!event.resource.id &&
+                      !event.workflowReference &&
+                      !event.actor.id && (
+                        <p className="text-sm">
+                          Không ghi nhận tham chiếu liên quan.
+                        </p>
+                      )}
+                  </div>
                 </Fact>
-                <Fact label="Trace ID">{recorded(detail.traceId)}</Fact>
               </dl>
             </DetailSection>
           </>

@@ -43,6 +43,8 @@ export type DataTableProps<Row> = {
   pagination?: PaginationMetadata;
   onPageChange?: (page: number) => void;
   rowActions?: (row: Row) => React.ReactNode;
+  /** Pointer enhancement; retain an explicit link or button for keyboard access. */
+  onRowClick?: (row: Row, event: React.MouseEvent<HTMLTableRowElement>) => void;
   label?: string;
 };
 export const DataTable = <Row,>({
@@ -53,6 +55,7 @@ export const DataTable = <Row,>({
   pagination,
   onPageChange,
   rowActions,
+  onRowClick,
   label,
 }: DataTableProps<Row>) => {
   if (state === 'loading') return <LoadingState label="Đang tải danh sách…" />;
@@ -82,7 +85,35 @@ export const DataTable = <Row,>({
         </TableHeader>
         <TableBody>
           {data.map((row) => (
-            <TableRow key={getRowId(row)}>
+            <TableRow
+              key={getRowId(row)}
+              className={
+                onRowClick
+                  ? 'cursor-pointer focus-within:bg-muted/50'
+                  : undefined
+              }
+              onClick={
+                onRowClick
+                  ? (event) => {
+                      if (
+                        event.defaultPrevented ||
+                        event.button !== 0 ||
+                        event.ctrlKey ||
+                        event.metaKey ||
+                        event.shiftKey ||
+                        event.altKey ||
+                        window.getSelection()?.toString() ||
+                        (event.target instanceof Element &&
+                          event.target.closest(
+                            'a, button, input, select, textarea, label, summary, [role="button"], [role="link"], [role="checkbox"], [role="switch"], [role="combobox"], [role="menuitem"], [contenteditable]:not([contenteditable="false"]), [data-row-click-ignore]',
+                          ))
+                      )
+                        return;
+                      onRowClick(row, event);
+                    }
+                  : undefined
+              }
+            >
               {columns.map((column) => (
                 <TableCell className={column.className} key={column.id}>
                   {column.cell(row)}

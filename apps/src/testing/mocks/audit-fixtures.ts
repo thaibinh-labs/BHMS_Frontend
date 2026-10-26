@@ -24,6 +24,14 @@ export const auditFixtureDetails: AuditDetail[] = Array.from(
   (_, index) => {
     const unknown = index === 4;
     const system = index === 5;
+    const propertyId =
+      index === 0
+        ? null
+        : index === 3
+          ? fixtureIds.propertyB
+          : fixtureIds.propertyA;
+    const current =
+      index === 3 ? { code: 'B-HIENTAI', name: 'Khu B hiện tại' } : null;
     return {
       event: {
         id: `50000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
@@ -31,29 +39,35 @@ export const auditFixtureDetails: AuditDetail[] = Array.from(
           index === 6
             ? '2025-01-01T08:00:00Z'
             : `2026-10-${21 - index}T08:00:00Z`,
-        actorKind: system ? 'System' : 'User',
-        actorId: system
-          ? null
-          : index === 2
-            ? auditInactiveActorId
-            : fixtureActors.Owner.id,
-        action: unknown ? 'Historical.CustomAction' : 'Property.Updated',
-        resourceType: unknown ? 'HistoricalResource' : 'Property',
-        resourceId: index === 3 ? fixtureIds.propertyB : fixtureIds.propertyA,
-        propertyId:
-          index === 0
-            ? null
-            : index === 3
-              ? fixtureIds.propertyB
-              : fixtureIds.propertyA,
-        resourceReference: null,
+        action: unknown ? 'Historical.CustomAction' : 'property.update',
         outcome: index === 2 ? 'Denied' : 'Succeeded',
         reasonCode: index === 2 ? 'insufficient_capability' : null,
         workflowReference:
           index === 1 || index === 3 ? 'synthetic-workflow-1' : null,
+        actor: {
+          kind: system ? 'System' : 'User',
+          id: system
+            ? null
+            : index === 2
+              ? auditInactiveActorId
+              : fixtureActors.Owner.id,
+          currentDisplayName: system
+            ? null
+            : index === 2
+              ? 'Nguyễn Minh An'
+              : 'Chủ hệ thống',
+        },
+        resource: {
+          type: unknown ? 'HistoricalResource' : 'Property',
+          id: index === 3 ? fixtureIds.propertyB : fixtureIds.propertyA,
+          reference: null,
+          current,
+        },
+        property: propertyId === null ? null : { id: propertyId, current },
       },
       requiredCapability: 'property.manage',
-      actor: {
+      actorAccessSnapshot: {
+        isRedacted: unknown,
         kind: system ? 'System' : 'User',
         id: system
           ? null
@@ -61,7 +75,11 @@ export const auditFixtureDetails: AuditDetail[] = Array.from(
             ? auditInactiveActorId
             : fixtureActors.Owner.id,
         roles: [{ id: fixtureIds.ownerRole, name: unknown ? '' : 'Owner' }],
-        capabilities: unknown ? [] : ['property.manage'],
+        capabilities: unknown
+          ? []
+          : index === 1 || index === 3
+            ? [...fixtureActors.Owner.globalCapabilities]
+            : ['property.manage'],
       },
       changes: [
         {
@@ -74,22 +92,21 @@ export const auditFixtureDetails: AuditDetail[] = Array.from(
       businessReason: unknown ? null : 'Dữ liệu kiểm tra tổng hợp',
       isBusinessReasonRedacted: unknown,
       traceId: `synthetic-audit-${index + 1}`,
-      isActorAccessRedacted: unknown,
     };
   },
 );
 export const auditFixtureOptions: AuditFilterOptions = {
   actions: [
-    { code: 'Property.Updated', label: 'Cập nhật khu trọ' },
+    { code: 'property.update', label: 'Update property' },
     { code: 'Historical.CustomAction', label: 'Historical.CustomAction' },
   ],
-  resourceTypes: [{ code: 'Property', label: 'Khu trọ' }],
+  resourceTypes: [{ code: 'Property', label: 'Property' }],
   outcomes: [
-    { code: 'Succeeded', label: 'Thành công' },
-    { code: 'Denied', label: 'Bị từ chối' },
+    { code: 'Succeeded', label: 'Succeeded' },
+    { code: 'Denied', label: 'Denied' },
   ],
   actorKinds: [
-    { code: 'User', label: 'Người dùng' },
-    { code: 'System', label: 'Hệ thống' },
+    { code: 'User', label: 'User' },
+    { code: 'System', label: 'System' },
   ],
 };

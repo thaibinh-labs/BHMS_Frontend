@@ -1,5 +1,29 @@
 # I0–I2 integration record — 2026-10-06
 
+Audit nested v1 update, 2026-10-25: list items and detail.event require nested actor,
+resource and nullable property objects. Current labels are explicitly read-time data; recorded
+references and actorAccessSnapshot remain evidence. The snapshot owns isRedacted; the previous
+root actor/isActorAccessRedacted and flat summary identity fields are removed. No older-response
+fallback or directory/cache name resolution is supported. Requests and cursor pagination remain
+unchanged. Event/detail query keys carry nested-v1 to isolate incompatible cached data.
+This is a coordinated breaking backend/frontend cutover requiring reload and joint rollback.
+See the [current backend contract](../../../BHMS_Backend/docs/integration/audit/audit-read-api-contract.md).
+Local acceptance and deployment are recorded separately.
+
+Previous baseline (superseded response shape):
+
+Audit usability update, 2026-10-24: list/detail accept the optional nullable
+`actorDisplayName` from the current backend contract. Event names use the supplied
+current name; an explicit null does not reuse a stale picker name. Older responses
+retain the existing remembered-name/ID fallback. Audit-owned Vietnamese labels
+resolve exact codes before English API labels and raw-code fallback, across filter
+options, applied filters, results and detail. Documented change fields/statuses/
+markers receive contextual translations; custom text, unknown values, redaction,
+empty/null distinctions and packed access histories retain their evidence semantics.
+Routes, requests, cursor handling and actor/access-version/Property cache boundaries
+are unchanged. See the [usability verification record](../evidence/audit-read-usability-verification.md)
+for executed checks and the separate live-acceptance boundary.
+
 Audit update, 2026-10-22: A0-A5 implement and frontend-verify all four released Audit read workflows:
 scoped history, actor lookup, filter metadata, and URL-linked event inspection.
 The UI redesign uses `/app/audit/:eventId`, a shared transient list/detail session,

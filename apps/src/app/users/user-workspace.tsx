@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Activity, History } from 'lucide-react';
 import * as React from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 
@@ -109,6 +110,8 @@ export const UserWorkspace = ({ id }: { id: string }) => {
                 id: 'user-history',
                 kind: 'link' as const,
                 label: 'Lịch sử về người dùng',
+                shortLabel: 'Lịch sử',
+                icon: <History aria-hidden="true" />,
                 to: auditEntry(
                   null,
                   'User',
@@ -120,6 +123,8 @@ export const UserWorkspace = ({ id }: { id: string }) => {
                 id: 'actor-history',
                 kind: 'link' as const,
                 label: 'Thao tác của người dùng',
+                shortLabel: 'Thao tác',
+                icon: <Activity aria-hidden="true" />,
                 to: auditHref({
                   propertyId: null,
                   filters: { actorId: id },

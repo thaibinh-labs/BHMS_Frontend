@@ -94,7 +94,7 @@ test('technical IDs stay hidden until explicitly opened and submit unchanged', a
   ).toBeInTheDocument();
   expect(screen.queryByDisplayValue(P)).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: /Bộ lọc nâng cao/ }));
-  expect(screen.getByText('Tài nguyên đã chọn')).toBeInTheDocument();
+  expect(screen.getByText('ID: 10000000…00000001')).toBeInTheDocument();
   expect(screen.queryByDisplayValue(P)).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Nhập ID chính xác' }));
   expect(screen.getByLabelText('ID tài nguyên')).toHaveValue(P);
@@ -126,6 +126,52 @@ test('validation reveals advanced controls and focuses the required resource typ
   expect(
     screen.getByRole('combobox', { name: 'Loại tài nguyên' }),
   ).toHaveFocus();
+  expect(apply).not.toHaveBeenCalled();
+});
+
+test('nested disclosures support keyboard toggling and retain draft values', async () => {
+  const { user, apply } = setup();
+  const advanced = screen.getByRole('button', { name: 'Bộ lọc nâng cao' });
+  expect(advanced).toHaveAttribute('aria-expanded', 'false');
+  expect(
+    screen.queryByRole('region', { name: /Bộ lọc nâng cao/ }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: 'Nhập ID chính xác' }),
+  ).not.toBeInTheDocument();
+
+  await user.click(advanced);
+  const advancedRegion = screen.getByRole('region', {
+    name: /Bộ lọc nâng cao/,
+  });
+  expect(advanced).toHaveAttribute('aria-controls', advancedRegion.id);
+  expect(
+    within(advancedRegion).getByRole('combobox', { name: 'Loại tài nguyên' }),
+  ).toBeVisible();
+  const technical = within(advancedRegion).getByRole('button', {
+    name: 'Nhập ID chính xác',
+  });
+  expect(technical).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByLabelText('ID tài nguyên')).not.toBeInTheDocument();
+
+  await user.click(technical);
+  const technicalRegion = within(advancedRegion).getByRole('region', {
+    name: 'Nhập ID chính xác',
+  });
+  expect(technical).toHaveAttribute('aria-controls', technicalRegion.id);
+  await user.type(within(technicalRegion).getByLabelText('ID tài nguyên'), P);
+  await user.click(technical);
+  expect(screen.queryByLabelText('ID tài nguyên')).not.toBeInTheDocument();
+  await user.keyboard('{Enter}');
+  expect(screen.getByLabelText('ID tài nguyên')).toHaveValue(P);
+
+  await user.click(advanced);
+  expect(
+    screen.queryByRole('region', { name: 'Nhập ID chính xác' }),
+  ).not.toBeInTheDocument();
+  await user.keyboard(' ');
+  expect(technical).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByLabelText('ID tài nguyên')).toHaveValue(P);
   expect(apply).not.toHaveBeenCalled();
 });
 test('does not count the implied User kind twice or the default batch size', async () => {

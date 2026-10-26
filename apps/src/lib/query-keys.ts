@@ -85,7 +85,16 @@ export const auditKeys = {
     propertyId: string | null,
     filters: Readonly<AuditFilters>,
     runId: string,
-  ) => actorQueryKey(actor, 'audit', propertyId, 'events', filters, runId),
+  ) =>
+    actorQueryKey(
+      actor,
+      'audit',
+      propertyId,
+      'events',
+      filters,
+      runId,
+      'nested-v1',
+    ),
   actors: (
     actor: QueryActor,
     propertyId: string | null,
@@ -93,7 +102,7 @@ export const auditKeys = {
     runId: string,
   ) => actorQueryKey(actor, 'audit', propertyId, 'actors', filters, runId),
   detail: (actor: QueryActor, propertyId: string | null, eventId: string) =>
-    actorQueryKey(actor, 'audit', propertyId, 'detail', eventId),
+    actorQueryKey(actor, 'audit', propertyId, 'detail', eventId, 'nested-v1'),
   filterOptions: (actor: QueryActor, propertyId: string | null) =>
     actorQueryKey(actor, 'audit', propertyId, 'filter-options'),
 };
@@ -152,8 +161,18 @@ export const isAppQueryKey = (key: readonly unknown[]): key is AppQueryKey => {
       if (key[4] !== null && !parent) return false;
       if (key[5] === 'filter-options') return key.length === 6;
       if (key[5] === 'detail')
-        return key.length === 7 && typeof key[6] === 'string';
-      if (key.length !== 8 || typeof key[7] !== 'string') return false;
+        return (
+          key.length === 8 &&
+          typeof key[6] === 'string' &&
+          key[7] === 'nested-v1'
+        );
+      if (
+        typeof key[7] !== 'string' ||
+        (key[5] === 'events'
+          ? key.length !== 9 || key[8] !== 'nested-v1'
+          : key.length !== 8)
+      )
+        return false;
       const parsed =
         key[5] === 'events'
           ? auditFiltersSchema.safeParse(key[6])

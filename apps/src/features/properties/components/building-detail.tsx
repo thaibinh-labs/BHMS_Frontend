@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { CirclePause, CirclePlay, Pencil } from 'lucide-react';
+import { CirclePause, CirclePlay, History, Pencil } from 'lucide-react';
 import * as React from 'react';
 import { Link, useLocation } from 'react-router';
 
@@ -81,21 +81,6 @@ export const BuildingDetail = ({
         { label: item?.name ?? 'Tòa nhà' },
       ]}
       actions={[
-        ...(item && !query.isError && context.can('audit.read')
-          ? [
-              {
-                id: 'audit-history',
-                kind: 'link' as const,
-                label: 'Lịch sử thao tác',
-                to: auditEntry(
-                  propertyId,
-                  'Building',
-                  id,
-                  location.pathname + location.search,
-                ),
-              },
-            ]
-          : []),
         backToListAction(back),
         ...(item && !query.isError && context.can('property.manage')
           ? [
@@ -141,6 +126,23 @@ export const BuildingDetail = ({
                     ? 'Kích hoạt khu trọ trước.'
                     : undefined,
                 onSelect: () => void open('lifecycle'),
+              },
+            ]
+          : []),
+        ...(item && !query.isError && context.can('audit.read')
+          ? [
+              {
+                id: 'audit-history',
+                kind: 'link' as const,
+                label: 'Lịch sử thao tác',
+                shortLabel: 'Lịch sử',
+                icon: <History aria-hidden="true" />,
+                to: auditEntry(
+                  propertyId,
+                  'Building',
+                  id,
+                  location.pathname + location.search,
+                ),
               },
             ]
           : []),

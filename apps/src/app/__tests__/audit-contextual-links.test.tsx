@@ -96,9 +96,20 @@ test.each(['Property', 'Building', 'Floor'])(
           : floor,
     );
     await user.click(link);
-    await user.click(
-      await screen.findByRole('button', { name: 'Quay lại tài nguyên' }),
-    );
+    const back = await screen.findByRole('link', {
+      name: 'Quay lại tài nguyên',
+    });
+    expect(back).toHaveTextContent('Quay lại');
+    expect(
+      within(screen.getByRole('group', { name: 'Thao tác trang' })).getByRole(
+        'link',
+        { name: 'Quay lại tài nguyên' },
+      ),
+    ).toBe(back);
+    expect(
+      screen.queryByRole('button', { name: 'Về nhật ký chung' }),
+    ).not.toBeInTheDocument();
+    await user.click(back);
     await waitFor(() =>
       expect(
         router.state.location.pathname + router.state.location.search,

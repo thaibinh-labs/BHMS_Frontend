@@ -70,7 +70,7 @@ const event = (number: number, propertyId: string | null = null) => ({
   ...auditFixtureDetails[1].event,
   id: `70000000-0000-4000-8000-${String(number).padStart(12, '0')}`,
   action: `Action.${number}`,
-  propertyId,
+  property: propertyId === null ? null : { id: propertyId, current: null },
 });
 const historyTable = () =>
   screen.findByRole('table', { name: 'Lịch sử thao tác' });
@@ -89,12 +89,12 @@ const enterCode = async (
   value: string,
 ) => {
   await user.click(screen.getByRole('combobox', { name: label }));
-  await user.type(
+  await user.click(
     screen.getByRole('combobox', {
       name: `Tìm ${label.toLocaleLowerCase('vi-VN')}`,
     }),
-    value,
   );
+  await user.paste(value);
   await user.click(screen.getByRole('option', { name: value }));
 };
 
@@ -111,10 +111,18 @@ test('prepares filters locally, applies one committed search, removes chips, and
   await enterCode(user, 'Hành động', 'Historical.CustomAction');
   await selectAudit(user, 'Kết quả', 'Bị từ chối');
   expect(calls).toHaveLength(1);
+  expect(screen.queryByLabelText('Bộ lọc đã áp dụng')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Áp dụng bộ lọc' }));
   await waitFor(() => expect(calls).toHaveLength(2));
   expect(calls[1].searchParams.get('Action')).toBe('Historical.CustomAction');
   expect(calls[1].searchParams.get('Outcome')).toBe('Denied');
+  const form = screen.getByRole('form', { name: 'Bộ lọc nhật ký' });
+  const chips = within(form).getByLabelText('Bộ lọc đã áp dụng');
+  expect(
+    chips.compareDocumentPosition(
+      within(form).getByRole('button', { name: 'Áp dụng bộ lọc' }),
+    ) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
   await user.click(screen.getByRole('button', { name: /Xóa Hành động/ }));
   await waitFor(() => expect(calls).toHaveLength(3));
   expect(screen.getByRole('button', { name: /Xóa Kết quả/ })).toHaveFocus();
@@ -125,6 +133,86 @@ test('prepares filters locally, applies one committed search, removes chips, and
       'Historical.CustomAction',
     ),
   );
+});
+
+test('header return survives applying filters and broadening a contextual search', async () => {
+  const source = `/app/users/${fixtureActors.Manager.id}?scope=all`;
+  const { user, router } = await mount(
+    `/app/audit?scope=all&range=history&resourceType=User&resourceId=${fixtureActors.Manager.id}&returnTo=${encodeURIComponent(source)}`,
+  );
+  await screen.findByRole('form', { name: 'Bộ lọc nhật ký' });
+  const header = screen.getByRole('group', { name: 'Thao tác trang' });
+  expect(
+    within(header).getByRole('link', { name: 'Quay lại tài nguyên' }),
+  ).toHaveAttribute('href', source);
+  await selectAudit(user, 'Kết quả', 'Bị từ chối');
+  await user.click(screen.getByRole('button', { name: 'Áp dụng bộ lọc' }));
+  await screen.findByRole('button', { name: /Xóa Kết quả/ });
+  expect(
+    new URLSearchParams(router.state.location.search).get('returnTo'),
+  ).toBe(source);
+  await user.click(screen.getByRole('button', { name: /Xóa Loại tài nguyên/ }));
+  await waitFor(() =>
+    expect(
+      new URLSearchParams(router.state.location.search).has('resourceId'),
+    ).toBe(false),
+  );
+  expect(
+    new URLSearchParams(router.state.location.search).get('returnTo'),
+  ).toBe(source);
+  expect(
+    within(header).getByRole('link', { name: 'Quay lại tài nguyên' }),
+  ).toHaveAttribute('href', source);
+});
+
+test('selected resource identity exposes the full ID and opens exact entry without applying filters', async () => {
+  const calls = vi.fn();
+  const selected = {
+    ...auditFixtureDetails[1].event,
+    resource: {
+      type: 'Building',
+      id: P,
+      reference: 'Historical reference',
+      current: { code: 'B1', name: 'Tòa A' },
+    },
+  };
+  server.use(
+    http.get(`*${apiRoutes.audit.collection}`, () => {
+      calls();
+      return HttpResponse.json(page([selected]));
+    }),
+  );
+  const { user } = await mount(
+    `/app/audit?scope=all&range=history&resourceType=Building&resourceId=${P}`,
+  );
+  await historyTable();
+  const chips = screen.getByLabelText('Bộ lọc đã áp dụng');
+  const trigger = within(chips).getByRole('button', {
+    name: /Thông tin tài nguyên/,
+  });
+  expect(trigger).toHaveTextContent('Tòa nhà: B1 · Tòa A');
+  expect(chips).not.toHaveTextContent('Historical reference');
+  expect(screen.queryByLabelText('ID tài nguyên')).not.toBeInTheDocument();
+  await user.click(trigger);
+  const dialog = screen.getByRole('dialog');
+  expect(within(dialog).getByText(P)).toBeVisible();
+  await user.click(
+    within(dialog).getByRole('button', { name: 'Chỉnh sửa ID' }),
+  );
+  await waitFor(() =>
+    expect(screen.getByLabelText('ID tài nguyên')).toHaveFocus(),
+  );
+  expect(screen.getByLabelText('ID tài nguyên')).toHaveValue(P);
+  expect(screen.getByRole('button', { name: 'Áp dụng bộ lọc' })).toBeDisabled();
+  expect(calls).toHaveBeenCalledOnce();
+  await user.clear(screen.getByLabelText('ID tài nguyên'));
+  await user.type(screen.getByLabelText('ID tài nguyên'), fixtureIds.propertyB);
+  const advanced = screen.getByRole('region', { name: /Bộ lọc nâng cao/ });
+  expect(advanced).not.toHaveTextContent('B1 · Tòa A');
+  expect(
+    within(chips).getByRole('button', { name: /Thông tin tài nguyên/ }),
+  ).toHaveTextContent('B1 · Tòa A');
+  expect(calls).toHaveBeenCalledOnce();
 });
 
 test('validates custom dates and resource dependencies before requests, with inline focus', async () => {
@@ -178,7 +266,7 @@ test('cursor Next is cursor-only; Previous reuses visited rows and Refresh disca
   await user.click(screen.getByRole('button', { name: 'Trước' }));
   await screen.findByText('Action.1');
   expect(calls).toHaveLength(2);
-  await user.click(screen.getByRole('button', { name: 'Làm mới nhật ký' }));
+  await user.click(screen.getByRole('button', { name: 'Làm mới' }));
   await waitFor(() => expect(calls).toHaveLength(3));
   expect(calls[2].searchParams.has('Cursor')).toBe(false);
   expect(screen.getByRole('button', { name: 'Trước' })).toBeDisabled();
@@ -338,7 +426,7 @@ test('authorization loss on refresh immediately hides cached evidence', async ()
   const { user } = await mount();
   await screen.findByText('Action.1');
   denied = true;
-  await user.click(screen.getByRole('button', { name: 'Làm mới nhật ký' }));
+  await user.click(screen.getByRole('button', { name: 'Làm mới' }));
   await screen.findByText('Không có quyền truy cập');
   expect(screen.queryByText('Action.1')).not.toBeInTheDocument();
 });
@@ -357,7 +445,7 @@ test('recovery keeps evidence hidden until authority and metadata succeed, then 
   const { user } = await mount();
   await historyTable();
   denied = true;
-  await user.click(screen.getByRole('button', { name: 'Làm mới nhật ký' }));
+  await user.click(screen.getByRole('button', { name: 'Làm mới' }));
   const retry = await screen.findByRole('button', {
     name: 'Kiểm tra lại quyền truy cập',
   });
@@ -682,7 +770,7 @@ test('additional actor results use cursor-only lookup and selected names survive
   ).toBeInTheDocument();
 });
 
-test('full resource history keeps its target when clearing filters and can return to central history', async () => {
+test('contextual reset keeps its target and removing resource chips broadens the search', async () => {
   const { user, router } = await mount(
     `/app/audit?scope=all&range=history&resourceType=Property&resourceId=${P}&outcome=Denied`,
   );
@@ -699,11 +787,17 @@ test('full resource history keeps its target when clearing filters and can retur
   expect(
     new URLSearchParams(router.state.location.search).get('resourceId'),
   ).toBe(P);
-  await user.click(screen.getByRole('button', { name: 'Về nhật ký chung' }));
+  expect(
+    screen.queryByRole('button', { name: 'Về nhật ký chung' }),
+  ).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: /Xóa Loại tài nguyên/ }));
   await waitFor(() =>
     expect(
       new URLSearchParams(router.state.location.search).has('resourceId'),
     ).toBe(false),
+  );
+  expect(new URLSearchParams(router.state.location.search).get('range')).toBe(
+    'recent',
   );
 });
 
@@ -731,10 +825,9 @@ test('event inspection is lazy and Back/Forward retains the visited cursor page'
   expect(detailCalls).not.toHaveBeenCalled();
   await user.click(screen.getByRole('button', { name: 'Tiếp' }));
   await waitFor(() => expect(lists).toHaveLength(2));
-  const opener = screen.getByRole('link', {
-    name: new RegExp(`Xem sự kiện ${detail.event.id}`),
-  });
-  await user.click(opener);
+  const table = await historyTable();
+  expect(within(table).getAllByRole('link')).toHaveLength(1);
+  await user.click(within(table).getByRole('cell', { name: 'Chủ hệ thống' }));
   const panel = await screen.findByRole('region', { name: 'Chi tiết sự kiện' });
   await within(panel).findByText('Dữ liệu kiểm tra tổng hợp');
   expect(detailCalls).toHaveBeenCalledTimes(1);
@@ -751,6 +844,13 @@ test('event inspection is lazy and Back/Forward retains the visited cursor page'
   );
   await historyTable();
   expect(screen.getByRole('button', { name: 'Trước' })).toBeEnabled();
+  await waitFor(() =>
+    expect(
+      screen.getByRole('link', {
+        name: `Xem chi tiết sự kiện ${detail.event.id}`,
+      }),
+    ).toHaveFocus(),
+  );
   await act(() => router.navigate(1));
   await screen.findByRole('region', { name: 'Chi tiết sự kiện' });
   await waitFor(() => expect(detailCalls).toHaveBeenCalledTimes(2));
@@ -816,8 +916,12 @@ test.each(Array.from({ length: 8 }, (_, bits) => bits))(
           ],
           businessReason: reasonHidden ? null : 'visible-reason',
           isBusinessReasonRedacted: reasonHidden,
-          actor: { ...original.actor, roles: [], capabilities: [] },
-          isActorAccessRedacted: accessHidden,
+          actorAccessSnapshot: {
+            ...original.actorAccessSnapshot,
+            roles: [],
+            capabilities: [],
+            isRedacted: accessHidden,
+          },
         }),
       ),
     );
@@ -827,6 +931,12 @@ test.each(Array.from({ length: 8 }, (_, bits) => bits))(
     });
     await within(panel).findByRole('heading', {
       name: 'Thay đổi',
+    });
+    await userEvent.click(
+      within(panel).getByRole('button', { name: 'Chi tiết quyền' }),
+    );
+    const permissions = screen.getByRole('dialog', {
+      name: 'Quyền tác nhân tại thời điểm sự kiện',
     });
     if (changeHidden)
       expect(
@@ -851,14 +961,14 @@ test.each(Array.from({ length: 8 }, (_, bits) => bits))(
       ),
     ).toBeVisible();
     expect(
-      within(panel).getByText(
+      within(permissions).getByText(
         accessHidden
           ? 'Không có vai trò được phép hiển thị.'
           : 'Không ghi nhận vai trò.',
       ),
     ).toBeVisible();
     expect(
-      within(panel).getByText(
+      within(permissions).getByText(
         accessHidden
           ? 'Không có quyền được phép hiển thị.'
           : 'Không ghi nhận quyền.',
@@ -918,7 +1028,7 @@ test.each(['resource', 'actor'])(
       target === 'resource' ? 'history' : 'recent',
     );
     expect(params.get(target === 'resource' ? 'resourceId' : 'actorId')).toBe(
-      target === 'resource' ? detail.event.resourceId : detail.event.actorId,
+      target === 'resource' ? detail.event.resource.id : detail.event.actor.id,
     );
   },
 );
@@ -935,7 +1045,7 @@ test.each(['id', 'property'])(
             ...detail.event,
             ...(mismatch === 'id'
               ? { id: auditFixtureDetails[2].event.id }
-              : { propertyId: fixtureIds.propertyB }),
+              : { property: { id: fixtureIds.propertyB, current: null } }),
           },
           businessReason: 'mismatched-evidence-must-not-render',
         }),
@@ -1004,6 +1114,9 @@ test('a canonical direct detail makes no list request and Back starts the first 
     name: 'Chi tiết sự kiện',
   });
   await within(content).findByRole('table', { name: 'Thay đổi của sự kiện' });
+  expect(within(content).getByText('Chủ hệ thống')).toBeVisible();
+  expect(within(content).getByText('Có ghi nhận')).toBeVisible();
+  expect(within(content).getByText('Địa chỉ')).toBeVisible();
   expect(lists).not.toHaveBeenCalled();
   expect(router.state.location.pathname).toBe(`/app/audit/${detail.event.id}`);
   await user.click(screen.getByRole('link', { name: 'Quay lại danh sách' }));
@@ -1011,17 +1124,63 @@ test('a canonical direct detail makes no list request and Back starts the first 
   expect(lists).toHaveBeenCalledTimes(1);
   for (const header of [
     'Thời điểm (UTC+07:00)',
-    'Tác nhân',
+    'Tác nhân (tên hiện tại)',
     'Hành động',
     'Tài nguyên',
     'Phạm vi',
     'Kết quả',
-    'Mã lý do',
     'Thao tác',
   ])
     expect(
       within(table).getByRole('columnheader', { name: header }),
     ).toBeVisible();
+});
+
+test('list displays API actor names without directory reads, and translated filters transmit stable codes', async () => {
+  const actors = vi.fn();
+  const users = vi.fn();
+  const requests: URL[] = [];
+  server.use(
+    http.get(`*${apiRoutes.audit.actors}`, () => {
+      actors();
+      return HttpResponse.json(page([]));
+    }),
+    http.get('*/api/v1/users', () => {
+      users();
+      return HttpResponse.json({});
+    }),
+    http.get(`*${apiRoutes.audit.collection}`, ({ request }) => {
+      requests.push(new URL(request.url));
+      return HttpResponse.json(
+        page([
+          {
+            ...auditFixtureDetails[2].event,
+            actor: {
+              ...auditFixtureDetails[2].event.actor,
+              currentDisplayName: 'Tên từ sự kiện',
+            },
+          },
+        ]),
+      );
+    }),
+  );
+  const { user, router } = await mount();
+  const table = await historyTable();
+  expect(within(table).getByText('Tên từ sự kiện')).toBeVisible();
+  expect(within(table).getByText('Khu trọ')).toBeVisible();
+  await selectAudit(user, 'Hành động', 'Cập nhật khu trọ');
+  expect(requests).toHaveLength(1);
+  await user.click(screen.getByRole('button', { name: 'Áp dụng bộ lọc' }));
+  await waitFor(() => expect(requests).toHaveLength(2));
+  expect(requests[1].searchParams.get('Action')).toBe('property.update');
+  expect(new URLSearchParams(router.state.location.search).get('action')).toBe(
+    'property.update',
+  );
+  expect(
+    screen.getByRole('button', { name: /Hành động: Cập nhật khu trọ/ }),
+  ).toBeVisible();
+  expect(actors).not.toHaveBeenCalled();
+  expect(users).not.toHaveBeenCalled();
 });
 
 test('Property switching from canonical detail returns to a clean scoped list', async () => {
@@ -1075,7 +1234,7 @@ test('detail authorization loss also suppresses the previously visited list', as
   await historyTable();
   await user.click(
     screen.getByRole('link', {
-      name: new RegExp(`Xem sự kiện ${detail.event.id}`),
+      name: new RegExp(`Xem chi tiết sự kiện ${detail.event.id}`),
     }),
   );
   await screen.findByRole('button', { name: 'Kiểm tra lại quyền truy cập' });
@@ -1100,4 +1259,103 @@ test('action search selects directly without exact-code entry', async () => {
   );
   await user.click(screen.getByRole('button', { name: 'Áp dụng bộ lọc' }));
   await historyTable();
+});
+
+test('detail retains the returned reason and historical IDs without exposing technical identities', async () => {
+  const original = auditFixtureDetails[1];
+  server.use(
+    http.get(`*${apiRoutes.audit.detail(original.event.id)}`, () =>
+      HttpResponse.json({
+        ...original,
+        event: {
+          ...original.event,
+          action: 'building.create',
+          outcome: 'Denied',
+          reasonCode: 'building.duplicate_code',
+          actor: { ...original.event.actor, currentDisplayName: null },
+          resource: {
+            type: 'Building',
+            id: null,
+            reference: null,
+            current: null,
+          },
+        },
+        changes: [
+          {
+            name: 'BuildingId',
+            before: null,
+            after: 'recorded-historical-id',
+            isRedacted: false,
+          },
+        ],
+      }),
+    ),
+  );
+  await mount(`/app/audit/${original.event.id}?scope=all`);
+  const panel = await screen.findByRole('region', { name: 'Chi tiết sự kiện' });
+  await within(panel).findByText('building.duplicate_code');
+  expect(within(panel).getByText('recorded-historical-id')).toBeVisible();
+  for (const value of [
+    original.event.id,
+    original.event.actor.id!,
+    P,
+    original.traceId!,
+    'Thông tin kỹ thuật',
+  ]) {
+    expect(
+      within(panel).queryByText(value, { exact: true }),
+    ).not.toBeInTheDocument();
+  }
+  expect(
+    within(panel).getAllByText('Không ghi nhận').length,
+  ).toBeGreaterThanOrEqual(3);
+  expect(
+    within(panel).getByRole('link', { name: 'Thao tác của tác nhân · 7 ngày' }),
+  ).toHaveAttribute('href', expect.stringContaining(original.event.actor.id!));
+});
+
+test.each([false, true])(
+  'an open permission sheet is discarded on navigation, denied destination %s',
+  async (denied) => {
+    const first = auditFixtureDetails[1];
+    const next = auditFixtureDetails[5];
+    if (denied)
+      server.use(
+        http.get(`*${apiRoutes.audit.detail(next.event.id)}`, () =>
+          auditMockProblem(403, 'not_accessible'),
+        ),
+      );
+    const { user, router } = await mount(
+      `/app/audit/${first.event.id}?scope=all`,
+    );
+    await user.click(
+      await screen.findByRole('button', { name: 'Chi tiết quyền' }),
+    );
+    await screen.findByRole('dialog', {
+      name: 'Quyền tác nhân tại thời điểm sự kiện',
+    });
+    await act(() => router.navigate(`/app/audit/${next.event.id}?scope=all`));
+    if (denied)
+      await screen.findByRole('button', {
+        name: 'Kiểm tra lại quyền truy cập',
+      });
+    else await screen.findByText('Hệ thống', { exact: true });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  },
+);
+
+test('system events with no changes keep a compact empty state and omit absent reason codes', async () => {
+  const original = auditFixtureDetails[5];
+  server.use(
+    http.get(`*${apiRoutes.audit.detail(original.event.id)}`, () =>
+      HttpResponse.json({ ...original, changes: [], businessReason: null }),
+    ),
+  );
+  await mount(`/app/audit/${original.event.id}?scope=all`);
+  await screen.findByText('Không ghi nhận thay đổi.');
+  expect(screen.getByText('Hệ thống', { exact: true })).toBeVisible();
+  expect(
+    screen.queryByText('Mã lý do:', { exact: true }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByText('Lý do nghiệp vụ', { exact: true })).toBeVisible();
 });

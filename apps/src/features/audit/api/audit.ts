@@ -54,7 +54,9 @@ export const auditApi = {
       auditPageSchema(auditSummarySchema).refine(
         (page) =>
           !propertyId ||
-          page.items.every((event) => event.propertyId === propertyId),
+          page.items.every(
+            (event) => (event.property?.id ?? null) === propertyId,
+          ),
       ),
       await api.get<unknown>(apiRoutes.audit.collection, {
         signal: options.signal,
@@ -71,7 +73,7 @@ export const auditApi = {
         (detail) =>
           detail.event.id === id &&
           (!options.propertyId ||
-            detail.event.propertyId === options.propertyId),
+            (detail.event.property?.id ?? null) === options.propertyId),
       ),
       await api.get<unknown>(apiRoutes.audit.detail(id), {
         signal: options.signal,

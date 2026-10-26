@@ -2,7 +2,6 @@ import {
   DataTable,
   StatusBadge,
   TableDetailLink,
-  TablePrimaryLink,
 } from '@/components/data-display';
 
 import type { AuditFilterOptions, AuditSummary } from '../api/audit-contracts';
@@ -11,25 +10,30 @@ import {
   auditActorLabel,
   auditLabel,
   auditOutcome,
+  auditPropertyLabel,
+  auditResourceLabel,
 } from '../lib/audit-presentation';
 
 export const AuditResults = ({
   events,
   metadata,
-  names,
   detailHref,
-  property,
 }: {
   events: AuditSummary[];
   metadata?: AuditFilterOptions;
-  names: Record<string, string>;
   detailHref: (id: string) => string;
-  property: { id: string; code: string; name: string } | null;
 }) => (
   <DataTable
     data={events}
     getRowId={(event) => event.id}
     label="Lịch sử thao tác"
+    onRowClick={(row, event) => {
+      const link = Array.from(
+        event.currentTarget.querySelectorAll<HTMLAnchorElement>('a[href]'),
+      ).find((anchor) => anchor.getAttribute('href') === detailHref(row.id));
+      link?.focus({ preventScroll: true });
+      link?.click();
+    }}
     columns={[
       {
         id: 'time',
@@ -43,22 +47,15 @@ export const AuditResults = ({
       },
       {
         id: 'actor',
-        header: 'Tác nhân',
+        header: 'Tác nhân (tên hiện tại)',
         className: 'min-w-48 max-w-64 [overflow-wrap:anywhere]',
-        cell: (event) => auditActorLabel(event, names),
+        cell: (event) => auditActorLabel(event),
       },
       {
         id: 'action',
         header: 'Hành động',
         className: 'min-w-48 max-w-64 [overflow-wrap:anywhere]',
-        cell: (event) => (
-          <TablePrimaryLink href={detailHref(event.id)}>
-            <span>
-              {auditLabel(metadata, 'actions', event.action)}
-              <span className="sr-only"> · Xem sự kiện {event.id}</span>
-            </span>
-          </TablePrimaryLink>
-        ),
+        cell: (event) => auditLabel(metadata, 'actions', event.action),
       },
       {
         id: 'resource',
@@ -66,11 +63,9 @@ export const AuditResults = ({
         className: 'min-w-52 max-w-72 [overflow-wrap:anywhere]',
         cell: (event) => (
           <div className="space-y-1">
-            <p className="font-medium">
-              {event.resourceReference || event.resourceId || 'Không ghi nhận'}
-            </p>
+            <p className="font-medium">{auditResourceLabel(event)}</p>
             <p className="text-xs text-muted-foreground">
-              {auditLabel(metadata, 'resourceTypes', event.resourceType)}
+              {auditLabel(metadata, 'resourceTypes', event.resource.type)}
             </p>
           </div>
         ),
@@ -79,24 +74,23 @@ export const AuditResults = ({
         id: 'scope',
         header: 'Phạm vi',
         className: 'min-w-44 max-w-60 [overflow-wrap:anywhere]',
-        cell: (event) =>
-          !event.propertyId
-            ? 'Toàn hệ thống'
-            : property?.id === event.propertyId
-              ? `${property.code} · ${property.name}`
-              : `ID khu trọ: ${event.propertyId}`,
+        cell: (event) => auditPropertyLabel(event),
       },
       {
         id: 'outcome',
         header: 'Kết quả',
-        className: 'whitespace-nowrap',
-        cell: (event) => <StatusBadge {...auditOutcome(event.outcome)} />,
-      },
-      {
-        id: 'reason',
-        header: 'Mã lý do',
-        className: 'min-w-40 max-w-60 [overflow-wrap:anywhere]',
-        cell: (event) => event.reasonCode ?? 'Không ghi nhận',
+        className: 'min-w-32 max-w-60 [overflow-wrap:anywhere]',
+        cell: (event) => (
+          <div className="space-y-1">
+            <StatusBadge {...auditOutcome(event.outcome)} />
+            {event.reasonCode && (
+              <p className="text-xs text-muted-foreground">
+                <span className="sr-only">Mã lý do: </span>
+                {event.reasonCode}
+              </p>
+            )}
+          </div>
+        ),
       },
     ]}
     rowActions={(event) => (

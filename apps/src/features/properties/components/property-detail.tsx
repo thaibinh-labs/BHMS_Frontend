@@ -3,6 +3,7 @@ import {
   CirclePause,
   CirclePlay,
   Info,
+  History,
   Pencil,
   ShieldCheck,
 } from 'lucide-react';
@@ -114,21 +115,6 @@ export const PropertyDetail = ({ id }: { id: string }) => {
         { label: snapshot?.name ?? 'Chi tiết khu trọ' },
       ]}
       actions={[
-        ...(ready && context.can('audit.read')
-          ? [
-              {
-                id: 'audit-history',
-                kind: 'link' as const,
-                label: 'Lịch sử thao tác',
-                to: auditEntry(
-                  id,
-                  undefined,
-                  undefined,
-                  location.pathname + location.search,
-                ),
-              },
-            ]
-          : []),
         backToListAction(propertyReturnHref(location.search)),
         ...(snapshot && context.can('access.users.manage')
           ? [
@@ -181,6 +167,23 @@ export const PropertyDetail = ({ id }: { id: string }) => {
                     : 'Ngưng hoạt động khu trọ',
                 onSelect: () => void open('lifecycle'),
                 pending: opening,
+              },
+            ]
+          : []),
+        ...(ready && context.can('audit.read')
+          ? [
+              {
+                id: 'audit-history',
+                kind: 'link' as const,
+                label: 'Lịch sử thao tác',
+                shortLabel: 'Lịch sử',
+                icon: <History aria-hidden="true" />,
+                to: auditEntry(
+                  id,
+                  undefined,
+                  undefined,
+                  location.pathname + location.search,
+                ),
               },
             ]
           : []),

@@ -34,7 +34,6 @@ type AuditInvestigation = {
   commit: (next: AuditLocation) => void;
   reset: () => AuditLocation;
   resetBaseline: AuditLocation;
-  clearTarget: () => void;
   listPosition: React.MutableRefObject<ListPosition | null>;
 };
 const InvestigationContext = React.createContext<AuditInvestigation | null>(
@@ -133,15 +132,6 @@ const Investigation = ({
         reset: () => {
           commit(entry.current);
           return entry.current;
-        },
-        clearTarget: () => {
-          entry.current = {
-            propertyId: location.propertyId,
-            range: 'recent',
-            filters: {},
-          };
-          listPosition.current = null;
-          void navigate(auditHref(entry.current));
         },
       }}
     >

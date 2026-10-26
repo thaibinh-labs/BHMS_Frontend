@@ -9,6 +9,7 @@ const features = fs
 // Application composition may use feature internals. Feature collaboration must
 // use these read/control surfaces; all other cross-feature directions are closed.
 const collaboration = {
+  'audit:access': ['./permission-presentation.ts'],
   'access:properties': ['./access-reads.ts'],
   'users:access': [
     './onboarding.ts',

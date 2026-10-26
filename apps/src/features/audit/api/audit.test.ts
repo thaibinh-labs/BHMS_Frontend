@@ -45,10 +45,10 @@ test('list serializes only contract filters, normalizes exact codes, and validat
     }),
   );
   await expect(
-    auditApi.list({ action: ' Property.Updated ' }, { propertyId }),
+    auditApi.list({ action: ' property.update ' }, { propertyId }),
   ).resolves.toEqual(page);
   expect(Object.fromEntries(requests[0].searchParams)).toEqual({
-    Action: 'Property.Updated',
+    Action: 'property.update',
     PropertyId: propertyId,
   });
   await expect(
@@ -75,8 +75,23 @@ test.each([
     ...detail,
     event: { ...detail.event, id: auditFixtureDetails[0].event.id },
   },
-  { ...detail, event: { ...detail.event, propertyId: fixtureIds.propertyB } },
-  { ...detail, isActorAccessRedacted: undefined },
+  {
+    ...detail,
+    event: {
+      ...detail.event,
+      property:
+        fixtureIds.propertyB === null
+          ? null
+          : { id: fixtureIds.propertyB!, current: null },
+    },
+  },
+  {
+    ...detail,
+    actorAccessSnapshot: {
+      ...detail.actorAccessSnapshot,
+      isRedacted: undefined,
+    },
+  },
   {
     ...detail,
     isBusinessReasonRedacted: true,
@@ -105,7 +120,15 @@ test('rejects a wrong-Property list even on cursor-only continuation', async () 
     http.get(`*${apiRoutes.audit.collection}`, () =>
       HttpResponse.json({
         ...page,
-        items: [{ ...detail.event, propertyId: fixtureIds.propertyB }],
+        items: [
+          {
+            ...detail.event,
+            property:
+              fixtureIds.propertyB === null
+                ? null
+                : { id: fixtureIds.propertyB!, current: null },
+          },
+        ],
       }),
     ),
   );
@@ -125,7 +148,7 @@ test('actors and metadata have dedicated consumers with nullable/empty fields re
         ...page,
         items: [
           {
-            id: detail.event.actorId,
+            id: detail.event.actor.id,
             displayName: 'Nguyễn Minh An',
             isActive: false,
           },
@@ -195,4 +218,92 @@ test('response schemas distinguish redaction, absence, and inconsistent cursor p
     auditPageSchema(auditSummarySchema).safeParse({ ...page, hasMore: true })
       .success,
   ).toBe(false);
+});
+
+test.each(['  Nguyễn An  ', null])(
+  'list and detail retain current actor name %s, in nested identities',
+  async (actorDisplayName) => {
+    const event = {
+      ...detail.event,
+      actor: { ...detail.event.actor, currentDisplayName: actorDisplayName },
+    };
+    server.use(
+      http.get(`*${apiRoutes.audit.collection}`, () =>
+        HttpResponse.json({ ...page, items: [event] }),
+      ),
+      http.get(`*${apiRoutes.audit.detail(event.id)}`, () =>
+        HttpResponse.json({ ...detail, event }),
+      ),
+    );
+    const list = await auditApi.list({}, { propertyId });
+    const result = await auditApi.detail(event.id, { propertyId });
+    expect(list.items[0].actor.currentDisplayName).toBe(actorDisplayName);
+    expect(result.event.actor.currentDisplayName).toBe(actorDisplayName);
+    expect(Object.hasOwn(result.event, 'actorDisplayName')).toBe(false);
+  },
+);
+
+test('malformed actor names reject list and detail without attaching private payloads', async () => {
+  const event = {
+    ...detail.event,
+    actor: {
+      ...detail.event.actor,
+      currentDisplayName: { private: 'invalid name' },
+    },
+  };
+  server.use(
+    http.get(`*${apiRoutes.audit.collection}`, () =>
+      HttpResponse.json({ ...page, items: [event] }),
+    ),
+    http.get(`*${apiRoutes.audit.detail(event.id)}`, () =>
+      HttpResponse.json({ ...detail, event }),
+    ),
+  );
+  await expect(auditApi.list({}, { propertyId })).rejects.toMatchObject({
+    code: 'invalid_response',
+  });
+  await expect(auditApi.detail(event.id, { propertyId })).rejects.toMatchObject(
+    {
+      code: 'invalid_response',
+    },
+  );
+});
+
+test('nested identities are required and unavailable Property labels retain the event scope', () => {
+  const event = {
+    ...detail.event,
+    property: { id: propertyId, current: null },
+  };
+  expect(auditSummarySchema.parse(event).property).toEqual({
+    id: propertyId,
+    current: null,
+  });
+  expect(
+    auditSummarySchema.safeParse({ ...event, actor: undefined }).success,
+  ).toBe(false);
+  expect(
+    auditSummarySchema.safeParse({ ...event, resource: undefined }).success,
+  ).toBe(false);
+  expect(
+    auditSummarySchema.safeParse({ ...event, property: undefined }).success,
+  ).toBe(false);
+  expect(
+    auditSummarySchema.safeParse({
+      ...event,
+      actor: { ...event.actor, currentDisplayName: undefined },
+    }).success,
+  ).toBe(false);
+  expect(
+    auditSummarySchema.parse({
+      ...event,
+      actor: { kind: 'System', id: null, currentDisplayName: null },
+      resource: {
+        type: 'HistoricalResource',
+        id: null,
+        reference: null,
+        current: null,
+      },
+      property: null,
+    }).property,
+  ).toBeNull();
 });

@@ -1,6 +1,5 @@
 import { ArrowLeft, RefreshCw, X } from 'lucide-react';
 import * as React from 'react';
-import { useNavigate } from 'react-router';
 
 import { PageShell, PageContent, ContentActionBar } from '@/components/layouts';
 import { ApiErrorState, EmptyState, LoadingState } from '@/components/states';
@@ -11,17 +10,17 @@ import {
   auditFieldErrors,
   type AuditFilters as Filters,
 } from '@/lib/audit-search';
-import { usePropertyContext } from '@/lib/property-context';
 
 import { auditDate, auditFilterLabels } from '../lib/audit-filters';
+import { auditLabel } from '../lib/audit-presentation';
+import { auditResourceSelection } from '../lib/audit-resource-selection';
 
 import { AuditFilters } from './audit-filters';
 import { useAuditInvestigation } from './audit-investigation';
+import { AuditResourceIdentity } from './audit-resource-identity';
 import { AuditResults } from './audit-results';
 
 export const AuditWorkspace = () => {
-  const navigate = useNavigate();
-  const context = usePropertyContext();
   const {
     location,
     history,
@@ -31,7 +30,6 @@ export const AuditWorkspace = () => {
     commit,
     reset,
     resetBaseline,
-    clearTarget,
     listPosition,
   } = useAuditInvestigation();
   const workspace = React.useRef<HTMLDivElement>(null);
@@ -64,8 +62,9 @@ export const AuditWorkspace = () => {
     const currentWorkspace = workspace.current;
     const saved = listPosition.current;
     if (saved?.fingerprint === fingerprint) {
-      const tableScroller =
-        currentWorkspace?.querySelector<HTMLElement>('[role="region"]');
+      const tableScroller = currentWorkspace
+        ?.querySelector('table')
+        ?.closest<HTMLElement>('[role="region"]');
       if (tableScroller) tableScroller.scrollLeft = saved.left;
       const link = Array.from(
         workspace.current?.querySelectorAll<HTMLAnchorElement>('a') ?? [],
@@ -86,8 +85,9 @@ export const AuditWorkspace = () => {
         fingerprint,
         top: scroller.scrollTop,
         left:
-          currentWorkspace?.querySelector<HTMLElement>('[role="region"]')
-            ?.scrollLeft ?? 0,
+          currentWorkspace
+            ?.querySelector('table')
+            ?.closest<HTMLElement>('[role="region"]')?.scrollLeft ?? 0,
         href:
           active instanceof HTMLAnchorElement
             ? active.getAttribute('href') ?? undefined
@@ -148,28 +148,19 @@ export const AuditWorkspace = () => {
       return names[value] && !uuidSchema.safeParse(names[value]).success
         ? names[value]
         : 'Tác nhân đã chọn';
-    if (key === 'resourceId') return 'Tài nguyên đã chọn';
     if (key === 'workflowReference' && uuidSchema.safeParse(value).success)
       return 'Luồng đã chọn';
-    if (key === 'actorKind')
-      return value === 'User'
-        ? 'Người dùng'
-        : value === 'System'
-          ? 'Hệ thống'
-          : value;
-    if (key === 'outcome')
-      return value === 'Succeeded'
-        ? 'Thành công'
-        : value === 'Denied'
-          ? 'Bị từ chối'
-          : value;
-    const options =
+    const type =
       key === 'action'
-        ? history.metadata.data?.actions
+        ? 'actions'
         : key === 'resourceType'
-          ? history.metadata.data?.resourceTypes
-          : undefined;
-    return options?.find((option) => option.code === value)?.label ?? value;
+          ? 'resourceTypes'
+          : key === 'actorKind'
+            ? 'actorKinds'
+            : key === 'outcome'
+              ? 'outcomes'
+              : undefined;
+    return type ? auditLabel(history.metadata.data, type, value) : value;
   };
   const appliedFilters = Object.entries(location.filters).filter(
     ([key, value]) =>
@@ -177,10 +168,33 @@ export const AuditWorkspace = () => {
       !['propertyId', 'fromUtc', 'toUtc'].includes(key) &&
       (key !== 'limit' || value !== 50),
   );
+  const resourceSelection = location.filters.resourceId
+    ? auditResourceSelection(
+        history.error || history.query.isFetching
+          ? []
+          : history.page?.items ?? [],
+        location.filters.resourceType ?? '',
+        location.filters.resourceId,
+      )
+    : undefined;
   return (
     <PageShell
       title="Nhật ký"
       breadcrumbs={[{ label: 'BHMS', href: '/app' }, { label: 'Nhật ký' }]}
+      actions={
+        location.returnTo
+          ? [
+              {
+                id: 'return-resource',
+                kind: 'link',
+                label: 'Quay lại tài nguyên',
+                shortLabel: 'Quay lại',
+                icon: <ArrowLeft aria-hidden="true" />,
+                to: location.returnTo,
+              },
+            ]
+          : []
+      }
     >
       <PageContent>
         <div ref={workspace} className="min-w-0 space-y-section">
@@ -201,6 +215,69 @@ export const AuditWorkspace = () => {
                 actorNames={names}
                 rememberActor={rememberActor}
                 deny={deny}
+                resourceSelection={resourceSelection}
+                appliedFilters={(editResourceId) =>
+                  (appliedFilters.length > 0 ||
+                    location.range === 'custom') && (
+                    <div
+                      aria-label="Bộ lọc đã áp dụng"
+                      className="flex flex-wrap gap-1.5"
+                    >
+                      {appliedFilters.map(([key, value]) =>
+                        key === 'resourceId' && resourceSelection ? (
+                          <AuditResourceIdentity
+                            key={key}
+                            selection={resourceSelection}
+                            typeLabel={auditLabel(
+                              history.metadata.data,
+                              'resourceTypes',
+                              resourceSelection.type,
+                            )}
+                            onEdit={editResourceId}
+                            onRemove={() => remove('resourceId')}
+                          />
+                        ) : (
+                          <Button
+                            key={key}
+                            data-audit-chip={key}
+                            type="button"
+                            variant="secondary"
+                            className="h-auto min-h-11 max-w-full whitespace-normal px-2 py-1 text-left text-xs sm:min-h-8"
+                            onClick={() => remove(key as keyof Filters)}
+                          >
+                            <span className="min-w-0 break-all">
+                              {key === 'resourceId'
+                                ? 'Tài nguyên'
+                                : auditFilterLabels[key as keyof Filters]}
+                              : {filterValue(key, String(value))}
+                            </span>
+                            <X aria-hidden="true" className="size-3 shrink-0" />
+                            <span className="sr-only">
+                              Xóa {auditFilterLabels[key as keyof Filters]}
+                            </span>
+                          </Button>
+                        ),
+                      )}
+                      {location.range === 'custom' && (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          data-audit-chip="period"
+                          className="h-auto min-h-11 max-w-full whitespace-normal px-2 py-1 text-left text-xs sm:min-h-8"
+                          onClick={() => remove('period')}
+                        >
+                          <span className="min-w-0 break-all">
+                            Khoảng thời gian: Tùy chọn
+                          </span>
+                          <X aria-hidden="true" className="size-3 shrink-0" />
+                          <span className="sr-only">
+                            Xóa khoảng thời gian tùy chọn
+                          </span>
+                        </Button>
+                      )}
+                    </div>
+                  )
+                }
                 effectiveDates={
                   history.page
                     ? {
@@ -212,63 +289,6 @@ export const AuditWorkspace = () => {
               />
             }
           />
-          {(appliedFilters.length > 0 || location.range === 'custom') && (
-            <div
-              aria-label="Bộ lọc đã áp dụng"
-              className="flex flex-wrap gap-2"
-            >
-              {appliedFilters.map(([key, value]) => (
-                <Button
-                  key={key}
-                  data-audit-chip={key}
-                  type="button"
-                  variant="secondary"
-                  className="h-auto min-h-11 max-w-full whitespace-normal text-left"
-                  onClick={() => remove(key as keyof Filters)}
-                >
-                  <span className="min-w-0 break-all">
-                    {key === 'resourceId'
-                      ? 'Tài nguyên'
-                      : auditFilterLabels[key as keyof Filters]}
-                    : {filterValue(key, String(value))}
-                  </span>
-                  <X aria-hidden="true" className="size-4 shrink-0" />
-                  <span className="sr-only">
-                    Xóa {auditFilterLabels[key as keyof Filters]}
-                  </span>
-                </Button>
-              ))}
-              {location.range === 'custom' && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  data-audit-chip="period"
-                  className="h-auto min-h-11 max-w-full whitespace-normal text-left"
-                  onClick={() => remove('period')}
-                >
-                  <span className="min-w-0 break-all">
-                    Khoảng thời gian: Tùy chọn
-                  </span>
-                  <X aria-hidden="true" className="size-4 shrink-0" />
-                  <span className="sr-only">Xóa khoảng thời gian tùy chọn</span>
-                </Button>
-              )}
-            </div>
-          )}
-          {(location.filters.resourceId ||
-            location.filters.workflowReference ||
-            location.filters.resourceType) && (
-            <Button
-              type="button"
-              variant="ghost"
-              icon={<ArrowLeft aria-hidden="true" className="size-4" />}
-              onClick={clearTarget}
-              className="min-h-11"
-              disabled={history.query.isFetching}
-            >
-              Về nhật ký chung
-            </Button>
-          )}
           <section
             ref={results}
             tabIndex={-1}
@@ -284,17 +304,7 @@ export const AuditWorkspace = () => {
                   >
                     {history.page.effectiveFromUtc
                       ? `${auditDate(history.page.effectiveFromUtc)} đến trước ${auditDate(history.page.effectiveToUtc)}`
-                      : `Toàn bộ lịch sử đã ghi nhận đến trước ${auditDate(history.page.effectiveToUtc)}`}{' '}
-                    (UTC+07:00)
-                  </p>
-                )}
-                {!history.query.isPending && (
-                  <p role="status" className="text-sm text-muted-foreground">
-                    {history.query.isFetching
-                      ? 'Đang tải nhật ký…'
-                      : history.page
-                        ? `${history.page.items.length} sự kiện trong lượt hiển thị`
-                        : ''}
+                      : `Toàn bộ lịch sử đã ghi nhận đến trước ${auditDate(history.page.effectiveToUtc)}`}
                   </p>
                 )}
               </div>
@@ -307,7 +317,7 @@ export const AuditWorkspace = () => {
                 icon={<RefreshCw aria-hidden="true" className="size-4" />}
                 isLoading={history.query.isFetching}
               >
-                Làm mới nhật ký
+                Làm mới
               </Button>
             </div>
             {history.cursorFailed ? (
@@ -339,9 +349,7 @@ export const AuditWorkspace = () => {
                 <AuditResults
                   events={history.page.items}
                   metadata={history.metadata.data}
-                  names={names}
                   detailHref={(eventId) => auditHref({ ...location, eventId })}
-                  property={context.property}
                 />
               ) : (
                 <EmptyState
@@ -349,6 +357,15 @@ export const AuditWorkspace = () => {
                   description="Không có sự kiện trong phạm vi và khoảng thời gian này. Hãy điều chỉnh bộ lọc hoặc xem khoảng thời gian khác."
                 />
               ))}
+            {!history.query.isPending && (
+              <p role="status" className="text-sm text-muted-foreground">
+                {history.query.isFetching
+                  ? 'Đang tải nhật ký…'
+                  : history.page
+                    ? `${history.page.items.length} sự kiện trong lượt hiển thị`
+                    : ''}
+              </p>
+            )}
             {history.page && (
               <nav
                 aria-label="Điều hướng lịch sử"
@@ -382,14 +399,6 @@ export const AuditWorkspace = () => {
               </nav>
             )}
           </section>
-          {location.returnTo && (
-            <Button
-              variant="outline"
-              onClick={() => void navigate(location.returnTo!)}
-            >
-              Quay lại tài nguyên
-            </Button>
-          )}
         </div>
       </PageContent>
     </PageShell>

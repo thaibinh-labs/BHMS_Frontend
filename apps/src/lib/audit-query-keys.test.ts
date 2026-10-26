@@ -99,3 +99,28 @@ test('Property cancellation aborts Audit reads and revision removal clears all A
     client.clear();
   }
 });
+
+test('nested response query keys cannot reuse flat v1 cache entries', () => {
+  const flatEvents = actorQueryKey(
+    actor,
+    'audit',
+    propertyId,
+    'events',
+    {},
+    'run',
+  );
+  const flatDetail = actorQueryKey(
+    actor,
+    'audit',
+    propertyId,
+    'detail',
+    eventId,
+  );
+  expect(auditKeys.events(actor, propertyId, {}, 'run')).not.toEqual(
+    flatEvents,
+  );
+  expect(auditKeys.detail(actor, propertyId, eventId)).not.toEqual(flatDetail);
+  expect(isAppQueryKey(flatEvents)).toBe(false);
+  expect(isAppQueryKey(flatDetail)).toBe(false);
+  expect(actorRevisionPolicy(actor)({ queryKey: flatEvents })).toBe(true);
+});

@@ -30,12 +30,112 @@ const searchCode = async (page: Page, label: string, value: string) => {
   await page.getByRole('option', { name: value, exact: true }).click();
 };
 
+test('current actor names and Vietnamese labels work before actor selection', async ({
+  page,
+}) => {
+  const lookups: string[] = [];
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path === '/api/v1/audit-events/actors' || path === '/api/v1/users')
+      lookups.push(path);
+  });
+  await signIn(page);
+  const table = page.getByRole('table', { name: 'Lịch sử thao tác' });
+  await expect(
+    table.getByRole('columnheader', { name: 'Mã lý do', exact: true }),
+  ).toHaveCount(0);
+  const deniedRow = table
+    .getByRole('row')
+    .filter({ hasText: 'insufficient_capability' });
+  await expect(
+    deniedRow.getByRole('cell').filter({ hasText: 'Bị từ chối' }),
+  ).toContainText('insufficient_capability');
+  await expect(
+    table.getByText('Nguyễn Minh An', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    table.getByText('Chủ hệ thống', { exact: true }).first(),
+  ).toBeVisible();
+  await selectAudit(page, 'Hành động', 'Cập nhật khu trọ');
+  await page.getByRole('button', { name: 'Áp dụng bộ lọc' }).click();
+  await expect(page).toHaveURL(/action=property.update/);
+  await expect(
+    page.getByRole('button', { name: /Hành động: Cập nhật khu trọ/ }),
+  ).toBeVisible();
+  expect(lookups).toEqual([]);
+  await table
+    .getByRole('link', { name: /Xem chi tiết sự kiện/ })
+    .first()
+    .click();
+  const detail = page.getByRole('region', { name: 'Chi tiết sự kiện' });
+  await expect(
+    detail.getByRole('definition').filter({ hasText: 'Chủ hệ thống' }),
+  ).toBeVisible();
+  await expect(
+    detail.getByText(
+      'Tên hiện tại khi tra cứu; không phải tên tại thời điểm sự kiện.',
+    ),
+  ).toBeVisible();
+  await expect(detail.getByText('Địa chỉ', { exact: true })).toBeVisible();
+  await expect(detail.getByText('Có ghi nhận', { exact: true })).toBeVisible();
+  expect(lookups).toEqual([]);
+});
+
 for (const [width, mode] of [
   [375, 'light'],
   [768, 'dark'],
   [1024, 'light'],
   [1440, 'light'],
 ] as const) {
+  test(`Audit nested filter panels at ${width}px`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 });
+    await signIn(page);
+    const form = page.getByRole('form', { name: 'Bộ lọc nhật ký' });
+    const advanced = form.getByRole('button', { name: /Bộ lọc nâng cao/ });
+    const capture = async (state: string, headers = [advanced]) => {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true);
+      for (const header of headers) {
+        const box = await header.boundingBox();
+        expect(box!.height).toBeGreaterThanOrEqual(44);
+        expect(
+          await header.evaluate(
+            (element) => element.scrollWidth <= element.clientWidth,
+          ),
+        ).toBe(true);
+      }
+      await page.screenshot({
+        path: testInfo.outputPath(`audit-panels-${width}-${state}.png`),
+        fullPage: true,
+      });
+    };
+    await expect(advanced).toHaveAttribute('aria-expanded', 'false');
+    await capture('collapsed');
+    await advanced.click();
+    const outer = form.getByRole('region', { name: /Bộ lọc nâng cao/ });
+    const technical = outer.getByRole('button', { name: 'Nhập ID chính xác' });
+    await expect(technical).toHaveAttribute('aria-expanded', 'false');
+    await capture('advanced', [advanced, technical]);
+    await technical.click();
+    const inner = outer.getByRole('region', { name: 'Nhập ID chính xác' });
+    await expect(
+      inner.getByLabel('ID tài nguyên', { exact: true }),
+    ).toBeVisible();
+    const outerBox = await outer.boundingBox();
+    const innerBox = await inner.boundingBox();
+    expect(innerBox!.x).toBeGreaterThan(outerBox!.x);
+    expect(innerBox!.x + innerBox!.width).toBeLessThan(
+      outerBox!.x + outerBox!.width,
+    );
+    await capture('expanded', [advanced, technical]);
+  });
+
   test(`Audit history filters and actor selection at ${width}px with ${mode} system preference`, async ({
     page,
   }, testInfo) => {
@@ -55,7 +155,7 @@ for (const [width, mode] of [
       page.getByText('Quản trị toàn hệ thống', { exact: true }),
     ).toHaveCount(0);
     const results = page.getByRole('region', { name: 'Kết quả nhật ký' });
-    const refresh = results.getByRole('button', { name: 'Làm mới nhật ký' });
+    const refresh = results.getByRole('button', { name: 'Làm mới' });
     await expect(refresh).toBeVisible();
     const refreshBox = await refresh.boundingBox();
     const tableBox = await results.getByRole('table').boundingBox();
@@ -114,9 +214,9 @@ for (const [width, mode] of [
       'background-color',
       'rgb(255, 255, 255)',
     );
-    await expect(page.getByLabel('Khoảng thời gian hiệu lực')).toContainText(
-      'UTC+07:00',
-    );
+    await expect(
+      page.getByLabel('Khoảng thời gian hiệu lực'),
+    ).not.toContainText('UTC+07:00');
     const original = histories.length;
     await searchCode(page, 'Hành động', 'Historical.CustomAction');
     await expect(
@@ -247,6 +347,102 @@ test('filter labels hide UUIDs and technical entry preserves exact values', asyn
   ).toBeVisible();
 });
 
+for (const width of [375, 768, 1024, 1440]) {
+  test(`selected resource identity inspection and editing at ${width}px`, async ({
+    page,
+  }, testInfo) => {
+    const id = '10000000-0000-4000-8000-000000000002';
+    let requests = 0;
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname === '/api/v1/audit-events')
+        requests++;
+    });
+    await page.setViewportSize({ width, height: 900 });
+    await page
+      .context()
+      .grantPermissions(['clipboard-read', 'clipboard-write']);
+    await signIn(
+      page,
+      `/app/audit?scope=all&range=history&resourceType=Property&resourceId=${id}`,
+    );
+    const form = page.getByRole('form', { name: 'Bộ lọc nhật ký' });
+    const trigger = form.getByRole('button', { name: /Thông tin tài nguyên/ });
+    await expect(trigger).toContainText('B-HIENTAI · Khu B hiện tại');
+    await expect(form.getByLabel('ID tài nguyên', { exact: true })).toHaveCount(
+      0,
+    );
+    await trigger.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText(id, { exact: true })).toBeVisible();
+    await dialog
+      .getByRole('button', { name: 'Sao chép ID tài nguyên' })
+      .click();
+    await expect(dialog.getByRole('status')).toContainText('Đã sao chép');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(id);
+    const box = await dialog.boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    await page.screenshot({
+      path: testInfo.outputPath(`resource-identity-${width}.png`),
+      fullPage: true,
+    });
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await dialog.getByRole('button', { name: 'Chỉnh sửa ID' }).click();
+    const input = form.getByLabel('ID tài nguyên', { exact: true });
+    await expect(input).toHaveValue(id);
+    await expect(input).toBeFocused();
+    await expect(
+      form.getByRole('button', { name: 'Áp dụng bộ lọc' }),
+    ).toBeDisabled();
+    expect(requests).toBe(1);
+    const advanced = form.getByRole('region', { name: /Bộ lọc nâng cao/ });
+    await expect(advanced).toContainText('B-HIENTAI · Khu B hiện tại');
+    await expect(advanced).toContainText('ID: 10000000…00000002');
+    const summary = advanced.getByRole('group', { name: 'Tài nguyên đã chọn' });
+    const edit = summary.getByRole('button', { name: 'Chỉnh sửa ID' });
+    const summaryCopy = summary.getByRole('button', {
+      name: 'Sao chép ID tài nguyên',
+    });
+    await expect(edit).toHaveText('');
+    const summaryBox = await summary.boundingBox();
+    const editBox = await edit.boundingBox();
+    const copyBox = await summaryCopy.boundingBox();
+    expect(summaryBox!.height).toBe(44);
+    expect(editBox!.y).toBe(copyBox!.y);
+    await edit.focus();
+    await edit.hover();
+    await expect
+      .poll(() =>
+        edit
+          .locator('span.relative')
+          .evaluate((element) => getComputedStyle(element, '::after').opacity),
+      )
+      .toBe('1');
+    await page.screenshot({
+      path: testInfo.outputPath(`resource-summary-${width}.png`),
+      fullPage: true,
+    });
+    await summaryCopy.click();
+    const copyStatus = advanced.getByRole('status', {
+      name: 'Trạng thái sao chép ID',
+    });
+    await expect(copyStatus).toHaveText('Đã sao chép ID tài nguyên.');
+    expect((await summary.boundingBox())!.height).toBe(44);
+    await expect(copyStatus).toBeEmpty({ timeout: 5000 });
+    await summaryCopy.click();
+    await expect(copyStatus).toHaveText('Đã sao chép ID tài nguyên.');
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    await form.getByRole('button', { name: 'Xóa ID tài nguyên' }).click();
+    await expect(page).not.toHaveURL(/resourceId=/);
+  });
+}
+
 const openCalendarTimePanel = async (
   calendar: ReturnType<Page['getByRole']>,
   width: number,
@@ -284,7 +480,7 @@ for (const width of [375, 768, 1024, 1440]) {
     expect(detailRequests).toBe(0);
     const eventId = '50000000-0000-4000-8000-000000000002';
     const opener = page.getByRole('link', {
-      name: new RegExp(`Xem sự kiện ${eventId}`),
+      name: new RegExp(`Xem chi tiết sự kiện ${eventId}`),
     });
     await opener.scrollIntoViewIfNeeded();
     await opener.focus();
@@ -302,7 +498,7 @@ for (const width of [375, 768, 1024, 1440]) {
     await expect(page).toHaveURL(new RegExp(`/app/audit/${eventId}\\?`));
     await expect(
       page.getByRole('heading', { level: 1, name: 'Chi tiết sự kiện' }),
-    ).toBeVisible();
+    ).toHaveClass(/sr-only/);
     await expect(
       panel.getByRole('table', { name: 'Thay đổi của sự kiện' }),
     ).toBeVisible();
@@ -318,6 +514,58 @@ for (const width of [375, 768, 1024, 1440]) {
       path: testInfo.outputPath(`audit-event-${width}.png`),
       fullPage: false,
     });
+    const permissionsTrigger = panel.getByRole('button', {
+      name: 'Chi tiết quyền',
+    });
+    await permissionsTrigger.scrollIntoViewIfNeeded();
+    await permissionsTrigger.focus();
+    const eventScroll = await page.evaluate(() => window.scrollY);
+    await page.keyboard.press('Enter');
+    const sheet = page.getByRole('dialog', {
+      name: 'Quyền tác nhân tại thời điểm sự kiện',
+    });
+    await expect(sheet).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(eventScroll);
+    await expect(sheet.getByText('Khu trọ · Quản lý')).toBeVisible();
+    await expect(sheet.locator('li[class~="text-primary"]')).toHaveText(
+      'Quản lý',
+    );
+    const sheetBox = (await sheet.boundingBox())!;
+    // The app reserves a stable root scrollbar gutter, outside the content area.
+    const contentWidth = await page
+      .locator('body')
+      .evaluate((element) => element.getBoundingClientRect().width);
+    expect(sheetBox.width).toBe(Math.min(contentWidth, 560));
+    expect(sheetBox.x).toBe(Math.max(0, contentWidth - 560));
+    const closeSheet = sheet.getByRole('button', { name: 'Đóng', exact: true });
+    const body = sheet.getByRole('region', {
+      name: 'Nội dung quyền đã ghi nhận',
+    });
+    await closeSheet.focus();
+    await page.keyboard.press('Tab');
+    await expect(body).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(closeSheet).toBeFocused();
+    const header = sheet.getByRole('heading', {
+      name: 'Quyền tác nhân tại thời điểm sự kiện',
+    });
+    const headerTop = (await header.boundingBox())!.y;
+    await body.focus();
+    await body.press('End');
+    await expect(closeSheet).toBeVisible();
+    expect((await header.boundingBox())!.y).toBe(headerTop);
+    await body.press('Home');
+    await page.screenshot({
+      path: testInfo.outputPath(`audit-permissions-${width}.png`),
+      fullPage: false,
+    });
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+    await expect(permissionsTrigger).toBeFocused();
+    await permissionsTrigger.click();
+    await closeSheet.click();
+    await expect(sheet).toHaveCount(0);
+    await expect(permissionsTrigger).toBeFocused();
     await page.goBack();
     await expect(panel).toHaveCount(0);
     await expect(opener).toBeFocused();
@@ -390,6 +638,68 @@ const pageAction = async (page: Page, label: string) => {
   return direct.or(page.getByRole('menuitem', { name: label, exact: true }));
 };
 
+for (const width of [375, 1440]) {
+  test(`contextual Audit header, compact chips and history overflow at ${width}px`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 });
+    const source =
+      '/app/access/roles/20000000-0000-4000-8000-000000000002?scope=all';
+    await page.goto(source);
+    await page.getByLabel('Email', { exact: true }).fill('owner@local');
+    await page.getByLabel('Mật khẩu').fill('demo');
+    await page.getByRole('button', { name: 'Đăng nhập' }).click();
+    await expect(page.getByLabel('Tên vai trò', { exact: true })).toHaveValue(
+      'Manager',
+    );
+    await page.addStyleTag({
+      content: '.tsqd-parent-container { display: none !important; }',
+    });
+    const history = await pageAction(page, 'Lịch sử vai trò');
+    await expect(history.locator('svg')).toHaveCount(1);
+    await page.screenshot({
+      path: testInfo.outputPath(`role-history-${width}.png`),
+      fullPage: true,
+    });
+    await history.click();
+    const form = page.getByRole('form', { name: 'Bộ lọc nhật ký' });
+    await expect(form).toBeVisible();
+    const back = page
+      .getByRole('group', { name: 'Thao tác trang', exact: true })
+      .getByRole('link', { name: 'Quay lại tài nguyên' });
+    await expect(back).toHaveAttribute('href', source);
+    await expect(back).toHaveText('Quay lại');
+    await expect(back.locator('svg')).toHaveCount(1);
+    await expect(
+      page.getByRole('button', { name: 'Về nhật ký chung' }),
+    ).toHaveCount(0);
+    const chips = form.getByLabel('Bộ lọc đã áp dụng');
+    const apply = form.getByRole('button', { name: 'Áp dụng bộ lọc' });
+    const chipBox = await chips.boundingBox();
+    const applyBox = await apply.boundingBox();
+    const formBox = await form.boundingBox();
+    const backBox = await back.boundingBox();
+    expect(chipBox!.y + chipBox!.height).toBeLessThan(applyBox!.y);
+    expect(backBox!.y + backBox!.height).toBeLessThan(formBox!.y);
+    await expect(chips.getByRole('button').first()).toHaveCSS(
+      'font-size',
+      '12px',
+    );
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({
+      path: testInfo.outputPath(`audit-contextual-${width}.png`),
+      fullPage: true,
+    });
+    await back.click();
+    await expect(page).toHaveURL(source);
+  });
+}
+
 test('Property and exact Building history retain contextual return navigation', async ({
   page,
 }) => {
@@ -406,7 +716,7 @@ test('Property and exact Building history retain contextual return navigation', 
   );
   await expect(page).not.toHaveURL(/resourceType=/);
   await expect(page).toHaveURL(/range=recent/);
-  await page.getByRole('button', { name: 'Quay lại tài nguyên' }).click();
+  await page.getByRole('link', { name: 'Quay lại tài nguyên' }).click();
   await page.getByRole('link', { name: 'B1 · Tòa nhà A', exact: true }).click();
   await (await pageAction(page, 'Lịch sử thao tác')).click();
   await expect(page).toHaveURL(/resourceType=Building/);
@@ -417,7 +727,7 @@ test('Property and exact Building history retain contextual return navigation', 
   await expect(
     page.getByText('Không có sự kiện phù hợp', { exact: true }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Quay lại tài nguyên' }).click();
+  await page.getByRole('link', { name: 'Quay lại tài nguyên' }).click();
   await expect(page).toHaveURL(
     /\/buildings\/30000000-0000-4000-8000-000000000001/,
   );
@@ -475,7 +785,7 @@ test('keyboard-only filters, actor picker and cursor controls remain operable', 
   await expect(
     page.getByRole('combobox', { name: 'Tìm hành động', exact: true }),
   ).toBeFocused();
-  await page.keyboard.type('Property.Updated');
+  await page.keyboard.type('property.update');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   expect(searches).toBe(2);
@@ -746,3 +1056,84 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
     await expect(page).not.toHaveURL(/fromUtc=/);
   });
 }
+
+test('audit list omits duplicate current labels while detail retains provenance without directory requests', async ({
+  page,
+}, testInfo) => {
+  const lookups: string[] = [];
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (
+      path === '/api/v1/users' ||
+      /\/properties\/[^/]+\/(users|roles|buildings|floors|rooms)/.test(path) ||
+      path === '/api/v1/access/capabilities'
+    )
+      lookups.push(path);
+  });
+  await signIn(page);
+  const table = page.getByRole('table', { name: 'Lịch sử thao tác' });
+  const row = table.getByRole('row').filter({ hasText: 'B-HIENTAI' });
+  await expect(
+    row.getByText('B-HIENTAI · Khu B hiện tại', { exact: true }).first(),
+  ).toBeVisible();
+  await expect(
+    row.getByText('Hiện tại: B-HIENTAI · Khu B hiện tại'),
+  ).toHaveCount(0);
+  await expect(row.getByText('Thông tin hiện tại')).toHaveCount(0);
+  await expect(row.getByRole('link')).toHaveCount(1);
+  await expect(
+    row
+      .getByRole('cell', { name: 'Cập nhật khu trọ', exact: true })
+      .getByRole('link'),
+  ).toHaveCount(0);
+  await row.getByRole('cell').filter({ hasText: 'B-HIENTAI' }).first().click();
+  const detail = page.getByRole('region', { name: 'Chi tiết sự kiện' });
+  await expect(
+    detail.getByText('Hiện tại: B-HIENTAI · Khu B hiện tại'),
+  ).toHaveCount(0);
+  await expect(
+    detail.getByText('Thông tin hiện tại', { exact: true }),
+  ).toHaveCount(0);
+  const trigger = detail.getByRole('button', { name: 'Chi tiết quyền' });
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(
+    detail.getByText('Thông tin kỹ thuật', { exact: true }),
+  ).toHaveCount(0);
+  await page.screenshot({
+    path: testInfo.outputPath('detail-collapsed.png'),
+    fullPage: true,
+  });
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  const permissions = page.getByRole('dialog', {
+    name: 'Quyền tác nhân tại thời điểm sự kiện',
+  });
+  await expect(permissions.getByText('Owner', { exact: true })).toBeVisible();
+  await expect(permissions.getByText('Khu trọ · Quản lý')).toBeVisible();
+  await expect(permissions.locator('li[class~="text-primary"]')).toHaveText(
+    'Quản lý',
+  );
+  await expect(
+    permissions.getByText('property.manage', { exact: true }),
+  ).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(permissions).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: testInfo.outputPath('detail-mobile-expanded.png'),
+    fullPage: true,
+  });
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  const sheetBox = (await permissions.boundingBox())!;
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(permissions).toBeVisible();
+  await page.mouse.click(250, sheetBox.y + 200);
+  await expect(permissions).toHaveCount(0);
+  expect(lookups).toEqual([]);
+});

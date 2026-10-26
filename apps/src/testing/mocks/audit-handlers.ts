@@ -139,9 +139,10 @@ export const createAuditHandlers = (
     const records = auditFixtureDetails.filter(
       ({ event }) =>
         (reader.hasGlobalAccess ||
-          (event.propertyId !== null &&
-            reader.propertyIds.includes(event.propertyId))) &&
-        (!filters.propertyId || event.propertyId === filters.propertyId) &&
+          ((event.property?.id ?? null) !== null &&
+            reader.propertyIds.includes(event.property!.id))) &&
+        (!filters.propertyId ||
+          (event.property?.id ?? null) === filters.propertyId) &&
         (!filters.fromUtc ||
           Date.parse(event.occurredAtUtc) >= Date.parse(filters.fromUtc)) &&
         Date.parse(event.occurredAtUtc) < Date.parse(filters.toUtc!),
@@ -194,7 +195,21 @@ export const createAuditHandlers = (
                 'reasonCode',
                 'workflowReference',
               ] as const
-            ).every((key) => !filters[key] || filters[key] === event[key]),
+            ).every(
+              (key) =>
+                !filters[key] ||
+                filters[key] ===
+                  {
+                    actorId: event.actor.id,
+                    actorKind: event.actor.kind,
+                    resourceType: event.resource.type,
+                    resourceId: event.resource.id,
+                    action: event.action,
+                    outcome: event.outcome,
+                    reasonCode: event.reasonCode,
+                    workflowReference: event.workflowReference,
+                  }[key],
+            ),
           )
           .sort(
             (a, b) =>
@@ -211,7 +226,7 @@ export const createAuditHandlers = (
           .filter(
             (actor) =>
               prepared.records.some(
-                (record) => record.event.actorId === actor.id,
+                (record) => record.event.actor.id === actor.id,
               ) &&
               (!prepared.filters.search ||
                 actor.displayName
@@ -242,8 +257,8 @@ export const createAuditHandlers = (
         if (
           !detail ||
           (!reader.hasGlobalAccess &&
-            (detail.event.propertyId === null ||
-              !reader.propertyIds.includes(detail.event.propertyId)))
+            ((detail.event.property?.id ?? null) === null ||
+              !reader.propertyIds.includes(detail.event.property!.id)))
         )
           return fail(404, 'resource_not_found');
         if (reader.hasGlobalAccess) return json(detail);
@@ -258,12 +273,15 @@ export const createAuditHandlers = (
           businessReason: null,
           isBusinessReasonRedacted:
             detail.businessReason !== null || detail.isBusinessReasonRedacted,
-          actor: {
-            ...detail.actor,
-            roles: detail.actor.roles.map((role) => ({ ...role, name: '' })),
+          actorAccessSnapshot: {
+            ...detail.actorAccessSnapshot,
+            isRedacted: true,
+            roles: detail.actorAccessSnapshot.roles.map((role) => ({
+              ...role,
+              name: '',
+            })),
             capabilities: [],
           },
-          isActorAccessRedacted: true,
         });
       }),
     ),

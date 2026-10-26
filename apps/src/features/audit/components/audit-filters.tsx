@@ -9,7 +9,8 @@ import {
 import * as React from 'react';
 import { z } from 'zod';
 
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { FieldError } from '@/components/ui/form/field-error';
 import { InputField } from '@/components/ui/form/input-field';
@@ -24,6 +25,7 @@ import {
 import type { AuditLocation } from '@/config/audit-navigation';
 import { uuidSchema } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
+import { cn } from '@/utils/cn';
 
 import type { AuditActor, AuditFilterOptions } from '../api/audit-contracts';
 import {
@@ -33,8 +35,11 @@ import {
   auditEntryFilters,
   type AuditDraft,
 } from '../lib/audit-filters';
+import { auditLabel } from '../lib/audit-presentation';
+import type { AuditResourceSelection } from '../lib/audit-resource-selection';
 
 import { AuditActorPicker } from './audit-actor-picker';
+import { AuditResourceIdentity } from './audit-resource-identity';
 
 const Choice = ({
   label,
@@ -85,6 +90,7 @@ const CodeChoice = ({
   value,
   change,
   options = [],
+  type,
   error,
   unavailable,
   loading,
@@ -94,6 +100,7 @@ const CodeChoice = ({
   value: string;
   change: (value: string) => void;
   options?: { code: string; label: string }[];
+  type: 'actions' | 'resourceTypes';
   error?: string;
   unavailable: boolean;
   loading?: boolean;
@@ -115,11 +122,11 @@ const CodeChoice = ({
       { value: '', label: 'Tất cả' },
       ...options.map((option) => ({
         value: option.code,
-        label: option.label,
+        label: auditLabel({ [type]: options }, type, option.code),
         keywords: [option.code],
       })),
       ...(value && !options.some((option) => option.code === value)
-        ? [{ value, label: value }]
+        ? [{ value, label: auditLabel(undefined, type, value) }]
         : []),
     ]}
   />
@@ -140,6 +147,8 @@ export const AuditFilters = ({
   rememberActor,
   deny,
   effectiveDates,
+  appliedFilters,
+  resourceSelection,
 }: {
   location: AuditLocation;
   apply: (location: AuditLocation) => void;
@@ -155,6 +164,8 @@ export const AuditFilters = ({
   rememberActor: (actor: AuditActor) => void;
   deny: (error: ApiError) => void;
   effectiveDates?: { fromUtc: string | null; toUtc: string };
+  appliedFilters?: (editResourceId: () => void) => React.ReactNode;
+  resourceSelection?: AuditResourceSelection;
 }) => {
   const [draft, setDraft] = React.useState(() => auditDraft(location));
   const [errors, setErrors] = React.useState<Record<string, string[]>>({});
@@ -162,7 +173,24 @@ export const AuditFilters = ({
   const [technical, setTechnical] = React.useState(false);
   const [ignoreServerErrors, setIgnoreServerErrors] = React.useState(false);
   const [focusErrors, setFocusErrors] = React.useState(0);
+  const [focusResourceId, setFocusResourceId] = React.useState(0);
   const form = React.useRef<HTMLFormElement>(null);
+  const editResourceId = () => {
+    setAdvanced(true);
+    setTechnical(true);
+    setFocusResourceId((value) => value + 1);
+  };
+  React.useEffect(() => {
+    if (focusResourceId)
+      form.current
+        ?.querySelector<HTMLInputElement>('input[name="resourceId"]')
+        ?.focus();
+  }, [focusResourceId]);
+  const selectedResource =
+    resourceSelection?.type === draft.resourceType &&
+    resourceSelection.id === draft.resourceId
+      ? resourceSelection
+      : { type: draft.resourceType, id: draft.resourceId, currentLabel: null };
   const combined = { ...(ignoreServerErrors ? {} : serverErrors), ...errors };
   React.useEffect(() => {
     setIgnoreServerErrors(false);
@@ -301,6 +329,7 @@ export const AuditFilters = ({
         />
         <CodeChoice
           name="action"
+          type="actions"
           label="Hành động"
           value={draft.action}
           change={(value) => change('action', value)}
@@ -329,8 +358,8 @@ export const AuditFilters = ({
           change={(value) => change('outcome', value)}
           options={[
             ['', 'Tất cả kết quả'],
-            ['Succeeded', 'Thành công'],
-            ['Denied', 'Bị từ chối'],
+            ['Succeeded', auditLabel(metadata, 'outcomes', 'Succeeded')],
+            ['Denied', auditLabel(metadata, 'outcomes', 'Denied')],
           ]}
           error={error('outcome')}
         />
@@ -361,128 +390,152 @@ export const AuditFilters = ({
           </p>
         </fieldset>
       )}
-      <Button
-        type="button"
-        variant="ghost"
-        className="min-h-11"
-        icon={<SlidersHorizontal aria-hidden="true" className="size-4" />}
-        aria-expanded={advanced}
-        aria-controls="audit-advanced-filters"
-        id="audit-advanced-toggle"
-        onClick={() => setAdvanced((old) => !old)}
-      >
-        Bộ lọc nâng cao
-        {advancedCount > 0 && (
-          <span
-            className="rounded-supporting bg-secondary px-2 py-0.5 text-xs"
-            aria-label={`${advancedCount} bộ lọc nâng cao đã chọn`}
-          >
-            {advancedCount}
-          </span>
-        )}
-        <ChevronDown
-          aria-hidden="true"
-          className={`size-4 motion-safe:transition-transform ${advanced ? 'rotate-180' : ''}`}
-        />
-      </Button>
-      <div id="audit-advanced-filters" hidden={!advanced}>
-        <div className="grid gap-3 py-3 sm:grid-cols-2 xl:grid-cols-3">
-          <CodeChoice
-            name="resourceType"
-            label="Loại tài nguyên"
-            value={draft.resourceType}
-            change={(value) => change('resourceType', value)}
-            options={metadata?.resourceTypes}
-            error={error('resourceType')}
-            unavailable={metadataError}
-            loading={metadataLoading}
-          />
-          {draft.resourceId && (
-            <div className="grid content-start gap-2 text-sm">
-              <span className="font-medium">Tài nguyên</span>
-              <span className="text-muted-foreground">Tài nguyên đã chọn</span>
-            </div>
-          )}
-          <Choice
-            label="Loại tác nhân"
-            name="actorKind"
-            value={draft.actorKind}
-            change={(value) => change('actorKind', value)}
-            options={[
-              ['', 'Tất cả tác nhân'],
-              ['User', 'Người dùng'],
-              ['System', 'Hệ thống'],
-            ]}
-            error={error('actorKind')}
-          />
-          {input('reasonCode', 'Mã lý do')}
-          {uuidSchema.safeParse(draft.workflowReference).success &&
-          !technical ? (
-            <div className="grid content-start gap-2 text-sm">
-              <span className="font-medium">Mã luồng</span>
-              <span className="text-muted-foreground">Luồng đã chọn</span>
-            </div>
-          ) : (
-            !technical && input('workflowReference', 'Mã luồng')
-          )}
-          <Choice
-            label="Số sự kiện mỗi lượt"
-            name="limit"
-            value={draft.limit}
-            change={(value) => change('limit', value)}
-            options={[
-              ...(!['25', '50', '100'].includes(draft.limit)
-                ? [[draft.limit, draft.limit] as const]
-                : []),
-              ['25', '25'],
-              ['50', '50'],
-              ['100', '100'],
-            ]}
-            error={error('limit')}
-          />
-        </div>
-        <Button
+      <Card className="min-w-0">
+        <button
           type="button"
-          variant="ghost"
-          className="min-h-11"
-          icon={<Fingerprint aria-hidden="true" className="size-4" />}
-          aria-expanded={technical}
-          aria-controls="audit-technical-filters"
-          onClick={() => setTechnical((old) => !old)}
+          className={cn(
+            buttonVariants({ variant: 'ghost' }),
+            'h-auto min-h-11 w-full justify-start whitespace-normal rounded-card bg-muted/40 px-3 py-3 text-left sm:px-4',
+          )}
+          aria-expanded={advanced}
+          aria-controls="audit-advanced-filters"
+          id="audit-advanced-toggle"
+          onClick={() => setAdvanced((old) => !old)}
         >
-          Nhập ID chính xác
+          <SlidersHorizontal aria-hidden="true" className="size-4 shrink-0" />
+          <span>Bộ lọc nâng cao</span>
+          {advancedCount > 0 && (
+            <span
+              className="rounded-supporting bg-secondary px-2 py-0.5 text-xs"
+              aria-label={`${advancedCount} bộ lọc nâng cao đã chọn`}
+            >
+              {advancedCount}
+            </span>
+          )}
           <ChevronDown
             aria-hidden="true"
-            className={`size-4 ${technical ? 'rotate-180' : ''}`}
+            className={`ml-auto size-4 shrink-0 motion-safe:transition-transform ${advanced ? 'rotate-180' : ''}`}
           />
-        </Button>
+        </button>
         <div
-          id="audit-technical-filters"
-          hidden={!technical}
-          className={
-            technical
-              ? 'grid gap-3 border-t pt-3 sm:grid-cols-2 xl:grid-cols-3'
-              : 'hidden'
-          }
+          id="audit-advanced-filters"
+          role="region"
+          aria-labelledby="audit-advanced-toggle"
+          hidden={!advanced}
+          className="space-y-4 border-t p-3 sm:p-4"
         >
-          {technical && (
-            <>
-              {input('resourceId', 'ID tài nguyên', { maxLength: 36 })}
-              <InputField
-                label="ID tác nhân chính xác"
-                name="actorId"
-                maxLength={36}
-                value={draft.actorId}
-                disabled={draft.actorKind === 'System'}
-                onChange={(event) => change('actorId', event.target.value)}
-                error={error('actorId')}
-                className="min-h-11"
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <CodeChoice
+              name="resourceType"
+              type="resourceTypes"
+              label="Loại tài nguyên"
+              value={draft.resourceType}
+              change={(value) => change('resourceType', value)}
+              options={metadata?.resourceTypes}
+              error={error('resourceType')}
+              unavailable={metadataError}
+              loading={metadataLoading}
+            />
+            {draft.resourceId && (
+              <AuditResourceIdentity
+                key={`${draft.resourceType}:${draft.resourceId}`}
+                selection={selectedResource}
+                typeLabel={
+                  draft.resourceType
+                    ? auditLabel(metadata, 'resourceTypes', draft.resourceType)
+                    : 'Tài nguyên'
+                }
+                onEdit={editResourceId}
               />
-              {input('workflowReference', 'Mã luồng')}
-            </>
-          )}
+            )}
+            <Choice
+              label="Loại tác nhân"
+              name="actorKind"
+              value={draft.actorKind}
+              change={(value) => change('actorKind', value)}
+              options={[
+                ['', 'Tất cả tác nhân'],
+                ['User', auditLabel(metadata, 'actorKinds', 'User')],
+                ['System', auditLabel(metadata, 'actorKinds', 'System')],
+              ]}
+              error={error('actorKind')}
+            />
+            {input('reasonCode', 'Mã lý do')}
+            {uuidSchema.safeParse(draft.workflowReference).success &&
+            !technical ? (
+              <div className="grid content-start gap-2 text-sm">
+                <span className="font-medium">Mã luồng</span>
+                <span className="text-muted-foreground">Luồng đã chọn</span>
+              </div>
+            ) : (
+              !technical && input('workflowReference', 'Mã luồng')
+            )}
+            <Choice
+              label="Số sự kiện mỗi lượt"
+              name="limit"
+              value={draft.limit}
+              change={(value) => change('limit', value)}
+              options={[
+                ...(!['25', '50', '100'].includes(draft.limit)
+                  ? [[draft.limit, draft.limit] as const]
+                  : []),
+                ['25', '25'],
+                ['50', '50'],
+                ['100', '100'],
+              ]}
+              error={error('limit')}
+            />
+          </div>
+          <Card className="min-w-0 rounded-control">
+            <button
+              type="button"
+              className={cn(
+                buttonVariants({ variant: 'ghost' }),
+                'h-auto min-h-11 w-full justify-start whitespace-normal bg-muted/20 px-3 py-3 text-left sm:px-4',
+              )}
+              aria-expanded={technical}
+              aria-controls="audit-technical-filters"
+              id="audit-technical-toggle"
+              onClick={() => setTechnical((old) => !old)}
+            >
+              <Fingerprint aria-hidden="true" className="size-4 shrink-0" />
+              <span>Nhập ID chính xác</span>
+              <ChevronDown
+                aria-hidden="true"
+                className={`ml-auto size-4 shrink-0 motion-safe:transition-transform ${technical ? 'rotate-180' : ''}`}
+              />
+            </button>
+            <div
+              id="audit-technical-filters"
+              role="region"
+              aria-labelledby="audit-technical-toggle"
+              hidden={!technical}
+              className={
+                technical
+                  ? 'grid gap-3 border-t p-3 sm:grid-cols-2 sm:p-4 xl:grid-cols-3'
+                  : 'hidden'
+              }
+            >
+              {technical && (
+                <>
+                  {input('resourceId', 'ID tài nguyên', { maxLength: 36 })}
+                  <InputField
+                    label="ID tác nhân chính xác"
+                    name="actorId"
+                    maxLength={36}
+                    value={draft.actorId}
+                    disabled={draft.actorKind === 'System'}
+                    onChange={(event) => change('actorId', event.target.value)}
+                    error={error('actorId')}
+                    className="min-h-11"
+                  />
+                  {input('workflowReference', 'Mã luồng')}
+                </>
+              )}
+            </div>
+          </Card>
         </div>
-      </div>
+      </Card>
       {metadataError && (
         <div className="flex flex-wrap items-center gap-2 text-sm" role="alert">
           <p>
@@ -500,6 +553,7 @@ export const AuditFilters = ({
         </div>
       )}
       {error('filters') && <p role="alert">{error('filters')}</p>}
+      {appliedFilters?.(editResourceId)}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
         <p role="status" className="text-sm text-muted-foreground">
           {dirty ? 'Có thay đổi chưa áp dụng' : ''}

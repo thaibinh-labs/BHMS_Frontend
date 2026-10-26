@@ -156,9 +156,14 @@ export const AccessList = () => {
       id: 'name',
       header: 'Vai trò',
       cell: (role: AccessRole) => (
-        <TablePrimaryLink href={getAccessRoleHref(role)}>
+        <TablePrimaryLink
+          href={getAccessRoleHref(role)}
+          underlineOnHover={false}
+        >
           <div className="min-w-0">
-            <p className="break-words font-medium">{role.name}</p>
+            <p className="break-words font-medium group-hover:underline group-focus-visible:underline">
+              {role.name}
+            </p>
             <p className="text-xs text-muted-foreground">
               {role.isProtected
                 ? 'Được bảo vệ'
