@@ -18,7 +18,7 @@ Only these cross-feature directions are permitted:
 | Consumer | Provider interface | Available operations |
 | --- | --- | --- |
 | Access | [`properties/access-reads.ts`](../../apps/src/features/properties/access-reads.ts) | `getProperties`, `getProperty` |
-| Users onboarding UI | [`access/onboarding.ts`](../../apps/src/features/access/onboarding.ts) | `getOnboardingRoles`, `PermissionPicker`, `PropertyPicker`, `localCapabilityMetadata` |
+| Users onboarding UI | [`access/onboarding.ts`](../../apps/src/features/access/onboarding.ts) | `getOnboardingRoles`, `PermissionPicker`, `PropertyPicker`, `localCapabilityMetadata`, `capabilityLabel`, `moduleLabels` |
 | Users onboarding contracts | [`access/onboarding-contracts.ts`](../../apps/src/features/access/onboarding-contracts.ts) | Assignment schema/type and AccessRole type; safe for Users API contracts |
 | Users directory interface | [`access/user-directory.ts`](../../apps/src/features/access/user-directory.ts) | Global Access user page/item schema and types; shared `listGlobalUsers` A01 adapter |
 
@@ -87,7 +87,7 @@ are unchanged. Legacy Access entry points remain supported.
   authority and feedback hooks do not import mixed feature component modules; server
   field mapping lives in `lib/access-form-errors`. `lib/permission-groups`
   supplies common grouping and labels without owning grant/ceiling policy.
-- Users owns onboarding command coordination and secret clearing. Step and assignment
+- Users onboarding controllers live in `features/users/hooks` and own command coordination, draft state, and secret clearing. Step and assignment
   components render the existing atomic account-creation workflow.
 - Shared `components/ui/form/input-field` connects unique label/input/error/description
   IDs and forwards the input ref for RHF. Domain adapters supply error wording.

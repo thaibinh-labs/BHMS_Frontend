@@ -15,8 +15,10 @@ import { SessionCacheBoundary } from '@/lib/session/session-cache-boundary';
 import { SessionProvider } from '@/lib/session/session-provider';
 import { tokenStore } from '@/lib/session/token-store';
 import {
+  fixtureIds,
   mockAccess,
   mockAccounts,
+  mockRoles,
   resetAccessFixtures,
 } from '@/testing/mocks/access-fixtures';
 import { resetMockSession } from '@/testing/mocks/handlers';
@@ -121,7 +123,9 @@ test.each([
     expect(invalid).toHaveAttribute('aria-invalid', 'true');
     expect(invalid).toHaveFocus();
     expect(invalid).toHaveAccessibleDescription(
-      'Thông tin chưa hợp lệ. Kiểm tra giá trị bắt buộc và giới hạn ký tự.',
+      action === 'Tiếp tục'
+        ? expect.stringContaining('Nhập email đăng nhập.')
+        : 'Thông tin chưa hợp lệ. Kiểm tra giá trị bắt buộc và giới hạn ký tự.',
     );
     expect(
       screen.queryByText('Kiểm tra thông tin trước khi tiếp tục'),
@@ -251,7 +255,6 @@ const ownerCreateReview = async () => {
     'synthetic@example.test',
   );
   await user.type(screen.getByLabelText('Tên hiển thị'), 'Synthetic owner');
-  await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
   await user.type(
     screen.getByLabelText('Mật khẩu ban đầu'),
     'Synthetic-New-123!',
@@ -261,9 +264,7 @@ const ownerCreateReview = async () => {
     'Synthetic-New-123!',
   );
   await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
-  await user.click(
-    screen.getByRole('checkbox', { name: 'Owner toàn hệ thống' }),
-  );
+  await user.click(screen.getByRole('radio', { name: 'Owner toàn hệ thống' }));
   await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
   await user.type(
     screen.getByLabelText('Lý do tạo tài khoản'),
@@ -320,7 +321,7 @@ test('duplicate onboarding returns to login field, retains profile, and keeps cr
   ).not.toContain('Synthetic-New-123!');
 });
 
-test('unknown create outcome blocks replay without inline recovery actions', async () => {
+test('unknown create outcome keeps persistent verification and blocks replay', async () => {
   const writes = vi.fn();
   server.use(
     http.post('*/api/v1/users', () => {
@@ -333,8 +334,10 @@ test('unknown create outcome blocks replay without inline recovery actions', asy
   await screen.findByText(/Kết quả tạo tài khoản chưa xác định/);
   expect(screen.getByRole('button', { name: 'Tạo tài khoản' })).toBeDisabled();
   expect(
-    screen.queryByRole('link', { name: 'Tìm tài khoản bằng email (tab mới)' }),
-  ).not.toBeInTheDocument();
+    screen.getByRole('link', {
+      name: 'Kiểm tra tài khoản bằng email (tab mới)',
+    }),
+  ).toHaveAttribute('target', '_blank');
   expect(
     screen.queryByRole('button', { name: 'Đã kiểm tra, chuẩn bị lần tạo mới' }),
   ).not.toBeInTheDocument();
@@ -476,4 +479,301 @@ test('closing a dirty own-password dialog uses shared discard confirmation and c
   await user.click(screen.getByRole('button', { name: /Tài khoản:/ }));
   await user.click(screen.getByRole('menuitem', { name: 'Đổi mật khẩu' }));
   expect(await screen.findByLabelText('Mật khẩu mới')).toHaveValue('');
+});
+
+const staffCreateReview = async () => {
+  const mounted = await mount('/app/users/new?scope=all');
+  const { user } = mounted;
+  await user.type(
+    await screen.findByLabelText('Email đăng nhập'),
+    'staff-redesign@example.test',
+  );
+  await user.type(screen.getByLabelText('Tên hiển thị'), 'Nhân viên vận hành');
+  await user.type(
+    screen.getByLabelText('Mật khẩu ban đầu'),
+    'Synthetic-New-123!',
+  );
+  await user.type(
+    screen.getByLabelText('Xác nhận mật khẩu'),
+    'Synthetic-New-123!',
+  );
+  await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
+  await user.click(screen.getByRole('button', { name: 'Thêm khu trọ' }));
+  await user.click(screen.getByLabelText('Khu trọ 1', { exact: true }));
+  await user.click(
+    await screen.findByRole('button', { name: /A · Khu trọ An Bình/ }),
+  );
+  const role = screen.getByLabelText('Vai trò tại khu trọ 1');
+  await waitFor(() => expect(role).toBeEnabled());
+  await user.click(role);
+  await user.click(screen.getByRole('option', { name: 'Manager' }));
+  await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
+  await user.type(
+    screen.getByLabelText('Lý do tạo tài khoản'),
+    'Phân công vận hành',
+  );
+  return mounted;
+};
+
+test('validation starts on Continue, revalidates corrections, and visibility never submits', async () => {
+  const writes = vi.fn();
+  server.use(
+    http.post('*/api/v1/users', () => {
+      writes();
+      return HttpResponse.error();
+    }),
+  );
+  const { user } = await mount('/app/users/new?scope=all');
+  const email = await screen.findByLabelText('Email đăng nhập');
+  await user.type(email, 'invalid');
+  await user.tab();
+  expect(screen.getByLabelText('Tên hiển thị')).toHaveFocus();
+  expect(email).not.toHaveAttribute('aria-invalid', 'true');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
+  expect(email).toHaveFocus();
+  expect(email).toHaveAttribute('aria-invalid', 'true');
+  await user.clear(email);
+  await user.type(email, 'valid@example.test');
+  expect(email).not.toHaveAttribute('aria-invalid', 'true');
+  await user.clear(email);
+  expect(email).toHaveAttribute('aria-invalid', 'true');
+  await user.type(email, 'valid@example.test');
+  expect(email).not.toHaveAttribute('aria-invalid', 'true');
+  await user.type(screen.getByLabelText('Tên hiển thị'), 'Synthetic staff');
+  const password = screen.getByLabelText('Mật khẩu ban đầu');
+  await user.type(password, 'Synthetic-New-123!');
+  await user.click(
+    screen.getByRole('button', { name: 'Hiện mật khẩu ban đầu' }),
+  );
+  expect(password).toHaveAttribute('type', 'text');
+  await user.click(screen.getByRole('button', { name: 'Ẩn mật khẩu ban đầu' }));
+  expect(password).toHaveAttribute('type', 'password');
+  const confirmation = screen.getByLabelText('Xác nhận mật khẩu');
+  await user.type(confirmation, 'Synthetic-New-123!');
+  expect(confirmation).not.toHaveAttribute('aria-invalid', 'true');
+  await user.type(password, 'changed');
+  expect(confirmation).toHaveAttribute('aria-invalid', 'true');
+  expect(password).toHaveFocus();
+  await user.clear(confirmation);
+  await user.type(confirmation, 'Synthetic-New-123!changed');
+  expect(confirmation).not.toHaveAttribute('aria-invalid', 'true');
+  expect(writes).not.toHaveBeenCalled();
+});
+
+test('reason validation waits for Submit and continues revalidating after correction', async () => {
+  const { user } = await staffCreateReview();
+  const writes = vi.fn();
+  server.use(
+    http.post('*/api/v1/users', () => {
+      writes();
+      return HttpResponse.error();
+    }),
+  );
+  const reason = screen.getByLabelText('Lý do tạo tài khoản');
+  await user.clear(reason);
+  await user.tab();
+  expect(reason).not.toHaveAttribute('aria-invalid', 'true');
+  await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
+  expect(reason).toHaveAttribute('aria-invalid', 'true');
+  expect(reason).toHaveFocus();
+  await user.type(reason, 'Synthetic reason');
+  expect(reason).not.toHaveAttribute('aria-invalid', 'true');
+  await user.clear(reason);
+  expect(reason).toHaveAttribute('aria-invalid', 'true');
+  expect(writes).not.toHaveBeenCalled();
+});
+
+test('indexed assignment rejection returns to the retained row and focuses its role', async () => {
+  const { user } = await staffCreateReview();
+  server.use(
+    http.post('*/api/v1/users', () =>
+      HttpResponse.json(
+        {
+          errors: {
+            'Access.Assignments[0].RoleId': ['Synthetic role rejected'],
+          },
+        },
+        { status: 400 },
+      ),
+    ),
+  );
+  await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
+  const role = await screen.findByLabelText('Vai trò tại khu trọ 1');
+  await waitFor(() => expect(role).toHaveFocus());
+  expect(role).toHaveAttribute('aria-invalid', 'true');
+  expect(role).toHaveAccessibleDescription('Synthetic role rejected');
+  expect(role).toHaveTextContent('Manager');
+});
+
+test('role preflight read failure keeps secrets and permits explicit retry without a false unknown outcome', async () => {
+  const { user } = await staffCreateReview();
+  const writes = vi.fn();
+  server.use(
+    http.get('*/api/v1/properties/:propertyId/roles', () =>
+      HttpResponse.error(),
+    ),
+    http.post('*/api/v1/users', () => {
+      writes();
+      return HttpResponse.error();
+    }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
+  await screen.findByText('Chưa gửi yêu cầu tạo tài khoản');
+  expect(
+    screen.queryByText('Kết quả tạo tài khoản chưa xác định'),
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Tạo tài khoản' })).toBeEnabled();
+  await user.click(screen.getByRole('button', { name: 'Sửa tài khoản' }));
+  expect(screen.getByLabelText('Mật khẩu ban đầu')).toHaveValue(
+    'Synthetic-New-123!',
+  );
+  expect(writes).not.toHaveBeenCalled();
+});
+
+test('Owner switches preserve property drafts and review edits return directly to confirmation', async () => {
+  const { user } = await staffCreateReview();
+  await user.click(screen.getByRole('button', { name: 'Sửa quyền truy cập' }));
+  await user.click(screen.getByRole('radio', { name: 'Owner toàn hệ thống' }));
+  await user.click(screen.getByRole('radio', { name: 'Theo khu trọ' }));
+  await waitFor(() =>
+    expect(screen.getByLabelText('Vai trò tại khu trọ 1')).toHaveTextContent(
+      'Manager',
+    ),
+  );
+  await user.click(screen.getByRole('button', { name: 'Trở lại xác nhận' }));
+  expect(
+    screen.getByRole('heading', { name: 'Xác nhận tài khoản mới' }),
+  ).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Sửa tài khoản' }));
+  await user.clear(screen.getByLabelText('Tên hiển thị'));
+  await user.type(screen.getByLabelText('Tên hiển thị'), 'Tên đã sửa');
+  await user.click(screen.getByRole('button', { name: 'Trở lại xác nhận' }));
+  expect(screen.getByText('Tên đã sửa')).toBeVisible();
+  await user.click(screen.getByText(/Xem quyền từ vai trò/));
+  expect(
+    screen.getByRole('heading', { name: 'Hóa đơn', level: 4 }),
+  ).toBeVisible();
+});
+
+test('a changed role at final preflight requires renewed permission review before any POST', async () => {
+  const { user } = await staffCreateReview();
+  const role = mockRoles.find((item) => item.id === fixtureIds.managerRole)!;
+  role.version = crypto.randomUUID();
+  role.capabilities = [...role.capabilities, 'payment.record'];
+  const writes = vi.fn();
+  server.use(
+    http.post('*/api/v1/users', () => {
+      writes();
+      return HttpResponse.error();
+    }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
+  await screen.findByRole('button', { name: 'Xác nhận quyền vai trò mới' });
+  expect(writes).not.toHaveBeenCalled();
+  await user.click(
+    screen.getByRole('button', { name: 'Xác nhận quyền vai trò mới' }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
+  expect(screen.getByText('7 quyền hiệu lực tại khu trọ')).toBeVisible();
+});
+
+test('Owner submission excludes retained property assignments from the request', async () => {
+  const { user } = await staffCreateReview();
+  await user.click(screen.getByRole('button', { name: 'Sửa quyền truy cập' }));
+  await user.click(screen.getByRole('radio', { name: 'Owner toàn hệ thống' }));
+  await user.click(screen.getByRole('button', { name: 'Trở lại xác nhận' }));
+  const payloads: any[] = [];
+  server.use(
+    http.post('*/api/v1/users', async ({ request }) => {
+      payloads.push(await request.json());
+      return HttpResponse.json({ code: 'duplicate_resource' }, { status: 409 });
+    }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
+  await waitFor(() => expect(payloads).toHaveLength(1));
+  expect(payloads[0].access).toEqual({ isGlobalOwner: true, assignments: [] });
+  expect(payloads[0]).not.toHaveProperty('draftId');
+});
+
+test('creation cooldown clears submitted secrets, allows draft correction, and never auto-replays', async () => {
+  const { user } = await ownerCreateReview();
+  const writes = vi.fn();
+  server.use(
+    http.post('*/api/v1/users', () => {
+      writes();
+      return HttpResponse.json(
+        {},
+        { status: 429, headers: { 'Retry-After': '1' } },
+      );
+    }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
+  await waitFor(() =>
+    expect(
+      screen.getByRole('button', { name: 'Tạo tài khoản' }),
+    ).toBeDisabled(),
+  );
+  await user.click(screen.getByRole('button', { name: 'Sửa tài khoản' }));
+  expect(screen.getByLabelText('Mật khẩu ban đầu')).toHaveValue('');
+  await user.type(
+    screen.getByLabelText('Mật khẩu ban đầu'),
+    'Synthetic-New-123!',
+  );
+  await user.type(
+    screen.getByLabelText('Xác nhận mật khẩu'),
+    'Synthetic-New-123!',
+  );
+  await waitFor(
+    () =>
+      expect(
+        screen.getByRole('button', { name: 'Trở lại xác nhận' }),
+      ).toBeEnabled(),
+    { timeout: 3000 },
+  );
+  expect(writes).toHaveBeenCalledTimes(1);
+});
+
+test('cancel uses the shared discard guard and preserves the account draft when staying', async () => {
+  const { user, router } = await mount('/app/users/new?scope=all');
+  const email = await screen.findByLabelText('Email đăng nhập');
+  await user.type(email, 'retained@example.test');
+  await user.click(screen.getByRole('button', { name: 'Hủy' }));
+  await screen.findByRole('alertdialog');
+  await user.click(screen.getByRole('button', { name: 'Ở lại' }));
+  expect(email).toHaveValue('retained@example.test');
+  await user.click(screen.getByRole('button', { name: 'Hủy' }));
+  await user.click(screen.getByRole('button', { name: 'Bỏ thay đổi' }));
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe('/app/users'),
+  );
+});
+
+test('failed role loading focuses an available status target and can recover without losing the assignment', async () => {
+  const { user, client } = await staffCreateReview();
+  await user.click(screen.getByRole('button', { name: 'Sửa quyền truy cập' }));
+  server.use(
+    http.get('*/api/v1/properties/:propertyId/roles', () =>
+      HttpResponse.error(),
+    ),
+  );
+  await act(() =>
+    client.invalidateQueries({
+      predicate: (query) => query.queryKey.includes('onboarding-roles'),
+    }),
+  );
+  await screen.findByRole('button', { name: 'Tải lại vai trò' });
+  await user.click(screen.getByRole('button', { name: 'Trở lại xác nhận' }));
+  expect(
+    screen.getByRole('group', { name: 'Trạng thái vai trò khu trọ 1' }),
+  ).toHaveFocus();
+  server.resetHandlers();
+  await user.click(screen.getByRole('button', { name: 'Tải lại vai trò' }));
+  await waitFor(() =>
+    expect(screen.getByLabelText('Vai trò tại khu trọ 1')).toBeEnabled(),
+  );
+  await user.click(screen.getByRole('button', { name: 'Trở lại xác nhận' }));
+  expect(
+    screen.getByRole('heading', { name: 'Xác nhận tài khoản mới' }),
+  ).toBeVisible();
 });

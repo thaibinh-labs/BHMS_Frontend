@@ -19,6 +19,7 @@ export const PropertyPicker = ({
   id,
   invalid,
   describedBy,
+  excludedIds = [],
 }: {
   value: string;
   onChange: (id: string, label?: string) => void;
@@ -26,6 +27,7 @@ export const PropertyPicker = ({
   id: string;
   invalid?: boolean;
   describedBy?: string;
+  excludedIds?: readonly string[];
 }) => {
   const { actor } = useSession();
   const [open, setOpen] = React.useState(false);
@@ -92,12 +94,16 @@ export const PropertyPicker = ({
               key={item.id}
               className="min-h-11 w-full justify-start [&>span]:truncate"
               variant="ghost"
+              disabled={excludedIds.includes(item.id) && item.id !== value}
               onClick={() => {
                 onChange(item.id, `${item.code} · ${item.name}`);
                 setOpen(false);
               }}
             >
               {item.code} · {item.name}
+              {excludedIds.includes(item.id) && item.id !== value
+                ? ' (Đã chọn)'
+                : ''}
             </Button>
           ))}
           {query.data?.items.length === 0 && (

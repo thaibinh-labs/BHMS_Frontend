@@ -4,4 +4,8 @@ import { accessApi } from './api/access';
 export const getOnboardingRoles = accessApi.roles;
 export { PermissionPicker } from './components/access-common';
 export { PropertyPicker } from './components/property-picker';
-export { localCapabilityMetadata } from './lib/access-policy';
+export {
+  capabilityLabel,
+  localCapabilityMetadata,
+  moduleLabels,
+} from './lib/access-policy';

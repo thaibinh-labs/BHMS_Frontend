@@ -204,8 +204,9 @@ test('staff onboarding uses scoped roles and a secret-free review, with one fina
   await signIn(page, '/app/users/new?scope=all');
   await page.getByLabel('Email đăng nhập').fill('synthetic-new@example.test');
   await page.getByLabel('Tên hiển thị').fill('Synthetic staff');
-  await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
-  await page.getByLabel('Mật khẩu ban đầu').fill('Synthetic-New-123!');
+  await page
+    .getByLabel('Mật khẩu ban đầu', { exact: true })
+    .fill('Synthetic-New-123!');
   await page
     .getByLabel('Xác nhận mật khẩu', { exact: true })
     .fill('Synthetic-New-123!');
@@ -297,7 +298,7 @@ test('all active accounts can change own password, errors clear secrets, and 204
   ).toBeVisible();
 });
 
-for (const width of [375, 768, 1440]) {
+for (const width of [375, 768, 1440, 1920]) {
   test(`account forms, keyboard errors, and review reflow at ${width}px`, async ({
     page,
   }, testInfo) => {
@@ -351,39 +352,209 @@ for (const width of [375, 768, 1440]) {
     await page
       .getByRole('link', { name: 'Tạo người dùng', exact: true })
       .click();
-    await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
-    await expect(page.getByLabel('Email đăng nhập')).toBeFocused();
-    await expect(page.locator('form [role=alert]')).toHaveCount(2);
+    await expect(page.getByText('Tạo người dùng', { exact: true })).toHaveCount(
+      0,
+    );
     await expect(
-      page.getByText('Kiểm tra thông tin trước khi tiếp tục'),
-    ).toHaveCount(0);
-    await expect(page.locator('[data-notification-id]')).toHaveCount(0);
-    await page.getByLabel('Email đăng nhập').fill('responsive@example.test');
-    await page.getByLabel('Tên hiển thị').fill('Synthetic responsive owner');
-    await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
+      page.getByRole('tab', { name: 'Tài khoản', exact: true }),
+    ).toHaveAttribute('aria-selected', 'true');
+    await expect(
+      page.getByRole('tab', { name: 'Xác nhận', exact: true }),
+    ).toBeDisabled();
+    const accountForm = await page
+      .getByRole('form', { name: 'Thiết lập tài khoản' })
+      .boundingBox();
+    const footer = await page
+      .getByRole('group', { name: 'Thao tác biểu mẫu' })
+      .boundingBox();
+    const emailBox = await page
+      .getByLabel('Email đăng nhập', { exact: true })
+      .boundingBox();
+    const nameBox = await page
+      .getByLabel('Tên hiển thị', { exact: true })
+      .boundingBox();
+    expect(Math.abs(footer!.x - accountForm!.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(footer!.width - accountForm!.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(emailBox!.x - accountForm!.x)).toBeLessThanOrEqual(1);
     expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
+      Math.abs(
+        nameBox!.x + nameBox!.width - accountForm!.x - accountForm!.width,
       ),
-    ).toBe(true);
-    await page.getByLabel('Mật khẩu ban đầu').fill('Synthetic-New-123!');
+    ).toBeLessThanOrEqual(1);
+    // Horizontal connectors remain centered at every viewport width.
+    await expect(
+      page.getByRole('tablist', { name: 'Các bước tạo tài khoản' }),
+    ).toHaveAttribute('aria-orientation', 'horizontal');
+    const indicators = page.locator('[data-slot="stepper-indicator"]');
+    const connectors = page.locator('[data-slot="wizard-connector"]');
+    await expect(connectors).toHaveCount(2);
+    for (let index = 0; index < 2; index++) {
+      const first = await indicators.nth(index).boundingBox();
+      const next = await indicators.nth(index + 1).boundingBox();
+      const line = await connectors.nth(index).boundingBox();
+      expect(first).not.toBeNull();
+      expect(next).not.toBeNull();
+      expect(line).not.toBeNull();
+      const axis = {
+        along: 'x',
+        across: 'y',
+        length: 'width',
+        thickness: 'height',
+      } as const;
+      expect(
+        Math.abs(
+          line![axis.across] +
+            line![axis.thickness] / 2 -
+            first![axis.across] -
+            first![axis.thickness] / 2,
+        ),
+      ).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(line![axis.along] - first![axis.along] - first![axis.length]),
+      ).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(line![axis.along] + line![axis.length] - next![axis.along]),
+      ).toBeLessThanOrEqual(1);
+    }
+    await page.screenshot({
+      path: testInfo.outputPath(`account-${width}.png`),
+      fullPage: true,
+      animations: 'disabled',
+    });
+    await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
+    await expect(
+      page.getByLabel('Email đăng nhập', { exact: true }),
+    ).toBeFocused();
+    await expect(page.locator('form [role=alert]')).toHaveCount(4);
+    await expect(page.locator('[data-notification-id]')).toHaveCount(0);
+    await page
+      .getByLabel('Email đăng nhập', { exact: true })
+      .fill('responsive@example.test');
+    await page
+      .getByLabel('Tên hiển thị', { exact: true })
+      .fill('Synthetic responsive staff');
+    await page
+      .getByLabel('Mật khẩu ban đầu', { exact: true })
+      .fill('Synthetic-New-123!');
+    await page
+      .getByRole('button', { name: 'Hiện mật khẩu ban đầu', exact: true })
+      .click();
+    await expect(
+      page.getByLabel('Mật khẩu ban đầu', { exact: true }),
+    ).toHaveAttribute('type', 'text');
+    await page
+      .getByRole('button', { name: 'Ẩn mật khẩu ban đầu', exact: true })
+      .click();
+    await page
+      .getByLabel('Xác nhận mật khẩu', { exact: true })
+      .fill('Mismatch');
+    await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
+    await expect(
+      page.getByLabel('Xác nhận mật khẩu', { exact: true }),
+    ).toBeFocused();
     await page
       .getByLabel('Xác nhận mật khẩu', { exact: true })
       .fill('Synthetic-New-123!');
     await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
+    await expect(
+      page.getByText('Chưa có khu trọ được phân quyền', { exact: true }),
+    ).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({
+      path: testInfo.outputPath(`access-empty-${width}.png`),
+      fullPage: true,
+      animations: 'disabled',
+    });
     await page
-      .getByRole('checkbox', { name: 'Owner toàn hệ thống', exact: true })
+      .getByRole('button', { name: 'Thêm khu trọ', exact: true })
+      .click();
+    await page.getByLabel('Khu trọ 1', { exact: true }).click();
+    await page.getByRole('button', { name: /AN-BINH|An Bình/ }).click();
+    await page.getByLabel('Vai trò tại khu trọ 1', { exact: true }).click();
+    await page.getByRole('option', { name: 'Manager', exact: true }).click();
+    await expect(
+      page.getByText('6 quyền hiệu lực tại khu trọ', { exact: true }),
+    ).toBeVisible();
+    await page
+      .getByRole('radio', { name: 'Owner toàn hệ thống', exact: true })
       .check();
+    await page
+      .getByRole('radio', { name: 'Theo khu trọ', exact: true })
+      .check();
+    await expect(
+      page.getByLabel('Vai trò tại khu trọ 1', { exact: true }),
+    ).toContainText('Manager');
+    await expect(
+      page.getByText('6 quyền hiệu lực tại khu trọ', { exact: true }),
+    ).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({
+      path: testInfo.outputPath(`access-${width}.png`),
+      fullPage: true,
+      animations: 'disabled',
+    });
     await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
     await expect(page.locator('input[type=password]')).toHaveCount(0);
+    await page
+      .getByRole('button', { name: 'Sửa tài khoản', exact: true })
+      .click();
+    await expect(
+      page.getByLabel('Mật khẩu ban đầu', { exact: true }),
+    ).toHaveValue('Synthetic-New-123!');
+    await page
+      .getByLabel('Tên hiển thị', { exact: true })
+      .fill('Synthetic edited staff');
+    await page
+      .getByRole('button', { name: 'Trở lại xác nhận', exact: true })
+      .click();
+    await expect(
+      page.getByText('Synthetic edited staff', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText('6 quyền hiệu lực tại khu trọ', { exact: true }),
+    ).toBeVisible();
+    await page.getByLabel('Lý do tạo tài khoản', { exact: true }).focus();
+    await expect
+      .poll(async () => {
+        const field = await page
+          .getByLabel('Lý do tạo tài khoản', { exact: true })
+          .boundingBox();
+        const footer = await page
+          .getByRole('group', { name: 'Thao tác biểu mẫu', exact: true })
+          .boundingBox();
+        return Boolean(
+          field &&
+            footer &&
+            field.y >= 64 &&
+            field.y + field.height <= footer.y,
+        );
+      })
+      .toBe(true);
+    const back = await page
+      .getByRole('button', { name: 'Bước trước', exact: true })
+      .boundingBox();
+    const create = await page
+      .getByRole('button', { name: 'Tạo tài khoản', exact: true })
+      .boundingBox();
+    expect(
+      back &&
+        create &&
+        (back.y + back.height <= create.y || back.x + back.width <= create.x),
+    ).toBe(true);
+    const form = await page
+      .getByRole('form', { name: 'Thiết lập tài khoản' })
+      .boundingBox();
+    expect(form?.width).toBeLessThanOrEqual(1280);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({
       path: testInfo.outputPath(`review-${width}.png`),
       fullPage: true,
+      animations: 'disabled',
     });
     if (width === 1440) {
       await page.setViewportSize({ width: 720, height: 450 });
@@ -399,3 +570,76 @@ for (const width of [375, 768, 1440]) {
     }
   });
 }
+
+test('permission assignments preserve explicit grants and support duplicate prevention, undo, and property-change confirmation', async ({
+  page,
+}) => {
+  await signIn(page, '/app/users/new?scope=all');
+  await page
+    .getByLabel('Email đăng nhập', { exact: true })
+    .fill('multi-property@example.test');
+  await page
+    .getByLabel('Tên hiển thị', { exact: true })
+    .fill('Synthetic multi-property staff');
+  await page
+    .getByLabel('Mật khẩu ban đầu', { exact: true })
+    .fill('Synthetic-New-123!');
+  await page
+    .getByLabel('Xác nhận mật khẩu', { exact: true })
+    .fill('Synthetic-New-123!');
+  await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
+  await page.getByRole('button', { name: 'Thêm khu trọ', exact: true }).click();
+  await page.getByLabel('Khu trọ 1', { exact: true }).click();
+  await page.getByRole('button', { name: /An Bình/ }).click();
+  await page.getByLabel('Vai trò tại khu trọ 1', { exact: true }).click();
+  await page
+    .getByRole('option', { name: 'Tra cứu khu trọ', exact: true })
+    .click();
+  await page.getByText('Bổ sung quyền ngoài vai trò', { exact: true }).click();
+  await page
+    .getByRole('group', { name: 'Hóa đơn', exact: true })
+    .getByRole('checkbox', { name: 'Xem', exact: true })
+    .check();
+  await page.getByLabel('Vai trò tại khu trọ 1', { exact: true }).click();
+  await page.getByRole('option', { name: 'Manager', exact: true }).click();
+  await expect(
+    page.getByText(/1 quyền bổ sung đã có trong vai trò/),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Thêm khu trọ', exact: true }).click();
+  await page.getByLabel('Khu trọ 2', { exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: /An Bình.*Đã chọn/ }),
+  ).toBeDisabled();
+  await page.getByRole('button', { name: /tên dài/ }).click();
+  await page.getByLabel('Vai trò tại khu trọ 2', { exact: true }).click();
+  await page.getByRole('option', { name: 'Manager', exact: true }).click();
+  await page.getByRole('button', { name: 'Gỡ khu trọ 1', exact: true }).click();
+  await expect(
+    page.getByLabel('Vai trò tại khu trọ 1', { exact: true }),
+  ).toContainText('Manager');
+  await page.getByRole('button', { name: 'Hoàn tác', exact: true }).click();
+  await expect(
+    page.getByText(/1 quyền bổ sung đã có trong vai trò/),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Gỡ khu trọ 2', exact: true }).click();
+  await page.getByLabel('Khu trọ 1', { exact: true }).click();
+  await page.getByRole('button', { name: /tên dài/ }).click();
+  await expect(
+    page.getByRole('alertdialog', { name: 'Đổi khu trọ được phân quyền?' }),
+  ).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Giữ khu trọ hiện tại', exact: true })
+    .click();
+  await expect(
+    page.getByLabel('Vai trò tại khu trọ 1', { exact: true }),
+  ).toContainText('Manager');
+  await page.getByLabel('Khu trọ 1', { exact: true }).click();
+  await page.getByRole('button', { name: /tên dài/ }).click();
+  await page.getByRole('button', { name: 'Đổi khu trọ', exact: true }).click();
+  await expect(
+    page.getByLabel('Vai trò tại khu trọ 1', { exact: true }),
+  ).toContainText('Chọn vai trò');
+  await expect(
+    page.getByText(/1 quyền bổ sung đã có trong vai trò/),
+  ).toHaveCount(0);
+});

@@ -1,6 +1,7 @@
 import * as React from 'react';
 
 import { Input } from '@/components/ui/input';
+import { cn } from '@/utils/cn';
 
 import { FieldError } from './field-error';
 
@@ -13,6 +14,7 @@ export const InputField = React.forwardRef<
     error?: string;
     description?: React.ReactNode;
     fullWidth?: boolean;
+    trailingAction?: React.ReactNode;
   }
 >(
   (
@@ -22,6 +24,7 @@ export const InputField = React.forwardRef<
       error,
       description,
       fullWidth,
+      trailingAction,
       id: suppliedId,
       'aria-describedby': describedBy,
       ...props
@@ -45,14 +48,22 @@ export const InputField = React.forwardRef<
         <label htmlFor={id} className="text-sm font-medium">
           {label}
         </label>
-        <Input
-          {...props}
-          ref={ref}
-          id={id}
-          name={name}
-          aria-invalid={Boolean(error) || props['aria-invalid']}
-          aria-describedby={descriptionIds}
-        />
+        <div className="relative min-w-0">
+          <Input
+            {...props}
+            ref={ref}
+            id={id}
+            name={name}
+            aria-invalid={Boolean(error) || props['aria-invalid']}
+            aria-describedby={descriptionIds}
+            className={cn(props.className, trailingAction && 'pr-12')}
+          />
+          {trailingAction && (
+            <div className="absolute inset-y-0 right-0 flex items-center">
+              {trailingAction}
+            </div>
+          )}
+        </div>
         {description && (
           <p id={`${id}-description`} className="text-sm text-muted-foreground">
             {description}

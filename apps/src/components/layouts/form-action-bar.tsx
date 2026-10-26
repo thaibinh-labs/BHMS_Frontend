@@ -66,7 +66,7 @@ export const FormActionBar = ({
       )}
     >
       <div className="flex min-w-0 flex-wrap items-center justify-end gap-toolbar">
-        {leading && <div className="min-w-0 flex-1">{leading}</div>}
+        {leading && <div className="min-w-0 flex-auto">{leading}</div>}
         {onCancel && (
           <Button
             type="button"

@@ -2292,6 +2292,18 @@
   dependencies:
     "@sinonjs/commons" "^3.0.0"
 
+"@stepperize/core@4.0.0":
+  version "4.0.0"
+  resolved "https://registry.yarnpkg.com/@stepperize/core/-/core-4.0.0.tgz#afe8f03ae6c2fe6359a12f8bcbf70e8d4aff772f"
+  integrity sha512-ciSSDJnylQNAZIudFJHXsDG3sPlYEA3XAmRrogeJTdxGwM7R/HnH3aNoWoPn7+hstHpHuzMx6xN9GVWyAnvXAQ==
+
+"@stepperize/react@^8.0.1":
+  version "8.0.1"
+  resolved "https://registry.yarnpkg.com/@stepperize/react/-/react-8.0.1.tgz#4f200c4a6d42251ef9f3afd8e599b9c328a77072"
+  integrity sha512-/Sz9QXzRblvqUlmQfKsMzzjH1TCGruip0DHlLRzYSoHL1XAUFhtVYnytGH2Gf7esNjyfPEQJoFcm+mO69bVx3Q==
+  dependencies:
+    "@stepperize/core" "4.0.0"
+
 "@storybook/addon-a11y@^8.0.10":
   version "8.0.10"
   resolved "https://registry.yarnpkg.com/@storybook/addon-a11y/-/addon-a11y-8.0.10.tgz#d342591b51bbce1ddf4ce0f87bddd2ff701edb51"

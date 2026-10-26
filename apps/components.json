@@ -3,9 +3,22 @@
   "style": "default",
   "rsc": false,
   "tsx": true,
-  "tailwind": { "config": "tailwind.config.cjs", "css": "src/index.css", "baseColor": "slate", "cssVariables": true, "prefix": "" },
-  "aliases": { "components": "@/components", "utils": "@/utils", "ui": "@/components/ui", "lib": "@/lib", "hooks": "@/hooks" },
+  "tailwind": {
+    "config": "tailwind.config.cjs",
+    "css": "src/index.css",
+    "baseColor": "slate",
+    "cssVariables": true,
+    "prefix": ""
+  },
+  "aliases": {
+    "components": "@/components",
+    "utils": "@/utils",
+    "ui": "@/components/ui",
+    "lib": "@/lib",
+    "hooks": "@/hooks"
+  },
   "registries": {
+    "@ss-components": "https://shadcnstudio.com/r/components/radix-nova/{name}.json",
     "@shadcnuikit": "https://shadcnuikit.com/r/{name}.json"
   }
 }
