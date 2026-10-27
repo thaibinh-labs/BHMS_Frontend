@@ -377,7 +377,7 @@ test('password 429 obeys Retry-After, clears secrets, and does not retry', async
   expect(client.getMutationCache().getAll()).toHaveLength(0);
 });
 
-test('own-password cancel confirms discard and reopening clears the credential draft', async () => {
+test('own-password cancel immediately clears failed input and reopening starts clean', async () => {
   const requests = vi.fn();
   server.use(
     http.post('*/api/v1/users/change-password', () => {
@@ -408,14 +408,7 @@ test('own-password cancel confirms discard and reopening clears the credential d
     screen.queryByRole('button', { name: 'Tải lại dữ liệu' }),
   ).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Hủy' }));
-  await screen.findByRole('alertdialog');
-  await user.click(screen.getByRole('button', { name: 'Ở lại' }));
-  expect(current).toHaveValue('retained draft');
-  expect(
-    screen.queryByRole('button', { name: 'Tải lại dữ liệu' }),
-  ).not.toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Hủy' }));
-  await user.click(screen.getByRole('button', { name: 'Bỏ thay đổi' }));
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   await waitFor(() =>
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
   );
@@ -455,19 +448,17 @@ test('account with no Property options or administration can change own password
   expect(client.getMutationCache().getAll()).toHaveLength(0);
 });
 
-test('closing a dirty own-password dialog uses shared discard confirmation and clears secrets', async () => {
+test('closing a dirty own-password dialog immediately clears secrets and visibility', async () => {
   const { user } = await mount('/app/users?scope=all');
   await user.click(await screen.findByRole('button', { name: /Tài khoản:/ }));
   await user.click(screen.getByRole('menuitem', { name: 'Đổi mật khẩu' }));
   const password = await screen.findByLabelText('Mật khẩu mới');
   await waitFor(() => expect(password).toBeEnabled());
   await user.type(password, 'Synthetic-New-123!');
+  await user.click(screen.getByRole('button', { name: 'Hiện mật khẩu mới' }));
+  expect(password).toHaveAttribute('type', 'text');
   await user.click(screen.getByRole('button', { name: 'Hủy' }));
-  await screen.findByRole('alertdialog');
-  await user.click(screen.getByRole('button', { name: 'Ở lại' }));
-  expect(password).toHaveValue('Synthetic-New-123!');
-  await user.click(screen.getByRole('button', { name: 'Hủy' }));
-  await user.click(screen.getByRole('button', { name: 'Bỏ thay đổi' }));
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   await waitFor(() =>
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
   );
@@ -479,6 +470,10 @@ test('closing a dirty own-password dialog uses shared discard confirmation and c
   await user.click(screen.getByRole('button', { name: /Tài khoản:/ }));
   await user.click(screen.getByRole('menuitem', { name: 'Đổi mật khẩu' }));
   expect(await screen.findByLabelText('Mật khẩu mới')).toHaveValue('');
+  expect(screen.getByLabelText('Mật khẩu mới')).toHaveAttribute(
+    'type',
+    'password',
+  );
 });
 
 const staffCreateReview = async () => {
@@ -542,6 +537,9 @@ test('validation starts on Continue, revalidates corrections, and visibility nev
   expect(email).not.toHaveAttribute('aria-invalid', 'true');
   await user.type(screen.getByLabelText('Tên hiển thị'), 'Synthetic staff');
   const password = screen.getByLabelText('Mật khẩu ban đầu');
+  expect(password).toBeRequired();
+  expect(password).toHaveAttribute('name', 'credentials.initialPassword');
+  expect(password).toHaveAttribute('autocomplete', 'new-password');
   await user.type(password, 'Synthetic-New-123!');
   await user.click(
     screen.getByRole('button', { name: 'Hiện mật khẩu ban đầu' }),
@@ -550,6 +548,8 @@ test('validation starts on Continue, revalidates corrections, and visibility nev
   await user.click(screen.getByRole('button', { name: 'Ẩn mật khẩu ban đầu' }));
   expect(password).toHaveAttribute('type', 'password');
   const confirmation = screen.getByLabelText('Xác nhận mật khẩu');
+  expect(confirmation).toBeRequired();
+  expect(confirmation).toHaveAttribute('name', 'confirmation');
   await user.type(confirmation, 'Synthetic-New-123!');
   expect(confirmation).not.toHaveAttribute('aria-invalid', 'true');
   await user.type(password, 'changed');

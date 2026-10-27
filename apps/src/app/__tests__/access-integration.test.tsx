@@ -209,6 +209,7 @@ test('global replacement preserves every untouched assignment and loaded revisio
     ).toBeEnabled(),
   );
   const assignments = screen.getAllByRole('group', { name: /Khu trọ \d/ });
+  await user.click(within(assignments[0]).getByText(/^Quyền bổ sung \(\d+\)$/));
   await user.click(
     within(assignments[0]).getByRole('checkbox', { name: /tenant\.manage/ }),
   );
@@ -224,6 +225,7 @@ test('global replacement preserves every untouched assignment and loaded revisio
     }),
   );
   await user.click(save);
+  await user.click(await screen.findByRole('button', { name: 'Xác nhận' }));
   await screen.findByText('Đã lưu thay đổi.');
   expect(useNotifications.getState().notifications[0].type).toBe('success');
   expect(payload).toMatchObject({
@@ -245,6 +247,7 @@ test('a committed update with failed refresh reports one warning and blocks repl
     ).toBeEnabled(),
   );
   const assignments = screen.getAllByRole('group', { name: /Khu trọ \d/ });
+  await user.click(within(assignments[0]).getByText(/^Quyền bổ sung \(\d+\)$/));
   await user.click(
     within(assignments[0]).getByRole('checkbox', { name: /tenant\.manage/ }),
   );
@@ -257,6 +260,7 @@ test('a committed update with failed refresh reports one warning and blocks repl
     ),
   );
   await user.click(save);
+  await user.click(await screen.findByRole('button', { name: 'Xác nhận' }));
   const warning = await within(
     screen.getByRole('region', { name: 'Thông báo' }),
   ).findByRole('alert');
@@ -430,6 +434,7 @@ test('dirty navigation and context switching require discard and strip stale det
       screen.getByRole('checkbox', { name: 'Owner toàn hệ thống' }),
     ).toBeEnabled(),
   );
+  await user.click(screen.getAllByText(/^Quyền bổ sung \(\d+\)$/)[0]);
   await user.click(
     screen.getAllByRole('checkbox', { name: /tenant\.manage/ })[0],
   );
@@ -557,6 +562,7 @@ test('Owner onboards a pre-existing unassigned account through the complete assi
   await user.click(role);
   await user.click(await screen.findByRole('option', { name: 'Manager' }));
   await user.click(save);
+  await user.click(await screen.findByRole('button', { name: 'Xác nhận' }));
   await screen.findByText('Đã lưu thay đổi.');
   expect(useNotifications.getState().notifications[0].type).toBe('success');
   expect(mockAccess[manager].assignments).toEqual([
@@ -957,7 +963,7 @@ test('role API field validation uses one notification and an associated inline m
 test('duplicate Property assignments show a group error and focus without writes or notifications', async () => {
   const { user } = await mount(`/app/access/users/${manager}?scope=all`);
   const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
-  const second = screen.getByRole('group', { name: 'Khu trọ 2' });
+  const second = screen.getByRole('group', { name: /^Khu trọ 2/ });
   await waitFor(() =>
     expect(
       within(second).getByLabelText('Khu trọ', { exact: true }),
@@ -1132,7 +1138,146 @@ test('staging Owner conversion clears assignments and toggling back does not res
   await user.click(owner);
   await user.click(owner);
   expect(
-    screen.queryByRole('group', { name: 'Khu trọ 1' }),
+    screen.queryByRole('group', { name: /^Khu trọ 1/ }),
   ).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeEnabled();
+});
+
+test('property removal updates only the draft and one save confirmation controls the write', async () => {
+  const before = structuredClone(mockAccess[manager]);
+  const { user } = await mount(`/app/access/users/${manager}?scope=all`);
+  const remove = await screen.findByRole('button', { name: 'Gỡ khu trọ 2' });
+  await waitFor(() => expect(remove).toBeEnabled());
+  let writes = 0;
+  server.use(
+    http.put(`*/api/v1/users/${manager}/access`, async ({ request }) => {
+      writes++;
+      return HttpResponse.json({
+        ...before,
+        ...((await request.json()) as object),
+        accessVersion: crypto.randomUUID(),
+      });
+    }),
+  );
+  await user.click(remove);
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('group', { name: 'Khu trọ 2' }),
+  ).not.toBeInTheDocument();
+  expect(mockAccess[manager].assignments).toEqual(before.assignments);
+  expect(writes).toBe(0);
+  const save = screen.getByRole('button', { name: 'Lưu thay đổi' });
+  await user.click(save);
+  const dialog = await screen.findByRole('alertdialog');
+  expect(screen.getAllByRole('alertdialog')).toHaveLength(1);
+  await user.click(within(dialog).getByRole('button', { name: 'Hủy' }));
+  expect(
+    screen.queryByRole('group', { name: 'Khu trọ 2' }),
+  ).not.toBeInTheDocument();
+  expect(writes).toBe(0);
+  await user.click(save);
+  await user.click(await screen.findByRole('button', { name: 'Xác nhận' }));
+  await screen.findByText('Đã lưu thay đổi.');
+  expect(writes).toBe(1);
+  expect(save).toBeDisabled();
+});
+
+test('user assignments separate inherited permissions and retain overlapping grants until removed', async () => {
+  mockAccess[manager].assignments[0].extraCapabilities = ['tenant.read'];
+  const { user } = await mount(`/app/access/users/${manager}?scope=all`);
+  const first = await screen.findByRole('group', { name: 'Khu trọ 1' });
+  await waitFor(() =>
+    expect(within(first).getByLabelText('Vai trò')).toBeEnabled(),
+  );
+  await user.click(within(first).getByText(/^Quyền bổ sung \(\d+\)$/));
+  await user.click(within(first).getByText(/^Quyền từ vai trò \(\d+\)$/));
+  const inherited = within(first).getByRole('region', {
+    name: 'Quyền từ vai trò',
+  });
+  expect(within(inherited).getAllByRole('listitem').length).toBe(6);
+  expect(within(inherited).queryByRole('checkbox')).not.toBeInTheDocument();
+  const extras = within(first).getByRole('group', { name: 'Quyền bổ sung' });
+  const overlap = within(extras).getByRole('checkbox', {
+    name: /tenant\.read/,
+  });
+  expect(overlap).toBeChecked();
+  expect(overlap).toBeEnabled();
+  expect(within(extras).getByText('Đã có từ vai trò')).toBeVisible();
+  expect(
+    within(extras).queryByRole('checkbox', { name: /property\.read/ }),
+  ).not.toBeInTheDocument();
+  expect(mockAccess[manager].assignments[0].extraCapabilities).toEqual([
+    'tenant.read',
+  ]);
+  await user.click(overlap);
+  expect(
+    within(extras).queryByRole('checkbox', { name: /tenant\.read/ }),
+  ).not.toBeInTheDocument();
+  expect(within(inherited).getAllByRole('listitem').length).toBe(6);
+  expect(
+    within(first).getByText(/Từ vai trò: 6 · Bổ sung: 0 · Hiệu lực: 6/),
+  ).toBeVisible();
+  expect(screen.queryByText('Xem mã quyền')).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('region', { name: 'Ảnh hưởng thay đổi phân quyền' }),
+  ).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+  await user.click(await screen.findByRole('button', { name: 'Xác nhận' }));
+  await screen.findByText('Đã lưu thay đổi.');
+  expect(mockAccess[manager].assignments[0].extraCapabilities).toEqual([]);
+  expect(mockAccess[manager].assignments[0].roleId).toBe(managerRole);
+});
+
+test('role changes recalculate both sections and confirm once while save dismissal stays blocked', async () => {
+  const { user } = await mount(`/app/access/users/${manager}?scope=all`);
+  const first = await screen.findByRole('group', { name: 'Khu trọ 1' });
+  const role = within(first).getByLabelText('Vai trò');
+  await waitFor(() => expect(role).toBeEnabled());
+  await user.click(within(first).getByText(/^Quyền bổ sung \(\d+\)$/));
+  await user.click(within(first).getByText(/^Quyền từ vai trò \(\d+\)$/));
+  await user.click(role);
+  await user.click(
+    await screen.findByRole('option', { name: 'Tra cứu khu trọ' }),
+  );
+  expect(
+    within(first).getByText(/Từ vai trò: 2 · Bổ sung: 0 · Hiệu lực: 2/),
+  ).toBeVisible();
+  expect(
+    within(
+      within(first).getByRole('region', { name: 'Quyền từ vai trò' }),
+    ).getAllByRole('listitem'),
+  ).toHaveLength(2);
+  expect(
+    within(first).getByRole('checkbox', { name: /property\.manage/ }),
+  ).toBeEnabled();
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let writes = 0;
+  server.use(
+    http.put(`*/api/v1/users/${manager}/access`, async ({ request }) => {
+      writes++;
+      const payload = await request.json();
+      await gate;
+      return HttpResponse.json({
+        ...mockAccess[manager],
+        ...(payload as object),
+        accessVersion: crypto.randomUUID(),
+      });
+    }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+  const dialog = await screen.findByRole('alertdialog');
+  const confirm = within(dialog).getByRole('button', { name: 'Xác nhận' });
+  await user.click(confirm);
+  await waitFor(() => expect(writes).toBe(1));
+  expect(confirm).toBeDisabled();
+  expect(within(dialog).getByRole('button', { name: 'Hủy' })).toBeDisabled();
+  await user.keyboard('{Escape}');
+  expect(dialog).toBeInTheDocument();
+  release();
+  await screen.findByText('Đã lưu thay đổi.');
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  expect(writes).toBe(1);
 });

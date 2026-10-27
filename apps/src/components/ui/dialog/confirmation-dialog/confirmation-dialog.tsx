@@ -80,10 +80,15 @@ export const ConfirmationDialog = ({
         </div>
 
         <DialogFooter>
-          {confirmButton}
-          <Button ref={cancelButtonRef} variant="secondary" onClick={close}>
+          <Button
+            type="button"
+            ref={cancelButtonRef}
+            variant="outline"
+            onClick={close}
+          >
             {cancelButtonText}
           </Button>
+          {confirmButton}
         </DialogFooter>
       </DialogContent>
     </Dialog>

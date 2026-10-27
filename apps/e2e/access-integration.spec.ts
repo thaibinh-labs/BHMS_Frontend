@@ -7,7 +7,7 @@ const localRole = '20000000-0000-4000-8000-000000000004';
 const signIn = async (page: Page, path: string, account = 'owner') => {
   await page.goto(path);
   await page.getByLabel('Email', { exact: true }).fill(`${account}@local`);
-  await page.getByLabel('Mật khẩu').fill('demo');
+  await page.getByLabel('Mật khẩu', { exact: true }).fill('demo');
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
 };
 
@@ -18,7 +18,8 @@ test('Owner replacement preserves untouched Property assignment and loaded revis
   await expect(
     page.getByRole('button', { name: 'Lưu thay đổi' }),
   ).toBeDisabled();
-  const first = page.getByRole('group', { name: 'Khu trọ 1', exact: true });
+  const first = page.getByRole('group', { name: /^Khu trọ 1/ });
+  await first.getByText(/^Quyền bổ sung \(\d+\)$/).click();
   await first.getByRole('checkbox', { name: /tenant\.manage/ }).check();
   const sent = page.waitForRequest(
     (request) =>
@@ -26,6 +27,7 @@ test('Owner replacement preserves untouched Property assignment and loaded revis
       request.url().endsWith(`/users/${manager}/access`),
   );
   await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
   const body = (await sent).postDataJSON();
   expect(body.accessVersion).toBe('00000000-0000-4000-8000-000000000102');
   expect(body.assignments).toHaveLength(2);
@@ -71,7 +73,7 @@ for (const width of [375, 1280]) {
     );
     await page.goto('/login');
     await page.getByLabel('Email', { exact: true }).fill('owner@local');
-    await page.getByLabel('Mật khẩu').fill('incorrect');
+    await page.getByLabel('Mật khẩu', { exact: true }).fill('incorrect');
     await page.getByRole('button', { name: 'Đăng nhập' }).click();
     const toast = page.locator('[data-notification-id]');
     await expect(toast.getByRole('alert')).toContainText(
@@ -263,7 +265,7 @@ for (const width of [375, 768, 1024, 1440]) {
         );
         await page.reload();
         await page.getByLabel('Email', { exact: true }).fill('owner@local');
-        await page.getByLabel('Mật khẩu').fill('demo');
+        await page.getByLabel('Mật khẩu', { exact: true }).fill('demo');
         await page.getByRole('button', { name: 'Đăng nhập' }).click();
         await expect(
           page.getByRole('button', { name: 'Lưu thay đổi' }),

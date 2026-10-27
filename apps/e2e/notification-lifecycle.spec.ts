@@ -15,7 +15,7 @@ const loginFailure = async (page: Page) => {
   );
   await page.goto('/login');
   await page.getByLabel('Email', { exact: true }).fill('owner@local');
-  await page.getByLabel('Mật khẩu').fill('incorrect');
+  await page.getByLabel('Mật khẩu', { exact: true }).fill('incorrect');
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
   const toast = page.locator('[data-notification-id]');
   await expect(toast).toBeVisible();

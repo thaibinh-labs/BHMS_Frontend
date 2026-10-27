@@ -2,12 +2,7 @@ import { Plus } from 'lucide-react';
 import * as React from 'react';
 
 import type { PageAction } from '@/components/layouts';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { FormDialog, FormDialogBody } from '@/components/ui/dialog';
 
 export const hierarchyCreateAction = (
   id: string,
@@ -44,32 +39,15 @@ export const HierarchyFormDialog = ({
   close: () => void;
   restoreFocus?: () => void;
 }>) => (
-  <Dialog open onOpenChange={(open) => !open && !busy && close()}>
-    <DialogContent
-      aria-describedby={undefined}
-      className="flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-3xl flex-col gap-0 overflow-hidden p-0"
-      closeDisabled={busy}
-      onPointerDownOutside={(event) => {
-        if (busy) event.preventDefault();
-      }}
-      onEscapeKeyDown={(event) => {
-        if (busy) event.preventDefault();
-      }}
-      onCloseAutoFocus={
-        restoreFocus
-          ? (event) => {
-              event.preventDefault();
-              restoreFocus();
-            }
-          : undefined
-      }
-    >
-      <DialogHeader className="shrink-0 px-6 pb-4 pt-6">
-        <DialogTitle className="pr-6">{title}</DialogTitle>
-      </DialogHeader>
-      {children}
-    </DialogContent>
-  </Dialog>
+  <FormDialog
+    title={title}
+    busy={busy}
+    close={close}
+    restoreFocus={restoreFocus}
+    className="max-w-3xl"
+  >
+    {children}
+  </FormDialog>
 );
 
 export const hierarchyFormClass = (modal: boolean) =>
@@ -78,19 +56,16 @@ export const hierarchyFormClass = (modal: boolean) =>
 export const HierarchyFormBody = ({
   modal,
   children,
-}: React.PropsWithChildren<{ modal: boolean }>) => (
-  <div
-    className={
-      modal ? 'min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-6' : 'space-y-4'
-    }
-  >
-    {children}
-  </div>
-);
+}: React.PropsWithChildren<{ modal: boolean }>) =>
+  modal ? (
+    <FormDialogBody>{children}</FormDialogBody>
+  ) : (
+    <div className="space-y-form">{children}</div>
+  );
 
 export const HierarchyFormFooter = ({
   modal,
   children,
 }: React.PropsWithChildren<{ modal: boolean }>) => (
-  <div className={modal ? 'shrink-0 px-6' : undefined}>{children}</div>
+  <div className={modal ? 'shrink-0 px-card' : undefined}>{children}</div>
 );

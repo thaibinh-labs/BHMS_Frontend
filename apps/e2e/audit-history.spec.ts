@@ -3,7 +3,7 @@ import { expect, test, type Page } from './mock-test';
 const signIn = async (page: Page, path = '/app/audit?scope=all') => {
   await page.goto(path);
   await page.getByLabel('Email', { exact: true }).fill('owner@local');
-  await page.getByLabel('Mật khẩu').fill('demo');
+  await page.getByLabel('Mật khẩu', { exact: true }).fill('demo');
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
   await expect(
     path.includes('eventId=') || /\/audit\/[^?]+/.test(path)
@@ -647,7 +647,7 @@ for (const width of [375, 1440]) {
       '/app/access/roles/20000000-0000-4000-8000-000000000002?scope=all';
     await page.goto(source);
     await page.getByLabel('Email', { exact: true }).fill('owner@local');
-    await page.getByLabel('Mật khẩu').fill('demo');
+    await page.getByLabel('Mật khẩu', { exact: true }).fill('demo');
     await page.getByRole('button', { name: 'Đăng nhập' }).click();
     await expect(page.getByLabel('Tên vai trò', { exact: true })).toHaveValue(
       'Manager',
@@ -738,7 +738,7 @@ test('dirty User profile keeps its draft before opening actor activity', async (
 }) => {
   await page.goto('/app/users/00000000-0000-4000-8000-000000000002?scope=all');
   await page.getByLabel('Email', { exact: true }).fill('owner@local');
-  await page.getByLabel('Mật khẩu').fill('demo');
+  await page.getByLabel('Mật khẩu', { exact: true }).fill('demo');
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
   await page
     .getByRole('button', { name: 'Chỉnh sửa hồ sơ', exact: true })

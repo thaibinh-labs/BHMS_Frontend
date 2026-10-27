@@ -104,7 +104,7 @@ test.each(['users', 'users/new', `users/${fixtureActors.Manager.id}`])(
     await screen.findByRole('heading', {
       name:
         path === 'users/new'
-          ? 'Tạo người dùng'
+          ? 'Thiết lập tài khoản'
           : path === 'users'
             ? 'Người dùng'
             : 'Thông tin người dùng',

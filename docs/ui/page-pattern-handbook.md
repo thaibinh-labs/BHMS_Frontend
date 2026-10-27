@@ -89,7 +89,7 @@ Use the provider-independent `RecoveryLayout` for these full-page states; it own
 main, title and heading focus. AuthLayout retains the dedicated login composition
 and a 28rem form width within the narrow policy. Do not wrap redirects or shell
 overlays in PageShell. Security dialogs use stable busy labels, shared footer,
-explicit target/effect, protected dismissal and focus return; lifecycle
+explicit target/effect, dismissal blocked during saves and focus return; lifecycle
 confirmation itself counts as a draft.
 
 ## Actions and forms
@@ -197,6 +197,43 @@ Target URL: `/app/users/:userId?scope=all&tab=account|access`, default `account`
 Implemented by the Users reference journey; see [verification](../evidence/page-system-users-verification.md).
 Profile editing is a bounded inline section so its mounted draft survives tab changes;
 status/password commands remain dialogs.
+
+The workspace uses `EntitySummary` for the visible name/status row and an accurate
+Owner or assigned-Property summary; `PageShell` retains the single semantic h1.
+Account facts show the login email once. Account/profile and security sections sit
+side by side at the existing large breakpoint and stack below it. Technical
+creation/update metadata and redundant session-effect descriptions are omitted.
+
+Shared `FormDialog`, `FormDialogBody` and `FormDialogFooter` own modal spacing,
+scrolling, keyboard dismissal and focus return. Idle Cancel, X, Escape and outside
+click dismiss immediately without a draft-discard prompt. Feature owners clear
+sensitive fields and unmount modal forms so reopening starts clean. Saves block
+all exits. Page navigation/context-switch guards and business confirmations remain.
+Own-password and administrative reset dialogs share new-password fields and the
+existing `PasswordField` visibility control. Their current-password, reason,
+confirmation, authority and endpoint requirements stay independent.
+`PasswordFields` owns the `initial` and `new` pair presets; creation retains its
+required credential fields, while both dialogs use the new-password preset.
+Current-password input uses `PasswordField` directly. Password submit actions use
+primary blue; account deactivation keeps the destructive variant.
+
+Access assignment selectors align in two columns from the medium breakpoint.
+Assignments use ordinal headings (`Khu trọ 1`, `Khu trọ 2`); the Property selector
+retains the identifying label. A compact inherited/additional/effective count line
+sits above two independent, initially collapsed disclosures: `Quyền từ vai trò (N)`
+and `Quyền bổ sung (N)`. Role permissions are read-only; additional grants have
+separate checkboxes. Both use small labels and module groups in two columns from
+`sm`, with one column on mobile. Additional-only mode omits category accordions.
+The Access-owned read-only disclosure is reused by user creation through onboarding.
+Explicit grants already supplied by the role remain editable and are labelled
+`Đã có từ vai trò`. Removing them never removes inherited permissions.
+Permission controls stay mounted; grant errors reveal the additional disclosure,
+and first-invalid focus opens enclosing disclosures before focusing. There is no
+effective-permission preview or change-impact summary. Removing an assignment
+updates only the draft. Every valid changed Save opens one business confirmation;
+cancelling retains the draft, and pending saves block confirmation dismissal and
+repeat submission. The shared picker opts into additional-only presentation for
+this editor; member and role editor behavior is unchanged.
 
 - Resolve one authorized entity identity/status above Account and Access tabs.
   Account remains read-first with bounded profile editing and security dialogs;

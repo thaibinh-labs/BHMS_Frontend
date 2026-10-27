@@ -15,6 +15,7 @@ export const InputField = React.forwardRef<
     description?: React.ReactNode;
     fullWidth?: boolean;
     trailingAction?: React.ReactNode;
+    reserveErrorSpace?: boolean;
   }
 >(
   (
@@ -25,6 +26,7 @@ export const InputField = React.forwardRef<
       description,
       fullWidth,
       trailingAction,
+      reserveErrorSpace = true,
       id: suppliedId,
       'aria-describedby': describedBy,
       ...props
@@ -69,7 +71,9 @@ export const InputField = React.forwardRef<
             {description}
           </p>
         )}
-        <FieldError id={`${id}-error`} message={error} />
+        {(reserveErrorSpace || error) && (
+          <FieldError id={`${id}-error`} message={error} />
+        )}
       </div>
     );
   },

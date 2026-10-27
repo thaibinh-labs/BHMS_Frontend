@@ -3,16 +3,8 @@ import { useId, useState } from 'react';
 import { Link } from 'react-router';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { Button, IconHoverUnderline } from '@/components/ui/button';
+import { FormDialog, FormDialogFooter } from '@/components/ui/dialog';
 import { FieldError } from '@/components/ui/form/field-error';
 import {
   Select,
@@ -268,40 +260,36 @@ export const AssignmentRow = ({
           />
         </div>
       )}
-      <AlertDialog
+      <FormDialog
+        role="alertdialog"
+        title="Đổi khu trọ được phân quyền?"
+        description="Vai trò và quyền bổ sung của dòng này sẽ được xóa để chọn lại cho khu trọ mới. Các khu trọ khác được giữ nguyên."
         open={Boolean(nextProperty)}
-        onOpenChange={(open) => {
-          if (!open) setNextProperty(undefined);
-        }}
+        close={() => setNextProperty(undefined)}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Đổi khu trọ được phân quyền?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Vai trò và quyền bổ sung của dòng này sẽ được xóa để chọn lại cho
-              khu trọ mới. Các khu trọ khác được giữ nguyên.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setNextProperty(undefined)}>
-              Giữ khu trọ hiện tại
-            </AlertDialogCancel>
-            <Button
-              type="button"
-              onClick={() => {
-                if (nextProperty)
-                  replaceProperty(
-                    nextProperty.propertyId,
-                    nextProperty.propertyLabel,
-                  );
-                setNextProperty(undefined);
-              }}
-            >
-              Đổi khu trọ
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        <FormDialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setNextProperty(undefined)}
+          >
+            Giữ khu trọ hiện tại
+          </Button>
+          <Button
+            type="button"
+            onClick={() => {
+              if (nextProperty)
+                replaceProperty(
+                  nextProperty.propertyId,
+                  nextProperty.propertyLabel,
+                );
+              setNextProperty(undefined);
+            }}
+          >
+            Đổi khu trọ
+          </Button>
+        </FormDialogFooter>
+      </FormDialog>
     </section>
   );
 };

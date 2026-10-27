@@ -5,20 +5,19 @@ import { useNavigate } from 'react-router';
 
 import { Button } from '@/components/ui/button';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
+  FormDialog,
+  FormDialogBody,
+  FormDialogFooter,
 } from '@/components/ui/dialog';
+import { PasswordField } from '@/components/ui/form/password-field';
 import { notify, notifyApiError } from '@/components/ui/notifications';
 import { useSession } from '@/lib/session/session-provider';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 import { changeOwnPasswordSchema, usersApi } from '../api/users';
 
-import { UserField, useUserCommand, validateInput } from './user-form';
+import { PasswordFields } from './password-fields';
+import { useUserCommand, validateInput } from './user-form';
 
 export const OwnPasswordDialog = ({
   close,
@@ -46,13 +45,9 @@ export const OwnPasswordDialog = ({
   };
   const requestClose = () => {
     if (command.busy) return;
-    const discard = () => {
-      clearSecrets();
-      close();
-    };
-    if ((current || password || confirmation) && guard)
-      guard.requestAction(discard, { afterDialogClose: true });
-    else discard();
+    clearSecrets();
+    command.clear();
+    close();
   };
   const load = async () => {
     setLoading(true);
@@ -78,85 +73,61 @@ export const OwnPasswordDialog = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) requestClose();
-      }}
+    <FormDialog
+      title="Đổi mật khẩu"
+      description="Bạn cần đăng nhập lại sau khi đổi mật khẩu."
+      busy={command.busy}
+      close={requestClose}
+      restoreFocus={restoreFocus}
     >
-      <DialogContent
-        closeDisabled={command.busy}
-        onKeyDown={(event) => {
-          if (event.key !== 'Escape') return;
+      <form
+        aria-busy={command.busy}
+        noValidate
+        className="flex min-h-0 flex-col"
+        onSubmit={async (event) => {
           event.preventDefault();
-          event.stopPropagation();
-          requestClose();
-        }}
-        onCloseAutoFocus={(event) => {
-          if (restoreFocus) {
-            event.preventDefault();
-            window.requestAnimationFrame(restoreFocus);
+          if (!version || command.busy || command.blocked || loading) return;
+          if (password !== confirmation) {
+            command.setErrors({
+              confirmation: 'Mật khẩu xác nhận không khớp.',
+            });
+            return;
+          }
+          const input = validateInput(
+            changeOwnPasswordSchema,
+            {
+              accessVersion: version,
+              currentPassword: current,
+              newPassword: password,
+            },
+            command.setErrors,
+          );
+          if (!input) return;
+          const result = await command.run(
+            () => usersApi.changePassword(input),
+            false,
+          );
+          clearSecrets();
+          if (result) {
+            await client.cancelQueries();
+            client.clear();
+            const finish = () => {
+              close();
+              endLocalSession('password-changed');
+              // Session-independent feedback survives mandatory local session cleanup.
+              notify({
+                type: 'success',
+                title: 'Đã đổi mật khẩu. Vui lòng đăng nhập lại.',
+                resource: 'users:own-password',
+              });
+              navigate('/login?passwordChanged=1', { replace: true });
+            };
+            if (guard) guard.approved(finish);
+            else finish();
           }
         }}
-        onEscapeKeyDown={(event) => {
-          if (command.busy) event.preventDefault();
-        }}
-        onPointerDownOutside={(event) => event.preventDefault()}
       >
-        <DialogHeader>
-          <DialogTitle>Đổi mật khẩu</DialogTitle>
-          <DialogDescription>
-            Thay đổi sẽ thu hồi phiên đăng nhập và bỏ các bản nháp chưa lưu. Bạn
-            cần đăng nhập lại sau khi hoàn tất.
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          aria-busy={command.busy}
-          noValidate
-          className="space-y-4"
-          onSubmit={async (event) => {
-            event.preventDefault();
-            if (!version || command.busy || command.blocked || loading) return;
-            if (password !== confirmation) {
-              command.setErrors({
-                confirmation: 'Mật khẩu xác nhận không khớp.',
-              });
-              return;
-            }
-            const input = validateInput(
-              changeOwnPasswordSchema,
-              {
-                accessVersion: version,
-                currentPassword: current,
-                newPassword: password,
-              },
-              command.setErrors,
-            );
-            if (!input) return;
-            const result = await command.run(
-              () => usersApi.changePassword(input),
-              false,
-            );
-            clearSecrets();
-            if (result) {
-              await client.cancelQueries();
-              client.clear();
-              const finish = () => {
-                close();
-                endLocalSession('password-changed');
-                // Session-independent feedback survives mandatory local session cleanup.
-                notify({
-                  type: 'success',
-                  title: 'Đã đổi mật khẩu. Vui lòng đăng nhập lại.',
-                  resource: 'users:own-password',
-                });
-                navigate('/login?passwordChanged=1', { replace: true });
-              };
-              if (guard) guard.approved(finish);
-              else finish();
-            }
-          }}
-        >
+        <FormDialogBody>
           {loading && <p role="status">Đang xác thực tài khoản…</p>}
 
           {loadFailed && (
@@ -168,55 +139,43 @@ export const OwnPasswordDialog = ({
             className="grid gap-4 border-0 p-0"
             disabled={loading || !version || command.busy || command.blocked}
           >
-            <UserField
+            <PasswordField
               label="Mật khẩu hiện tại"
               name="currentPassword"
-              errors={command.errors}
-              type="password"
+              error={command.errors.currentPassword}
               autoComplete="current-password"
               value={current}
               onChange={(event) => setCurrent(event.target.value)}
             />
-            <UserField
-              label="Mật khẩu mới"
-              name="newPassword"
+            <PasswordFields
+              password={password}
+              confirmation={confirmation}
               errors={command.errors}
-              type="password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-            <UserField
-              label="Xác nhận mật khẩu mới"
-              name="confirmation"
-              errors={command.errors}
-              type="password"
-              autoComplete="new-password"
-              value={confirmation}
-              onChange={(event) => setConfirmation(event.target.value)}
+              onPasswordChange={setPassword}
+              onConfirmationChange={setConfirmation}
             />
           </fieldset>
-          <DialogFooter className="flex-wrap">
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={command.busy}
-              onClick={requestClose}
-            >
-              Hủy
-            </Button>
-            <Button
-              type="submit"
-              icon={<KeyRound aria-hidden="true" className="size-4" />}
-              className="h-auto min-h-touch max-w-full whitespace-normal"
-              isLoading={command.busy}
-              disabled={loading || !version || command.busy || command.blocked}
-            >
-              Xác nhận đổi mật khẩu
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+        </FormDialogBody>
+        <FormDialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={command.busy}
+            onClick={requestClose}
+          >
+            Hủy
+          </Button>
+          <Button
+            type="submit"
+            icon={<KeyRound aria-hidden="true" className="size-4" />}
+            className="h-auto min-h-touch max-w-full whitespace-normal"
+            isLoading={command.busy}
+            disabled={loading || !version || command.busy || command.blocked}
+          >
+            Xác nhận đổi mật khẩu
+          </Button>
+        </FormDialogFooter>
+      </form>
+    </FormDialog>
   );
 };

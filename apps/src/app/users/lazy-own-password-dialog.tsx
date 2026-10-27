@@ -2,12 +2,9 @@ import * as React from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
+  FormDialog,
+  FormDialogBody,
+  FormDialogFooter,
 } from '@/components/ui/dialog';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
@@ -31,13 +28,17 @@ export const LazyOwnPasswordDialog = ({
 }) => {
   const [Component, setComponent] = React.useState<PasswordDialog | null>(null);
   const [failed, setFailed] = React.useState(false);
+  const handingOff = React.useRef(false);
   const guard = useOptionalUnsavedChanges();
   React.useEffect(() => {
     let active = true;
     setFailed(false);
     void load().then(
       ({ OwnPasswordDialog }) => {
-        if (active) setComponent(() => OwnPasswordDialog);
+        if (active) {
+          handingOff.current = true;
+          setComponent(() => OwnPasswordDialog);
+        }
       },
       () => {
         if (active) setFailed(true);
@@ -53,39 +54,29 @@ export const LazyOwnPasswordDialog = ({
     else reloadPage();
   };
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) close();
+    <FormDialog
+      title="Đổi mật khẩu"
+      description={
+        failed
+          ? 'Không thể tải biểu mẫu. Tải lại trang để thử lại.'
+          : 'Đang tải biểu mẫu đổi mật khẩu…'
+      }
+      close={close}
+      restoreFocus={() => {
+        if (!handingOff.current) restoreFocus?.();
       }}
     >
-      <DialogContent
-        onCloseAutoFocus={(event) => {
-          if (restoreFocus) {
-            event.preventDefault();
-            window.requestAnimationFrame(restoreFocus);
-          }
-        }}
-        onPointerDownOutside={(event) => event.preventDefault()}
-      >
-        <DialogHeader>
-          <DialogTitle>Đổi mật khẩu</DialogTitle>
-          <DialogDescription>
-            {failed
-              ? 'Không thể tải biểu mẫu. Thử lại sẽ tải lại trang; bản nháp chưa lưu cần được xác nhận trước.'
-              : 'Đang tải biểu mẫu đổi mật khẩu…'}
-          </DialogDescription>
-        </DialogHeader>
+      <FormDialogBody>
         <p role={failed ? 'alert' : 'status'}>
           {failed ? 'Tải biểu mẫu thất bại.' : 'Đang tải…'}
         </p>
-        <DialogFooter>
-          <Button variant="secondary" onClick={close}>
-            Hủy
-          </Button>
-          {failed && <Button onClick={reload}>Thử lại</Button>}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </FormDialogBody>
+      <FormDialogFooter>
+        <Button type="button" variant="outline" onClick={close}>
+          Hủy
+        </Button>
+        {failed && <Button onClick={reload}>Thử lại</Button>}
+      </FormDialogFooter>
+    </FormDialog>
   );
 };

@@ -2,17 +2,9 @@ import { ShieldAlert } from 'lucide-react';
 import * as React from 'react';
 
 import { EmptyState } from '@/components/states';
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { FormDialog, FormDialogFooter } from '@/components/ui/dialog';
 
 import type { Capability } from '../api/access-contracts';
 import { capabilityLabel } from '../lib/access-policy';
@@ -34,6 +26,7 @@ export const PermissionPicker = ({
   metadata,
   value,
   baseline = [],
+  additionalOnly = false,
   ceiling,
   locked = [],
   disabled,
@@ -44,6 +37,7 @@ export const PermissionPicker = ({
   metadata: readonly Capability[];
   value: readonly string[];
   baseline?: readonly string[];
+  additionalOnly?: boolean;
   ceiling: readonly string[];
   locked?: readonly string[];
   disabled?: boolean;
@@ -52,12 +46,21 @@ export const PermissionPicker = ({
   onChange: (keys: string[]) => void;
 }) => {
   const pickerId = React.useId();
-  const groups = React.useMemo(() => permissionGroups(metadata), [metadata]);
+  const options = React.useMemo(
+    () =>
+      additionalOnly
+        ? metadata.filter(
+            (item) => !baseline.includes(item.key) || value.includes(item.key),
+          )
+        : metadata,
+    [additionalOnly, baseline, metadata, value],
+  );
+  const groups = React.useMemo(() => permissionGroups(options), [options]);
   const initiallyOpen = React.useMemo(
     () =>
       new Set(
         groups.filter((group) => {
-          const items = permissionsInGroup(metadata, group);
+          const items = permissionsInGroup(options, group);
           return (
             items.some(
               (item) => value.includes(item.key) || baseline.includes(item.key),
@@ -65,7 +68,7 @@ export const PermissionPicker = ({
           );
         }),
       ),
-    [baseline, groups, metadata, value],
+    [baseline, groups, options, value],
   );
   const [openGroups, setOpenGroups] =
     React.useState<Set<string>>(initiallyOpen);
@@ -77,10 +80,114 @@ export const PermissionPicker = ({
       setOpenGroups(initiallyOpen);
     }
   }, [groupSignature, initiallyOpen]);
+  const renderModules = (items: readonly Capability[]) => (
+    <div
+      className={
+        additionalOnly
+          ? 'grid gap-4 sm:grid-cols-2'
+          : 'space-y-4 px-2 pb-2 pt-4'
+      }
+    >
+      {[...new Set(items.map((item) => item.module))].map((module) => (
+        <fieldset key={module} className="min-w-0 border-0 p-0">
+          <legend className="mb-2 text-sm font-medium">
+            {permissionModuleLabel(module)}
+          </legend>
+          <div
+            className={
+              additionalOnly ? 'space-y-1' : 'grid gap-2 sm:grid-cols-2'
+            }
+          >
+            {items
+              .filter((item) => item.module === module)
+              .map((item) => {
+                const inherited = baseline.includes(item.key);
+                const blocked =
+                  disabled ||
+                  (inherited && !additionalOnly) ||
+                  locked.includes(item.key) ||
+                  (!ceiling.includes(item.key) && !value.includes(item.key));
+                const label = capabilityLabel(item);
+                const labelId = `${pickerId}-permission-${item.key.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
+                const keyId = `${labelId}-key`;
+                return (
+                  <div key={item.key}>
+                    <label className="flex min-h-11 items-start gap-2 rounded-control p-2 text-sm hover:bg-secondary/60">
+                      <Checkbox
+                        aria-invalid={invalid}
+                        aria-describedby={describedBy}
+                        aria-labelledby={`${labelId} ${keyId}`}
+                        checked={
+                          (!additionalOnly && inherited) ||
+                          value.includes(item.key)
+                        }
+                        disabled={blocked}
+                        onCheckedChange={(checked) =>
+                          onChange(
+                            checked
+                              ? [...new Set([...value, item.key])]
+                              : value.filter((key) => key !== item.key),
+                          )
+                        }
+                      />
+                      <span className="min-w-0 break-words">
+                        <span
+                          id={labelId}
+                          className={
+                            additionalOnly
+                              ? 'block font-normal'
+                              : 'block font-medium'
+                          }
+                        >
+                          {label}
+                        </span>
+                        <code
+                          id={keyId}
+                          className="block break-all text-xs text-muted-foreground"
+                        >
+                          {item.key}
+                        </code>
+                        {(inherited ||
+                          locked.includes(item.key) ||
+                          !ceiling.includes(item.key)) && (
+                          <span className="text-xs text-muted-foreground">
+                            {inherited
+                              ? additionalOnly
+                                ? 'Đã có từ vai trò'
+                                : 'Từ vai trò'
+                              : 'Không thể thay đổi'}
+                          </span>
+                        )}
+                      </span>
+                    </label>
+                    {!additionalOnly &&
+                      inherited &&
+                      value.includes(item.key) && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={disabled}
+                          aria-label={`Gỡ quyền bổ sung ${item.key}`}
+                          onClick={() =>
+                            onChange(value.filter((key) => key !== item.key))
+                          }
+                        >
+                          Gỡ quyền bổ sung
+                        </Button>
+                      )}
+                  </div>
+                );
+              })}
+          </div>
+        </fieldset>
+      ))}
+    </div>
+  );
+  if (additionalOnly) return renderModules(options);
   return (
     <div className="divide-y divide-border">
       {groups.map((group) => {
-        const items = permissionsInGroup(metadata, group);
+        const items = permissionsInGroup(options, group);
         const selected = items.filter(
           (item) => value.includes(item.key) || baseline.includes(item.key),
         ).length;
@@ -104,89 +211,7 @@ export const PermissionPicker = ({
                 {selected}/{items.length}
               </span>
             </summary>
-            <div className="space-y-4 px-2 pb-2 pt-4">
-              {[...new Set(items.map((item) => item.module))].map((module) => (
-                <fieldset key={module} className="min-w-0 border-0 p-0">
-                  <legend className="mb-2 text-sm font-medium">
-                    {permissionModuleLabel(module)}
-                  </legend>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {items
-                      .filter((item) => item.module === module)
-                      .map((item) => {
-                        const inherited = baseline.includes(item.key);
-                        const blocked =
-                          disabled ||
-                          inherited ||
-                          locked.includes(item.key) ||
-                          (!ceiling.includes(item.key) &&
-                            !value.includes(item.key));
-                        const label = capabilityLabel(item);
-                        const labelId = `${pickerId}-permission-${item.key.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
-                        const keyId = `${labelId}-key`;
-                        return (
-                          <div key={item.key}>
-                            <label className="flex min-h-11 items-start gap-2 rounded-control p-2 text-sm hover:bg-secondary/60">
-                              <Checkbox
-                                aria-invalid={invalid}
-                                aria-describedby={describedBy}
-                                aria-labelledby={`${labelId} ${keyId}`}
-                                checked={inherited || value.includes(item.key)}
-                                disabled={blocked}
-                                onCheckedChange={(checked) =>
-                                  onChange(
-                                    checked
-                                      ? [...new Set([...value, item.key])]
-                                      : value.filter((key) => key !== item.key),
-                                  )
-                                }
-                              />
-                              <span className="min-w-0 break-words">
-                                <span
-                                  id={labelId}
-                                  className="block font-medium"
-                                >
-                                  {label}
-                                </span>
-                                <code
-                                  id={keyId}
-                                  className="block break-all text-xs text-muted-foreground"
-                                >
-                                  {item.key}
-                                </code>
-                                {(inherited ||
-                                  locked.includes(item.key) ||
-                                  !ceiling.includes(item.key)) && (
-                                  <span className="text-xs text-muted-foreground">
-                                    {inherited
-                                      ? 'Từ vai trò'
-                                      : 'Không thể thay đổi'}
-                                  </span>
-                                )}
-                              </span>
-                            </label>
-                            {inherited && value.includes(item.key) && (
-                              <Button
-                                type="button"
-                                variant="outline"
-                                disabled={disabled}
-                                aria-label={`Gỡ quyền bổ sung ${item.key}`}
-                                onClick={() =>
-                                  onChange(
-                                    value.filter((key) => key !== item.key),
-                                  )
-                                }
-                              >
-                                Gỡ quyền bổ sung
-                              </Button>
-                            )}
-                          </div>
-                        );
-                      })}
-                  </div>
-                </fieldset>
-              ))}
-            </div>
+            {renderModules(items)}
           </details>
         );
       })}
@@ -273,35 +298,36 @@ export const ConfirmChange = ({
   onCancel: () => void;
   onConfirm: () => void;
 }) => (
-  <AlertDialog
+  <FormDialog
+    role="alertdialog"
+    title={title}
+    description={
+      description ??
+      'Thay đổi có thể thu hồi quyền truy cập và yêu cầu người dùng đăng nhập lại.'
+    }
     open={open}
-    onOpenChange={(next) => {
-      if (!next && !busy) onCancel();
-    }}
+    busy={busy}
+    close={onCancel}
   >
-    <AlertDialogContent>
-      <AlertDialogHeader>
-        <AlertDialogTitle>{title}</AlertDialogTitle>
-        <AlertDialogDescription>
-          {description ??
-            'Thay đổi có thể thu hồi quyền truy cập và yêu cầu người dùng đăng nhập lại.'}
-        </AlertDialogDescription>
-      </AlertDialogHeader>
-      <AlertDialogFooter>
-        <AlertDialogCancel disabled={busy} onClick={onCancel}>
-          Hủy
-        </AlertDialogCancel>
-        <Button
-          type="button"
-          variant="destructive"
-          icon={<ShieldAlert aria-hidden="true" className="size-4" />}
-          disabled={busy}
-          isLoading={busy}
-          onClick={onConfirm}
-        >
-          Xác nhận
-        </Button>
-      </AlertDialogFooter>
-    </AlertDialogContent>
-  </AlertDialog>
+    <FormDialogFooter>
+      <Button
+        type="button"
+        variant="outline"
+        disabled={busy}
+        onClick={onCancel}
+      >
+        Hủy
+      </Button>
+      <Button
+        type="button"
+        variant="destructive"
+        icon={<ShieldAlert aria-hidden="true" className="size-4" />}
+        disabled={busy}
+        isLoading={busy}
+        onClick={onConfirm}
+      >
+        Xác nhận
+      </Button>
+    </FormDialogFooter>
+  </FormDialog>
 );

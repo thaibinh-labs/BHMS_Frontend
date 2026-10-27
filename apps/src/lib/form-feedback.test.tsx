@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, render, renderHook, screen } from '@testing-library/react';
 import { useForm } from 'react-hook-form';
 
 import { useNotifications } from '@/components/ui/notifications';
@@ -8,7 +8,24 @@ import {
   normalizeFieldPath,
   handleSubmitWithFeedback,
   reportInvalidForm,
+  focusInvalidField,
 } from './form-feedback';
+
+test('invalid fields reveal enclosing disclosures before receiving focus', () => {
+  render(
+    <details aria-label="Assignment">
+      <summary>Assignment permissions</summary>
+      <details aria-label="Permission group">
+        <summary>Permissions</summary>
+        <input id="field-assignments.0.roleId" aria-label="Role" />
+      </details>
+    </details>,
+  );
+  focusInvalidField('assignments.0.roleId');
+  expect(screen.getByLabelText('Assignment')).toHaveAttribute('open');
+  expect(screen.getByLabelText('Permission group')).toHaveAttribute('open');
+  expect(screen.getByRole('textbox', { name: 'Role' })).toHaveFocus();
+});
 
 test('collects nested validation paths without traversing DOM references', () => {
   expect(

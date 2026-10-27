@@ -1,18 +1,21 @@
 import { Eye, EyeOff } from 'lucide-react';
-import { useState, type ComponentProps } from 'react';
+import { forwardRef, useState, type ComponentProps } from 'react';
 
 import { Button, IconHoverUnderline } from '@/components/ui/button';
 
 import { InputField } from './input-field';
 
-export const PasswordField = (
-  props: Omit<ComponentProps<typeof InputField>, 'type' | 'trailingAction'>,
-) => {
+export const PasswordField = forwardRef<
+  HTMLInputElement,
+  Omit<ComponentProps<typeof InputField>, 'type' | 'trailingAction'>
+>((props, ref) => {
   const [visible, setVisible] = useState(false);
   const Icon = visible ? EyeOff : Eye;
   return (
     <InputField
+      reserveErrorSpace={false}
       {...props}
+      ref={ref}
       type={visible ? 'text' : 'password'}
       trailingAction={
         <Button
@@ -32,4 +35,5 @@ export const PasswordField = (
       }
     />
   );
-};
+});
+PasswordField.displayName = 'PasswordField';

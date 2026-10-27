@@ -28,6 +28,12 @@ bounded inline profile editing and existing security dialogs. Only the active ta
 exposes its form footer; the inactive mounted panel is hidden and inert. Reference
 browser coverage checks 375px and 1440px layouts with synthetic data.
 
+The [User Detail layout refinement](../evidence/user-detail-layout-verification.md)
+consolidates identity/status, separates actual target access from administration
+scope, aligns Account/security sections and Property/role selectors, and keeps
+assignment permissions mounted under native disclosures. Independent writes,
+draft/revision guards and API contracts remain owned by their existing modules.
+
 ## Operational filters
 
 `OperationalFilters` owns only `q`, `propertyId`, `status`, `from`, and `to`.
@@ -178,18 +184,31 @@ write with a failed refresh keeps recovery available without resending creation.
 The Floor create modal remains mounted when a parent Building refresh fails; stale
 list content and new entry actions stay hidden until that read recovers.
 
-Idle create/edit dialogs close through Cancel, X, Escape or an outside click without
+Idle create/edit/lifecycle dialogs close through Cancel, X, Escape or an outside click without
 a discard prompt. Reopening resets inputs. Saving and explicit recovery block
 all dismissal paths. Navigation/context-switch guards, explicit stale-data reload
 approval, lifecycle reasons and lifecycle confirmations remain in place.
 
-The feature-local layout composes shared Radix Dialog primitives without changing
-their defaults. Width is the viewport minus 32px, capped at 768px; height is capped
+The feature-local layout composes the shared `FormDialog` frame over Radix Dialog.
+Width is the viewport minus 32px, capped at 768px; height is capped
 at `100dvh - 32px`. The title/close control and footer stay visible while the body
 scrolls. Suitable short inputs share two columns from `sm`; address and description
 span both columns. Parent summaries, immutable-code hints and permanent validation
 instructions are removed. Focus remains contained and returns to the opener, or a
 page control when the opener is no longer mounted.
+
+Users security/password dialogs and Access business confirmations use the same
+frame, body/footer spacing, idle dismissal and busy-state policy. User Detail
+omits creation/update metadata and redundant technical session descriptions.
+Own-password changes retain current-password validation and mandatory login after
+success; administrative resets retain reason/explicit confirmation and target
+revision checks. Both reuse the `new` variant of `PasswordFields`; onboarding uses
+its `initial` variant. Password change/reset confirmation buttons use the primary
+blue variant; account deactivation remains destructive. All password inputs use
+the shared visibility control directly.
+Login and onboarding reuse `PasswordField` as well. Password fields do not reserve
+blank validation rows; actual errors remain associated, visible and focusable.
+See [modal consistency verification](../evidence/modal-consistency-verification.md).
 
 Search text updates immediately and applies its URL-backed filter after 350ms of
 idle typing. IME composition postpones application until composition ends. Status

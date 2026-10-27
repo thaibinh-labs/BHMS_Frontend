@@ -250,12 +250,7 @@ test('all active accounts can change own password, errors clear secrets, and 204
     .getByLabel('Mật khẩu mới', { exact: true })
     .fill('Synthetic-discard-123!');
   await page.getByRole('button', { name: 'Hủy', exact: true }).click();
-  await page.getByRole('button', { name: 'Ở lại', exact: true }).click();
-  await expect(page.getByLabel('Mật khẩu mới', { exact: true })).toHaveValue(
-    'Synthetic-discard-123!',
-  );
-  await page.getByRole('button', { name: 'Hủy', exact: true }).click();
-  await page.getByRole('button', { name: 'Bỏ thay đổi', exact: true }).click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button', { name: /Tài khoản:/ }).click();
   await page

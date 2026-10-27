@@ -242,7 +242,6 @@ export const PropertyDialog = ({
 }) => {
   const { actor } = useSession();
   const context = usePropertyContext();
-  const guard = useOptionalUnsavedChanges();
   const command = usePropertyCommand(mode === 'lifecycle');
   const [snapshot, setSnapshot] = React.useState(initial);
   const [values, setValues] = React.useState<PropertyCreateInput>(initial);
@@ -263,12 +262,7 @@ export const PropertyDialog = ({
   useDirtyForm(dirty, busy);
   const requestClose = () => {
     if (busy) return;
-    if (mode === 'edit') {
-      close();
-      return;
-    }
-    if (guard) guard.requestAction(close, { afterDialogClose: true });
-    else close();
+    close();
   };
   const title =
     mode === 'edit'

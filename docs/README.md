@@ -104,6 +104,10 @@ Work tracking and decisions; read each document status before implementation.
 
 Dated results and limitations; historical passes do not establish current live acceptance.
 
+- [modal-consistency-verification](evidence/modal-consistency-verification.md) — shared modal frame, immediate idle dismissal and consistent password forms.
+
+- [user-detail-layout-verification](evidence/user-detail-layout-verification.md) — compact account layout and mounted Access permission disclosures.
+
 - [administration-access-verification](evidence/administration-access-verification.md)
 - [administration-foundation-verification](evidence/administration-foundation-verification.md)
 - [administration-users-verification](evidence/administration-users-verification.md)

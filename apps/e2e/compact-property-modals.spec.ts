@@ -167,6 +167,39 @@ for (const width of [375, 768, 1440]) {
         await expect(page.getByRole('alertdialog')).toHaveCount(0);
         await expect(edit).toBeFocused();
       }
+      for (const dismissal of ['cancel', 'close', 'escape', 'outside']) {
+        const label = `Ngưng hoạt động ${noun}`;
+        const direct = page.getByRole('button', { name: label, exact: true });
+        if (await direct.isVisible()) await direct.click();
+        else {
+          await page
+            .getByRole('button', { name: 'Thêm thao tác trang', exact: true })
+            .click();
+          await page
+            .getByRole('menuitem', { name: label, exact: true })
+            .click();
+        }
+        await expect(dialog.getByLabel('Lý do', { exact: true })).toHaveValue(
+          '',
+        );
+        await expect(dialog.getByRole('checkbox')).not.toBeChecked();
+        await dialog
+          .getByLabel('Lý do', { exact: true })
+          .fill('Discarded lifecycle reason');
+        await dialog.getByRole('checkbox').check();
+        if (dismissal === 'cancel')
+          await dialog
+            .getByRole('button', { name: 'Hủy', exact: true })
+            .click();
+        if (dismissal === 'close')
+          await dialog
+            .getByRole('button', { name: 'Close dialog', exact: true })
+            .click();
+        if (dismissal === 'escape') await page.keyboard.press('Escape');
+        if (dismissal === 'outside') await page.mouse.click(4, 4);
+        await expect(dialog).toHaveCount(0);
+        await expect(page.getByRole('alertdialog')).toHaveCount(0);
+      }
     }
   });
 }

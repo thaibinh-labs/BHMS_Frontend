@@ -20,7 +20,6 @@ export const ReadFirst: Story = {
     <PageShell
       title="Nguyễn An — vận hành khu trọ"
       contentWidth="wide"
-      headingPresentation="compact"
       breadcrumbs={[
         { label: 'BHMS', href: '/app' },
         { label: 'Người dùng', href: '/app/users?scope=all' },
@@ -29,16 +28,14 @@ export const ReadFirst: Story = {
       actions={[backToListAction('/app/users?scope=all')]}
     >
       <EntitySummary
+        name="Nguyễn An — vận hành khu trọ"
         status={<StatusBadge label="Hoạt động" tone="success" />}
-        metadata="Phạm vi toàn hệ thống"
+        metadata="Owner toàn hệ thống"
       />
       <PageSection title="Thông tin tài khoản">
         <AccountFacts
           account={{
-            displayName: 'Nguyễn An — vận hành khu trọ',
             loginIdentifier: 'synthetic@example.test',
-            isGlobalOwner: true,
-            assignments: [],
           }}
         />
       </PageSection>

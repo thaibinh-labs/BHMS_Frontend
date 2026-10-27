@@ -31,7 +31,7 @@ test.afterEach(({ page }) => {
 
 const signIn = async (page: Page, account = 'owner') => {
   await page.getByLabel('Email', { exact: true }).fill(`${account}@local`);
-  await page.getByLabel('Mật khẩu').fill('demo');
+  await page.getByLabel('Mật khẩu', { exact: true }).fill('demo');
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
 };
 

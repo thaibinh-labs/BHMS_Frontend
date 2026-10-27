@@ -10,7 +10,7 @@ const openEditor = async (
 ) => {
   await page.goto(path);
   await page.getByLabel('Email', { exact: true }).fill(`${account}@local`);
-  await page.getByLabel('Mật khẩu').fill('demo');
+  await page.getByLabel('Mật khẩu', { exact: true }).fill('demo');
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
   await expect(
     page.getByRole('button', { name: 'Lưu thay đổi' }),

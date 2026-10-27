@@ -408,7 +408,7 @@ test.each(createCases)(
     );
     expect(router.state.location).toBe(before);
     expect(writes).toHaveBeenCalledTimes(1);
-    expect(opener).toHaveFocus();
+    await waitFor(() => expect(opener).toHaveFocus());
     await userEvent.click(opener);
     expect(await screen.findByLabelText(`Mã ${noun}`)).toHaveValue('');
     await userEvent.type(screen.getByLabelText(`Mã ${noun}`), 'Discard');

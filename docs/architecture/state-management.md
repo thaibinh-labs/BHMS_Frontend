@@ -42,6 +42,12 @@ replay; committed saves with failed refresh warn once and block further writes.
 Reopen the editor or refresh the page to obtain current data. Credentials remain
 transient local input and are cleared per workflow, never cached or included in feedback.
 
+Idle modal dismissal is immediate through Cancel, X, Escape or outside click;
+it does not invoke the unsaved-changes guard. Modal forms unmount/reset on close,
+including secrets and visibility state. The shared FormDialog blocks exits while
+saving and restores focus. Full-page editor navigation and context switches still
+use UnsavedChangesProvider; explicit business confirmations remain separate.
+
 `OperationalFilters` is a presentation primitive currently shown only in its
 Storybook example. Its URL keys are not an Audit API or URL contract. Audit A2
 owns separate draft/applied filters, actor lookup, and transient cursor traversal

@@ -85,7 +85,6 @@ export const UserWorkspace = ({ id }: { id: string }) => {
     <PageShell
       title={authorizedData?.displayName ?? 'Thông tin người dùng'}
       contentWidth="wide"
-      headingPresentation="compact"
       breadcrumbs={[
         { label: 'BHMS', href: '/app' },
         {
@@ -140,6 +139,7 @@ export const UserWorkspace = ({ id }: { id: string }) => {
       ) : (
         <>
           <EntitySummary
+            name={authorizedData.displayName}
             status={
               <StatusBadge
                 label={
@@ -148,7 +148,11 @@ export const UserWorkspace = ({ id }: { id: string }) => {
                 tone={authorizedData.isActive ? 'success' : 'secondary'}
               />
             }
-            metadata={`${authorizedData.loginIdentifier} · Phạm vi toàn hệ thống`}
+            metadata={
+              authorizedData.isGlobalOwner
+                ? 'Owner toàn hệ thống'
+                : `${authorizedData.assignments.length} khu trọ được phân quyền`
+            }
           />
           <Tabs
             value={tab}

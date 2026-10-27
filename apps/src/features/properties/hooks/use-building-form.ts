@@ -101,7 +101,7 @@ export const useBuildingForm = ({
       if (path) navigate(path);
     };
     if (busy) return;
-    if (close && !path && mode !== 'lifecycle') {
+    if (close && !path) {
       action();
       return;
     }

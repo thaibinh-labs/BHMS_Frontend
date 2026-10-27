@@ -12,6 +12,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import { PasswordField } from '@/components/ui/form/password-field';
 import { Input } from '@/components/ui/input';
 import { notify } from '@/components/ui/notifications';
 import { env } from '@/config/env';
@@ -100,19 +101,14 @@ export const LoginForm = () => {
           <FormField
             control={control}
             name="password"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Mật khẩu</FormLabel>
-                <FormControl>
-                  <Input
-                    autoComplete="current-password"
-                    disabled={isPending}
-                    type="password"
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
+            render={({ field, fieldState }) => (
+              <PasswordField
+                label="Mật khẩu"
+                error={fieldState.error?.message}
+                autoComplete="current-password"
+                disabled={isPending}
+                {...field}
+              />
             )}
           />
           <Button

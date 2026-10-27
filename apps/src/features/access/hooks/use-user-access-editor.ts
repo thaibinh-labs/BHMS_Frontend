@@ -279,17 +279,7 @@ export const useUserAccessEditor = ({
             })),
       };
       const save = () => mutation.mutate(payload);
-      if (
-        payload.isGlobalOwner !== baseline.isGlobalOwner ||
-        baseline.assignments.some(
-          (item) =>
-            !payload.assignments.some(
-              (next) => next.propertyId === item.propertyId,
-            ),
-        )
-      )
-        setConfirmation(() => save);
-      else save();
+      setConfirmation(() => save);
     },
     { inlineOnly: true },
   );

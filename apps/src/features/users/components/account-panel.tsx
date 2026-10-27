@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { Pencil } from 'lucide-react';
 import * as React from 'react';
 
 import { FormActionBar, PageSection } from '@/components/layouts';
@@ -135,148 +136,142 @@ export const AccountPanel = ({
         <ApiErrorState error={command.error} />
       )}
 
-      <PageSection title="Thông tin tài khoản">
-        <AccountFacts account={account} />
-        {!editing ? (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={blocked}
-            onClick={() => setEditing(true)}
-          >
-            Chỉnh sửa hồ sơ
-          </Button>
-        ) : (
-          <form
-            aria-label="Chỉnh sửa hồ sơ"
-            noValidate
-            className="max-w-page-narrow space-y-form"
-            onSubmit={async (event) => {
-              event.preventDefault();
-              if (!active || !changes.changed || blocked || command.busy)
-                return;
-              const input = validateInput(
-                updateUserProfileSchema,
-                {
-                  accessVersion: account.accessVersion,
-                  displayName: name,
-                  reason,
-                },
-                command.setErrors,
-              );
-              if (!input) return;
-              const result = await changes.guardSubmit(() =>
-                command.run(() => usersApi.update(account.id, input)),
-              )({ displayName: name });
-              if (result) {
-                accept(result.value, true);
-                committed(result.value);
-                setEditing(false);
-                refreshAll.current = false;
-                await feedback.afterSave();
-              }
-            }}
-          >
-            <fieldset
-              disabled={!active || command.busy || blocked}
-              className="grid min-w-0 gap-4 border-0 p-0"
-            >
-              <UserField
-                label="Tên hiển thị"
-                name="displayName"
-                errors={command.errors}
-                value={name}
-                maxLength={200}
-                onChange={(event) => setName(event.target.value)}
-              />
-              <UserField
-                label="Lý do chỉnh sửa"
-                name="reason"
-                errors={command.errors}
-                value={reason}
-                maxLength={500}
-                onChange={(event) => setReason(event.target.value)}
-              />
-            </fieldset>
-            <p className="text-sm text-muted-foreground">
-              Chỉnh sửa tên hiển thị không thu hồi phiên đăng nhập.
-            </p>
-            {active && (
-              <FormActionBar
-                submitLabel="Lưu thông tin"
-                pending={command.busy}
-                unchanged={!changes.changed}
-                disabledReason={
-                  blocked
-                    ? 'Cần hoàn tất thao tác hoặc khôi phục dữ liệu trước khi lưu.'
-                    : undefined
+      <div className="grid min-w-0 items-start gap-section lg:grid-cols-2">
+        <PageSection
+          title="Thông tin tài khoản"
+          actions={
+            editing
+              ? undefined
+              : [
+                  {
+                    id: 'edit-user-profile',
+                    kind: 'command',
+                    label: 'Chỉnh sửa hồ sơ',
+                    shortLabel: 'Chỉnh sửa',
+                    icon: <Pencil aria-hidden="true" />,
+                    disabledReason: blocked
+                      ? 'Cần hoàn tất thao tác hoặc khôi phục dữ liệu trước khi chỉnh sửa.'
+                      : undefined,
+                    onSelect: () => setEditing(true),
+                  },
+                ]
+          }
+        >
+          <AccountFacts account={account} />
+          {editing && (
+            <form
+              aria-label="Chỉnh sửa hồ sơ"
+              noValidate
+              className="max-w-page-narrow space-y-form"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                if (!active || !changes.changed || blocked || command.busy)
+                  return;
+                const input = validateInput(
+                  updateUserProfileSchema,
+                  {
+                    accessVersion: account.accessVersion,
+                    displayName: name,
+                    reason,
+                  },
+                  command.setErrors,
+                );
+                if (!input) return;
+                const result = await changes.guardSubmit(() =>
+                  command.run(() => usersApi.update(account.id, input)),
+                )({ displayName: name });
+                if (result) {
+                  accept(result.value, true);
+                  committed(result.value);
+                  setEditing(false);
+                  refreshAll.current = false;
+                  await feedback.afterSave();
                 }
-                onCancel={cancel}
-              />
-            )}
-          </form>
-        )}
-      </PageSection>
-      <PageSection
-        title="Trạng thái và bảo mật"
-        description="Thay đổi trạng thái hoặc mật khẩu thu hồi phiên đăng nhập; phân quyền được giữ nguyên."
-      >
-        {self ? (
-          <p className="text-sm">
-            Không thể đổi trạng thái hoặc đặt lại mật khẩu của chính mình tại
-            đây. Đổi mật khẩu qua menu tài khoản.
-          </p>
-        ) : (
-          <div className="flex flex-wrap gap-toolbar">
-            <Button
-              type="button"
-              variant={account.isActive ? 'destructive' : 'outline'}
-              disabled={dirty || blocked || command.busy}
-              onClick={(event) => {
-                actionTrigger.current = event.currentTarget;
-                setAction('status');
               }}
             >
-              {account.isActive ? 'Ngưng tài khoản' : 'Kích hoạt lại'}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={dirty || blocked || command.busy}
-              onClick={(event) => {
-                actionTrigger.current = event.currentTarget;
-                setAction('password');
-              }}
-            >
-              Đặt lại mật khẩu
-            </Button>
-          </div>
-        )}
-        {dirty && (
-          <p className="text-sm text-muted-foreground">
-            Lưu hoặc hủy chỉnh sửa hồ sơ trước khi thực hiện thao tác trạng thái
-            và bảo mật.
-          </p>
-        )}
-      </PageSection>
-      <details className="text-sm">
-        <summary className="min-h-touch cursor-pointer py-3 font-medium">
-          Lịch sử tài khoản
-        </summary>
-        <dl className="grid gap-3 break-words text-metadata text-muted-foreground sm:grid-cols-2">
-          {Object.entries({
-            'Tạo lúc': account.createdAtUtc,
-            'Người tạo': account.createdByUserId,
-            'Cập nhật lúc': account.lastModifiedAtUtc,
-            'Người cập nhật': account.lastModifiedByUserId,
-          }).map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value ?? 'Không có dữ liệu'}</dd>
+              <fieldset
+                disabled={!active || command.busy || blocked}
+                className="grid min-w-0 gap-4 border-0 p-0"
+              >
+                <UserField
+                  label="Tên hiển thị"
+                  name="displayName"
+                  errors={command.errors}
+                  value={name}
+                  maxLength={200}
+                  onChange={(event) => setName(event.target.value)}
+                />
+                <UserField
+                  label="Lý do chỉnh sửa"
+                  name="reason"
+                  errors={command.errors}
+                  value={reason}
+                  maxLength={500}
+                  onChange={(event) => setReason(event.target.value)}
+                />
+              </fieldset>
+              <p className="text-sm text-muted-foreground">
+                Chỉnh sửa tên hiển thị không thu hồi phiên đăng nhập.
+              </p>
+              {active && (
+                <FormActionBar
+                  submitLabel="Lưu thông tin"
+                  pending={command.busy}
+                  unchanged={!changes.changed}
+                  disabledReason={
+                    blocked
+                      ? 'Cần hoàn tất thao tác hoặc khôi phục dữ liệu trước khi lưu.'
+                      : undefined
+                  }
+                  onCancel={cancel}
+                />
+              )}
+            </form>
+          )}
+        </PageSection>
+        <PageSection
+          title="Trạng thái và bảo mật"
+          className="border-t pt-form lg:border-l lg:border-t-0 lg:pl-section lg:pt-0"
+        >
+          {self ? (
+            <p className="text-sm">
+              Không thể đổi trạng thái hoặc đặt lại mật khẩu của chính mình tại
+              đây. Đổi mật khẩu qua menu tài khoản.
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-toolbar">
+              <Button
+                type="button"
+                variant={account.isActive ? 'destructive' : 'outline'}
+                disabled={dirty || blocked || command.busy}
+                onClick={(event) => {
+                  actionTrigger.current = event.currentTarget;
+                  setAction('status');
+                }}
+              >
+                {account.isActive ? 'Ngưng tài khoản' : 'Kích hoạt lại'}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={dirty || blocked || command.busy}
+                onClick={(event) => {
+                  actionTrigger.current = event.currentTarget;
+                  setAction('password');
+                }}
+              >
+                Đặt lại mật khẩu
+              </Button>
             </div>
-          ))}
-        </dl>
-      </details>
+          )}
+          {dirty && (
+            <p className="text-sm text-muted-foreground">
+              Lưu hoặc hủy chỉnh sửa hồ sơ trước khi thực hiện thao tác trạng
+              thái và bảo mật.
+            </p>
+          )}
+        </PageSection>
+      </div>
       {action && (
         <AccountAction
           account={account}

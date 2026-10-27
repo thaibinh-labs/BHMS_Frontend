@@ -24,7 +24,7 @@ const signIn = async (
     .getByLabel('Email', { exact: true })
     .fill(process.env[`BHMS_E2E_${account}_EMAIL`]!);
   await page
-    .getByLabel('Mật khẩu')
+    .getByLabel('Mật khẩu', { exact: true })
     .fill(process.env[`BHMS_E2E_${account}_PASSWORD`]!);
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
 };

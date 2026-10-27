@@ -15,7 +15,7 @@ import { accessApi } from '../api/access';
 import type { UserAccess } from '../api/access-contracts';
 import { useAccessScope } from '../hooks/use-access-scope';
 import { useUserAccessEditor } from '../hooks/use-user-access-editor';
-import { projectUserAccess, type PanelProps } from '../lib/user-access-form';
+import { type PanelProps } from '../lib/user-access-form';
 
 import { ConfirmChange, UnknownPermissions } from './access-common';
 import { AccessPage } from './access-page';
@@ -34,7 +34,6 @@ const UserForm = ({
   const {
     metadata,
     form,
-    baseline,
     changes,
     rows,
     values,
@@ -78,30 +77,32 @@ const UserForm = ({
       {self && (
         <p className="text-sm">Bạn không thể thay đổi quyền của chính mình.</p>
       )}
-      <label
-        htmlFor="field-isGlobalOwner"
-        className="flex min-h-11 items-center gap-2 text-sm"
-      >
-        <Checkbox
-          id="field-isGlobalOwner"
-          disabled={disabled}
-          checked={values.isGlobalOwner}
-          aria-label="Owner toàn hệ thống"
-          aria-invalid={Boolean(form.formState.errors.isGlobalOwner)}
-          aria-describedby="owner-error"
-          onCheckedChange={(checked) => {
-            form.setValue('isGlobalOwner', checked === true, {
-              shouldDirty: true,
-            });
-            if (checked === true) rows.replace([]);
-          }}
+      <div>
+        <label
+          htmlFor="field-isGlobalOwner"
+          className="flex min-h-11 items-center gap-2 text-sm"
+        >
+          <Checkbox
+            id="field-isGlobalOwner"
+            disabled={disabled}
+            checked={values.isGlobalOwner}
+            aria-label="Owner toàn hệ thống"
+            aria-invalid={Boolean(form.formState.errors.isGlobalOwner)}
+            aria-describedby="owner-error"
+            onCheckedChange={(checked) => {
+              form.setValue('isGlobalOwner', checked === true, {
+                shouldDirty: true,
+              });
+              if (checked === true) rows.replace([]);
+            }}
+          />
+          Owner toàn hệ thống
+        </label>
+        <FieldError
+          id="owner-error"
+          message={form.formState.errors.isGlobalOwner?.message}
         />
-        Owner toàn hệ thống
-      </label>
-      <FieldError
-        id="owner-error"
-        message={form.formState.errors.isGlobalOwner?.message}
-      />
+      </div>
       {values.isGlobalOwner ? (
         <p className="text-sm text-muted-foreground">
           Owner có phạm vi toàn hệ thống. Phân quyền vận hành theo khu trọ sẽ
@@ -116,6 +117,12 @@ const UserForm = ({
           aria-label="Phân quyền khu trọ"
           aria-describedby="assignments-error"
         >
+          {rows.fields.length === 0 && (
+            <p className="text-sm text-muted-foreground">
+              Chưa có khu trọ được phân quyền. Thêm khu trọ để chọn vai trò và
+              quyền bổ sung.
+            </p>
+          )}
           {rows.fields.map((field, index) => (
             <AssignmentEditor
               key={field.id}
@@ -123,12 +130,7 @@ const UserForm = ({
               index={index}
               disabled={disabled}
               metadata={metadata.metadata}
-              onRemove={() =>
-                setConfirmation(() => () => {
-                  rows.remove(index);
-                  setConfirmation(null);
-                })
-              }
+              onRemove={() => rows.remove(index)}
             />
           ))}
           <Button
@@ -146,65 +148,6 @@ const UserForm = ({
             message={form.formState.errors.assignments?.message}
           />
         </div>
-      )}
-      {changes.changed && (
-        <section
-          aria-label="Ảnh hưởng thay đổi phân quyền"
-          className="space-y-2 rounded-card border p-3 text-sm"
-        >
-          <h2 className="font-medium">Ảnh hưởng thay đổi</h2>
-          {values.isGlobalOwner !== baseline.isGlobalOwner && (
-            <p>
-              {values.isGlobalOwner
-                ? 'Chuyển thành Owner toàn hệ thống và gỡ phân quyền vận hành.'
-                : 'Gỡ trạng thái Owner; áp dụng các phân quyền khu trọ bên dưới.'}
-            </p>
-          )}
-          <ul className="space-y-2">
-            {baseline.assignments
-              .filter(
-                (item) =>
-                  !values.assignments.some(
-                    (next) => next.propertyId === item.propertyId,
-                  ),
-              )
-              .map((item) => (
-                <li key={item.propertyId} className="break-all">
-                  Gỡ khu trọ: {item.propertyId}
-                </li>
-              ))}
-            {values.assignments.map((item) => {
-              const before = baseline.assignments.find(
-                (next) => next.propertyId === item.propertyId,
-              );
-              if (
-                before &&
-                JSON.stringify(
-                  projectUserAccess({ ...values, assignments: [before] }),
-                ) ===
-                  JSON.stringify(
-                    projectUserAccess({ ...values, assignments: [item] }),
-                  )
-              )
-                return null;
-              return (
-                <li key={item.propertyId} className="break-all">
-                  {before ? 'Cập nhật' : 'Thêm'} khu trọ:{' '}
-                  {item.propertyId || 'Chưa chọn'}. Vai trò:{' '}
-                  {item.roleId || 'Chưa chọn'}. Thêm quyền:{' '}
-                  {item.extraCapabilities
-                    .filter((key) => !before?.extraCapabilities.includes(key))
-                    .join(', ') || 'Không có'}
-                  . Gỡ quyền:{' '}
-                  {before?.extraCapabilities
-                    .filter((key) => !item.extraCapabilities.includes(key))
-                    .join(', ') || 'Không có'}
-                  .
-                </li>
-              );
-            })}
-          </ul>
-        </section>
       )}
       {active && (
         <FormActionBar

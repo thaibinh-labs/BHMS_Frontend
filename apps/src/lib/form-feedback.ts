@@ -49,7 +49,16 @@ export const focusInvalidField = (field: string) => {
           element instanceof HTMLElement &&
           !element.closest('fieldset[disabled]'),
       );
-  if (target instanceof HTMLElement) target.focus();
+  if (target instanceof HTMLElement) {
+    // Native disclosures keep drafts mounted, but their controls need revealing
+    // before the browser can focus them.
+    let ancestor = target.parentElement;
+    while (ancestor) {
+      if (ancestor instanceof HTMLDetailsElement) ancestor.open = true;
+      ancestor = ancestor.parentElement;
+    }
+    target.focus();
+  }
 };
 
 export const reportInvalidForm = <T extends FieldValues>(

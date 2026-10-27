@@ -1,8 +1,9 @@
 import { PageSection } from '@/components/layouts';
 import { InputField } from '@/components/ui/form/input-field';
-import { PasswordField } from '@/components/ui/form/password-field';
 
 import type { useUserCreateDraft } from '../hooks/use-user-create-draft';
+
+import { PasswordFields } from './password-fields';
 
 export const UserCreateAccount = ({
   draft,
@@ -40,26 +41,14 @@ export const UserCreateAccount = ({
     </PageSection>
     <PageSection className="border-t pt-6" title="Mật khẩu đăng nhập">
       <div className="grid gap-5 sm:grid-cols-2">
-        <PasswordField
-          label="Mật khẩu ban đầu"
-          name="credentials.initialPassword"
-          autoComplete="new-password"
-          required
-          value={draft.account.password}
-          error={draft.errors['credentials.initialPassword']}
-          onChange={(event) =>
-            draft.updateAccount('password', event.target.value)
-          }
-        />
-        <PasswordField
-          label="Xác nhận mật khẩu"
-          name="confirmation"
-          autoComplete="new-password"
-          required
-          value={draft.account.confirmation}
-          error={draft.errors.confirmation}
-          onChange={(event) =>
-            draft.updateAccount('confirmation', event.target.value)
+        <PasswordFields
+          variant="initial"
+          password={draft.account.password}
+          confirmation={draft.account.confirmation}
+          errors={draft.errors}
+          onPasswordChange={(value) => draft.updateAccount('password', value)}
+          onConfirmationChange={(value) =>
+            draft.updateAccount('confirmation', value)
           }
         />
       </div>
