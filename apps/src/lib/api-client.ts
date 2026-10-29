@@ -2,6 +2,7 @@ import Axios, {
   type AxiosRequestConfig,
   type InternalAxiosRequestConfig,
 } from 'axios';
+import { parse } from 'lossless-json';
 import { nanoid } from 'nanoid';
 
 import { env } from '@/config/env';
@@ -20,6 +21,26 @@ export type QueryParameters = Record<
 >;
 export type RequestOptions = Pick<AxiosRequestConfig, 'signal' | 'headers'> & {
   params?: QueryParameters;
+  lossless?: boolean;
+};
+
+const requestOptions = (options?: RequestOptions): AxiosRequestConfig => {
+  const { lossless, ...config } = options ?? {};
+  return lossless
+    ? {
+        ...config,
+        transformResponse: [
+          (data: unknown) => {
+            if (typeof data !== 'string' || !data) return data;
+            try {
+              return parse(data, undefined, { parseNumber: (value) => value });
+            } catch {
+              return data;
+            }
+          },
+        ],
+      }
+    : config;
 };
 
 export const createHttpClient = (session: SessionAccessPort = {}) => {
@@ -76,11 +97,11 @@ export const createHttpClient = (session: SessionAccessPort = {}) => {
 
   return {
     get: <T>(url: string, options?: RequestOptions) =>
-      client.get<T, T>(url, options),
+      client.get<T, T>(url, requestOptions(options)),
     post: <T>(url: string, body?: unknown, options?: RequestOptions) =>
-      client.post<T, T>(url, body, options),
+      client.post<T, T>(url, body, requestOptions(options)),
     put: <T>(url: string, body: unknown, options?: RequestOptions) =>
-      client.put<T, T>(url, body, options),
+      client.put<T, T>(url, body, requestOptions(options)),
   };
 };
 

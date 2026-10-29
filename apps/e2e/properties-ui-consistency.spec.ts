@@ -11,6 +11,7 @@ for (const width of [375, 768, 1440]) {
     await page.getByLabel('Email', { exact: true }).fill('owner@local');
     await page.getByLabel('Mật khẩu', { exact: true }).fill('demo');
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+    await page.getByRole('tab', { name: 'Theo cấu trúc', exact: true }).click();
     const edit = page.getByRole('button', {
       name: 'Chỉnh sửa khu trọ',
       exact: true,

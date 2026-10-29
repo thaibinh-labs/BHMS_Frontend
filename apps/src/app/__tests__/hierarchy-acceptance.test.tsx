@@ -108,7 +108,7 @@ test.each(['buildings', 'floors'] as const)(
     seed();
     const isBuildingList = kind === 'buildings';
     const path = isBuildingList
-      ? `/app/properties/${p}?propertyId=${p}`
+      ? `/app/properties/${p}?propertyId=${p}&tab=structure`
       : buildingPath();
     const collection = isBuildingList
       ? apiRoutes.buildings.collection(p)
@@ -367,7 +367,7 @@ const createCases = [
   },
   {
     noun: 'tòa nhà',
-    path: `/app/properties/${p}?propertyId=${p}`,
+    path: `/app/properties/${p}?propertyId=${p}&tab=structure`,
     collection: () => apiRoutes.buildings.collection(p),
   },
   {

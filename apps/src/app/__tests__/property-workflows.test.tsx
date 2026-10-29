@@ -117,6 +117,9 @@ test('invalid creation focuses the first field without a write; valid creation n
 
 test('read-only actors see facts and Building rows without administration commands', async () => {
   await mount(detail(), 'cashier');
+  await userEvent.click(
+    await screen.findByRole('tab', { name: 'Theo cấu trúc' }),
+  );
   await screen.findByRole('heading', { name: /Thông tin khu trọ/ });
   await screen.findByText(mockBuildings[0].name, { exact: false });
   expect(
@@ -274,7 +277,7 @@ test('committed edit with failed refresh stays recoverable without a second writ
           }),
     ),
   );
-  await mount(detail());
+  await mount(`${detail()}&tab=structure`);
   const dialog = within(await openEdit());
   await userEvent.clear(dialog.getByLabelText('Tên khu trọ'));
   await userEvent.type(dialog.getByLabelText('Tên khu trọ'), 'Committed name');

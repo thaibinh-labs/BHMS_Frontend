@@ -5,6 +5,58 @@ import { server } from '@/testing/mocks/server';
 
 import { createHttpClient } from './api-client';
 
+test('lossless responses preserve numeric tokens and normalize error responses', async () => {
+  server.use(
+    http.get(
+      '*/room-precision',
+      () =>
+        new HttpResponse('{"rent":9223372036854775807,"area":1.25}', {
+          headers: { 'Content-Type': 'application/json' },
+        }),
+    ),
+    http.post('*/room-precision', () =>
+      HttpResponse.json(
+        { code: 'duplicate_resource', title: 'Duplicate' },
+        { status: 409 },
+      ),
+    ),
+  );
+  const client = createHttpClient();
+  await expect(
+    client.get('/room-precision', { lossless: true }),
+  ).resolves.toEqual({ rent: '9223372036854775807', area: '1.25' });
+  await expect(
+    client.post('/room-precision', {}, { lossless: true }),
+  ).rejects.toMatchObject({ kind: 'duplicate-conflict', status: 409 });
+});
+
+test('lossless requests retain exact rent and retry with the same parser after authentication recovery', async () => {
+  let attempts = 0;
+  let sent: unknown;
+  server.use(
+    http.post('*/room-write', async ({ request }) => {
+      attempts++;
+      sent = await request.json();
+      if (attempts === 1) return new HttpResponse(null, { status: 401 });
+      return new HttpResponse('{"currentRentalAmount":9223372036854775807}', {
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }),
+  );
+  const client = createHttpClient({
+    refreshBearerToken: async () => 'new-token',
+  });
+  await expect(
+    client.post(
+      '/room-write',
+      { currentRentalAmount: '9223372036854775807' },
+      { lossless: true },
+    ),
+  ).resolves.toEqual({ currentRentalAmount: '9223372036854775807' });
+  expect(sent).toEqual({ currentRentalAmount: '9223372036854775807' });
+  expect(attempts).toBe(2);
+});
+
 test('preserves rate-limit timing without retrying a command or refreshing the session', async () => {
   const requests = vi.fn();
   const refreshBearerToken = vi.fn();

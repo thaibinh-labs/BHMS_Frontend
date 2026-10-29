@@ -62,6 +62,15 @@ export const apiRoutes = {
     reactivate: (propertyId: string, buildingId: string, floorId: string) =>
       `${floors(propertyId, buildingId)}/${floorId}/reactivate`,
   },
+  rooms: {
+    collection: (propertyId: string) => `${properties}/${propertyId}/rooms`,
+    detail: (propertyId: string, roomId: string) =>
+      `${properties}/${propertyId}/rooms/${roomId}`,
+    deactivate: (propertyId: string, roomId: string) =>
+      `${properties}/${propertyId}/rooms/${roomId}/deactivate`,
+    reactivate: (propertyId: string, roomId: string) =>
+      `${properties}/${propertyId}/rooms/${roomId}/reactivate`,
+  },
   roles: {
     collection: roles,
     detail: (roleId: string) => `${roles}/${roleId}`,

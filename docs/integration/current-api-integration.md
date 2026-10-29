@@ -1,5 +1,14 @@
 # I0–I2 integration record — 2026-10-06
 
+Room browsing refinement, 2026-10-29: six Room adapters now have frontend consumers.
+Property has All rooms/Structure tabs; Building and Floor details embed scoped Room
+lists. Namespaced Room filters preserve hierarchy filters, shared controls replace native
+ad hoc controls, and contextual creation retains its source return. See the
+[Room verification record](../evidence/room-browsing-refinement-verification.md) and
+[remaining integration checklist](../implementation/plans/room-api-integration-plan.md).
+This supersedes historical Room-unavailable statements below; authenticated live
+acceptance remains separate.
+
 Form feedback update, 2026-10-26: Property, Building, Floor, Users and Access forms
 use notifications and field errors without inline recovery panels or manual reload,
 structure-inspection and retry-unlock actions. This supersedes the form recovery controls

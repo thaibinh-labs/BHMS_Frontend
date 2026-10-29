@@ -13,6 +13,11 @@ import { FloorCreate } from '@/features/properties/components/floor-form';
 import { PropertyDetail } from '@/features/properties/components/property-detail';
 import { PropertyCreate } from '@/features/properties/components/property-form';
 import { PropertyList } from '@/features/properties/components/property-list';
+import {
+  RoomCreate,
+  RoomDetail,
+  RoomList,
+} from '@/features/properties/components/room-pages';
 import { propertyRouteContext } from '@/features/properties/lib/property-navigation';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
@@ -30,6 +35,18 @@ const PropertiesRoute = () => {
   if (route.kind === 'selected' && route.canonical) {
     const key = `${actor?.id}:${route.propertyId}`;
     switch (route.target) {
+      case 'room-list':
+        return <RoomList key={key} propertyId={route.propertyId} />;
+      case 'room-create':
+        return <RoomCreate key={key} propertyId={route.propertyId} />;
+      case 'room-detail':
+        return (
+          <RoomDetail
+            key={`${key}:${route.roomId}`}
+            propertyId={route.propertyId}
+            id={route.roomId}
+          />
+        );
       case 'property-detail':
         return <PropertyDetail key={key} id={route.propertyId} />;
       case 'building-create':

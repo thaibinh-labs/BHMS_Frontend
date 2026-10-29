@@ -1,5 +1,7 @@
 import { uuidSchema } from '@/lib/api-contracts';
 
+import { parseRoomListFilters, roomFilterKeys } from './room-list-scope';
+
 export const propertyRoot = '/app/properties';
 export const propertyHref = (id: string, returnTo?: string) => {
   const params = new URLSearchParams({ propertyId: id });
@@ -9,6 +11,8 @@ export const propertyHref = (id: string, returnTo?: string) => {
 
 type SelectedPropertyTarget =
   | { target: 'property-detail' }
+  | { target: 'room-list' | 'room-create' }
+  | { target: 'room-detail'; roomId: string }
   | { target: 'building-create' }
   | { target: 'building-detail'; buildingId: string }
   | { target: 'floor-create'; buildingId: string }
@@ -49,13 +53,22 @@ export const propertyRouteContext = (
         uuidSchema.safeParse(buildingId).success &&
         floorSegment === 'floors' &&
         segments.length === 5 &&
-        (floorId === 'new' || uuidSchema.safeParse(floorId).success)));
+        (floorId === 'new' || uuidSchema.safeParse(floorId).success)) ||
+      (buildingSegment === 'rooms' &&
+        (segments.length === 2 ||
+          (segments.length === 3 &&
+            (buildingId === 'new' ||
+              uuidSchema.safeParse(buildingId).success)))));
   const params = new URLSearchParams(search);
+  const roomList = buildingSegment === 'rooms' && segments.length === 2;
   if (
     !valid ||
+    (params.has('tab') &&
+      (segments.length !== 1 ||
+        params.getAll('tab').length !== 1 ||
+        !['rooms', 'structure'].includes(params.get('tab')!))) ||
     params.has('scope') ||
-    params.has('buildingId') ||
-    params.has('floorId') ||
+    (!roomList && (params.has('buildingId') || params.has('floorId'))) ||
     (params.has('propertyId') &&
       (params.getAll('propertyId').length !== 1 ||
         params.get('propertyId') !== propertyId))
@@ -67,6 +80,12 @@ export const propertyRouteContext = (
     canonical: params.has('propertyId'),
   } as const;
   if (segments.length === 1) return { ...selected, target: 'property-detail' };
+  if (buildingSegment === 'rooms') {
+    if (segments.length === 2) return { ...selected, target: 'room-list' };
+    return buildingId === 'new'
+      ? { ...selected, target: 'room-create' }
+      : { ...selected, target: 'room-detail', roomId: buildingId };
+  }
   if (segments.length === 3)
     return buildingId === 'new'
       ? { ...selected, target: 'building-create' }
@@ -111,6 +130,18 @@ export const propertyReturnHref = (
             'page',
             'pageSize',
             'returnTo',
+            ...(context.kind === 'selected' &&
+            ['property-detail', 'building-detail', 'floor-detail'].includes(
+              context.target,
+            )
+              ? [
+                  ...Object.values(roomFilterKeys),
+                  ...(context.target === 'property-detail' ? ['tab'] : []),
+                ]
+              : []),
+            ...(context.kind === 'selected' && context.target === 'room-list'
+              ? ['buildingId', 'floorId', 'typeLabel', 'availableOnly']
+              : []),
           ].includes(key),
       )
     )
@@ -121,6 +152,53 @@ export const propertyReturnHref = (
   } catch {
     return fallback;
   }
+};
+
+export const roomsHref = (propertyId: string) =>
+  `${propertyRoot}/${propertyId}?${new URLSearchParams({ propertyId, tab: 'rooms' })}`;
+
+/** Old list links remain usable, but invalid filters are never silently repaired. */
+export const legacyRoomListHref = (
+  propertyId: string,
+  search: string,
+): string | null => {
+  const current = new URLSearchParams(search);
+  const aliases: Record<string, string> = {
+    q: 'roomQ',
+    status: 'roomStatus',
+    page: 'roomPage',
+    pageSize: 'roomPageSize',
+    typeLabel: 'roomTypeLabel',
+    availableOnly: 'roomAvailableOnly',
+    buildingId: 'roomBuildingId',
+    floorId: 'roomFloorId',
+  };
+  const target = new URLSearchParams({ propertyId, tab: 'rooms' });
+  if (
+    propertyRouteContext(`${propertyRoot}/${propertyId}/rooms`, search).kind ===
+    'invalid'
+  )
+    return null;
+  for (const [key, value] of current) {
+    if (current.getAll(key).length !== 1) return null;
+    if (aliases[key]) target.set(aliases[key], value);
+    else if (key === 'returnTo') target.set(key, value);
+    else if (key !== 'propertyId') return null;
+  }
+  if (
+    !parseRoomListFilters(`?${target}`, { kind: 'property', propertyId }).valid
+  )
+    return null;
+  return `${propertyRoot}/${propertyId}?${target}`;
+};
+export const roomHref = (
+  propertyId: string,
+  roomId: string,
+  returnTo?: string,
+) => {
+  const params = new URLSearchParams({ propertyId });
+  if (returnTo) params.set('returnTo', returnTo);
+  return `${propertyRoot}/${propertyId}/rooms/${roomId}?${params}`;
 };
 
 export const buildingHref = (

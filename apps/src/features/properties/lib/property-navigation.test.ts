@@ -148,7 +148,6 @@ test.each(selectedSurfaces)(
 test.each([
   '/app/properties/not-a-uuid',
   `/app/properties/${id}/buildings`,
-  `/app/properties/${id}/rooms/${buildingId}`,
   `/app/properties/${id}/buildings/not-a-uuid`,
   `/app/properties/${id}/buildings/new/floors/new`,
   `/app/properties/${id}/buildings/${buildingId}/floors`,

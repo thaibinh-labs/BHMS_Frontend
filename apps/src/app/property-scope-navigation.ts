@@ -1,6 +1,7 @@
 import {
   propertyHref,
   propertyRouteContext,
+  roomsHref,
 } from '@/features/properties/lib/property-navigation';
 
 import { appRouteCatalog, type AppRouteMetadata } from './route-catalog';
@@ -18,7 +19,13 @@ export const propertyScopeSwitchHref = (
   location: { pathname: string; search: string },
   propertyId: string | null,
 ) => {
-  if (propertyRouteContext(location.pathname, location.search).kind !== 'other')
+  const management = propertyRouteContext(location.pathname, location.search);
+  if (
+    management.kind === 'selected' &&
+    ['room-list', 'room-create', 'room-detail'].includes(management.target)
+  )
+    return propertyId ? roomsHref(propertyId) : '/app/properties';
+  if (management.kind !== 'other')
     return propertyId ? propertyHref(propertyId) : '/app/properties';
 
   const route = appRouteCatalog.find(

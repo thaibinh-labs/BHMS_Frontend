@@ -24,6 +24,7 @@ import {
   HierarchyFact,
 } from './hierarchy-detail-presentation';
 import { PropertyStatus } from './property-list';
+import { RoomListSection } from './room-list-section';
 
 export const FloorDetail = ({
   propertyId,
@@ -217,6 +218,16 @@ export const FloorDetail = ({
               </dl>
             </HierarchyDetailSection>
           </div>
+          {!query.isError && !parent.isError && (
+            <RoomListSection
+              scope={{ kind: 'floor', propertyId, buildingId, floorId: id }}
+              canCreate={
+                context.property?.status === 'active' &&
+                parent.data?.status === 'active' &&
+                item.status === 'active'
+              }
+            />
+          )}
           {mode && (
             <FloorDialog
               initial={item}

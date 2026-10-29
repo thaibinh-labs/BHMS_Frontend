@@ -3,6 +3,8 @@ import { useState } from 'react';
 
 import { screen, userEvent, view } from '@/testing/test-utils';
 
+import { FormDialog } from '../dialog';
+
 import { SearchableSelect } from './searchable-select';
 
 const options = [
@@ -10,6 +12,29 @@ const options = [
   { value: 'b', label: 'Tòa nhà', keywords: ['Building'] },
   { value: 'x', label: 'Tạm khóa', disabled: true },
 ];
+test('Escape closes a nested picker before its containing form dialog', async () => {
+  const close = vi.fn();
+  view(
+    <FormDialog title="Editor" close={close}>
+      <SearchableSelect
+        mode="single"
+        label="Vị trí"
+        options={options}
+        value={null}
+        onValueChange={vi.fn()}
+      />
+    </FormDialog>,
+  );
+  const user = userEvent.setup();
+  const trigger = screen.getByRole('combobox', { name: 'Vị trí' });
+  await user.click(trigger);
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  expect(close).not.toHaveBeenCalled();
+  expect(trigger).toHaveFocus();
+  await user.keyboard('{Escape}');
+  expect(close).toHaveBeenCalledOnce();
+});
 test('searches labels and keywords, selects by keyboard, and restores trigger focus', async () => {
   const changed = vi.fn();
   view(

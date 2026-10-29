@@ -1,0 +1,144 @@
+import { z } from 'zod';
+
+import {
+  integerSchema,
+  pageSchema,
+  parseContract,
+  uuidSchema,
+  versionSchema,
+} from '@/lib/api-contracts';
+
+const hasNoControls = (value: string) =>
+  Array.from(value).every((character) => {
+    const code = character.charCodeAt(0);
+    return code > 31 && (code < 127 || code > 159);
+  });
+
+const text = (max: number) =>
+  z
+    .string()
+    .refine(hasNoControls, 'Không được chứa ký tự điều khiển.')
+    .transform((value) => value.trim())
+    .pipe(z.string().min(1, 'Thông tin này là bắt buộc.').max(max));
+
+export const roomStatusSchema = z.enum([
+  'available',
+  'pending_move_in',
+  'occupied',
+  'inactive',
+]);
+const safeNumericString = z.union([
+  z.string(),
+  z.number().refine(Number.isSafeInteger).transform(String),
+]);
+export const roomRentSchema = safeNumericString.refine(
+  (value) =>
+    /^(0|[1-9]\d*)$/.test(value) && BigInt(value) <= 9223372036854775807n,
+  'Giá thuê không hợp lệ.',
+);
+const decimalString = z.union([
+  z.string(),
+  z.number().finite().transform(String),
+]);
+export const roomAreaSchema = decimalString
+  .refine((value) => {
+    if (!/^(0|[1-9]\d*)(\.\d{1,2})?$/.test(value)) return false;
+    const [whole, fraction = ''] = value.split('.');
+    const cents = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
+    return cents > 0n && cents <= 9999999999n;
+  }, 'Diện tích không hợp lệ.')
+  .nullable();
+const capacity = integerSchema.pipe(z.number().min(1).max(2147483647));
+const location = {
+  buildingId: uuidSchema.nullable(),
+  floorId: uuidSchema.nullable(),
+};
+const validLocation = (value: {
+  buildingId: string | null;
+  floorId: string | null;
+}) => !value.floorId || Boolean(value.buildingId);
+const details = {
+  typeLabel: text(100),
+  area: roomAreaSchema,
+  currentRentalAmount: roomRentSchema,
+  capacity,
+  ...location,
+};
+export const roomCreateSchema = z
+  .object({
+    code: text(32),
+    ...details,
+    status: z.enum(['available', 'inactive']),
+  })
+  .refine(validLocation, {
+    path: ['floorId'],
+    message: 'Chọn tòa nhà trước khi chọn tầng.',
+  });
+export const roomUpdateSchema = z
+  .object({ ...details, version: versionSchema })
+  .refine(validLocation, {
+    path: ['floorId'],
+    message: 'Chọn tòa nhà trước khi chọn tầng.',
+  });
+export const roomLifecycleSchema = z.object({
+  reason: text(500),
+  version: versionSchema,
+});
+const base = z.object({
+  id: uuidSchema,
+  propertyId: uuidSchema,
+  code: text(32),
+  ...details,
+  status: roomStatusSchema,
+  version: versionSchema,
+});
+export const roomMutationSchema = base.refine(validLocation);
+export const roomReadSchema = base
+  .extend({
+    propertyCode: z.string(),
+    propertyName: z.string(),
+    buildingCode: z.string().nullable(),
+    buildingName: z.string().nullable(),
+    floorCode: z.string().nullable(),
+    floorName: z.string().nullable(),
+    currentOccupantCount: integerSchema
+      .pipe(z.number().min(0).max(2147483647))
+      .nullable(),
+  })
+  .refine(
+    (value) =>
+      validLocation(value) &&
+      (value.buildingId !== null ||
+        (value.buildingCode === null && value.buildingName === null)) &&
+      (value.floorId !== null ||
+        (value.floorCode === null && value.floorName === null)),
+  );
+export const roomPageSchema = pageSchema(roomReadSchema);
+const filterText = (max: number) => z.string().max(max).refine(hasNoControls);
+export const roomListInputSchema = z.object({
+  buildingId: uuidSchema.optional(),
+  floorId: uuidSchema.optional(),
+  typeLabel: filterText(100).optional(),
+  status: roomStatusSchema.optional(),
+  search: filterText(100).optional(),
+  availableOnly: z.boolean().optional(),
+  page: integerSchema.pipe(z.number().min(1).max(2147483647)).optional(),
+  pageSize: integerSchema.pipe(z.number().min(1).max(100)).optional(),
+});
+export type RoomRead = z.output<typeof roomReadSchema>;
+export type RoomMutationResult = z.output<typeof roomMutationSchema>;
+export type RoomCreate = z.output<typeof roomCreateSchema>;
+export type RoomUpdate = z.output<typeof roomUpdateSchema>;
+export type RoomLifecycle = z.output<typeof roomLifecycleSchema>;
+export type RoomListInput = z.output<typeof roomListInputSchema>;
+export const parseRoom = <S extends z.ZodTypeAny>(
+  schema: S,
+  response: unknown,
+  expected: { id?: string; propertyId?: string } = {},
+): z.output<S> =>
+  parseContract(
+    schema.refine((value) =>
+      Object.entries(expected).every(([key, id]) => value[key] === id),
+    ),
+    response,
+  );

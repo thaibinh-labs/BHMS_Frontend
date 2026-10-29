@@ -82,7 +82,7 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
   const available = props.loading || props.loadError ? [] : options;
   const activeOption = available[active];
   const choose = (option: SearchableOption) => {
-    if (option.disabled) return;
+    if (props.disabled || option.disabled) return;
     if (props.mode === 'single') {
       props.onValueChange(option.value);
       setOpen(false);
@@ -208,6 +208,11 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
                 );
               }}
               onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setOpen(false);
+                }
                 if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                   event.preventDefault();
                   move(event.key === 'ArrowDown' ? 1 : -1);

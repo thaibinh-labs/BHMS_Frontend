@@ -103,8 +103,12 @@ export const PropertyContextProvider = ({
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
-        next.delete('buildingId');
-        next.delete('floorId');
+        if (
+          !(management.kind === 'selected' && management.target === 'room-list')
+        ) {
+          next.delete('buildingId');
+          next.delete('floorId');
+        }
         next.delete('scope');
         next.delete('propertyId');
         if (management.kind === 'selected')

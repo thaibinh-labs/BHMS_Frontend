@@ -2,17 +2,17 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CirclePause,
   CirclePlay,
-  Info,
   History,
   Pencil,
   ShieldCheck,
 } from 'lucide-react';
 import * as React from 'react';
-import { useLocation } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 
 import { DataTable, TablePrimaryLink } from '@/components/data-display';
 import { PageShell, backToListAction } from '@/components/layouts';
 import { EmptyState, QueryState } from '@/components/states';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { auditEntry } from '@/config/audit-entry';
 import { usePropertyContext } from '@/lib/property-context';
 import { hierarchyKeys } from '@/lib/query-keys';
@@ -38,12 +38,15 @@ import {
 } from './hierarchy-form-dialog';
 import { PropertyDialog } from './property-form';
 import { PropertyStatus } from './property-list';
+import { RoomListSection } from './room-list-section';
 
 export const PropertyDetail = ({ id }: { id: string }) => {
   const context = usePropertyContext();
   const client = useQueryClient();
   const { actor } = useSession();
   const location = useLocation();
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') ?? 'rooms';
   const filters = useHierarchyFilters();
   const [snapshot, setSnapshot] = React.useState<Property | null>(
     context.property,
@@ -60,7 +63,11 @@ export const PropertyDetail = ({ id }: { id: string }) => {
   const buildings = useQuery({
     queryKey: hierarchyKeys.buildings(actor, id, filters.input),
     queryFn: ({ signal }) => getBuildings(id, filters.input, signal),
-    enabled: ready && context.can('property.read') && filters.valid,
+    enabled:
+      ready &&
+      tab === 'structure' &&
+      context.can('property.read') &&
+      filters.valid,
   });
   const retry = async () => {
     await client.fetchQuery({
@@ -237,106 +244,122 @@ export const PropertyDetail = ({ id }: { id: string }) => {
               </dl>
             </HierarchyDetailSection>
           </div>
-          <HierarchyDetailSection
-            title="Tòa nhà"
-            actions={
-              context.can('property.manage') &&
-              context.property?.status === 'active'
-                ? [
-                    hierarchyCreateAction(
-                      'create-building',
-                      'Tạo tòa nhà',
-                      () => {
-                        createOpener.current =
-                          document.activeElement as HTMLElement;
-                        setCreating(true);
-                      },
-                    ),
-                  ]
-                : []
+          <Tabs
+            value={tab}
+            onValueChange={(next) =>
+              setParams((current) => {
+                const updated = new URLSearchParams(current);
+                updated.set('tab', next);
+                return updated;
+              })
             }
           >
-            <div className="space-y-4">
-              <HierarchyFilters filters={filters} label="tòa nhà" />
-              {!filters.valid ? (
-                <EmptyState
-                  title="Bộ lọc không hợp lệ"
-                  description="Xóa bộ lọc để xem tòa nhà trong khu trọ."
-                />
-              ) : (
-                <QueryState
-                  pending={ready && buildings.isPending}
-                  error={buildings.error}
-                  retry={() => void buildings.refetch()}
-                />
-              )}
-              {filters.valid &&
-                ready &&
-                buildings.data &&
-                !buildings.isError &&
-                (buildings.data.items.length ? (
-                  <DataTable
-                    label="Danh sách tòa nhà"
-                    data={buildings.data.items}
-                    getRowId={(item) => item.id}
-                    rowActions={(item) => (
-                      <HierarchyDetailLink
-                        to={getBuildingHref(item)}
-                        label={`tòa nhà ${item.code} · ${item.name}`}
+            <TabsList aria-label="Cách xem phòng">
+              <TabsTrigger value="rooms">Tất cả phòng</TabsTrigger>
+              <TabsTrigger value="structure">Theo cấu trúc</TabsTrigger>
+            </TabsList>
+            <TabsContent value="rooms">
+              <RoomListSection scope={{ kind: 'property', propertyId: id }} />
+            </TabsContent>
+            <TabsContent value="structure">
+              <HierarchyDetailSection
+                title="Tòa nhà"
+                actions={
+                  context.can('property.manage') &&
+                  context.property?.status === 'active'
+                    ? [
+                        hierarchyCreateAction(
+                          'create-building',
+                          'Tạo tòa nhà',
+                          () => {
+                            createOpener.current =
+                              document.activeElement as HTMLElement;
+                            setCreating(true);
+                          },
+                        ),
+                      ]
+                    : []
+                }
+              >
+                <div className="space-y-4">
+                  <HierarchyFilters filters={filters} label="tòa nhà" />
+                  {!filters.valid ? (
+                    <EmptyState
+                      title="Bộ lọc không hợp lệ"
+                      description="Xóa bộ lọc để xem tòa nhà trong khu trọ."
+                    />
+                  ) : (
+                    <QueryState
+                      pending={ready && buildings.isPending}
+                      error={buildings.error}
+                      retry={() => void buildings.refetch()}
+                    />
+                  )}
+                  {filters.valid &&
+                    ready &&
+                    buildings.data &&
+                    !buildings.isError &&
+                    (buildings.data.items.length ? (
+                      <DataTable
+                        label="Danh sách tòa nhà"
+                        data={buildings.data.items}
+                        getRowId={(item) => item.id}
+                        rowActions={(item) => (
+                          <HierarchyDetailLink
+                            to={getBuildingHref(item)}
+                            label={`tòa nhà ${item.code} · ${item.name}`}
+                          />
+                        )}
+                        columns={[
+                          {
+                            id: 'name',
+                            header: 'Tòa nhà',
+                            cell: (item) => (
+                              <TablePrimaryLink href={getBuildingHref(item)}>
+                                {item.code} · {item.name}
+                              </TablePrimaryLink>
+                            ),
+                          },
+                          {
+                            id: 'status',
+                            header: 'Trạng thái',
+                            cell: (item) => (
+                              <PropertyStatus status={item.status} />
+                            ),
+                          },
+                        ]}
+                        pagination={{
+                          page: filters.input.page,
+                          pageSize: filters.input.pageSize,
+                          totalRecords: buildings.data.totalCount,
+                          totalPages: Math.max(
+                            1,
+                            Math.ceil(
+                              buildings.data.totalCount /
+                                filters.input.pageSize,
+                            ),
+                          ),
+                        }}
+                        onPageChange={(page) =>
+                          filters.update('page', String(page))
+                        }
                       />
-                    )}
-                    columns={[
-                      {
-                        id: 'name',
-                        header: 'Tòa nhà',
-                        cell: (item) => (
-                          <TablePrimaryLink href={getBuildingHref(item)}>
-                            {item.code} · {item.name}
-                          </TablePrimaryLink>
-                        ),
-                      },
-                      {
-                        id: 'status',
-                        header: 'Trạng thái',
-                        cell: (item) => <PropertyStatus status={item.status} />,
-                      },
-                    ]}
-                    pagination={{
-                      page: filters.input.page,
-                      pageSize: filters.input.pageSize,
-                      totalRecords: buildings.data.totalCount,
-                      totalPages: Math.max(
-                        1,
-                        Math.ceil(
-                          buildings.data.totalCount / filters.input.pageSize,
-                        ),
-                      ),
-                    }}
-                    onPageChange={(page) =>
-                      filters.update('page', String(page))
-                    }
-                  />
-                ) : (
-                  <EmptyState
-                    title={
-                      filters.input.page > 1
-                        ? 'Trang không có dữ liệu'
-                        : filters.input.search || filters.input.status
-                          ? 'Không tìm thấy tòa nhà'
-                          : 'Chưa có tòa nhà'
-                    }
-                    description="Tòa nhà là cấu trúc tùy chọn. Có thể tạo tòa nhà khi khu trọ đang hoạt động và có quyền quản lý."
-                  />
-                ))}
-            </div>
-          </HierarchyDetailSection>
-          <div className="flex items-start gap-3 rounded-card border border-information/20 bg-information-surface p-4 text-sm text-information">
-            <Info className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-            <p>
-              Chưa hỗ trợ quản lý phòng. Không có dữ liệu phòng hoặc tình trạng
-              cho thuê tại trang này.
-            </p>
-          </div>
+                    ) : (
+                      <EmptyState
+                        title={
+                          filters.input.page > 1
+                            ? 'Trang không có dữ liệu'
+                            : filters.input.search || filters.input.status
+                              ? 'Không tìm thấy tòa nhà'
+                              : 'Chưa có tòa nhà'
+                        }
+                        description="Tòa nhà là cấu trúc tùy chọn. Có thể tạo tòa nhà khi khu trọ đang hoạt động và có quyền quản lý."
+                      />
+                    ))}
+                </div>
+              </HierarchyDetailSection>
+            </TabsContent>
+          </Tabs>
           {creating && (
             <BuildingCreateDialog
               propertyId={id}

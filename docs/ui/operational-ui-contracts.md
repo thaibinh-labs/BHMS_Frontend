@@ -87,6 +87,18 @@ Every released list screen must add a completed record before it uses
 At historical Gate U4 no business list screen was released. Later screen-specific
 records below add evidence without moving business decisions into the table primitive.
 
+## Room browsing — refinement record (2026-10-29)
+
+| Field | Decision |
+| --- | --- |
+| Screen/API | Property All rooms tab, embedded Building/Floor Room sections; existing Property-scoped Room list API |
+| Navigation | Default `tab=rooms`; `tab=structure` provides Building/Floor traversal. Building lists all descendant Rooms; Floor lists only its Rooms. Detail Back restores the source tab and independent filters. |
+| Small screens | Compact Room cards below lg; shared DataTable from lg. Both use one query and shared pagination. No page-level horizontal overflow. |
+| Essential information | Code/type, location, status badge, exact VND rent, area, capacity, nullable occupant-count availability, explicit Room detail link |
+| Controls | ContentActionBar, shared inputs/status Select, SearchableSelect for location, Checkbox, secondary reset/retry, shared pagination. Advanced criteria are disclosed with an active count. |
+| Accessibility | Labelled inputs/comboboxes, native details disclosure, keyboard selectors, inline form errors, shared focus restoration and pending dismissal guards; only the visible responsive results participate in interaction. |
+| Evidence | [Room browsing verification](../evidence/room-browsing-refinement-verification.md); mock-backed browser evidence is separate from live acceptance. |
+
 ## Users account list — D2 responsive record (2026-10-09)
 
 | Field                   | Decision                                                                                                                                                                                                                             |

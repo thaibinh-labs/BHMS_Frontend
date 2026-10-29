@@ -162,7 +162,7 @@ const FloorForm = ({
           {mode === 'lifecycle' ? (
             <>
               <p className="text-sm">
-                Không tự thay đổi khu trọ, tòa nhà hoặc phân quyền.
+                Ngưng các phòng trực thuộc trước khi ngưng tầng.
               </p>
               <PropertyField
                 label="Lý do"

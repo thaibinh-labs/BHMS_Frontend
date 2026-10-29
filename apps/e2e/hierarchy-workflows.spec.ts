@@ -10,6 +10,8 @@ const signIn = async (page: Page, path: string, actor = 'owner') => {
   await page.getByLabel('Email', { exact: true }).fill(`${actor}@local`);
   await page.getByLabel('Mật khẩu', { exact: true }).fill('demo');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  if (path.split('?')[0] === `/app/properties/${P}`)
+    await page.getByRole('tab', { name: 'Theo cấu trúc', exact: true }).click();
 };
 const command = async (page: Page, name: string) => {
   const direct = page.getByRole('button', { name, exact: true });
@@ -207,7 +209,11 @@ for (const width of [375, 768, 1440]) {
     await dialog.getByRole('button', { name: 'Hủy', exact: true }).click();
     await expect(dialog).toBeHidden();
     await noOverflow(page);
-    expect(roomRequests).toHaveLength(0);
+    expect(
+      roomRequests.every((url) =>
+        new URL(url).pathname.startsWith(`/api/v1/properties/${P}/rooms`),
+      ),
+    ).toBe(true);
     await page.screenshot({
       path: testInfo.outputPath(`floor-list-${width}.png`),
       fullPage: true,
@@ -244,6 +250,7 @@ test.describe('200 percent zoom-equivalent reflow', () => {
       .getByRole('navigation', { name: 'Đường dẫn trang' })
       .getByRole('link', { name: 'Khu trọ An Bình', exact: true })
       .click();
+    await page.getByRole('tab', { name: 'Theo cấu trúc', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     await expect(
       page.getByRole('table', { name: 'Danh sách tòa nhà' }),

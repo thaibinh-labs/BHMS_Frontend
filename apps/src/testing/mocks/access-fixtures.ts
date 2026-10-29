@@ -9,6 +9,7 @@ import type {
   Floor,
 } from '@/features/properties/api/hierarchy-contracts';
 import type { Property } from '@/features/properties/api/property-contracts';
+import type { RoomMutationResult } from '@/features/properties/api/room-contracts';
 import type { UserAccount } from '@/features/users/api/users';
 import { fixtureActors, type FixtureRole } from '@/lib/session/fixture-actors';
 
@@ -27,6 +28,7 @@ export const operationalKeys = localCapabilityMetadata
 export let mockProperties: Property[] = [];
 export let mockBuildings: Building[] = [];
 export let mockFloors: Floor[] = [];
+export let mockRooms: RoomMutationResult[] = [];
 export let mockRoles: AccessRole[] = [];
 export let mockAccess: Record<string, UserAccess> = {};
 type AccountProfile = Omit<
@@ -36,6 +38,7 @@ type AccountProfile = Omit<
 /** Profiles contain no password or credential state. Access documents remain authoritative. */
 export let mockAccounts: Record<string, AccountProfile> = {};
 export const resetAccessFixtures = () => {
+  mockRooms = [];
   mockBuildings = [
     {
       id: '30000000-0000-4000-8000-000000000001',

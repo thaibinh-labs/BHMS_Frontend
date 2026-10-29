@@ -55,9 +55,18 @@ export const auditReturnTo = (
     const hierarchy = url.pathname.match(
       /^\/app\/properties\/([^/]+)(?:\/buildings\/([^/]+)(?:\/floors\/([^/]+))?)?$/,
     );
+    const room = url.pathname.match(
+      /^\/app\/properties\/([^/]+)\/rooms\/([^/]+)$/,
+    );
     const user = url.pathname.match(/^\/app\/users\/([^/]+)$/);
     const role = url.pathname.match(/^\/app\/access\/roles\/([^/]+)$/);
-    if (hierarchy) {
+    if (room) {
+      if (
+        propertyId !== room[1] ||
+        !room.slice(1).every((id) => auditIdSchema.safeParse(id).success)
+      )
+        return undefined;
+    } else if (hierarchy) {
       if (
         propertyId !== hierarchy[1] ||
         !hierarchy

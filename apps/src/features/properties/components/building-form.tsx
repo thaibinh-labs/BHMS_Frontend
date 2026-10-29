@@ -137,8 +137,8 @@ const BuildingForm = ({
           {mode === 'lifecycle' ? (
             <>
               <p className="text-sm">
-                Không tự thay đổi tầng hoặc phân quyền. Tầng đang hoạt động có
-                thể ngăn việc ngưng tòa nhà.
+                Ngưng các phòng trực thuộc và tầng đang hoạt động trước khi
+                ngưng tòa nhà.
               </p>
               <PropertyField
                 label="Lý do"

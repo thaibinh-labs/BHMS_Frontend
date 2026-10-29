@@ -80,6 +80,7 @@ Contract snapshots:
 - [capability-catalog-2026-10-09.json](integration/contracts/capability-catalog-2026-10-09.json)
 - [openapi-2026-10-06.json](integration/contracts/openapi-2026-10-06.json)
 - [openapi-2026-10-09.json](integration/contracts/openapi-2026-10-09.json)
+- [openapi-2026-10-29.json](integration/contracts/openapi-2026-10-29.json) — supplied Room integration baseline.
 
 ### Development — `development/`
 
@@ -105,11 +106,14 @@ Work tracking and decisions; read each document status before implementation.
 - [frontend-implementation-strategy](implementation/plans/frontend-implementation-strategy.md)
 - [missing-api-integration-plan](implementation/plans/missing-api-integration-plan.md) — current OpenAPI gaps, Property/Building/Floor workflows, and staged acceptance checklist.
 - [page-system-plan](implementation/plans/page-system-plan.md)
+- [room-api-integration-plan](implementation/plans/room-api-integration-plan.md) — planned six-operation Room integration, confirmed UI decisions, ordered task checklists, and separate frontend/live acceptance gates.
 - [ui-foundation-plan](implementation/plans/ui-foundation-plan.md)
 
 ### Verification evidence — `evidence/`
 
 Dated results and limitations; historical passes do not establish current live acceptance.
+
+- [room-browsing-refinement-verification](evidence/room-browsing-refinement-verification.md) — Property tabs, embedded hierarchy Room lists, shared controls, contextual creation and mock/browser acceptance boundaries.
 
 - [modal-consistency-verification](evidence/modal-consistency-verification.md) — shared modal frame, immediate idle dismissal and consistent password forms.
 

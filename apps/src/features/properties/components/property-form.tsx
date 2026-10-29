@@ -335,9 +335,9 @@ export const PropertyDialog = ({
             ) : (
               <>
                 <p className="text-sm">
-                  Ngưng hoạt động yêu cầu không còn tòa nhà hoặc tầng đang hoạt
-                  động. Kiểm tra và xử lý từng cấp; không tự ngưng toàn bộ cấu
-                  trúc.
+                  Ngưng hoạt động yêu cầu các phòng trực thuộc đã ngưng hoạt
+                  động và không còn tòa nhà hoặc tầng đang hoạt động. Xử lý từng
+                  cấp từ phòng trở lên.
                 </p>
                 <PropertyField
                   label="Lý do"

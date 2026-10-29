@@ -15,12 +15,14 @@ import { useSession } from '@/lib/session/session-provider';
 
 import type { Property } from '../api/property-contracts';
 import { hierarchyFieldError } from '../lib/hierarchy-validation';
+import { roomFieldError, roomFieldName } from '../lib/room-validation';
 
 type Errors = Record<string, string>;
 
 export const usePropertyCommand = (
   global: boolean,
   scope?: { propertyId: string; buildingId?: string },
+  room = false,
 ) => {
   const session = useSession();
   const context = usePropertyContext();
@@ -53,8 +55,19 @@ export const usePropertyCommand = (
       fieldErrors: Object.fromEntries(
         Object.entries(error.fieldErrors ?? {}).map(([key, messages]) => {
           const field = normalizeFieldPath(key).split('.').pop()!.toLowerCase();
-          const name = field === 'displayorder' ? 'displayOrder' : field;
-          return [name, [hierarchyFieldError(name, messages.join(' '))]];
+          const name = room
+            ? roomFieldName(key)
+            : field === 'displayorder'
+              ? 'displayOrder'
+              : field;
+          return [
+            name,
+            [
+              room
+                ? roomFieldError(name, messages.join(' '))
+                : hierarchyFieldError(name, messages.join(' ')),
+            ],
+          ];
         }),
       ),
     };
@@ -71,7 +84,9 @@ export const usePropertyCommand = (
         : Object.fromEntries(
             result.error.issues.map((issue) => [
               issue.path.join('.'),
-              hierarchyFieldError(issue.path.join('.'), issue.message),
+              room
+                ? roomFieldError(issue.path.join('.'), issue.message)
+                : hierarchyFieldError(issue.path.join('.'), issue.message),
             ]),
           ),
     );

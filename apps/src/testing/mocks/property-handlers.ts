@@ -18,6 +18,7 @@ import {
   mockProperties,
   mockBuildings,
   mockFloors,
+  mockRooms,
   mockPropertyAccess,
 } from './access-fixtures';
 
@@ -181,6 +182,14 @@ export const createPropertyHandlers = (
               await request.json(),
             );
             const property = target(String(params.propertyId), input.version);
+            if (
+              action === 'deactivate' &&
+              mockRooms.some(
+                (room) =>
+                  room.propertyId === property.id && room.status !== 'inactive',
+              )
+            )
+              return fail(409, 'lifecycle_conflict');
             const status = action === 'deactivate' ? 'inactive' : 'active';
             if (
               property.status === status ||
@@ -274,6 +283,16 @@ export const createPropertyHandlers = (
               input.version,
             );
             if (action === 'reactivate') activeProperty(p);
+            if (
+              action === 'deactivate' &&
+              mockRooms.some(
+                (room) =>
+                  room.propertyId === p &&
+                  room.buildingId === item.id &&
+                  room.status !== 'inactive',
+              )
+            )
+              return fail(409, 'lifecycle_conflict');
             const status = action === 'deactivate' ? 'inactive' : 'active';
             if (
               item.status === status ||
@@ -416,6 +435,16 @@ export const createPropertyHandlers = (
               input.version,
             );
             if (action === 'reactivate') activeBuilding(p, b);
+            if (
+              action === 'deactivate' &&
+              mockRooms.some(
+                (room) =>
+                  room.propertyId === p &&
+                  room.floorId === item.id &&
+                  room.status !== 'inactive',
+              )
+            )
+              return fail(409, 'lifecycle_conflict');
             const status = action === 'deactivate' ? 'inactive' : 'active';
             if (item.status === status) return fail(409, 'lifecycle_conflict');
             item.status = status;

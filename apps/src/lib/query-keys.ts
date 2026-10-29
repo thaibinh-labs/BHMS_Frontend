@@ -11,6 +11,16 @@ export type ActorQueryKey<
   Parts extends readonly unknown[] = readonly unknown[],
 > = readonly ['actor', string, string, ...Parts];
 type KeyedQuery = { queryKey: readonly unknown[] };
+export type RoomQueryFilters = {
+  buildingId?: string;
+  floorId?: string;
+  typeLabel?: string;
+  status?: 'available' | 'inactive' | 'occupied' | 'pending_move_in';
+  search?: string;
+  availableOnly?: boolean;
+  page?: number;
+  pageSize?: number;
+};
 
 export const actorQueryKey = <const Parts extends readonly unknown[]>(
   actor: QueryActor,
@@ -23,6 +33,18 @@ export const actorQueryKey = <const Parts extends readonly unknown[]>(
 ];
 
 export const hierarchyKeys = {
+  rooms: (
+    actor: QueryActor,
+    propertyId: string,
+    input: Readonly<RoomQueryFilters>,
+  ) => actorQueryKey(actor, 'rooms', propertyId, input),
+  room: (actor: QueryActor, propertyId: string, roomId: string) =>
+    actorQueryKey(actor, 'room', propertyId, roomId),
+  roomLocations: (
+    actor: QueryActor,
+    propertyId: string,
+    buildingId: string | null,
+  ) => actorQueryKey(actor, 'room-locations', propertyId, buildingId),
   properties: (actor: QueryActor, input: Readonly<HierarchyListInput>) =>
     actorQueryKey(actor, 'properties', input),
   propertyOptions: (actor: QueryActor) =>
@@ -151,6 +173,45 @@ const isListInput = (value: unknown, hierarchy = false): boolean => {
   });
 };
 
+const isRoomFilters = (value: unknown): boolean => {
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    Array.isArray(value) ||
+    Object.getPrototypeOf(value) !== Object.prototype
+  )
+    return false;
+  return Object.entries(value).every(([key, item]) => {
+    if (
+      ![
+        'buildingId',
+        'floorId',
+        'typeLabel',
+        'status',
+        'search',
+        'availableOnly',
+        'page',
+        'pageSize',
+      ].includes(key)
+    )
+      return false;
+    if (item === undefined) return true;
+    if (key === 'availableOnly') return typeof item === 'boolean';
+    if (key === 'page' || key === 'pageSize')
+      return (
+        typeof item === 'number' &&
+        Number.isSafeInteger(item) &&
+        item > 0 &&
+        (key !== 'pageSize' || item <= 100)
+      );
+    if (key === 'status')
+      return ['available', 'inactive', 'occupied', 'pending_move_in'].includes(
+        item as string,
+      );
+    return typeof item === 'string';
+  });
+};
+
 /** All positional resource decoding is kept here; consumers use named identities. */
 export const isAppQueryKey = (key: readonly unknown[]): key is AppQueryKey => {
   if (!actorQueryIdentity({ queryKey: key })) return false;
@@ -195,6 +256,12 @@ export const isAppQueryKey = (key: readonly unknown[]): key is AppQueryKey => {
       return key.length === 5 && (parent || key[4] === null);
     case 'buildings':
       return key.length === 6 && parent && isListInput(key[5], true);
+    case 'rooms':
+      return key.length === 6 && parent && isRoomFilters(key[5]);
+    case 'room':
+      return key.length === 6 && parent && child;
+    case 'room-locations':
+      return key.length === 6 && parent && (child || key[5] === null);
     case 'building':
       return key.length === 6 && parent && child;
     case 'floors':
@@ -239,6 +306,9 @@ export const queryResource = ({ queryKey: key }: KeyedQuery) => {
     case 'property':
     case 'property-access':
     case 'buildings':
+    case 'rooms':
+    case 'room':
+    case 'room-locations':
     case 'onboarding-roles':
       return { resource: key[3], propertyId: key[4] } as const;
     case 'building':
@@ -318,6 +388,9 @@ export const hierarchyRefreshPolicy =
         'building',
         'floors',
         'floor',
+        'rooms',
+        'room',
+        'room-locations',
       ].includes(key.resource)
     )
       return false;

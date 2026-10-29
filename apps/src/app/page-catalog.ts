@@ -64,6 +64,21 @@ export const appPageCatalog = [
     title: 'Chi tiết khu trọ',
     width: 'wide',
   }),
+  childPage('property-room', ':propertyId/rooms', {
+    pattern: 'list',
+    title: 'Phòng',
+    width: 'fluid',
+  }),
+  childPage('property-room', ':propertyId/rooms/new', {
+    pattern: 'form',
+    title: 'Tạo phòng',
+    width: 'narrow',
+  }),
+  childPage('property-room', ':propertyId/rooms/:roomId', {
+    pattern: 'detail',
+    title: 'Chi tiết phòng',
+    width: 'wide',
+  }),
   childPage('property-room', ':propertyId/buildings/new', {
     pattern: 'form',
     title: 'Tạo tòa nhà',

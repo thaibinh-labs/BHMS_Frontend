@@ -9,6 +9,7 @@ for (const width of [375, 768, 1440]) {
     await page.getByLabel('Email', { exact: true }).fill('manager@local');
     await page.getByLabel('Mật khẩu', { exact: true }).fill('demo');
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+    await page.getByRole('tab', { name: 'Theo cấu trúc', exact: true }).click();
     await page
       .getByRole('button', { name: 'Tạo tòa nhà', exact: true })
       .click();
