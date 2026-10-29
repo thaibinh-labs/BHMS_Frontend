@@ -89,6 +89,7 @@ export const auditFixtureDetails: AuditDetail[] = Array.from(
           isRedacted: unknown,
         },
       ],
+      references: [],
       businessReason: unknown ? null : 'Dữ liệu kiểm tra tổng hợp',
       isBusinessReasonRedacted: unknown,
       traceId: `synthetic-audit-${index + 1}`,

@@ -26,6 +26,24 @@ const page = {
   effectiveToUtc: '2026-10-22T12:00:00Z',
 };
 
+test('detail accepts neutral references and defaults older responses to an empty collection', () => {
+  const older: Record<string, unknown> = { ...detail };
+  delete older.references;
+  expect(auditDetailSchema.parse(older).references).toEqual([]);
+  const references = [
+    { type: 'Role', id: fixtureIds.ownerRole, propertyId, current: null },
+  ];
+  expect(auditDetailSchema.parse({ ...detail, references }).references).toEqual(
+    references,
+  );
+  expect(
+    auditDetailSchema.safeParse({
+      ...detail,
+      references: [{ ...references[0], id: 'invalid' }],
+    }).success,
+  ).toBe(false);
+});
+
 test('rejects empty or malformed expected scope before a request', async () => {
   await expect(auditApi.list({}, { propertyId: '' })).rejects.toThrow();
   await expect(

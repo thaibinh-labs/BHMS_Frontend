@@ -175,13 +175,13 @@ export const auditChangeMessages: Readonly<
   'access.property.replace': {
     resourceType: 'User',
     fields: {
-      RoleId: { label: 'ID vai trò' },
+      RoleId: { label: 'Vai trò' },
       Grants: { label: 'Quyền bổ sung' },
     },
   },
   'access.development.reset': {
     resourceType: 'User',
-    fields: { DeactivatedStaffIds: { label: 'ID nhân viên ngưng hoạt động' } },
+    fields: { DeactivatedStaffIds: { label: 'Nhân viên ngưng hoạt động' } },
   },
   'access.role.create': {
     resourceType: 'Role',

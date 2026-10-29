@@ -102,7 +102,7 @@ export const auditKeys = {
     runId: string,
   ) => actorQueryKey(actor, 'audit', propertyId, 'actors', filters, runId),
   detail: (actor: QueryActor, propertyId: string | null, eventId: string) =>
-    actorQueryKey(actor, 'audit', propertyId, 'detail', eventId, 'nested-v1'),
+    actorQueryKey(actor, 'audit', propertyId, 'detail', eventId, 'neutral-v1'),
   filterOptions: (actor: QueryActor, propertyId: string | null) =>
     actorQueryKey(actor, 'audit', propertyId, 'filter-options'),
 };
@@ -164,7 +164,7 @@ export const isAppQueryKey = (key: readonly unknown[]): key is AppQueryKey => {
         return (
           key.length === 8 &&
           typeof key[6] === 'string' &&
-          key[7] === 'nested-v1'
+          key[7] === 'neutral-v1'
         );
       if (
         typeof key[7] !== 'string' ||

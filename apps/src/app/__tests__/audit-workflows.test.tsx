@@ -66,6 +66,199 @@ const page = (
   effectiveFromUtc: '2026-10-15T12:00:00Z',
   effectiveToUtc: auditFixtureNow,
 });
+
+test('neutral references produce Vietnamese Before/After text in the common table', async () => {
+  const Q = fixtureIds.propertyB;
+  const role = fixtureIds.ownerRole;
+  const prior = `${P}:${role}:billing.manage`;
+  const next = `${prior};${Q}:${role}:invoice.manage`;
+  const detail = {
+    ...auditFixtureDetails[0],
+    event: {
+      ...auditFixtureDetails[0].event,
+      action: 'access.user.replace',
+      resource: { ...auditFixtureDetails[0].event.resource, type: 'User' },
+    },
+    changes: [
+      { name: 'Assignments', before: prior, after: next, isRedacted: false },
+      {
+        name: 'IsGlobalOwner',
+        before: 'False',
+        after: 'False',
+        isRedacted: false,
+      },
+    ],
+    references: [
+      {
+        type: 'Property',
+        id: P,
+        propertyId: P,
+        current: { code: 'P1', name: 'Riverside' },
+      },
+      {
+        type: 'Property',
+        id: Q,
+        propertyId: Q,
+        current: { code: 'P2', name: 'Garden' },
+      },
+      {
+        type: 'Role',
+        id: role,
+        propertyId: P,
+        current: { code: null, name: 'Cashier' },
+      },
+      { type: 'Role', id: role, propertyId: Q, current: null },
+    ],
+  };
+  let directoryReads = 0;
+  server.use(
+    http.get(`*${apiRoutes.audit.detail(detail.event.id)}`, () =>
+      HttpResponse.json(detail),
+    ),
+    http.get('*/api/v1/access/*', () => {
+      directoryReads++;
+      return HttpResponse.json({});
+    }),
+  );
+  await mount(`/app/audit/${detail.event.id}?scope=all`);
+  const table = await screen.findByRole('table', {
+    name: 'Thay đổi của sự kiện',
+  });
+  await waitFor(() => expect(table).toHaveTextContent('Garden'));
+  expect(table).toHaveTextContent('Riverside');
+  expect(table).toHaveTextContent('Cashier');
+  expect(table).toHaveTextContent('Quản lý · Hóa đơn');
+  expect(table).not.toHaveTextContent('invoice.manage');
+  expect(table).not.toHaveTextContent('billing.manage');
+  expect(table).toHaveTextContent(`ID: ${role}`);
+  expect(
+    screen.getByText(
+      'Tên khu trọ, vai trò và nhân viên trong phần quyền là tên hiện tại khi tra cứu.',
+    ),
+  ).toBeVisible();
+  const disclosure = screen.getByText('Chi tiết kỹ thuật');
+  const technical = screen.getByRole('table', {
+    name: 'Giá trị kỹ thuật của thay đổi',
+    hidden: true,
+  });
+  expect(technical).not.toBeVisible();
+  await userEvent.setup().click(disclosure);
+  expect(technical).toBeVisible();
+  expect(within(technical).getByText(prior, { exact: true })).toBeVisible();
+  expect(within(technical).getByText(next, { exact: true })).toBeVisible();
+  const ownerRow = within(table).getByRole('row', { name: /Chủ hệ thống/ });
+  expect(
+    within(ownerRow)
+      .getAllByRole('cell')
+      .slice(1)
+      .map((cell) => cell.textContent),
+  ).toEqual(['Không', 'Không']);
+  expect(directoryReads).toBe(0);
+  expect(detail.changes[0].after).toBe(next);
+});
+test.each(['masked', 'forbidden'])(
+  'technical evidence resets on navigation and clears when %s',
+  async (failure) => {
+    const role = '33333333-3333-4333-8333-333333333333';
+    const raw = `${P}:${role}:billing.manage`;
+    const records = auditFixtureDetails.slice(0, 3).map((detail, index) => ({
+      ...detail,
+      event: {
+        ...detail.event,
+        action: 'access.user.replace',
+        outcome: 'Succeeded',
+        property: null,
+        resource: { ...detail.event.resource, type: 'User' },
+      },
+      changes: [
+        { name: 'Assignments', before: raw, after: '', isRedacted: false },
+      ],
+      references: [
+        {
+          type: 'Property',
+          id: P,
+          propertyId: P,
+          current: { code: 'P1', name: `Property ${index + 1}` },
+        },
+        {
+          type: 'Role',
+          id: role,
+          propertyId: P,
+          current: { code: null, name: 'Cashier' },
+        },
+      ],
+    }));
+    const last = records[2];
+    server.use(
+      ...records.map((record) =>
+        http.get(`*${apiRoutes.audit.detail(record.event.id)}`, () => {
+          if (record === last) {
+            return failure === 'forbidden'
+              ? auditMockProblem(403, 'forbidden')
+              : HttpResponse.json({
+                  ...record,
+                  changes: [
+                    {
+                      name: 'Assignments',
+                      before: null,
+                      after: null,
+                      isRedacted: true,
+                    },
+                  ],
+                });
+          }
+          return HttpResponse.json(record);
+        }),
+      ),
+    );
+    const { router, user } = await mount(
+      `/app/audit/${records[0].event.id}?scope=all`,
+    );
+    await screen.findByText('Property 1', { exact: true });
+    await user.click(screen.getByText('Chi tiết kỹ thuật'));
+    expect(
+      screen.getByRole('table', { name: 'Giá trị kỹ thuật của thay đổi' }),
+    ).toBeVisible();
+    await act(async () => {
+      await router.navigate(`/app/audit/${records[1].event.id}?scope=all`);
+    });
+    await screen.findByText('Property 2', { exact: true });
+    expect(
+      screen.getByRole('table', {
+        name: 'Giá trị kỹ thuật của thay đổi',
+        hidden: true,
+      }),
+    ).not.toBeVisible();
+    await user.click(screen.getByText('Chi tiết kỹ thuật'));
+    expect(
+      screen.getByRole('table', { name: 'Giá trị kỹ thuật của thay đổi' }),
+    ).toBeVisible();
+    await act(async () => {
+      await router.navigate(`/app/audit/${last.event.id}?scope=all`);
+    });
+    if (failure === 'forbidden') {
+      await screen.findByRole('button', {
+        name: 'Kiểm tra lại quyền truy cập',
+      });
+    } else {
+      await screen.findByText('Được ẩn', { exact: true });
+    }
+    expect(screen.queryByText('Chi tiết kỹ thuật')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Property 2', { exact: true }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Property 3', { exact: true }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(raw, { exact: true })).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        'Tên khu trọ, vai trò và nhân viên trong phần quyền là tên hiện tại khi tra cứu.',
+      ),
+    ).not.toBeInTheDocument();
+  },
+);
+
 const event = (number: number, propertyId: string | null = null) => ({
   ...auditFixtureDetails[1].event,
   id: `70000000-0000-4000-8000-${String(number).padStart(12, '0')}`,

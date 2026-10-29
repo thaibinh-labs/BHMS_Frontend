@@ -7,6 +7,12 @@ const cwd = path.resolve(__dirname, '..');
 const eslint = new ESLint({ cwd });
 const cases = [
   [
+    'Audit value presenter to Access permission presentation',
+    'features/audit/lib',
+    '@/features/access/permission-presentation',
+    true,
+  ],
+  [
     'Audit to Access permission presentation',
     'features/audit/components',
     '@/features/access/permission-presentation',

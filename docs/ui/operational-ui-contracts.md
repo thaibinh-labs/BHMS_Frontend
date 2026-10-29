@@ -65,6 +65,14 @@ cursor contract. Do not substitute generic page-number filters for that workflow
 
 ## DataTable responsive decision record
 
+Audit detail's Access cells retain the shared table with top-aligned, equal-width Before/After
+columns. Business facts use separate Property/code, Role and grant lines; current-name qualification
+appears once. Resolved IDs/keys move into one native technical disclosure, while unavailable names
+and unknown capabilities retain their only traceable fallback. Event navigation resets the disclosure;
+authority/loading guards hide all evidence. See the
+[presentation contract](../integration/audit-neutral-references.md) and
+[verification record](../evidence/audit-change-cell-verification.md).
+
 Every released list screen must add a completed record before it uses
 `DataTable`:
 

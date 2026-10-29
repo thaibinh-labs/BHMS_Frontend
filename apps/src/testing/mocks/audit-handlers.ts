@@ -264,6 +264,7 @@ export const createAuditHandlers = (
         if (reader.hasGlobalAccess) return json(detail);
         return json({
           ...detail,
+          references: [],
           changes: detail.changes.map((change) => ({
             ...change,
             before: null,

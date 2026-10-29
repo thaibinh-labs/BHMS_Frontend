@@ -124,3 +124,20 @@ test('nested response query keys cannot reuse flat v1 cache entries', () => {
   expect(isAppQueryKey(flatDetail)).toBe(false);
   expect(actorRevisionPolicy(actor)({ queryKey: flatEvents })).toBe(true);
 });
+
+test('neutral detail keys isolate old display responses and retain revocation invalidation', () => {
+  const old = actorQueryKey(
+    actor,
+    'audit',
+    propertyId,
+    'detail',
+    eventId,
+    'nested-v1',
+  );
+  const current = auditKeys.detail(actor, propertyId, eventId);
+  expect(current.at(-1)).toBe('neutral-v1');
+  expect(current).not.toEqual(old);
+  expect(isAppQueryKey(current)).toBe(true);
+  expect(isAppQueryKey(old)).toBe(false);
+  expect(actorRevisionPolicy(actor)({ queryKey: old })).toBe(true);
+});

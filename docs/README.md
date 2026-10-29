@@ -14,6 +14,13 @@ and authorization; dated snapshots and previous test results are supporting evid
    [change checklist](ui/ui-change-template.md).
 4. The relevant implementation plan and its dated verification record.
 
+Audit Access rendering uses [neutral values and references](integration/audit-neutral-references.md)
+to keep Vietnamese presentation in the frontend and authorization in the backend.
+Its [verification record](evidence/audit-neutral-reference-verification.md) distinguishes local
+frontend/mock/browser checks from backend authorization evidence.
+The [change-cell refinement](evidence/audit-change-cell-verification.md) records the later readable
+business layout and single technical disclosure, with no API change.
+
 The [page-system plan](implementation/plans/page-system-plan.md) is closed for
 the current surfaces and basic validation scope. Its
 [closure record](evidence/page-system-completion-verification.md) identifies

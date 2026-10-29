@@ -105,3 +105,26 @@ test('synthetic detail demonstrates redaction and stale/unauthenticated failures
   server.use(...createAuditHandlers(() => null));
   await expect(auditApi.filterOptions()).rejects.toMatchObject({ status: 401 });
 });
+
+test('synthetic masking clears neutral references together with hidden values', async () => {
+  const record = auditFixtureDetails[1];
+  const original = record.references;
+  record.references = [
+    {
+      type: 'Role',
+      id: fixtureIds.ownerRole,
+      propertyId: fixtureIds.propertyA,
+      current: { code: null, name: 'Must remain hidden' },
+    },
+  ];
+  try {
+    server.use(...createAuditHandlers(() => staff));
+    const detail = await auditApi.detail(record.event.id, {
+      propertyId: fixtureIds.propertyA,
+    });
+    expect(detail.references).toEqual([]);
+    expect(JSON.stringify(detail)).not.toContain('Must remain hidden');
+  } finally {
+    record.references = original;
+  }
+});

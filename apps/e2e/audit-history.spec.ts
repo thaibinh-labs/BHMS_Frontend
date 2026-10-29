@@ -30,6 +30,136 @@ const searchCode = async (page: Page, label: string, value: string) => {
   await page.getByRole('option', { name: value, exact: true }).click();
 };
 
+for (const width of [375, 1440]) {
+  test(`neutral references render Vietnamese access values at ${width}px`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 });
+    await signIn(page);
+    // Change only this browser's synthetic fixture; no application test endpoint is added.
+    const eventId = await page.evaluate(async () => {
+      const source = '/src/testing/mocks/audit-fixtures.ts';
+      const { auditFixtureDetails } = await import(source);
+      const record = auditFixtureDetails[0];
+      const p = '11111111-1111-4111-8111-111111111111';
+      const q = '22222222-2222-4222-8222-222222222222';
+      const role = '33333333-3333-4333-8333-333333333333';
+      record.event.action = 'access.user.replace';
+      record.event.resource.type = 'User';
+      record.changes = [
+        {
+          name: 'Assignments',
+          before: `${p}:${role}:billing.manage`,
+          after: `${p}:${role}:billing.manage;${q}:${role}:invoice.manage`,
+          isRedacted: false,
+        },
+        {
+          name: 'IsGlobalOwner',
+          before: 'False',
+          after: 'False',
+          isRedacted: false,
+        },
+      ];
+      record.references = [
+        {
+          type: 'Property',
+          id: p,
+          propertyId: p,
+          current: { code: 'P1', name: 'Riverside' },
+        },
+        {
+          type: 'Property',
+          id: q,
+          propertyId: q,
+          current: { code: 'P2', name: 'Garden' },
+        },
+        {
+          type: 'Role',
+          id: role,
+          propertyId: p,
+          current: { code: null, name: 'Cashier' },
+        },
+        { type: 'Role', id: role, propertyId: q, current: null },
+      ];
+      return record.event.id as string;
+    });
+    const lookups: string[] = [];
+    page.on('request', (request) => {
+      const path = new URL(request.url()).pathname;
+      if (
+        path.startsWith('/api/v1/') &&
+        !path.startsWith('/api/v1/audit-events')
+      )
+        lookups.push(path);
+    });
+    await page.locator(`a[href*="/app/audit/${eventId}"]`).first().click();
+    const table = page.getByRole('table', { name: 'Thay đổi của sự kiện' });
+    await expect(table).toContainText('Riverside');
+    await expect(table).toContainText('Garden');
+    await expect(table).toContainText('Cashier');
+    await expect(table).toContainText('Quản lý · Hóa đơn');
+    await expect(table).not.toContainText('invoice.manage');
+    await expect(table).not.toContainText('billing.manage');
+    await expect(table).not.toContainText(
+      '11111111-1111-4111-8111-111111111111',
+    );
+    await expect(table).not.toContainText(
+      '22222222-2222-4222-8222-222222222222',
+    );
+    const beforeWidth = (await table
+      .getByRole('columnheader', { name: 'Trước', exact: true })
+      .boundingBox())!.width;
+    const afterWidth = (await table
+      .getByRole('columnheader', { name: 'Sau', exact: true })
+      .boundingBox())!.width;
+    expect(Math.abs(beforeWidth - afterWidth)).toBeLessThanOrEqual(2);
+    const scrollRegion = page.getByRole('region', {
+      name: 'Thay đổi của sự kiện — cuộn ngang',
+      exact: true,
+    });
+    await scrollRegion.focus();
+    await expect(scrollRegion).toBeFocused();
+    await expect(
+      page.getByText(
+        'Tên khu trọ, vai trò và nhân viên trong phần quyền là tên hiện tại khi tra cứu.',
+      ),
+    ).toBeVisible();
+    await expect(table).toContainText(
+      'ID: 33333333-3333-4333-8333-333333333333',
+    );
+    const disclosure = page
+      .locator('summary')
+      .filter({ hasText: 'Chi tiết kỹ thuật' });
+    const technical = page.getByRole('table', {
+      name: 'Giá trị kỹ thuật của thay đổi',
+      includeHidden: true,
+    });
+    await expect(technical).toBeHidden();
+    await page.screenshot({
+      path: testInfo.outputPath('access-values-collapsed.png'),
+      fullPage: true,
+    });
+    await disclosure.focus();
+    await page.keyboard.press('Enter');
+    await expect(disclosure).toBeFocused();
+    await expect(technical).toBeVisible();
+    await expect(technical).toContainText('billing.manage');
+    await expect(technical).toContainText('invoice.manage');
+    await page.screenshot({
+      path: testInfo.outputPath('access-values-expanded.png'),
+      fullPage: true,
+    });
+    await page.keyboard.press('Enter');
+    await expect(technical).toBeHidden();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    expect(lookups).toEqual([]);
+  });
+}
+
 test('current actor names and Vietnamese labels work before actor selection', async ({
   page,
 }) => {

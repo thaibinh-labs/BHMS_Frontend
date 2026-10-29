@@ -17,6 +17,7 @@ Only these cross-feature directions are permitted:
 
 | Consumer | Provider interface | Available operations |
 | --- | --- | --- |
+| Audit presentation | [`access/permission-presentation.ts`](../../apps/src/features/access/permission-presentation.ts) | Read-only capability/module labels and local capability metadata; no authorization or API reads |
 | Access | [`properties/access-reads.ts`](../../apps/src/features/properties/access-reads.ts) | `getProperties`, `getProperty` |
 | Users onboarding UI | [`access/onboarding.ts`](../../apps/src/features/access/onboarding.ts) | `getOnboardingRoles`, `PermissionPicker`, `PropertyPicker`, `localCapabilityMetadata`, `capabilityLabel`, `moduleLabels` |
 | Users onboarding contracts | [`access/onboarding-contracts.ts`](../../apps/src/features/access/onboarding-contracts.ts) | Assignment schema/type and AccessRole type; safe for Users API contracts |

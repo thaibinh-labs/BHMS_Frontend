@@ -46,6 +46,13 @@ export const auditChangeSchema = z
     (value) =>
       !value.isRedacted || (value.before === null && value.after === null),
   );
+const auditReferenceSchema = z.object({
+  type: z.string(),
+  id: auditIdSchema,
+  propertyId: auditIdSchema.nullable(),
+  current: currentIdentitySchema.nullable(),
+});
+export type AuditReference = z.infer<typeof auditReferenceSchema>;
 export const auditDetailSchema = z
   .object({
     event: auditSummarySchema,
@@ -58,6 +65,7 @@ export const auditDetailSchema = z
       capabilities: z.array(z.string()),
     }),
     changes: z.array(auditChangeSchema),
+    references: z.array(auditReferenceSchema).default([]),
     businessReason: z.string().nullable(),
     isBusinessReasonRedacted: z.boolean(),
     traceId: z.string().nullable(),

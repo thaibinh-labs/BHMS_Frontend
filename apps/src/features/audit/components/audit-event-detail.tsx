@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { ChevronRight } from 'lucide-react';
 import * as React from 'react';
 import { Link } from 'react-router';
 
@@ -13,11 +14,10 @@ import { useSession } from '@/lib/session/session-provider';
 
 import { auditApi } from '../api/audit';
 import { auditReadPolicy } from '../hooks/use-audit-history';
+import { buildAuditChangeRows } from '../lib/audit-access-presentation';
 import { auditDate } from '../lib/audit-filters';
 import {
   auditActorLabel,
-  auditChangeLabel,
-  auditChangeValue,
   auditLabel,
   auditOutcome,
   auditCurrentIdentityLabel,
@@ -25,6 +25,7 @@ import {
 } from '../lib/audit-presentation';
 
 import { AuditAccessSnapshot } from './audit-access-snapshot';
+import { AuditChangeValue } from './audit-change-value';
 import { useAuditInvestigation } from './audit-investigation';
 
 const DetailSection = ({
@@ -86,6 +87,13 @@ export const AuditEventDetail = () => {
   });
   const detail = query.isError || query.isFetching ? undefined : query.data;
   const event = detail?.event;
+  const changePresentation = React.useMemo(
+    () =>
+      detail
+        ? buildAuditChangeRows(detail.event, detail.changes, detail.references)
+        : null,
+    [detail],
+  );
   const hasActorName =
     event?.actor.kind === 'User' &&
     Boolean(event.actor.id && event.actor.currentDisplayName?.trim());
@@ -186,39 +194,96 @@ export const AuditEventDetail = () => {
               </dl>
             </DetailSection>
             <DetailSection title="Thay đổi">
-              {detail.changes.length ? (
-                <DataTable
-                  label="Thay đổi của sự kiện"
-                  data={detail.changes.map((change, index) => ({
-                    ...change,
-                    rowId: index,
-                  }))}
-                  getRowId={(change) => String(change.rowId)}
-                  columns={[
-                    {
-                      id: 'name',
-                      header: 'Trường',
-                      className: 'min-w-40 max-w-60 [overflow-wrap:anywhere]',
-                      cell: (change) => auditChangeLabel(event, change),
-                    },
-                    {
-                      id: 'before',
-                      header: 'Trước',
-                      className:
-                        'min-w-52 max-w-96 whitespace-pre-wrap [overflow-wrap:anywhere]',
-                      cell: (change) =>
-                        auditChangeValue(event, change, 'before'),
-                    },
-                    {
-                      id: 'after',
-                      header: 'Sau',
-                      className:
-                        'min-w-52 max-w-96 whitespace-pre-wrap [overflow-wrap:anywhere]',
-                      cell: (change) =>
-                        auditChangeValue(event, change, 'after'),
-                    },
-                  ]}
-                />
+              {changePresentation?.rows.length ? (
+                <div className="space-y-3">
+                  {changePresentation.hasCurrentLabels && (
+                    <p className="text-xs text-muted-foreground">
+                      Tên khu trọ, vai trò và nhân viên trong phần quyền là tên
+                      hiện tại khi tra cứu.
+                    </p>
+                  )}
+                  <DataTable
+                    label="Thay đổi của sự kiện"
+                    data={changePresentation.rows}
+                    getRowId={(change) => change.rowId}
+                    columns={[
+                      {
+                        id: 'name',
+                        header: 'Trường',
+                        className:
+                          'w-1/5 min-w-40 max-w-60 align-top [overflow-wrap:anywhere]',
+                        cell: (change) => change.label,
+                      },
+                      {
+                        id: 'before',
+                        header: 'Trước',
+                        className:
+                          'w-2/5 min-w-52 align-top [overflow-wrap:anywhere]',
+                        cell: (change) => (
+                          <AuditChangeValue value={change.before} />
+                        ),
+                      },
+                      {
+                        id: 'after',
+                        header: 'Sau',
+                        className:
+                          'w-2/5 min-w-52 align-top [overflow-wrap:anywhere]',
+                        cell: (change) => (
+                          <AuditChangeValue value={change.after} />
+                        ),
+                      },
+                    ]}
+                  />
+                  {changePresentation.technicalRows.length > 0 && (
+                    <details
+                      key={event.id}
+                      className="group border-t border-border pt-2"
+                    >
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-control text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 [&::-webkit-details-marker]:hidden">
+                        <ChevronRight
+                          aria-hidden="true"
+                          className="size-4 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+                        />
+                        Chi tiết kỹ thuật
+                      </summary>
+                      <div className="mt-2">
+                        <DataTable
+                          label="Giá trị kỹ thuật của thay đổi"
+                          data={changePresentation.technicalRows}
+                          getRowId={(change) => change.rowId}
+                          columns={[
+                            {
+                              id: 'name',
+                              header: 'Trường',
+                              className: 'w-1/5 min-w-40 align-top',
+                              cell: (change) => <code>{change.name}</code>,
+                            },
+                            {
+                              id: 'before',
+                              header: 'Trước',
+                              className: 'w-2/5 min-w-52 align-top',
+                              cell: (change) => (
+                                <code className="whitespace-pre-wrap break-all text-xs">
+                                  {recorded(change.before)}
+                                </code>
+                              ),
+                            },
+                            {
+                              id: 'after',
+                              header: 'Sau',
+                              className: 'w-2/5 min-w-52 align-top',
+                              cell: (change) => (
+                                <code className="whitespace-pre-wrap break-all text-xs">
+                                  {recorded(change.after)}
+                                </code>
+                              ),
+                            },
+                          ]}
+                        />
+                      </div>
+                    </details>
+                  )}
+                </div>
               ) : (
                 <p className="text-sm">Không ghi nhận thay đổi.</p>
               )}
