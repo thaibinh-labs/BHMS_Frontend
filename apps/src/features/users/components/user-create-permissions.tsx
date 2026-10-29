@@ -1,10 +1,5 @@
-import { ChevronDown } from 'lucide-react';
-
-import { Checkbox } from '@/components/ui/checkbox';
 import {
-  capabilityLabel,
   localCapabilityMetadata,
-  moduleLabels,
   PermissionDetails,
 } from '@/features/access/onboarding';
 
@@ -12,11 +7,6 @@ export { PermissionDetails } from '@/features/access/onboarding';
 
 const metadataFor = (key: string) =>
   localCapabilityMetadata.find((item) => item.key === key);
-const moduleFor = (key: string) => metadataFor(key)?.module ?? 'unknown';
-const modulesFor = (keys: readonly string[]) => [
-  ...new Set(keys.map(moduleFor)),
-];
-
 export const EffectiveAccess = ({
   inherited,
   additional,
@@ -50,78 +40,5 @@ export const EffectiveAccess = ({
         </p>
       )}
     </div>
-  );
-};
-
-export const AdditionalPermissions = ({
-  id,
-  inherited,
-  value,
-  onChange,
-}: {
-  id: string;
-  inherited: readonly string[];
-  value: string[];
-  onChange: (value: string[]) => void;
-}) => {
-  const options = localCapabilityMetadata.filter(
-    (item) =>
-      item.propertyEligible &&
-      (!inherited.includes(item.key) || value.includes(item.key)),
-  );
-  return (
-    <details className="group border-t pt-4">
-      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-control text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:text-primary-active">
-        <span>
-          Bổ sung quyền ngoài vai trò{value.length ? ` (${value.length})` : ''}
-        </span>
-        <ChevronDown
-          aria-hidden="true"
-          className="size-4 group-open:rotate-180"
-        />
-      </summary>
-      <p className="mb-4 text-sm text-muted-foreground">
-        Chỉ thêm quyền cần thiết chưa được vai trò đáp ứng. Thay đổi ở đây chỉ
-        áp dụng cho tài khoản này tại khu trọ này.
-      </p>
-      <div className="grid gap-5 sm:grid-cols-2">
-        {modulesFor(options.map((item) => item.key)).map((module) => (
-          <fieldset key={module} className="min-w-0 space-y-2">
-            <legend className="mb-2 text-sm font-medium">
-              {moduleLabels[module] ?? module}
-            </legend>
-            {options
-              .filter((item) => item.module === module)
-              .map((item) => (
-                <label
-                  key={item.key}
-                  htmlFor={`${id}-${item.key}`}
-                  className="flex min-h-11 cursor-pointer items-start gap-3 rounded-control py-2 text-sm"
-                >
-                  <Checkbox
-                    id={`${id}-${item.key}`}
-                    checked={value.includes(item.key)}
-                    onCheckedChange={(checked) =>
-                      onChange(
-                        checked === true
-                          ? [...new Set([...value, item.key])]
-                          : value.filter((key) => key !== item.key),
-                      )
-                    }
-                  />
-                  <span>
-                    <span className="block">{capabilityLabel(item)}</span>
-                    {inherited.includes(item.key) && (
-                      <span className="text-metadata text-muted-foreground">
-                        Cũng được cấp từ vai trò
-                      </span>
-                    )}
-                  </span>
-                </label>
-              ))}
-          </fieldset>
-        ))}
-      </div>
-    </details>
   );
 };

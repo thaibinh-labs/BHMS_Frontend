@@ -10,3 +10,5 @@ export {
   localCapabilityMetadata,
   moduleLabels,
 } from './lib/access-policy';
+
+export { AssignmentPermissions } from './components/assignment-permissions';

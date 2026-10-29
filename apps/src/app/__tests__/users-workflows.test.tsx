@@ -777,3 +777,27 @@ test('failed role loading focuses an available status target and can recover wit
     screen.getByRole('heading', { name: 'Xác nhận tài khoản mới' }),
   ).toBeVisible();
 });
+
+test('embedded access uses shared permission sections and preserves its draft through Owner toggles', async () => {
+  const { user } = await mount(`/app/users/${manager}?scope=all&tab=access`);
+  const owner = await screen.findByRole('checkbox', {
+    name: 'Owner toàn hệ thống',
+  });
+  await waitFor(() => expect(owner).toBeEnabled());
+  const first = screen.getByRole('group', { name: 'Khu trọ 1' });
+  await user.click(within(first).getByText('Quyền bổ sung (0)'));
+  await user.click(
+    within(first).getByRole('checkbox', { name: /tenant\.manage/ }),
+  );
+  expect(
+    within(first).getByText('Từ vai trò: 6 · Bổ sung: 1 · Hiệu lực: 7'),
+  ).toBeVisible();
+  await user.click(owner);
+  await user.click(owner);
+  const restored = screen.getByRole('group', { name: 'Khu trọ 1' });
+  await user.click(within(restored).getByText('Quyền bổ sung (1)'));
+  expect(
+    within(restored).getByRole('checkbox', { name: /tenant\.manage/ }),
+  ).toBeChecked();
+  expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeEnabled();
+});

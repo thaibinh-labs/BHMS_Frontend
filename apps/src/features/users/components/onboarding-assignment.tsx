@@ -14,7 +14,11 @@ import {
   SelectValue,
   SELECT_EMPTY_VALUE,
 } from '@/components/ui/select';
-import { PropertyPicker } from '@/features/access/onboarding';
+import {
+  AssignmentPermissions,
+  localCapabilityMetadata,
+  PropertyPicker,
+} from '@/features/access/onboarding';
 import { useSession } from '@/lib/session/session-provider';
 
 import {
@@ -24,11 +28,7 @@ import {
   type FormErrors,
 } from '../lib/user-create-model';
 
-import {
-  AdditionalPermissions,
-  EffectiveAccess,
-  PermissionDetails,
-} from './user-create-permissions';
+import { PermissionDetails } from './user-create-permissions';
 
 export const AssignmentRow = ({
   state,
@@ -246,14 +246,22 @@ export const AssignmentRow = ({
           <p className="text-sm font-medium">
             Quyền được cấp từ vai trò {row.role.name}
           </p>
-          <EffectiveAccess
+          <AssignmentPermissions
             inherited={state.inherited}
             additional={state.additional}
-          />
-          <AdditionalPermissions
-            id={uniqueId}
-            inherited={state.inherited}
-            value={row.extraCapabilities}
+            metadata={localCapabilityMetadata}
+            ready={
+              Boolean(state.currentRole) &&
+              !state.loading &&
+              !state.failed &&
+              !state.changed
+            }
+            ceiling={localCapabilityMetadata
+              .filter((item) => item.propertyEligible)
+              .map((item) => item.key)}
+            fieldId={`field-${assignmentField(row.draftId, 'extraCapabilities')}`}
+            errorId={`${uniqueId}-grants-error`}
+            error={errors[assignmentField(row.draftId, 'extraCapabilities')]}
             onChange={(extraCapabilities) =>
               change({ ...row, extraCapabilities })
             }

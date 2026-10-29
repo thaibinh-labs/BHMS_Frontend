@@ -238,51 +238,6 @@ export const UnknownPermissions = ({ keys }: { keys: readonly string[] }) =>
     </div>
   ) : null;
 
-export const PermissionPreview = ({
-  keys,
-  inherited = [],
-  additional = [],
-}: {
-  keys: readonly string[];
-  inherited?: readonly string[];
-  additional?: readonly string[];
-}) => {
-  const effective = [...new Set(keys)];
-  const inheritedKeys = new Set(inherited);
-  const additionalKeys = new Set(additional);
-  return (
-    <div className="rounded-card bg-muted p-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-sm font-medium">Quyền hiệu lực</h3>
-        <span className="text-sm font-semibold text-foreground">
-          {effective.length}
-        </span>
-      </div>
-      {(inherited.length > 0 || additional.length > 0) && (
-        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          <span>Từ vai trò: {inheritedKeys.size}</span>
-          <span>Bổ sung: {additionalKeys.size}</span>
-        </div>
-      )}
-      <details className="mt-3">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          Xem mã quyền
-        </summary>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {effective.sort().map((key) => (
-            <code
-              key={key}
-              className="break-all rounded-supporting bg-card px-2 py-1 text-xs text-muted-foreground"
-            >
-              {key}
-            </code>
-          ))}
-        </div>
-      </details>
-    </div>
-  );
-};
-
 export const ConfirmChange = ({
   open,
   busy,

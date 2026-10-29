@@ -468,7 +468,9 @@ for (const width of [375, 768, 1440, 1920]) {
     await page.getByLabel('Vai trò tại khu trọ 1', { exact: true }).click();
     await page.getByRole('option', { name: 'Manager', exact: true }).click();
     await expect(
-      page.getByText('6 quyền hiệu lực tại khu trọ', { exact: true }),
+      page.getByText(
+        /Từ vai trò: 6 · Bổ sung: 0 · Hiệu lực: 6|6 quyền hiệu lực tại khu trọ/,
+      ),
     ).toBeVisible();
     await page
       .getByRole('radio', { name: 'Owner toàn hệ thống', exact: true })
@@ -480,7 +482,9 @@ for (const width of [375, 768, 1440, 1920]) {
       page.getByLabel('Vai trò tại khu trọ 1', { exact: true }),
     ).toContainText('Manager');
     await expect(
-      page.getByText('6 quyền hiệu lực tại khu trọ', { exact: true }),
+      page.getByText(
+        /Từ vai trò: 6 · Bổ sung: 0 · Hiệu lực: 6|6 quyền hiệu lực tại khu trọ/,
+      ),
     ).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({
@@ -506,7 +510,9 @@ for (const width of [375, 768, 1440, 1920]) {
       page.getByText('Synthetic edited staff', { exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByText('6 quyền hiệu lực tại khu trọ', { exact: true }),
+      page.getByText(
+        /Từ vai trò: 6 · Bổ sung: 0 · Hiệu lực: 6|6 quyền hiệu lực tại khu trọ/,
+      ),
     ).toBeVisible();
     await page.getByLabel('Lý do tạo tài khoản', { exact: true }).focus();
     await expect
@@ -590,15 +596,15 @@ test('permission assignments preserve explicit grants and support duplicate prev
   await page
     .getByRole('option', { name: 'Tra cứu khu trọ', exact: true })
     .click();
-  await page.getByText('Bổ sung quyền ngoài vai trò', { exact: true }).click();
+  await page.getByText(/^Quyền bổ sung \(0\)$/).click();
   await page
     .getByRole('group', { name: 'Hóa đơn', exact: true })
-    .getByRole('checkbox', { name: 'Xem', exact: true })
+    .getByRole('checkbox', { name: /invoice\.read/ })
     .check();
   await page.getByLabel('Vai trò tại khu trọ 1', { exact: true }).click();
   await page.getByRole('option', { name: 'Manager', exact: true }).click();
   await expect(
-    page.getByText(/1 quyền bổ sung đã có trong vai trò/),
+    page.getByText(/1 quyền bổ sung đã có từ vai trò/),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Thêm khu trọ', exact: true }).click();
   await page.getByLabel('Khu trọ 2', { exact: true }).click();
@@ -613,8 +619,9 @@ test('permission assignments preserve explicit grants and support duplicate prev
     page.getByLabel('Vai trò tại khu trọ 1', { exact: true }),
   ).toContainText('Manager');
   await page.getByRole('button', { name: 'Hoàn tác', exact: true }).click();
+  await page.getByText(/^Quyền bổ sung \(1\)$/).click();
   await expect(
-    page.getByText(/1 quyền bổ sung đã có trong vai trò/),
+    page.getByText(/1 quyền bổ sung đã có từ vai trò/),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Gỡ khu trọ 2', exact: true }).click();
   await page.getByLabel('Khu trọ 1', { exact: true }).click();
@@ -634,7 +641,7 @@ test('permission assignments preserve explicit grants and support duplicate prev
   await expect(
     page.getByLabel('Vai trò tại khu trọ 1', { exact: true }),
   ).toContainText('Chọn vai trò');
-  await expect(
-    page.getByText(/1 quyền bổ sung đã có trong vai trò/),
-  ).toHaveCount(0);
+  await expect(page.getByText(/1 quyền bổ sung đã có từ vai trò/)).toHaveCount(
+    0,
+  );
 });

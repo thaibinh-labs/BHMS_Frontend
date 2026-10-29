@@ -149,6 +149,7 @@ test('conflict notification retains the draft and blocks replay without recovery
   );
   const save = page.getByRole('button', { name: 'Lưu thay đổi' });
   await expect(save).toBeDisabled();
+  await page.getByText(/^Quyền bổ sung \(\d+\)$/).click();
   const grant = page.getByRole('checkbox', {
     name: /tenant\.manage/,
     exact: true,

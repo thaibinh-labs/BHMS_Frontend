@@ -104,12 +104,14 @@ export const useUserAccessEditor = ({
     })),
   });
   const unknown = unknownCapabilities(
-    values.assignments.flatMap((assignment, index) => [
-      ...assignment.extraCapabilities,
-      ...(assignmentRoles[index]?.data?.find(
-        (role) => role.id === assignment.roleId,
-      )?.capabilities ?? []),
-    ]),
+    (values.isGlobalOwner ? [] : values.assignments).flatMap(
+      (assignment, index) => [
+        ...assignment.extraCapabilities,
+        ...(assignmentRoles[index]?.data?.find(
+          (role) => role.id === assignment.roleId,
+        )?.capabilities ?? []),
+      ],
+    ),
     metadata.metadata,
   );
   const feedback = useMutationFeedback(`user:${initial.userId}`);

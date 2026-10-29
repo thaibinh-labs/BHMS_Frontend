@@ -402,10 +402,23 @@ test('member removal is an explicit destructive action with a scoped confirmatio
     `/app/access/members/${manager}?propertyId=${P}`,
     'delegate',
   );
-  const remove = await screen.findByRole('button', {
+  await screen.findByRole('form', { name: 'Phân quyền thành viên' });
+  const actions = await screen.findByRole('group', { name: 'Thao tác trang' });
+  expect(
+    within(
+      screen.getByRole('form', { name: 'Phân quyền thành viên' }),
+    ).queryByRole('button', { name: 'Gỡ thành viên khỏi khu trọ' }),
+  ).not.toBeInTheDocument();
+  // JSDOM has no measured width, so secondary page actions use overflow.
+  await user.click(
+    within(actions).getByRole('button', { name: 'Thêm thao tác trang' }),
+  );
+  const remove = await screen.findByRole('menuitem', {
     name: 'Gỡ thành viên khỏi khu trọ',
   });
-  await waitFor(() => expect(remove).toBeEnabled());
+  await waitFor(() =>
+    expect(remove).not.toHaveAttribute('aria-disabled', 'true'),
+  );
   await user.click(remove);
   await screen.findByRole('alertdialog', {
     name: /Gỡ thành viên khỏi Khu trọ An Bình/,
@@ -858,12 +871,16 @@ test('removing an overlapping explicit grant retains role-derived access', async
   const { user } = await mount(
     `/app/access/members/${manager}?propertyId=${P}`,
   );
-  const remove = await screen.findByRole('button', {
-    name: 'Gỡ quyền bổ sung tenant.read',
-  });
-  await waitFor(() => expect(remove).toBeEnabled());
-  await user.click(remove);
-  expect(screen.getByRole('checkbox', { name: /tenant\.read/ })).toBeChecked();
+  await user.click(await screen.findByText(/^Quyền bổ sung \(1\)$/));
+  const overlap = screen.getByRole('checkbox', { name: /tenant\.read/ });
+  await waitFor(() => expect(overlap).toBeEnabled());
+  await user.click(overlap);
+  expect(
+    screen.queryByRole('checkbox', { name: /tenant\.read/ }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByText(/Từ vai trò: 6 · Bổ sung: 0 · Hiệu lực: 6/),
+  ).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
   await waitFor(() =>
     expect(mockAccess[manager].assignments[0].extraCapabilities).toEqual([]),
@@ -1129,18 +1146,87 @@ test('a scoped authority read completed after a Property switch cannot update ei
   ).toEqual(current);
 });
 
-test('staging Owner conversion clears assignments and toggling back does not restore discarded rows', async () => {
+test('Owner toggles preserve all saved assignments and return to an unchanged form', async () => {
+  const before = structuredClone(mockAccess[manager]);
+  const { user } = await mount(`/app/access/users/${manager}?scope=all`);
+  const owner = await screen.findByRole('checkbox', {
+    name: 'Owner toàn hệ thống',
+  });
+  await waitFor(() => expect(owner).toBeEnabled());
+  for (let round = 0; round < 2; round++) {
+    await user.click(owner);
+    expect(
+      screen.queryByRole('group', { name: 'Khu trọ 1' }),
+    ).not.toBeInTheDocument();
+    await user.click(owner);
+    for (const [index, assignment] of before.assignments.entries()) {
+      const row = screen.getByRole('group', { name: `Khu trọ ${index + 1}` });
+      expect(within(row).getByLabelText('Vai trò')).toHaveTextContent(
+        mockRoles.find((role) => role.id === assignment.roleId)!.name,
+      );
+    }
+    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
+  }
+  expect(mockAccess[manager]).toEqual(before);
+});
+
+test('Owner toggles preserve unsaved grants, added rows and removed properties', async () => {
+  const before = structuredClone(mockAccess[manager]);
+  const { user } = await mount(`/app/access/users/${manager}?scope=all`);
+  const owner = await screen.findByRole('checkbox', {
+    name: 'Owner toàn hệ thống',
+  });
+  await waitFor(() => expect(owner).toBeEnabled());
+  await user.click(screen.getAllByText(/^Quyền bổ sung \(\d+\)$/)[0]);
+  await user.click(
+    screen.getAllByRole('checkbox', { name: /tenant\.manage/ })[0],
+  );
+  await user.click(screen.getByRole('button', { name: 'Gỡ khu trọ 2' }));
+  await user.click(screen.getByRole('button', { name: 'Thêm khu trọ' }));
+  for (let round = 0; round < 2; round++) {
+    await user.click(owner);
+    await user.click(owner);
+    const first = screen.getByRole('group', { name: 'Khu trọ 1' });
+    await user.click(within(first).getByText(/^Quyền bổ sung \(\d+\)$/));
+    expect(
+      within(first).getByRole('checkbox', { name: /tenant\.manage/ }),
+    ).toBeChecked();
+    const second = screen.getByRole('group', { name: 'Khu trọ 2' });
+    expect(within(second).getByLabelText('Vai trò')).toHaveTextContent(
+      'Chọn vai trò',
+    );
+    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeEnabled();
+  }
+  expect(mockAccess[manager]).toEqual(before);
+});
+
+test('Owner confirmation dismissal preserves the draft and successful conversion clears its baseline', async () => {
   const { user } = await mount(`/app/access/users/${manager}?scope=all`);
   const owner = await screen.findByRole('checkbox', {
     name: 'Owner toàn hệ thống',
   });
   await waitFor(() => expect(owner).toBeEnabled());
   await user.click(owner);
+  await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+  await user.click(
+    within(await screen.findByRole('alertdialog')).getByRole('button', {
+      name: 'Hủy',
+    }),
+  );
+  await user.click(owner);
+  expect(screen.getByRole('group', { name: 'Khu trọ 1' })).toBeInTheDocument();
+  await user.click(owner);
+  await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+  await user.click(await screen.findByRole('button', { name: 'Xác nhận' }));
+  await screen.findByText('Đã lưu thay đổi.');
+  expect(mockAccess[manager]).toMatchObject({
+    isGlobalOwner: true,
+    assignments: [],
+  });
   await user.click(owner);
   expect(
-    screen.queryByRole('group', { name: /^Khu trọ 1/ }),
+    screen.queryByRole('group', { name: 'Khu trọ 1' }),
   ).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeEnabled();
 });
 
 test('property removal updates only the draft and one save confirmation controls the write', async () => {
@@ -1280,4 +1366,55 @@ test('role changes recalculate both sections and confirm once while save dismiss
   await screen.findByText('Đã lưu thay đổi.');
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   expect(writes).toBe(1);
+});
+
+test('failed Owner save retains assignments and Cancel restores the saved baseline', async () => {
+  const before = structuredClone(mockAccess[manager]);
+  const { user } = await mount(`/app/access/users/${manager}?scope=all`);
+  const owner = await screen.findByRole('checkbox', {
+    name: 'Owner toàn hệ thống',
+  });
+  await waitFor(() => expect(owner).toBeEnabled());
+  await user.click(screen.getByRole('button', { name: 'Gỡ khu trọ 2' }));
+  await user.click(owner);
+  const writes = vi.fn();
+  server.use(
+    http.put(`*/api/v1/users/${manager}/access`, async ({ request }) => {
+      writes(await request.json());
+      return HttpResponse.json(
+        {
+          title: 'Invalid change',
+          status: 400,
+          errors: { isGlobalOwner: ['Không thể cấp Owner.'] },
+        },
+        { status: 400 },
+      );
+    }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+  await user.click(await screen.findByRole('button', { name: 'Xác nhận' }));
+  await waitFor(() =>
+    expect(
+      screen.getByRole('checkbox', { name: 'Owner toàn hệ thống' }),
+    ).toHaveAccessibleDescription('Không thể cấp Owner.'),
+  );
+  expect(writes).toHaveBeenCalledWith({
+    accessVersion: before.accessVersion,
+    isGlobalOwner: true,
+    assignments: [],
+  });
+  await user.click(owner);
+  expect(screen.getByRole('group', { name: 'Khu trọ 1' })).toBeInTheDocument();
+  expect(
+    screen.queryByRole('group', { name: 'Khu trọ 2' }),
+  ).not.toBeInTheDocument();
+  await user.click(
+    within(
+      screen.getByRole('form', { name: 'Chỉnh sửa phân quyền' }),
+    ).getByRole('button', { name: 'Hủy' }),
+  );
+  await user.click(await screen.findByRole('button', { name: 'Bỏ thay đổi' }));
+  expect(screen.getByRole('group', { name: 'Khu trọ 2' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
+  expect(mockAccess[manager]).toEqual(before);
 });

@@ -8,7 +8,6 @@ import { z } from 'zod';
 
 import { FormActionBar } from '@/components/layouts';
 import { ForbiddenState, QueryState } from '@/components/states';
-import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/form/field-error';
 import {
   SELECT_EMPTY_VALUE,
@@ -48,17 +47,12 @@ import {
   canAssignRole,
   capabilityProblem,
   membershipProblem,
-  resultingPermissions,
   unknownCapabilities,
 } from '../lib/access-policy';
 
-import {
-  ConfirmChange,
-  PermissionPicker,
-  PermissionPreview,
-  UnknownPermissions,
-} from './access-common';
+import { ConfirmChange, UnknownPermissions } from './access-common';
 import { AccessPage } from './access-page';
+import { AssignmentPermissions } from './assignment-permissions';
 
 const schema = z.object({
   accessVersion: uuidSchema,
@@ -245,102 +239,127 @@ const MemberForm = ({
     { inlineOnly: true },
   );
   return (
-    <form
-      aria-label="Phân quyền thành viên"
-      onSubmit={(event) => {
-        if (disabled || !changes.changed) {
-          event.preventDefault();
-          return;
-        }
-        void submit(event);
-      }}
-      className="min-w-0 space-y-4"
+    <AccessPage
+      title="Phân quyền thành viên"
+      back
+      actions={[
+        {
+          id: 'remove-member',
+          kind: 'command',
+          label: 'Gỡ thành viên khỏi khu trọ',
+          shortLabel: 'Gỡ thành viên',
+          icon: <UserMinus aria-hidden="true" className="size-4" />,
+          tone: 'destructive',
+          disabledReason:
+            disabled || !values.roleId
+              ? 'Cần quyền hợp lệ và dữ liệu hiện tại trước khi gỡ thành viên.'
+              : undefined,
+          pending: mutation.isPending,
+          onSelect: () => {
+            if (disabled || !values.roleId) return;
+            feedback.setError(null);
+            setConfirmation({
+              accessVersion: values.accessVersion,
+              roleId: null,
+              extraCapabilities: [],
+            });
+          },
+        },
+      ]}
     >
-      {metadata.isError && (
-        <QueryState
-          pending={false}
-          error={metadata.error}
-          retry={() => void metadata.refetch()}
-        />
-      )}
-
-      {removed.current && (
-        <p role="status" className="text-sm">
-          Đã gỡ thành viên khỏi khu trọ. Quay lại danh sách để tiếp tục.
-        </p>
-      )}
-      {self && (
-        <p className="text-sm">Bạn không thể thay đổi quyền của chính mình.</p>
-      )}
-      {initial.hasGlobalAccess && (
-        <p className="text-sm">
-          Owner được quản trị trong phạm vi toàn hệ thống.
-        </p>
-      )}
-      <UnknownPermissions keys={unknown} />
-      <fieldset disabled={disabled} className="min-w-0 space-y-3">
-        <label htmlFor="field-roleId" className="block text-sm font-medium">
-          Vai trò khu trọ
-        </label>
-        <Select
-          value={values.roleId ?? SELECT_EMPTY_VALUE}
-          onValueChange={(value) =>
-            form.setValue(
-              'roleId',
-              value === SELECT_EMPTY_VALUE ? null : value,
-              {
-                shouldDirty: true,
-                shouldValidate: true,
-              },
-            )
+      <form
+        aria-label="Phân quyền thành viên"
+        onSubmit={(event) => {
+          if (disabled || !changes.changed) {
+            event.preventDefault();
+            return;
           }
-        >
-          <SelectTrigger
-            id="field-roleId"
-            className="max-w-xl"
-            aria-invalid={Boolean(form.formState.errors.roleId)}
-            aria-describedby="role-error"
-          >
-            <SelectValue placeholder="Chọn vai trò" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={SELECT_EMPTY_VALUE}>Chọn vai trò</SelectItem>
-            {roles
-              .filter(
-                (candidate) =>
-                  canAssignRole(candidate, scope.propertyId!) ||
-                  candidate.id === values.roleId,
+          void submit(event);
+        }}
+        className="min-w-0 space-y-4"
+      >
+        {metadata.isError && (
+          <QueryState
+            pending={false}
+            error={metadata.error}
+            retry={() => void metadata.refetch()}
+          />
+        )}
+
+        {removed.current && (
+          <p role="status" className="text-sm">
+            Đã gỡ thành viên khỏi khu trọ. Quay lại danh sách để tiếp tục.
+          </p>
+        )}
+        {self && (
+          <p className="text-sm">
+            Bạn không thể thay đổi quyền của chính mình.
+          </p>
+        )}
+        {initial.hasGlobalAccess && (
+          <p className="text-sm">
+            Owner được quản trị trong phạm vi toàn hệ thống.
+          </p>
+        )}
+        <UnknownPermissions keys={unknown} />
+        <fieldset disabled={disabled} className="min-w-0 space-y-3">
+          <label htmlFor="field-roleId" className="block text-sm font-medium">
+            Vai trò khu trọ
+          </label>
+          <Select
+            value={values.roleId ?? SELECT_EMPTY_VALUE}
+            onValueChange={(value) =>
+              form.setValue(
+                'roleId',
+                value === SELECT_EMPTY_VALUE ? null : value,
+                {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                },
               )
-              .map((candidate) => (
-                <SelectItem
-                  key={candidate.id}
-                  value={candidate.id}
-                  disabled={!canAssignRole(candidate, scope.propertyId!)}
-                >
-                  {candidate.name}
-                  {!candidate.isActive ? ' (ngưng hoạt động)' : ''}
-                </SelectItem>
-              ))}
-          </SelectContent>
-        </Select>
-        <FieldError
-          id="role-error"
-          message={form.formState.errors.roleId?.message}
-        />
-        <h2 className="text-base font-medium">Quyền bổ sung</h2>
-        <div
-          id="field-extraCapabilities"
-          tabIndex={-1}
-          role="group"
-          aria-label="Quyền bổ sung"
-          aria-describedby="grants-error"
-        >
-          <PermissionPicker
-            invalid={Boolean(form.formState.errors.extraCapabilities)}
-            describedBy="grants-error"
-            metadata={metadata.metadata.filter((item) => item.propertyEligible)}
-            value={values.extraCapabilities}
-            baseline={role?.capabilities}
+            }
+          >
+            <SelectTrigger
+              id="field-roleId"
+              className="max-w-xl"
+              aria-invalid={Boolean(form.formState.errors.roleId)}
+              aria-describedby="role-error"
+            >
+              <SelectValue placeholder="Chọn vai trò" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={SELECT_EMPTY_VALUE}>Chọn vai trò</SelectItem>
+              {roles
+                .filter(
+                  (candidate) =>
+                    canAssignRole(candidate, scope.propertyId!) ||
+                    candidate.id === values.roleId,
+                )
+                .map((candidate) => (
+                  <SelectItem
+                    key={candidate.id}
+                    value={candidate.id}
+                    disabled={!canAssignRole(candidate, scope.propertyId!)}
+                  >
+                    {candidate.name}
+                    {!candidate.isActive ? ' (ngưng hoạt động)' : ''}
+                  </SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
+          <FieldError
+            id="role-error"
+            message={form.formState.errors.roleId?.message}
+          />
+          <AssignmentPermissions
+            inherited={
+              role?.capabilities ??
+              (values.roleId === initial.roleId ? initial.roleCapabilities : [])
+            }
+            additional={values.extraCapabilities}
+            metadata={metadata.metadata}
+            ready={Boolean(role && values.roleId)}
+            disabled={disabled}
             ceiling={
               scope.actor?.hasGlobalPropertyAccess
                 ? metadata.metadata
@@ -348,77 +367,43 @@ const MemberForm = ({
                     .map((item) => item.key)
                 : scope.context.access?.effectiveCapabilities ?? []
             }
-            disabled={disabled || !values.roleId}
+            fieldId="field-extraCapabilities"
+            errorId="grants-error"
+            error={form.formState.errors.extraCapabilities?.message}
             onChange={(keys) =>
               form.setValue('extraCapabilities', keys, { shouldDirty: true })
             }
           />
-        </div>
-        <FieldError
-          id="grants-error"
-          message={form.formState.errors.extraCapabilities?.message}
+        </fieldset>
+        <FormActionBar
+          placement="sticky"
+          pending={mutation.isPending}
+          unchanged={!changes.changed}
+          disabledReason={
+            disabled
+              ? 'Cần quyền hợp lệ và dữ liệu hiện tại trước khi lưu.'
+              : undefined
+          }
+          onCancel={cancel}
         />
-        <div
-          role="group"
-          aria-label="Thao tác thành viên"
-          className="flex justify-end border-t border-destructive/30 pt-4"
-        >
-          <Button
-            type="button"
-            variant="destructive"
-            icon={<UserMinus aria-hidden="true" className="size-4" />}
-            aria-label="Gỡ thành viên khỏi khu trọ"
-            disabled={disabled || !values.roleId}
-            onClick={() => {
-              feedback.setError(null);
-              setConfirmation({
-                accessVersion: values.accessVersion,
-                roleId: null,
-                extraCapabilities: [],
-              });
-            }}
-          >
-            Gỡ thành viên
-          </Button>
-        </div>
-      </fieldset>
-      <PermissionPreview
-        keys={
-          values.roleId
-            ? resultingPermissions(role, values.extraCapabilities)
-            : []
-        }
-        inherited={role?.capabilities}
-        additional={values.extraCapabilities}
-      />
-      <FormActionBar
-        placement="sticky"
-        pending={mutation.isPending}
-        unchanged={!changes.changed}
-        disabledReason={
-          disabled
-            ? 'Cần quyền hợp lệ và dữ liệu hiện tại trước khi lưu.'
-            : undefined
-        }
-        onCancel={cancel}
-      />
-      <ConfirmChange
-        open={Boolean(confirmation)}
-        busy={mutation.isPending}
-        title={`Gỡ thành viên khỏi ${scope.context.property?.name ?? 'khu trọ'}?`}
-        description={
-          <>
-            Người dùng <span className="break-all">{userId}</span> sẽ mất vai
-            trò và toàn bộ quyền bổ sung tại khu trọ này. Quyền tại khu trọ khác
-            được giữ nguyên.
-          </>
-        }
-        onCancel={() => setConfirmation(null)}
-        onConfirm={() => {
-          if (confirmation && !disabled) mutation.mutate(confirmation);
-        }}
-      />
-    </form>
+        <ConfirmChange
+          open={Boolean(confirmation)}
+          busy={mutation.isPending}
+          title={`Gỡ thành viên khỏi ${scope.context.property?.name ?? 'khu trọ'}?`}
+          description={
+            <>
+              Người dùng <span className="break-all">{userId}</span> sẽ mất vai
+              trò và toàn bộ quyền bổ sung tại khu trọ này. Quyền tại khu trọ
+              khác được giữ nguyên.
+            </>
+          }
+          onCancel={() => setConfirmation(null)}
+          onConfirm={() => {
+            if (confirmation && !disabled) mutation.mutate(confirmation);
+          }}
+        />
+      </form>
+    </AccessPage>
   );
 };
 export const MemberEditor = () => {
@@ -440,21 +425,25 @@ export const MemberEditor = () => {
     queryFn: ({ signal }) => accessApi.roles(scope.propertyId!, signal),
     enabled,
   });
+  if (
+    enabled &&
+    member.data &&
+    roles.data &&
+    ![403, 404].includes((member.error as ApiError | null)?.status ?? 0)
+  ) {
+    return (
+      <MemberForm
+        key={`${scope.propertyId}:${userId}`}
+        initial={member.data}
+        roles={roles.data}
+        userId={userId}
+      />
+    );
+  }
   return (
     <AccessPage title="Phân quyền thành viên" back>
       {!enabled ? (
-        <>
-          <ForbiddenState />
-        </>
-      ) : member.data &&
-        roles.data &&
-        ![403, 404].includes((member.error as ApiError | null)?.status ?? 0) ? (
-        <MemberForm
-          key={`${scope.propertyId}:${userId}`}
-          initial={member.data}
-          roles={roles.data}
-          userId={userId}
-        />
+        <ForbiddenState />
       ) : (
         <QueryState
           pending={member.isPending || roles.isPending}

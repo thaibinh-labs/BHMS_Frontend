@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, Trash2 } from 'lucide-react';
-import * as React from 'react';
+import { Trash2 } from 'lucide-react';
 import { type UseFormReturn } from 'react-hook-form';
 
 import { Button, IconHoverUnderline } from '@/components/ui/button';
@@ -19,10 +18,9 @@ import { accessKeys } from '@/lib/query-keys';
 import { accessApi } from '../api/access';
 import type { Capability, UserAccessWrite } from '../api/access-contracts';
 import { useAccessScope } from '../hooks/use-access-scope';
-import { canAssignRole, resultingPermissions } from '../lib/access-policy';
+import { canAssignRole } from '../lib/access-policy';
 
-import { PermissionPicker } from './access-common';
-import { PermissionDetails } from './permission-details';
+import { AssignmentPermissions } from './assignment-permissions';
 import { PropertyPicker } from './property-picker';
 
 export const AssignmentEditor = ({
@@ -52,12 +50,6 @@ export const AssignmentEditor = ({
       shouldValidate: true,
     });
   const fieldError = form.formState.errors.assignments?.[index];
-  const permissions = React.useRef<HTMLDetailsElement>(null);
-  React.useLayoutEffect(() => {
-    if (fieldError?.extraCapabilities && permissions.current)
-      permissions.current.open = true;
-  }, [fieldError?.extraCapabilities]);
-  const effective = resultingPermissions(role, assignment.extraCapabilities);
   return (
     <fieldset
       disabled={disabled}
@@ -81,7 +73,7 @@ export const AssignmentEditor = ({
           </IconHoverUnderline>
         </Button>
       </div>
-      <div className="grid min-w-0 gap-toolbar md:grid-cols-2 mt-3">
+      <div className="mt-3 grid min-w-0 gap-toolbar md:grid-cols-2">
         <div className="min-w-0 space-y-2">
           <label
             htmlFor={`field-assignments.${index}.propertyId`}
@@ -167,68 +159,25 @@ export const AssignmentEditor = ({
           />
         </div>
       </div>
-      <div className="mt-form space-y-3">
-        <p className="text-right text-metadata text-muted-foreground">
-          {role
-            ? `Từ vai trò: ${new Set(role.capabilities).size} · Bổ sung: ${new Set(assignment.extraCapabilities).size} · Hiệu lực: ${effective.length}`
-            : roles.isFetching
-              ? 'Đang tải vai trò…'
-              : 'Chọn vai trò hợp lệ để xem quyền'}
-        </p>
-        <PermissionDetails
-          title="Quyền từ vai trò"
-          keys={role?.capabilities ?? []}
+      <div className="mt-form">
+        <AssignmentPermissions
+          inherited={role?.capabilities ?? []}
+          additional={assignment.extraCapabilities}
           metadata={metadata}
+          ready={Boolean(role) && !roles.isError && !roles.isFetching}
+          disabled={disabled}
+          ceiling={metadata
+            .filter((item) => item.propertyEligible)
+            .map((item) => item.key)}
+          fieldId={`field-assignments.${index}.extraCapabilities`}
+          errorId={`assignment-grants-error-${index}`}
+          error={fieldError?.extraCapabilities?.message}
+          onChange={(keys) =>
+            form.setValue(`assignments.${index}.extraCapabilities`, keys, {
+              shouldDirty: true,
+            })
+          }
         />
-        <details
-          ref={permissions}
-          className="group min-w-0 rounded-control border"
-        >
-          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-control px-3 py-2 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:text-primary-active">
-            <span>
-              Quyền bổ sung ({new Set(assignment.extraCapabilities).size})
-            </span>
-            <ChevronDown
-              aria-hidden="true"
-              className="size-4 shrink-0 group-open:rotate-180"
-            />
-          </summary>
-          <div className="border-t p-3">
-            <div
-              id={`field-assignments.${index}.extraCapabilities`}
-              tabIndex={-1}
-              role="group"
-              aria-label="Quyền bổ sung"
-              aria-describedby={`assignment-grants-error-${index}`}
-            >
-              <PermissionPicker
-                invalid={Boolean(fieldError?.extraCapabilities)}
-                describedBy={`assignment-grants-error-${index}`}
-                metadata={metadata.filter((item) => item.propertyEligible)}
-                value={assignment.extraCapabilities}
-                baseline={role?.capabilities}
-                additionalOnly
-                ceiling={metadata
-                  .filter((item) => item.propertyEligible)
-                  .map((item) => item.key)}
-                disabled={disabled || !role}
-                onChange={(keys) =>
-                  form.setValue(
-                    `assignments.${index}.extraCapabilities`,
-                    keys,
-                    {
-                      shouldDirty: true,
-                    },
-                  )
-                }
-              />
-            </div>
-            <FieldError
-              id={`assignment-grants-error-${index}`}
-              message={fieldError?.extraCapabilities?.message}
-            />
-          </div>
-        </details>
       </div>
     </fieldset>
   );

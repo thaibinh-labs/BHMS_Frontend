@@ -27,9 +27,10 @@ route registration, migration, dependency or DEC-074 policy change is included.
 - Role update previews show added/removed keys, activity changes and shared/local
   impact scope. Global access previews show Owner transitions and changed/removed
   assignments/grants. No authoritative affected-user count or impact API is invented.
-- Staging Owner promotion clears operational draft rows. Toggling back does not
-  silently restore them; guarded Cancel/reload remains an explicit discard choice.
-  Complete replacement still includes every untouched assignment.
+- Owner promotion retains operational rows in the latest draft until Save.
+  Toggling back restores unsaved assignments and grants; Cancel restores the saved
+  baseline. Saving Owner still sends no assignments and adopts the server result.
+  This supersedes the destructive staging behavior recorded in the original run.
 - Overlapping explicit grants can be removed independently while the inherited
   permission stays checked/effective. Remaining explicit overlaps are preserved.
 - Authority is rechecked before commands and on explicit editor reload. Delegated

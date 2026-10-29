@@ -106,6 +106,8 @@ for (const kind of ['role', 'member'] as const) {
       `/app/access/${target}?propertyId=${propertyId}`,
       'delegate',
     );
+    if (kind === 'member')
+      await page.getByText(/^Quyền bổ sung \(\d+\)$/).click();
     await expect(grant(page)).toBeEnabled();
     await expect(saveButton(page)).toBeDisabled();
     await expect(saveButton(page)).toBeDisabled();
@@ -146,6 +148,8 @@ for (const kind of ['role', 'member'] as const) {
       `/app/access/${target}?propertyId=${propertyId}`,
       'delegate',
     );
+    if (kind === 'member')
+      await page.getByText(/^Quyền bổ sung \(\d+\)$/).click();
     await expect(grant(page)).toBeEnabled();
     await grant(page).check();
     await faults(
@@ -270,6 +274,7 @@ test('unchanged membership removal is a separate scoped command', async ({
     `/app/access/members/${memberId}?propertyId=${propertyId}`,
     'delegate',
   );
+  await page.getByText(/^Quyền bổ sung \(\d+\)$/).click();
   await expect(grant(page)).toBeEnabled();
   await expect(saveButton(page)).toBeDisabled();
   await page
@@ -352,6 +357,7 @@ for (const width of [320, 1280]) {
       `/app/access/members/${memberId}?propertyId=${propertyId}`,
       'delegate',
     );
+    await page.getByText(/^Quyền bổ sung \(\d+\)$/).click();
     await expect(grant(page)).toBeEnabled();
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     await expect(
@@ -475,6 +481,7 @@ test('removed membership blocks replay after failed revalidation without inline 
     `/app/access/members/${memberId}?propertyId=${propertyId}`,
     'delegate',
   );
+  await page.getByText(/^Quyền bổ sung \(\d+\)$/).click();
   await expect(grant(page)).toBeEnabled();
   let reads = 0;
   let writes = 0;

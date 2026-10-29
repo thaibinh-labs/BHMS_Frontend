@@ -191,13 +191,14 @@ export const AppShell = ({
                   <ChevronDown className="hidden size-4 shrink-0 md:block" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuLabel>
+              <DropdownMenuContent align="end" className="w-64 p-2 sm:w-72">
+                <DropdownMenuLabel className="p-3 [overflow-wrap:anywhere]">
                   {actor?.displayName ?? 'Chưa đăng nhập'}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 {actor?.isActive && onChangePassword && (
                   <DropdownMenuItem
+                    className="min-h-12 px-3"
                     onSelect={() => {
                       // Let the menu release its modal focus scope before opening a dialog.
                       window.setTimeout(onChangePassword, 0);
@@ -207,6 +208,7 @@ export const AppShell = ({
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem
+                  className="min-h-12 px-3"
                   disabled={isSigningOut}
                   onSelect={() => {
                     if (guard) guard.requestAction(() => void handleSignOut());

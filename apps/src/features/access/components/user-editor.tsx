@@ -93,7 +93,6 @@ const UserForm = ({
               form.setValue('isGlobalOwner', checked === true, {
                 shouldDirty: true,
               });
-              if (checked === true) rows.replace([]);
             }}
           />
           Owner toàn hệ thống
@@ -105,8 +104,9 @@ const UserForm = ({
       </div>
       {values.isGlobalOwner ? (
         <p className="text-sm text-muted-foreground">
-          Owner có phạm vi toàn hệ thống. Phân quyền vận hành theo khu trọ sẽ
-          được gỡ khi lưu.
+          Owner có phạm vi toàn hệ thống. Danh sách khu trọ được giữ trong bản
+          nháp khi chuyển lại, nhưng phân quyền theo khu trọ sẽ được gỡ khi lưu
+          Owner.
         </p>
       ) : (
         <div

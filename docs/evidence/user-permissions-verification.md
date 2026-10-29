@@ -71,3 +71,46 @@ Verification for this follow-up:
 - Follow-up full lint passed with zero errors and 73 existing warnings.
 - Expanded screenshots at 375px and 1440px were visually inspected; both
   responsive layout scenarios passed again. Final tooling types and diff checks passed.
+
+
+## Shared assignment pattern and Owner draft correction
+
+Creation, global Access editing, the embedded User Detail access panel, and
+property member editing now use the Access-owned `AssignmentPermissions` control.
+Its inputs are role/additional keys, capability metadata, readiness, disabled
+state, delegation ceiling, field/error IDs, inline error, and a change callback.
+Requests, draft state, validation, revisions, and authority remain caller-owned.
+The creation review remains a read-only summary.
+
+All editors show separate role and additional disclosures and unique effective
+counts. Existing explicit overlaps stay removable without removing inherited
+access. Role changes preserve explicit grants; grant errors open their section.
+Creation reuses this control through the existing onboarding public interface.
+
+Selecting Owner hides assignments without deleting the latest draft. Toggling
+back restores additions, removals, role selections, and extra grants. Unchanged
+round trips produce no write. Cancel returns to the saved baseline; failed saves
+and confirmation dismissal retain drafts. A successful Owner save sends
+`assignments: []` and replaces the baseline with the server response. This replaces
+the earlier regression expectation that Owner staging destroys assignment rows.
+
+Verification includes focused integration/component tests for overlaps, delegation
+ceilings, readiness, error disclosure, embedded editing, repeated Owner toggles,
+failed-save/Cancel recovery, and successful conversion. Chromium checks cover all
+three editor contexts at 375px and 1440px, keyboard disclosure activation, and no
+horizontal overflow, alongside existing member and creation workflows. These are
+local frontend/MSW checks; live backend acceptance was not performed.
+
+
+Final local results for this correction:
+
+- Vitest: 72 passed across Access integration (43), Users workflows (24), and the
+  shared assignment control (5).
+- Chromium: 47 distinct scenarios verified across the Access patterns/integration,
+  Users workflows, and new responsive assignment suites. Initial failures were
+  outdated disclosure selectors and a new test focusing a summary child span;
+  the corrected existing scenarios and all six new layouts passed on rerun.
+- Application/tooling types and 40 architecture-boundary checks passed.
+- Full lint passed with no errors (80 nonblocking warnings); changed-file lint
+  passed again after final edits. `git diff --check` passed.
+- Editor screenshots at 375px and 1440px were visually inspected.
