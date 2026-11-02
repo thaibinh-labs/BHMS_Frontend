@@ -3,6 +3,8 @@ import { Link } from 'react-router';
 
 import { FormActionBar } from '@/components/layouts';
 import { Button } from '@/components/ui/button';
+import { confirmationFieldsClassName } from '@/components/ui/dialog';
+import { standaloneLinkDecoration } from '@/components/ui/link';
 import type { Floor } from '@/features/properties/api/hierarchy-contracts';
 import {
   useRoomForm,
@@ -66,7 +68,11 @@ export const RoomEditorBody = ({
         )}
         <fieldset
           disabled={busy || committed || Boolean(created)}
-          className="grid gap-x-4 gap-y-3 sm:grid-cols-2"
+          className={
+            mode === 'lifecycle'
+              ? confirmationFieldsClassName
+              : 'grid gap-x-4 gap-y-3 sm:grid-cols-2'
+          }
         >
           {mode === 'lifecycle' ? (
             <RoomLifecycleFields controller={controller} />
@@ -95,7 +101,7 @@ export const RoomEditorBody = ({
               </Button>
               {!busy && savedHref && (
                 <Link
-                  className="inline-flex min-h-11 items-center text-primary underline"
+                  className={`inline-flex min-h-11 items-center text-primary ${standaloneLinkDecoration}`}
                   to={savedHref}
                 >
                   Xem phòng đã lưu

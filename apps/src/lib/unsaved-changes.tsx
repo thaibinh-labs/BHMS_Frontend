@@ -12,6 +12,7 @@ import {
   AlertDialogFooter,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { confirmationFooterClassName } from '@/components/ui/dialog';
 
 type Entry = { dirty: boolean; busy: boolean };
 export type NavigationLocation = {
@@ -145,7 +146,7 @@ export const UnsavedChangesProvider = ({
                 : 'Các thay đổi chưa lưu sẽ bị bỏ khi bạn tiếp tục.'}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
+          <AlertDialogFooter className={confirmationFooterClassName}>
             <AlertDialogCancel asChild>
               <Button type="button" variant="secondary" onClick={cancel}>
                 Ở lại

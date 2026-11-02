@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 
 import { DataTable, TablePrimaryLink } from '@/components/data-display';
 import { Button, IconHoverUnderline } from '@/components/ui/button';
+import { standaloneLinkDecoration } from '@/components/ui/link';
 import {
   Tooltip,
   TooltipContent,
@@ -118,7 +119,7 @@ export const RoomResults = ({
             className="min-w-0 space-y-2 rounded-card border p-4 [overflow-wrap:anywhere]"
           >
             <Link
-              className="inline-flex min-h-11 items-center font-medium text-primary underline"
+              className={`inline-flex min-h-11 items-center font-medium text-primary ${standaloneLinkDecoration}`}
               to={href(item)}
             >
               {item.code} · {item.typeLabel}

@@ -1,4 +1,8 @@
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+  ConfirmationFieldGroup,
+  confirmationLabelClassName,
+} from '@/components/ui/dialog';
 import { FieldError } from '@/components/ui/form/field-error';
 import { InputField } from '@/components/ui/form/input-field';
 import { useRoomForm } from '@/features/properties/rooms/hooks/use-room-form';
@@ -19,21 +23,20 @@ export const RoomLifecycleFields = ({
   } = controller;
   return (
     <>
-      <p className="sm:col-span-2">
-        Xác nhận thay đổi trạng thái phòng {snapshot?.code}.
-      </p>
+      <p>Xác nhận thay đổi trạng thái phòng {snapshot?.code}.</p>
       <InputField
         name="reason"
+        reserveErrorSpace={false}
         label="Lý do"
         value={reason}
         error={command.errors.reason}
         maxLength={500}
         onChange={(e) => setReason(e.target.value)}
       />
-      <div>
+      <ConfirmationFieldGroup>
         <label
           htmlFor="field-confirmation"
-          className="flex min-h-11 cursor-pointer items-center gap-3"
+          className={`${confirmationLabelClassName} cursor-pointer`}
         >
           <Checkbox
             id="field-confirmation"
@@ -47,11 +50,13 @@ export const RoomLifecycleFields = ({
           />
           Tôi xác nhận thao tác.
         </label>
-        <FieldError
-          id="error-confirmation"
-          message={command.errors.confirmation}
-        />
-      </div>
+        {command.errors.confirmation && (
+          <FieldError
+            id="error-confirmation"
+            message={command.errors.confirmation}
+          />
+        )}
+      </ConfirmationFieldGroup>
     </>
   );
 };

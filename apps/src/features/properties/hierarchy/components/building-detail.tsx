@@ -5,6 +5,7 @@ import { Link, useLocation } from 'react-router';
 
 import { PageShell, backToListAction } from '@/components/layouts';
 import { QueryState } from '@/components/states';
+import { standaloneLinkDecoration } from '@/components/ui/link';
 import { auditEntry } from '@/config/audit-entry';
 import { buildingsApi } from '@/features/properties/api/building-queries';
 import { BuildingDialog } from '@/features/properties/hierarchy/components/building-form';
@@ -178,7 +179,7 @@ export const BuildingDetail = ({
                 </HierarchyFact>
                 <HierarchyFact label="Khu trọ">
                   <Link
-                    className="inline-flex min-h-11 max-w-full items-center text-primary underline underline-offset-4"
+                    className={`inline-flex min-h-11 max-w-full items-center text-primary ${standaloneLinkDecoration}`}
                     to={back}
                   >
                     {context.property?.name}

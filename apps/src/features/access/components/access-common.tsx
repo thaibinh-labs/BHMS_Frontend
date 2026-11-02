@@ -4,7 +4,11 @@ import * as React from 'react';
 import { EmptyState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { FormDialog, FormDialogFooter } from '@/components/ui/dialog';
+import {
+  FormDialog,
+  FormDialogFooter,
+  confirmationFooterClassName,
+} from '@/components/ui/dialog';
 
 import type { Capability } from '../api/access-contracts';
 import { capabilityLabel } from '../lib/access-policy';
@@ -264,7 +268,7 @@ export const ConfirmChange = ({
     busy={busy}
     close={onCancel}
   >
-    <FormDialogFooter>
+    <FormDialogFooter className={confirmationFooterClassName}>
       <Button
         type="button"
         variant="outline"

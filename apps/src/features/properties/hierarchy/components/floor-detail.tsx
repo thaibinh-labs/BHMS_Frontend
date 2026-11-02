@@ -5,6 +5,7 @@ import { Link, useLocation } from 'react-router';
 
 import { PageShell, backToListAction } from '@/components/layouts';
 import { QueryState } from '@/components/states';
+import { standaloneLinkDecoration } from '@/components/ui/link';
 import { auditEntry } from '@/config/audit-entry';
 import { buildingsApi } from '@/features/properties/api/building-queries';
 import { floorsApi } from '@/features/properties/api/floor-queries';
@@ -202,7 +203,7 @@ export const FloorDetail = ({
               <dl className="divide-y">
                 <HierarchyFact label="Khu trọ">
                   <Link
-                    className="inline-flex min-h-11 max-w-full items-center text-primary underline underline-offset-4"
+                    className={`inline-flex min-h-11 max-w-full items-center text-primary ${standaloneLinkDecoration}`}
                     to={propertyHref(propertyId)}
                   >
                     {context.property?.name}
@@ -210,7 +211,7 @@ export const FloorDetail = ({
                 </HierarchyFact>
                 <HierarchyFact label="Tòa nhà">
                   <Link
-                    className="inline-flex min-h-11 max-w-full items-center text-primary underline underline-offset-4"
+                    className={`inline-flex min-h-11 max-w-full items-center text-primary ${standaloneLinkDecoration}`}
                     to={buildingHref(propertyId, buildingId)}
                   >
                     {parent.data?.code} · {parent.data?.name}

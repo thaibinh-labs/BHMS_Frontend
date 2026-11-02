@@ -6,6 +6,8 @@ import {
   FormDialog,
   FormDialogBody,
   FormDialogFooter,
+  confirmationLabelClassName,
+  confirmationFooterClassName,
 } from '@/components/ui/dialog';
 import { useDirtyForm } from '@/lib/unsaved-changes';
 
@@ -134,7 +136,7 @@ export const AccountAction = ({
 
           <fieldset
             disabled={!active || command.busy || blocked}
-            className="grid gap-4 border-0 p-0"
+            className="grid gap-form border-0 p-0"
           >
             {action === 'password' && (
               <PasswordFields
@@ -154,7 +156,7 @@ export const AccountAction = ({
               value={reason}
               onChange={(event) => setReason(event.target.value)}
             />
-            <label className="flex min-h-11 items-center gap-3 text-sm">
+            <label className={confirmationLabelClassName}>
               <input
                 type="checkbox"
                 checked={confirmed}
@@ -164,7 +166,7 @@ export const AccountAction = ({
             </label>
           </fieldset>
         </FormDialogBody>
-        <FormDialogFooter>
+        <FormDialogFooter className={confirmationFooterClassName}>
           <Button
             type="button"
             variant="outline"

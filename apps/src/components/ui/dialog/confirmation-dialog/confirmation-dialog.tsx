@@ -8,11 +8,14 @@ import { useDisclosure } from '@/hooks/use-disclosure';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from '../dialog';
+
+import { confirmationFooterClassName } from './confirmation-fields';
 
 export type ConfirmationDialogProps = {
   triggerButton: React.ReactElement;
@@ -35,6 +38,7 @@ export const ConfirmationDialog = ({
 }: ConfirmationDialogProps) => {
   const { close, open, isOpen } = useDisclosure();
   const cancelButtonRef = React.useRef(null);
+  const descriptionId = React.useId();
 
   useEffect(() => {
     if (isDone) {
@@ -54,32 +58,38 @@ export const ConfirmationDialog = ({
       }}
     >
       <DialogTrigger asChild>{triggerButton}</DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
-        <DialogHeader className="flex">
+      <DialogContent
+        className="grid-cols-1 gap-form [overflow-wrap:anywhere] sm:max-w-[425px]"
+        aria-describedby={body ? descriptionId : undefined}
+      >
+        <DialogHeader className="min-w-0">
           <DialogTitle className="flex items-center gap-2">
-            {' '}
             {icon === 'danger' && (
               <CircleAlert
-                className="size-6 text-destructive-text"
+                className="size-6 shrink-0 text-destructive-text"
                 aria-hidden="true"
               />
             )}
             {icon === 'info' && (
-              <Info className="size-6 text-information" aria-hidden="true" />
+              <Info
+                className="size-6 shrink-0 text-information"
+                aria-hidden="true"
+              />
             )}
-            {title}
+            <span className="min-w-0 [overflow-wrap:anywhere]">{title}</span>
           </DialogTitle>
         </DialogHeader>
 
-        <div className="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-left">
-          {body && (
-            <div className="mt-2">
-              <p>{body}</p>
-            </div>
-          )}
-        </div>
+        {body && (
+          <DialogDescription
+            id={descriptionId}
+            className="[overflow-wrap:anywhere]"
+          >
+            {body}
+          </DialogDescription>
+        )}
 
-        <DialogFooter>
+        <DialogFooter className={confirmationFooterClassName}>
           <Button
             type="button"
             ref={cancelButtonRef}

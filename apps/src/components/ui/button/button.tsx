@@ -2,6 +2,7 @@ import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import * as React from 'react';
 
+import { standaloneLinkDecoration } from '@/components/ui/link/link-decoration';
 import { cn } from '@/utils/cn';
 
 import { Spinner } from '../spinner';
@@ -19,7 +20,7 @@ const buttonVariants = cva(
           'border border-input bg-card text-foreground hover:bg-secondary',
         secondary: 'bg-secondary text-secondary-foreground hover:bg-accent/40',
         ghost: 'bg-transparent text-foreground hover:bg-secondary',
-        link: 'text-primary underline-offset-4 hover:underline',
+        link: `text-primary ${standaloneLinkDecoration}`,
       },
       size: {
         default: 'h-control px-3.5 py-2',

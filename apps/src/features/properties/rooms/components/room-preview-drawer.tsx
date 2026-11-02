@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router';
 
 import { EmptyState, ForbiddenState, QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
+import { standaloneLinkDecoration } from '@/components/ui/link';
 import {
   Sheet,
   SheetContent,
@@ -157,14 +158,14 @@ export const RoomPreviewDrawer = ({
                         </>
                       )}
                       <Link
-                        className="inline-flex min-h-11 items-center text-primary underline"
+                        className={`inline-flex min-h-11 items-center text-primary ${standaloneLinkDecoration}`}
                         to={roomHref(propertyId, item.id, background)}
                       >
                         Mở trang chi tiết
                       </Link>
                       {context.can('audit.read') && (
                         <Link
-                          className="inline-flex min-h-11 items-center text-primary underline"
+                          className={`inline-flex min-h-11 items-center text-primary ${standaloneLinkDecoration}`}
                           to={auditEntry(
                             propertyId,
                             'Room',

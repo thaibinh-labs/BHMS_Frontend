@@ -68,3 +68,31 @@ without copying its illustrative business records or proposed unreleased flows.
 Shared type roles include `text-page-title` (20/28), `text-section-title` (17/24),
 `text-body` (14/21), and `text-metadata` (12/18). Page width values and sticky
 geometry live in index.css; Tailwind exposes matching max-width utilities.
+
+## Links and confirmation layouts
+
+- Use `standaloneLinkDecoration` from `@/components/ui/link` for standalone text
+  links and link-style actions: no underline at rest, underline on hover and
+  `focus-visible`. `Button variant="link"`, shared `Link`, and `TablePrimaryLink`
+  apply this convention. Table identity cells may keep decoration limited to the
+  primary label through their existing group hover/focus classes.
+- Use `proseLinkDecoration` for links embedded in sentences or paragraphs so they
+  remain underlined at rest. Select context explicitly; do not apply a global
+  anchor rule or change sidebar, tab, breadcrumb, tile, or scope navigation.
+- Preserve existing colors, focus indicators, active states, and disabled/loading
+  semantics when sharing decoration. The helpers only control text decoration.
+- Confirmation forms use `confirmationFieldsClassName` for a single-column
+  `gap-form` layout and `confirmationLabelClassName` for acknowledgement labels
+  with `gap-toolbar` and a 44px minimum target. `ConfirmationFieldGroup` keeps a
+  control and its feedback together with an 8px internal gap.
+- Use `InputField reserveErrorSpace={false}` and conditional `FieldError` elements
+  in compact confirmations. Errors remain directly below their controls, grow
+  with their text, retain stable IDs and conditional `aria-describedby`, and use
+  the existing alert announcement. Do not alter validation or the default error
+  reservation in create/edit forms.
+- Reuse `confirmationFooterClassName` for confirmation footers with wrapping
+  labels and 44px minimum button targets. Preserve DOM/action order, dialog roles,
+  initial focus, pending-state exit restrictions, and dismissal behavior.
+- Lifecycle dialogs use `max-w-lg`; create/edit dialog widths and layouts retain
+  their existing values. Test long text, narrow/short viewports, and actual 200%
+  browser zoom before accepting visual changes.

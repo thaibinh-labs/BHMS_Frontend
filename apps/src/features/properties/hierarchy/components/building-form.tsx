@@ -6,6 +6,11 @@ import {
   backToListAction,
 } from '@/components/layouts';
 import { QueryState } from '@/components/states';
+import {
+  ConfirmationFieldGroup,
+  confirmationFieldsClassName,
+  confirmationLabelClassName,
+} from '@/components/ui/dialog';
 import { FieldError } from '@/components/ui/form/field-error';
 import { InputField as PropertyField } from '@/components/ui/form/input-field';
 import type { Building } from '@/features/properties/api/hierarchy-contracts';
@@ -134,7 +139,9 @@ const BuildingForm = ({
         <fieldset
           disabled={busy || Boolean(created)}
           className={
-            mode === 'lifecycle' ? 'space-y-4' : 'grid gap-4 sm:grid-cols-2'
+            mode === 'lifecycle'
+              ? confirmationFieldsClassName
+              : 'grid gap-4 sm:grid-cols-2'
           }
         >
           {mode === 'lifecycle' ? (
@@ -146,34 +153,39 @@ const BuildingForm = ({
               <PropertyField
                 label="Lý do"
                 name="reason"
+                reserveErrorSpace={false}
                 value={reason}
                 maxLength={500}
                 error={command.errors.reason}
                 onChange={(event) => setReason(event.target.value)}
               />
-              <label
-                className="flex min-h-11 items-center gap-3"
-                htmlFor="field-confirmation"
-              >
-                <input
-                  id="field-confirmation"
-                  name="confirmation"
-                  type="checkbox"
-                  checked={confirmed}
-                  onChange={(event) => setConfirmed(event.target.checked)}
-                  aria-invalid={Boolean(command.errors.confirmation)}
-                  aria-describedby={
-                    command.errors.confirmation
-                      ? 'error-confirmation'
-                      : undefined
-                  }
-                />
-                Tôi xác nhận thao tác với tòa nhà này.
-              </label>
-              <FieldError
-                id="error-confirmation"
-                message={command.errors.confirmation}
-              />
+              <ConfirmationFieldGroup>
+                <label
+                  className={confirmationLabelClassName}
+                  htmlFor="field-confirmation"
+                >
+                  <input
+                    id="field-confirmation"
+                    name="confirmation"
+                    type="checkbox"
+                    checked={confirmed}
+                    onChange={(event) => setConfirmed(event.target.checked)}
+                    aria-invalid={Boolean(command.errors.confirmation)}
+                    aria-describedby={
+                      command.errors.confirmation
+                        ? 'error-confirmation'
+                        : undefined
+                    }
+                  />
+                  Tôi xác nhận thao tác với tòa nhà này.
+                </label>
+                {command.errors.confirmation && (
+                  <FieldError
+                    id="error-confirmation"
+                    message={command.errors.confirmation}
+                  />
+                )}
+              </ConfirmationFieldGroup>
             </>
           ) : (
             <>
@@ -239,6 +251,7 @@ const BuildingForm = ({
       busy={busy}
       close={() => leave()}
       restoreFocus={restoreFocus}
+      className={mode === 'lifecycle' ? 'max-w-lg' : undefined}
     >
       {form}
     </HierarchyFormDialog>

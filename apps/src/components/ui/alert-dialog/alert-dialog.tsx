@@ -51,7 +51,7 @@ const AlertDialogFooter = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      'flex flex-col-reverse gap-3 sm:flex-row sm:justify-end',
+      'flex flex-col-reverse gap-toolbar sm:flex-row sm:justify-end',
       className,
     )}
     {...props}
@@ -93,11 +93,7 @@ const AlertDialogCancel = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Cancel
     ref={ref}
-    className={cn(
-      buttonVariants({ variant: 'secondary' }),
-      'mt-2 sm:mt-0',
-      className,
-    )}
+    className={cn(buttonVariants({ variant: 'secondary' }), className)}
     {...props}
   />
 ));

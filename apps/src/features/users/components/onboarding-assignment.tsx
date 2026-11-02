@@ -4,7 +4,11 @@ import { Link } from 'react-router';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button, IconHoverUnderline } from '@/components/ui/button';
-import { FormDialog, FormDialogFooter } from '@/components/ui/dialog';
+import {
+  FormDialog,
+  FormDialogFooter,
+  confirmationFooterClassName,
+} from '@/components/ui/dialog';
 import { FieldError } from '@/components/ui/form/field-error';
 import {
   Select,
@@ -275,7 +279,7 @@ export const AssignmentRow = ({
         open={Boolean(nextProperty)}
         close={() => setNextProperty(undefined)}
       >
-        <FormDialogFooter>
+        <FormDialogFooter className={confirmationFooterClassName}>
           <Button
             type="button"
             variant="outline"

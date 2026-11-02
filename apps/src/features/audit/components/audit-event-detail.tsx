@@ -7,6 +7,7 @@ import { DataTable, StatusBadge } from '@/components/data-display';
 import { PageShell, PageSection, backToListAction } from '@/components/layouts';
 import { ApiErrorState, EmptyState, LoadingState } from '@/components/states';
 import { Card } from '@/components/ui/card';
+import { standaloneLinkDecoration } from '@/components/ui/link';
 import { auditHref } from '@/config/audit-navigation';
 import type { ApiError } from '@/lib/api-error';
 import { auditKeys } from '@/lib/query-keys';
@@ -55,8 +56,7 @@ const Fact = ({
     </dd>
   </div>
 );
-const relatedLink =
-  'inline-flex min-h-11 items-center rounded-control text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const relatedLink = `inline-flex min-h-11 items-center rounded-control text-sm font-medium text-primary ${standaloneLinkDecoration} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`;
 
 export const AuditEventDetail = () => {
   const { actor } = useSession();

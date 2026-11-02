@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 
+import { standaloneLinkDecoration } from '@/components/ui/link';
 import type { RoomRead } from '@/features/properties/api/room-contracts';
 import {
   buildingHref,
@@ -32,7 +33,7 @@ export const RoomDetailContent = ({
             {item.buildingId ? (
               <>
                 <Link
-                  className="text-primary underline"
+                  className={`inline-flex min-h-touch max-w-full items-center text-primary ${standaloneLinkDecoration}`}
                   to={buildingHref(propertyId, item.buildingId, returnTo)}
                 >
                   {item.buildingName ?? 'Tòa nhà'}
@@ -42,7 +43,7 @@ export const RoomDetailContent = ({
                     {' '}
                     ·{' '}
                     <Link
-                      className="text-primary underline"
+                      className={`inline-flex min-h-touch max-w-full items-center text-primary ${standaloneLinkDecoration}`}
                       to={floorHref(
                         propertyId,
                         item.buildingId,
