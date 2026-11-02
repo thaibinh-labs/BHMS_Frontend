@@ -4,6 +4,7 @@ import { apiRoutes } from '@/lib/api-routes';
 import {
   parseRoom,
   roomCreateSchema,
+  roomIdentifierSchema,
   roomLifecycleSchema,
   roomListInputSchema,
   roomMutationSchema,
@@ -24,11 +25,14 @@ export const roomsApi = {
   ) => {
     const page = parseRoom(
       roomPageSchema,
-      await api.get<unknown>(apiRoutes.rooms.collection(propertyId), {
-        params: roomListInputSchema.parse(input),
-        signal,
-        lossless: true,
-      }),
+      await api.get<unknown>(
+        apiRoutes.rooms.collection(roomIdentifierSchema.parse(propertyId)),
+        {
+          params: roomListInputSchema.parse(input),
+          signal,
+          lossless: true,
+        },
+      ),
     );
     for (const item of page.items)
       parseRoom(roomReadSchema, item, { propertyId });
@@ -37,17 +41,23 @@ export const roomsApi = {
   detail: async (propertyId: string, id: string, signal?: AbortSignal) =>
     parseRoom(
       roomReadSchema,
-      await api.get<unknown>(apiRoutes.rooms.detail(propertyId, id), {
-        signal,
-        lossless: true,
-      }),
+      await api.get<unknown>(
+        apiRoutes.rooms.detail(
+          roomIdentifierSchema.parse(propertyId),
+          roomIdentifierSchema.parse(id),
+        ),
+        {
+          signal,
+          lossless: true,
+        },
+      ),
       { id, propertyId },
     ),
   create: async (propertyId: string, input: RoomCreate) =>
     parseRoom(
       roomMutationSchema,
       await api.post<unknown>(
-        apiRoutes.rooms.collection(propertyId),
+        apiRoutes.rooms.collection(roomIdentifierSchema.parse(propertyId)),
         roomCreateSchema.parse(input),
         { lossless: true },
       ),
@@ -57,7 +67,10 @@ export const roomsApi = {
     parseRoom(
       roomMutationSchema,
       await api.put<unknown>(
-        apiRoutes.rooms.detail(propertyId, id),
+        apiRoutes.rooms.detail(
+          roomIdentifierSchema.parse(propertyId),
+          roomIdentifierSchema.parse(id),
+        ),
         roomUpdateSchema.parse(input),
         { lossless: true },
       ),
@@ -67,7 +80,10 @@ export const roomsApi = {
     parseRoom(
       roomMutationSchema,
       await api.post<unknown>(
-        apiRoutes.rooms.deactivate(propertyId, id),
+        apiRoutes.rooms.deactivate(
+          roomIdentifierSchema.parse(propertyId),
+          roomIdentifierSchema.parse(id),
+        ),
         roomLifecycleSchema.parse(input),
         { lossless: true },
       ),
@@ -77,7 +93,10 @@ export const roomsApi = {
     parseRoom(
       roomMutationSchema,
       await api.post<unknown>(
-        apiRoutes.rooms.reactivate(propertyId, id),
+        apiRoutes.rooms.reactivate(
+          roomIdentifierSchema.parse(propertyId),
+          roomIdentifierSchema.parse(id),
+        ),
         roomLifecycleSchema.parse(input),
         { lossless: true },
       ),

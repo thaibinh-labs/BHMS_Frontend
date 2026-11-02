@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './mock-test';
+import { chooseStructureFloor } from './structure-test-helpers';
 
 const P = '10000000-0000-4000-8000-000000000001';
 const B = '30000000-0000-4000-8000-000000000001';
@@ -37,10 +38,21 @@ for (const width of [375, 768, 1024, 1440]) {
           status: 'active',
           version: 1,
         });
+        const otherFloorId = '40000000-0000-4000-8000-000000000002';
+        fixtures.mockFloors.push({
+          id: otherFloorId,
+          propertyId: p,
+          buildingId: b,
+          code: 'F2',
+          name: 'Tầng 2',
+          displayOrder: 2,
+          status: 'active',
+          version: 1,
+        });
         fixtures.mockRooms.push(
           ...[
             { code: 'P0', buildingId: null, floorId: null },
-            { code: 'B0', buildingId: b, floorId: null },
+            { code: 'B0', buildingId: b, floorId: otherFloorId },
             { code: 'F0', buildingId: b, floorId: f },
           ].map((room, index) => ({
             ...room,
@@ -83,6 +95,7 @@ for (const width of [375, 768, 1024, 1440]) {
       page.getByRole('link', { name: 'B0 · Standard', exact: true }),
     ).toBeVisible();
     await overflow(page);
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({
       path: info.outputPath(`property-rooms-${width}.png`),
       fullPage: true,
@@ -92,13 +105,38 @@ for (const width of [375, 768, 1024, 1440]) {
     await page.getByRole('tab', { name: 'Theo cấu trúc', exact: true }).click();
     await expect(page).toHaveURL(/tab=structure/);
     await page.getByLabel('Tìm tòa nhà', { exact: true }).fill('B1');
-    await expect(page).toHaveURL(/q=B1/);
+    await expect(page).toHaveURL(/structureBuildingQ=B1/);
     await expect(page).toHaveURL(/roomQ=P0/);
     await page
-      .getByRole('link', { name: 'B1 · Tòa nhà A', exact: true })
+      .getByRole('button', { name: 'B1 · Tòa nhà A', exact: true })
       .click();
+    await expect(page).toHaveURL(new RegExp(`structureBuildingId=${B}`));
+    await expect(page.getByLabel('Tìm tòa nhà', { exact: true })).toHaveValue(
+      'B1',
+    );
+    await chooseStructureFloor(page, 'F1 · Tầng 1');
+    await expect(
+      page.getByRole('link', {
+        name: 'Phòng F0 · Tòa nhà A · Tầng 1',
+        exact: true,
+      }),
+    ).toBeVisible();
+    await overflow(page);
+    await page.screenshot({
+      path: info.outputPath(`structure-workspace-${width}.png`),
+      fullPage: true,
+    });
+    await page.getByRole('tab', { name: 'Tất cả phòng', exact: true }).click();
+    await expect(page.getByLabel('Tìm mã phòng', { exact: true })).toHaveValue(
+      'P0',
+    );
+    await page.getByRole('combobox', { name: 'Tòa nhà', exact: true }).click();
+    await page
+      .getByRole('option', { name: 'B1 · Tòa nhà A', exact: true })
+      .click();
+    await page.getByRole('button', { name: /^Bỏ Mã phòng:/ }).click();
     const rooms = page.getByRole('region', {
-      name: 'Phòng trong tòa nhà',
+      name: 'Phòng trong khu trọ',
       exact: true,
     });
     await expect(
@@ -112,31 +150,21 @@ for (const width of [375, 768, 1024, 1440]) {
     ).toHaveCount(0);
     await expect(
       rooms.getByRole('combobox', { name: 'Tòa nhà', exact: true }),
-    ).toHaveCount(0);
-    await page.goBack();
+    ).toContainText('Tòa nhà A');
+    await page.getByRole('tab', { name: 'Theo cấu trúc', exact: true }).click();
+    await page
+      .getByRole('link', { name: 'Chi tiết tầng F1', exact: true })
+      .click();
     await expect(
-      page.getByRole('tab', { name: 'Theo cấu trúc', exact: true }),
-    ).toHaveAttribute('aria-selected', 'true');
-    await page.getByRole('tab', { name: 'Tất cả phòng', exact: true }).click();
-    await expect(page.getByLabel('Tìm mã phòng', { exact: true })).toHaveValue(
-      'P0',
-    );
-    await expect(
-      page.getByRole('link', { name: 'P0 · Standard', exact: true }),
+      page.getByRole('heading', { name: 'F1 · Tầng 1', exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole('link', { name: 'B0 · Standard', exact: true }),
+      page.getByRole('region', { name: 'Phòng trên tầng', exact: true }),
     ).toHaveCount(0);
-    await page.getByRole('tab', { name: 'Theo cấu trúc', exact: true }).click();
-    await expect(page.getByLabel('Tìm tòa nhà', { exact: true })).toHaveValue(
-      'B1',
-    );
-    await page
-      .getByRole('link', { name: 'B1 · Tòa nhà A', exact: true })
-      .click();
-    await page.getByRole('link', { name: 'F1 · Tầng 1', exact: true }).click();
+    await page.getByRole('link', { name: 'Xem phòng', exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`roomFloorId=${F}`));
     const floorRooms = page.getByRole('region', {
-      name: 'Phòng trên tầng',
+      name: 'Phòng trong khu trọ',
       exact: true,
     });
     await expect(
@@ -147,7 +175,10 @@ for (const width of [375, 768, 1024, 1440]) {
     ).toHaveCount(0);
     await expect(
       floorRooms.getByRole('combobox', { name: 'Tầng', exact: true }),
-    ).toHaveCount(0);
+    ).toContainText('Tầng 1');
+    await expect(
+      floorRooms.getByText('1 phòng phù hợp', { exact: true }),
+    ).toBeVisible();
     await overflow(page);
     await floorRooms
       .getByRole('button', { name: 'Tạo phòng', exact: true })
@@ -176,8 +207,11 @@ for (const width of [375, 768, 1024, 1440]) {
     await dialog.getByRole('combobox', { name: 'Tầng', exact: true }).focus();
     await page.keyboard.press('ArrowDown');
     await expect(
-      page.getByRole('option', { name: 'Không chọn', exact: true }),
+      page.getByRole('option', { name: 'Chọn tầng', exact: true }),
     ).toBeVisible();
+    await expect(
+      page.getByRole('combobox', { name: 'Tìm tầng', exact: true }),
+    ).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeVisible();
     await dialog.getByLabel('Mã phòng', { exact: true }).fill('NEW');
@@ -187,6 +221,7 @@ for (const width of [375, 768, 1024, 1440]) {
       .fill('9223372036854775807');
     await dialog.getByLabel('Sức chứa', { exact: true }).fill('2');
     await overflow(page);
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({
       path: info.outputPath(`floor-room-create-${width}.png`),
       fullPage: true,
@@ -194,26 +229,22 @@ for (const width of [375, 768, 1024, 1440]) {
     await dialog
       .getByRole('button', { name: 'Tạo phòng', exact: true })
       .click();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(new RegExp(`roomFloorId=${F}`));
+    await expect(
+      page.getByRole('link', { name: 'Xem phòng vừa tạo', exact: true }),
+    ).toHaveCount(0);
+    const workspaceBeforeDetail = page.url();
+    await page
+      .getByRole('link', { name: 'NEW · Standard', exact: true })
+      .click();
     await expect(
       page.getByRole('heading', { name: 'Phòng NEW', exact: true }),
     ).toBeVisible();
-    const back = page.getByRole('link', {
-      name: 'Quay lại danh sách',
-      exact: true,
-    });
-    if (await back.isVisible()) await back.click();
-    else {
-      await page
-        .getByRole('button', { name: 'Thêm thao tác trang', exact: true })
-        .click();
-      await page
-        .getByRole('menuitem', { name: 'Quay lại danh sách', exact: true })
-        .click();
-    }
+    await page.goBack();
+    await expect(page).toHaveURL(workspaceBeforeDetail);
     await expect(
-      page
-        .getByRole('region', { name: 'Phòng trên tầng', exact: true })
-        .getByRole('link', { name: 'NEW · Standard', exact: true }),
+      page.getByRole('link', { name: 'NEW · Standard', exact: true }),
     ).toBeVisible();
     await overflow(page);
   });

@@ -1,3 +1,36 @@
+> Structure final polish, 2026-10-30: three-field Room/Add tiles, shared Floor Tabs,
+> true-empty Floor presentation and compact Building filters refine the existing explorer.
+> API, query-key and mutation contracts remain unchanged. See
+> [current verification](../evidence/structure-explorer-final-polish-verification.md).
+
+> Minimal Structure refinement, 2026-10-30: Structure now uses separate infinite-query
+> cache families and existing paginated APIs for explicit 20-record progressive reads.
+> Rooms/Detail/form-selector cache shapes and mutation contracts remain unchanged.
+> Valid old page URLs remain bounded anchor entries. See [refinement evidence](../evidence/minimal-structure-refinement-verification.md).
+
+> Flexible location update, 2026-10-30 (P2–P6 frontend): Room schemas require paired
+> Building/Floor locations and non-empty UUIDs. API inputs/cache keys support
+> `independentOnly`, with false equivalent to omission; read location filters remain
+> independent. URL/filter controls, explicit form location modes, draft-safe Floor creation
+> and the paginated Structure explorer are implemented. Structure offers creation and
+> Detail navigation; editing/lifecycle remain on Detail and existing Rooms Quick View.
+> Current local runtime connectivity and authenticated release acceptance remain pending.
+> See the [P2–P6 record](../evidence/flexible-room-location-p2-p6-verification.md) and
+> historical [P0/P1 record](../evidence/flexible-room-location-p0-p1-verification.md).
+
+> Phase 3 update, 2026-10-29: optional location navigation shares paginated Building/Floor
+> reads; Room preview/editor shares the current detail and mutation contracts. There are
+> no new endpoints, payload fields, permissions or database changes. See
+> [Phase 3 verification](../evidence/room-workspace-phase-3-verification.md) for execution
+> evidence and separate live/manual acceptance boundaries.
+
+> Operational workspace update, 2026-10-29: Property Room operations use one workspace
+> with Rooms/Structure/Information modes. Building/Floor detail pages retain configuration
+> and link to scoped Rooms. The earlier inline Structure management is superseded by the
+> 2026-10-30 explorer. The existing six property-scoped
+> Room APIs and mutation contracts are unchanged. No aggregate/global discovery API was added.
+> See [workspace verification](../evidence/room-workspace-verification.md).
+
 # I0–I2 integration record — 2026-10-06
 
 Room browsing refinement, 2026-10-29: six Room adapters now have frontend consumers.

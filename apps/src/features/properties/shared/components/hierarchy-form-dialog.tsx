@@ -1,0 +1,76 @@
+import { Plus } from 'lucide-react';
+import * as React from 'react';
+
+import type { PageAction } from '@/components/layouts';
+import { FormDialog, FormDialogBody } from '@/components/ui/dialog';
+
+export const hierarchyCreateAction = (
+  id: string,
+  label: string,
+  onSelect: () => void,
+): PageAction => ({
+  id,
+  label,
+  shortLabel: 'Tạo',
+  kind: 'command',
+  priority: 'primary',
+  icon: <Plus aria-hidden="true" />,
+  onSelect,
+});
+
+export const restoreHierarchyFocus = (opener: React.RefObject<HTMLElement>) => {
+  const target = opener.current?.isConnected
+    ? opener.current
+    : document.querySelector<HTMLElement>(
+        'main button:not([disabled]), main a[href]',
+      );
+  target?.focus();
+};
+
+export const HierarchyFormDialog = ({
+  title,
+  busy,
+  close,
+  restoreFocus,
+  className,
+  onEscapeKeyDown,
+  children,
+}: React.PropsWithChildren<{
+  title: string;
+  busy: boolean;
+  close: () => void;
+  restoreFocus?: () => void;
+  className?: string;
+  onEscapeKeyDown?: (event: KeyboardEvent) => void;
+}>) => (
+  <FormDialog
+    title={title}
+    busy={busy}
+    close={close}
+    restoreFocus={restoreFocus}
+    onEscapeKeyDown={onEscapeKeyDown}
+    className={className ?? 'max-w-3xl'}
+  >
+    {children}
+  </FormDialog>
+);
+
+export const hierarchyFormClass = (modal: boolean) =>
+  modal ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'space-y-4';
+
+export const HierarchyFormBody = ({
+  modal,
+  children,
+}: React.PropsWithChildren<{ modal: boolean }>) =>
+  modal ? (
+    <FormDialogBody>{children}</FormDialogBody>
+  ) : (
+    <div className="space-y-form">{children}</div>
+  );
+
+export const HierarchyFormFooter = ({
+  modal,
+  children,
+}: React.PropsWithChildren<{ modal: boolean }>) => (
+  <div className={modal ? 'shrink-0 px-card' : undefined}>{children}</div>
+);

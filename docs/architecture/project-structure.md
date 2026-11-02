@@ -34,3 +34,9 @@ ESLint enforces cycles/ownership across alias, relative, dynamic, and re-export
 imports. New feature folders participate in closed-by-default rules. Tests/stories
 may compose layers but cannot become production escape hatches. Follow the
 [new-module checklist](module-boundaries.md#new-module-checklist).
+
+
+Properties is organized by workflow under `features/properties`: `property`,
+`hierarchy`, `rooms`, and `structure`, with feature-local `shared`, `navigation`,
+and `api` layers. Components/hooks/tests live with their owning workflow.
+See module-boundaries.md for the enforced import direction.

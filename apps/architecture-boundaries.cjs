@@ -18,7 +18,27 @@ const collaboration = {
   ],
 };
 
+// Properties workflow layers are intentionally one-way. Navigation and API are leaves.
+const propertyLayers = [
+  'api',
+  'navigation',
+  'shared',
+  'hierarchy',
+  'rooms',
+  'structure',
+  'property',
+];
+const propertyZones = propertyLayers.flatMap((consumer, index) =>
+  propertyLayers.slice(index + 1).map((provider) => ({
+    target: `./src/features/properties/${consumer}`,
+    from: `./src/features/properties/${provider}`,
+    message:
+      'Compose Properties workflows in a higher layer; keep lower modules independent.',
+  })),
+);
+
 exports.architectureZones = [
+  ...propertyZones,
   { target: './src/features', from: './src/app' },
   {
     target: [

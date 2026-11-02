@@ -1,0 +1,186 @@
+import { FilterX, X } from 'lucide-react';
+import * as React from 'react';
+
+import { ContentActionBar } from '@/components/layouts';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { InputField } from '@/components/ui/form/input-field';
+import type {
+  RoomFilterKey,
+  RoomListScope,
+} from '@/features/properties/navigation/room-list-scope';
+import { roomStatuses } from '@/features/properties/rooms/components/room-presentation';
+import type { useRoomFilters } from '@/features/properties/rooms/hooks/use-room-filters';
+import {
+  RoomChoice,
+  RoomLocationFields,
+} from '@/features/properties/shared/components/room-controls';
+import type { useRoomLocations } from '@/features/properties/shared/hooks/use-room-locations';
+
+export const RoomFilters = ({
+  scope,
+  filters,
+  locations,
+}: {
+  scope: RoomListScope;
+  filters: ReturnType<typeof useRoomFilters>;
+  locations: ReturnType<typeof useRoomLocations>;
+}) => {
+  const independentId = React.useId();
+  const root = React.useRef<HTMLDivElement>(null);
+  const pendingFocus = React.useRef<number | null>(null);
+  const input = filters.input;
+  const chips: { key: RoomFilterKey; label: string }[] = [];
+  if (input.search)
+    chips.push({ key: 'search', label: `Mã phòng: ${input.search}` });
+  if (input.status)
+    chips.push({ key: 'status', label: roomStatuses[input.status] });
+  if (input.typeLabel)
+    chips.push({ key: 'typeLabel', label: `Loại: ${input.typeLabel}` });
+  if (input.availableOnly)
+    chips.push({ key: 'availableOnly', label: 'Chỉ phòng sẵn sàng cho thuê' });
+  if (input.independentOnly)
+    chips.push({ key: 'independentOnly', label: 'Chỉ phòng độc lập' });
+  if (scope.kind === 'property' && input.buildingId)
+    chips.push({
+      key: 'buildingId',
+      label: `Tòa nhà: ${locations.building.data?.name ?? input.buildingId}`,
+    });
+  if (scope.kind !== 'floor' && input.floorId)
+    chips.push({
+      key: 'floorId',
+      label: `Tầng: ${locations.floor.data?.name ?? input.floorId}`,
+    });
+  React.useLayoutEffect(() => {
+    if (pendingFocus.current === null) return;
+    const buttons =
+      root.current?.querySelectorAll<HTMLButtonElement>('[data-room-chip]');
+    const next = buttons?.[Math.min(pendingFocus.current, buttons.length - 1)];
+    (
+      next ?? root.current?.querySelector<HTMLElement>('input[name="roomQ"]')
+    )?.focus();
+    pendingFocus.current = null;
+  }, [input]);
+  return (
+    <div ref={root} data-room-filters className="space-y-3">
+      <ContentActionBar
+        label="Bộ lọc phòng"
+        controls={
+          <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)]">
+            <InputField
+              name="roomQ"
+              type="search"
+              label="Tìm mã phòng"
+              value={filters.draft.search}
+              maxLength={100}
+              reserveErrorSpace={false}
+              onChange={(e) => filters.changeText('search', e.target.value)}
+              onCompositionStart={filters.compositionStart}
+              onCompositionEnd={(e) =>
+                filters.compositionEnd('search', e.currentTarget.value)
+              }
+            />
+            <InputField
+              name="roomTypeLabel"
+              label="Loại phòng"
+              value={filters.draft.typeLabel}
+              maxLength={100}
+              reserveErrorSpace={false}
+              onChange={(e) => filters.changeText('typeLabel', e.target.value)}
+              onCompositionStart={filters.compositionStart}
+              onCompositionEnd={(e) =>
+                filters.compositionEnd('typeLabel', e.currentTarget.value)
+              }
+            />
+            <RoomChoice
+              reserveErrorSpace={false}
+              label="Trạng thái phòng"
+              value={input.status ?? 'all'}
+              onChange={(value) =>
+                filters.update('status', value === 'all' ? '' : value)
+              }
+              options={[
+                { value: 'all', label: 'Tất cả trạng thái' },
+                ...Object.entries(roomStatuses).map(([value, label]) => ({
+                  value,
+                  label,
+                })),
+              ]}
+            />
+            <RoomLocationFields
+              reserveErrorSpace={false}
+              {...locations}
+              buildingId={input.buildingId ?? ''}
+              floorId={input.floorId ?? ''}
+              showBuilding={scope.kind === 'property'}
+              showFloor={scope.kind !== 'floor'}
+              onBuildingChange={(value) => filters.update('buildingId', value)}
+              onFloorChange={(value) => filters.update('floorId', value)}
+            />
+          </div>
+        }
+      />
+      {scope.kind === 'property' && (
+        <label
+          htmlFor={independentId}
+          className="flex min-h-11 cursor-pointer items-center gap-3 text-sm"
+        >
+          <Checkbox
+            id={independentId}
+            checked={input.independentOnly ?? false}
+            onCheckedChange={(checked) =>
+              filters.update('independentOnly', checked === true ? 'true' : '')
+            }
+          />
+          Chỉ phòng độc lập
+        </label>
+      )}
+      {filters.valid && chips.length > 0 && (
+        <div
+          role="group"
+          aria-label="Tiêu chí phòng đã áp dụng"
+          className="flex flex-wrap items-center gap-2"
+        >
+          {chips.map((chip, index) => (
+            <Button
+              key={chip.key}
+              data-room-chip
+              variant="secondary"
+              className="min-h-11 w-auto max-w-full flex-none whitespace-normal text-left"
+              aria-label={`Bỏ ${chip.label}`}
+              onClick={() => {
+                if (chips.length === 1)
+                  root.current
+                    ?.querySelector<HTMLElement>('input[name="roomQ"]')
+                    ?.focus();
+                else pendingFocus.current = index;
+                filters.update(chip.key, '');
+              }}
+            >
+              <span className="min-w-0 break-words">{chip.label}</span>
+              <X aria-hidden="true" className="size-4 shrink-0" />
+            </Button>
+          ))}
+          <Button
+            variant="link"
+            className="min-h-11 w-auto flex-none px-1"
+            onClick={() => {
+              root.current
+                ?.querySelector<HTMLElement>('input[name="roomQ"]')
+                ?.focus();
+              filters.resetAll();
+            }}
+          >
+            <FilterX aria-hidden="true" className="size-4" />
+            Xóa tất cả
+          </Button>
+        </div>
+      )}
+      {!filters.valid && (
+        <Button variant="secondary" onClick={filters.recover}>
+          Xóa bộ lọc phòng không hợp lệ
+        </Button>
+      )}
+    </div>
+  );
+};

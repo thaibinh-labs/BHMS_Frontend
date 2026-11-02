@@ -15,6 +15,7 @@ export type PageShellProps = Omit<HTMLAttributes<HTMLDivElement>, 'title'> & {
   breadcrumbCollapse?: 'none' | 'leading';
   contentWidth?: PageWidth;
   headingPresentation?: 'hidden' | 'compact';
+  headingAccessory?: React.ReactNode;
 };
 
 export const PageShell = ({
@@ -24,11 +25,24 @@ export const PageShell = ({
   breadcrumbCollapse = 'none',
   contentWidth = 'fluid',
   headingPresentation = 'hidden',
+  headingAccessory,
   children,
   ...props
 }: PageShellProps) => {
   const headingId = useId();
   if (!title.trim()) throw new Error('PageShell requires a nonempty title.');
+  const heading = (
+    <h1
+      id={headingId}
+      className={
+        headingPresentation === 'hidden'
+          ? 'sr-only'
+          : 'min-w-0 max-w-full break-words text-page-title [overflow-wrap:anywhere]'
+      }
+    >
+      {title}
+    </h1>
+  );
   return (
     <PageFrame
       {...props}
@@ -60,16 +74,14 @@ export const PageShell = ({
           `page-content--${contentWidth}`,
         )}
       >
-        <h1
-          id={headingId}
-          className={
-            headingPresentation === 'hidden'
-              ? 'sr-only'
-              : 'break-words text-page-title'
-          }
-        >
-          {title}
-        </h1>
+        {headingAccessory && headingPresentation === 'compact' ? (
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            {heading}
+            {headingAccessory}
+          </div>
+        ) : (
+          heading
+        )}
         {children}
       </div>
     </PageFrame>

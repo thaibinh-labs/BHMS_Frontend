@@ -1,0 +1,127 @@
+import { Plus } from 'lucide-react';
+import { Link, useLocation } from 'react-router';
+
+import { QueryState } from '@/components/states';
+import { Button } from '@/components/ui/button';
+import type { Building } from '@/features/properties/api/hierarchy-contracts';
+import { floorHref } from '@/features/properties/navigation/property-links';
+import { WorkspaceRoomLink } from '@/features/properties/shared/components/scope-workspace-links';
+import { StructureFloorSelector } from '@/features/properties/structure/components/structure-floor-selector';
+import { StructureRoomSection } from '@/features/properties/structure/components/structure-room-section';
+import { usePropertyContext } from '@/lib/property-context';
+
+import { useStructureBranch } from '../hooks/use-structure-branch';
+import type { Create, Search } from '../structure-types';
+export const StructureBuildingContents = ({
+  building,
+  search,
+  create,
+  ready,
+}: {
+  building: Building;
+  search: Search;
+  create: (value: Create) => void;
+  ready: (value: boolean) => void;
+}) => {
+  const context = usePropertyContext();
+  const location = useLocation();
+  const { input, floorId, filters, floors, floor, active, roomReady } =
+    useStructureBranch(building, search, ready);
+  const createFloor = context.can('property.manage') ? (
+    <Button
+      variant="ghost"
+      className="min-h-11"
+      disabled={!active}
+      onClick={() => create({ kind: 'floor', buildingId: building.id })}
+    >
+      <Plus aria-hidden="true" className="size-4" />
+      Thêm tầng
+    </Button>
+  ) : undefined;
+  const panel = floorId ? (
+    <>
+      <QueryState
+        pending={floor.isPending}
+        error={floor.error}
+        retry={() => void floor.refetch()}
+      />
+      {floor.isError && (
+        <Button
+          variant="ghost"
+          onClick={() => search.selectFloor('', building.id)}
+        >
+          Xóa lựa chọn tầng
+        </Button>
+      )}
+      {floor.data && !floor.isError && !floors.blocked && (
+        <StructureRoomSection
+          key={floorId}
+          onReady={roomReady}
+          propertyId={building.propertyId}
+          input={{
+            buildingId: building.id,
+            floorId,
+            page: input.structureRoomPage ?? 1,
+            pageSize: input.structureRoomPageSize ?? 20,
+          }}
+          scope={{
+            kind: 'floor',
+            propertyId: building.propertyId,
+            buildingId: building.id,
+            floorId,
+          }}
+          active={active && floor.data.status === 'active'}
+          onCreate={() =>
+            create({ kind: 'room', buildingId: building.id, floorId })
+          }
+        ></StructureRoomSection>
+      )}
+    </>
+  ) : null;
+  return (
+    <div className="min-w-0 space-y-3 px-2 pb-4 sm:px-3">
+      <StructureFloorSelector
+        query={floors}
+        selected={!floor.isError ? floor.data : undefined}
+        selectedId={floorId}
+        filters={filters}
+        select={(id) => search.selectFloor(id, building.id)}
+        createAction={createFloor}
+        panel={panel}
+      >
+        {floor.data && !floor.isError && (
+          <Button asChild variant="link" className="min-h-11 px-1">
+            <Link
+              data-structure-focus={`floor-${floorId}`}
+              aria-label={`Chi tiết tầng ${floor.data.code}`}
+              to={floorHref(
+                building.propertyId,
+                building.id,
+                floorId,
+                location.pathname + location.search,
+              )}
+            >
+              Chi tiết tầng
+            </Link>
+          </Button>
+        )}
+        {floor.data && !floor.isError && (
+          <WorkspaceRoomLink
+            scope={{
+              kind: 'floor',
+              propertyId: building.propertyId,
+              buildingId: building.id,
+              floorId,
+            }}
+            label="Xem phòng"
+          />
+        )}
+      </StructureFloorSelector>
+      {!active && context.can('property.manage') && (
+        <p className="text-sm text-muted-foreground">
+          Khu trọ và tòa nhà phải đang hoạt động để thêm tầng.
+        </p>
+      )}
+    </div>
+  );
+};

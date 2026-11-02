@@ -41,7 +41,10 @@ const sheetVariants = cva(
 type SheetContentProps = React.ComponentPropsWithoutRef<
   typeof DialogPrimitive.Content
 > &
-  VariantProps<typeof sheetVariants> & { closeLabel?: string };
+  VariantProps<typeof sheetVariants> & {
+    closeLabel?: string;
+    closeDisabled?: boolean;
+  };
 const SheetContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   SheetContentProps
@@ -52,6 +55,7 @@ const SheetContent = React.forwardRef<
       className,
       children,
       closeLabel = 'Close sheet',
+      closeDisabled = false,
       ...props
     },
     ref,
@@ -65,6 +69,7 @@ const SheetContent = React.forwardRef<
       >
         {children}
         <DialogPrimitive.Close
+          disabled={closeDisabled}
           aria-label={closeLabel}
           className="absolute right-2 top-2 flex size-11 items-center justify-center rounded-control opacity-70 transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
           type="button"

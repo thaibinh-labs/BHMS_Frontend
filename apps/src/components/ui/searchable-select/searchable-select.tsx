@@ -32,6 +32,7 @@ export type SearchableSelectProps = Selection & {
   placeholder?: string;
   helperText?: string;
   error?: string;
+  reserveErrorSpace?: boolean;
   disabled?: boolean;
   loading?: boolean;
   loadingText?: string;
@@ -39,6 +40,18 @@ export type SearchableSelectProps = Selection & {
   loadError?: string;
   onRetry?: () => void;
   footerAction?: { label: string; icon: React.ReactNode; onSelect: () => void };
+  /** Opt-in server search; local consumers keep client-side filtering. */
+  remote?: {
+    search: string;
+    onSearchChange: (value: string) => void;
+    onCompositionStart: () => void;
+    onCompositionEnd: (value: string) => void;
+    onOpenChange: (open: boolean) => void;
+    hasMore: boolean;
+    loadingMore: boolean;
+    loadMoreError?: string;
+    onLoadMore: () => void;
+  };
 };
 
 const searchable = (value: string) =>
@@ -78,14 +91,19 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
         searchable(query.trim()),
       ),
     );
-  const options = filterOptions(search);
+  const options = props.remote ? props.options : filterOptions(search);
   const available = props.loading || props.loadError ? [] : options;
-  const activeOption = available[active];
+  const activeIndex =
+    props.remote && (active < 0 || active >= available.length)
+      ? available.findIndex((option) => !option.disabled)
+      : active;
+  const activeOption = available[activeIndex];
   const choose = (option: SearchableOption) => {
     if (props.disabled || option.disabled) return;
     if (props.mode === 'single') {
       props.onValueChange(option.value);
       setOpen(false);
+      props.remote?.onOpenChange(false);
     } else {
       props.onValueChange(
         values.includes(option.value)
@@ -99,7 +117,7 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
       .map((option, index) => (option.disabled ? -1 : index))
       .filter((index) => index >= 0);
     if (!enabled.length) return;
-    const position = enabled.indexOf(active);
+    const position = enabled.indexOf(activeIndex);
     if (position < 0) {
       setActive(direction > 0 ? enabled[0] : enabled[enabled.length - 1]);
       return;
@@ -123,6 +141,7 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
         open={open}
         onOpenChange={(next) => {
           setOpen(next);
+          props.remote?.onOpenChange(next);
           if (next) {
             setSearch('');
             setActive(props.options.findIndex((option) => !option.disabled));
@@ -157,6 +176,7 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
               if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                 event.preventDefault();
                 setOpen(true);
+                props.remote?.onOpenChange(true);
                 setSearch('');
                 setActive(
                   props.options.findIndex((option) => !option.disabled),
@@ -193,25 +213,34 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
               aria-autocomplete="list"
               aria-activedescendant={
                 activeOption && !activeOption.disabled
-                  ? `${id}-option-${active}`
+                  ? `${id}-option-${activeIndex}`
                   : undefined
               }
               placeholder="Tìm kiếm…"
-              value={search}
+              maxLength={props.remote ? 100 : undefined}
+              value={props.remote?.search ?? search}
               className="min-h-11 pl-9 text-base sm:text-sm"
               onChange={(event) => {
                 setSearch(event.target.value);
+                props.remote?.onSearchChange(event.target.value);
                 setActive(
-                  filterOptions(event.target.value).findIndex(
-                    (option) => !option.disabled,
-                  ),
+                  (props.remote
+                    ? props.options
+                    : filterOptions(event.target.value)
+                  ).findIndex((option) => !option.disabled),
                 );
               }}
+              onCompositionStart={props.remote?.onCompositionStart}
+              onCompositionEnd={(event) =>
+                props.remote?.onCompositionEnd(event.currentTarget.value)
+              }
               onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
                 if (event.key === 'Escape') {
                   event.preventDefault();
                   event.stopPropagation();
                   setOpen(false);
+                  props.remote?.onOpenChange(false);
                 }
                 if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                   event.preventDefault();
@@ -234,6 +263,29 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
               }}
             />
           </div>
+          {props.remote &&
+            (props.remote.hasMore || props.remote.loadMoreError) && (
+              <div className="space-y-2 border-t p-2">
+                {props.remote.loadMoreError && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {props.remote.loadMoreError}
+                  </p>
+                )}
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={props.remote.loadingMore}
+                  onClick={props.remote.onLoadMore}
+                  className="min-h-11 w-full"
+                >
+                  {props.remote.loadingMore
+                    ? 'Đang tải thêm…'
+                    : props.remote.loadMoreError
+                      ? 'Thử tải thêm'
+                      : 'Tải thêm'}
+                </Button>
+              </div>
+            )}
           <div
             ref={list}
             id={`${id}-list`}
@@ -257,10 +309,10 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
                 }}
                 aria-selected={values.includes(option.value)}
                 aria-disabled={option.disabled || undefined}
-                data-active={index === active}
+                data-active={index === activeIndex}
                 className={cn(
                   'flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 py-2 text-sm [overflow-wrap:anywhere]',
-                  index === active && 'bg-accent text-accent-foreground',
+                  index === activeIndex && 'bg-accent text-accent-foreground',
                   option.disabled && 'cursor-not-allowed opacity-50',
                 )}
                 onMouseDown={(event) => event.preventDefault()}
@@ -339,7 +391,9 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
           {props.helperText}
         </p>
       )}
-      <FieldError id={`${id}-error`} message={props.error} />
+      {(props.reserveErrorSpace !== false || props.error) && (
+        <FieldError id={`${id}-error`} message={props.error} />
+      )}
     </div>
   );
 };

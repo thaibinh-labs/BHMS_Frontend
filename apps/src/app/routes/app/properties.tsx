@@ -6,19 +6,19 @@ import {
   ForbiddenState,
   UnavailableState,
 } from '@/components/states';
-import { BuildingDetail } from '@/features/properties/components/building-detail';
-import { BuildingCreate } from '@/features/properties/components/building-form';
-import { FloorDetail } from '@/features/properties/components/floor-detail';
-import { FloorCreate } from '@/features/properties/components/floor-form';
-import { PropertyDetail } from '@/features/properties/components/property-detail';
-import { PropertyCreate } from '@/features/properties/components/property-form';
-import { PropertyList } from '@/features/properties/components/property-list';
+import { BuildingDetail } from '@/features/properties/hierarchy/components/building-detail';
+import { BuildingCreate } from '@/features/properties/hierarchy/components/building-form';
+import { FloorDetail } from '@/features/properties/hierarchy/components/floor-detail';
+import { FloorCreate } from '@/features/properties/hierarchy/components/floor-form';
+import { propertyRouteContext } from '@/features/properties/navigation/property-route-context';
+import { PropertyDetail } from '@/features/properties/property/components/property-detail';
+import { PropertyCreate } from '@/features/properties/property/components/property-form';
+import { PropertyList } from '@/features/properties/property/components/property-list';
 import {
   RoomCreate,
   RoomDetail,
   RoomList,
-} from '@/features/properties/components/room-pages';
-import { propertyRouteContext } from '@/features/properties/lib/property-navigation';
+} from '@/features/properties/rooms/components/room-pages';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 

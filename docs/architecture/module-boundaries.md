@@ -75,7 +75,9 @@ are unchanged. Legacy Access entry points remain supported.
 
 ## Form and editor ownership
 
-- Properties command and URL-filter behavior lives in `features/properties/hooks`.
+- Properties command and draft mechanics live in `features/properties/shared/hooks`.
+  URL-filter controllers live with the Room and Structure workflows; Building/Floor
+  controllers live in the hierarchy module.
   `useHierarchyDraft` owns accepted snapshots, semantic changes, lifecycle input,
   and committed creation state. `useBuildingForm` and `useFloorForm` supply projections
   and retain schema parsing, parent checks,
@@ -149,3 +151,26 @@ fresh actor/access pair and rejects obsolete scope/revision results. See the [AP
       checks; record actual CI/live/hosting evidence separately.
 - [ ] Update guidance/contracts/traceability and dated evidence. Preserve unrelated
       edits; keep commits concrete and implementation-focused.
+
+
+## Properties workflow modules
+
+Properties remains one feature. Its internal layers are, from low to high:
+`api → navigation → shared → hierarchy → rooms → structure → property`.
+A module may import lower layers; lower layers cannot import higher layers.
+ESLint and the architecture probes enforce this direction. Application composition
+continues to import explicit feature entry points, and Access uses only `access-reads.ts`.
+
+- API owns wire schemas/adapters. Navigation owns route interpretation, safe returns,
+  Room scopes and pure URL transitions. Shared URL contracts used by Audit remain in shared `src/lib`.
+- Shared owns draft/command mechanics, location option projection, form framing,
+  status and workspace links. Command options name authority and scope; Room-owned
+  command configuration injects Room field mapping and refresh ownership.
+- Hierarchy owns Building/Floor controllers and forms. Rooms may compose nested
+  Floor creation. Structure composes hierarchy and Room controls. Property composes
+  the tabs and owns directory/create/edit/lifecycle controllers.
+- Room submission has draft/submitting/synchronizing/committed-recovery/complete
+  phases. Committed recovery only reads and refreshes. Actor/revision/Property
+  identity guards and the synchronous duplicate-write guard remain mandatory.
+- Keep tests beside their implementation. Do not add broad barrels, old-path
+  compatibility files, generic hierarchy editors or reverse workflow dependencies.

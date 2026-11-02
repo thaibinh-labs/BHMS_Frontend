@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { getProperties } from '@/features/properties/api/properties';
-import { propertyRouteContext } from '@/features/properties/lib/property-navigation';
+import { propertyRouteContext } from '@/features/properties/navigation/property-route-context';
 import { useOptionalPropertyContext } from '@/lib/property-context';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';

@@ -26,6 +26,7 @@ export type FormActionBarProps = {
   disabledReason?: string;
   placement?: 'inline' | 'sticky';
   leading?: ReactNode;
+  secondarySubmit?: { label: string; name: string; value: string };
 };
 
 export const FormActionBar = ({
@@ -39,6 +40,7 @@ export const FormActionBar = ({
   disabledReason,
   placement = 'inline',
   leading,
+  secondarySubmit,
 }: FormActionBarProps) => {
   const id = useId();
   const { ref, height } = useElementSize<HTMLDivElement>();
@@ -90,6 +92,20 @@ export const FormActionBar = ({
         >
           {submitLabel}
         </Button>
+        {secondarySubmit && (
+          <Button
+            type="submit"
+            form={form}
+            variant="secondary"
+            size="lg"
+            name={secondarySubmit.name}
+            value={secondarySubmit.value}
+            disabled={pending || Boolean(reason)}
+            aria-describedby={reason ? id : undefined}
+          >
+            {secondarySubmit.label}
+          </Button>
+        )}
       </div>
       {reason && (
         <ActionReason id={id} className="text-right">

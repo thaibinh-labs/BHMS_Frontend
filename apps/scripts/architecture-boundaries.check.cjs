@@ -199,6 +199,60 @@ const cases = [
     'boundary.stories.tsx',
   ],
   ['MSW/test composition', 'testing', '@/features/users/api/users', true],
+  [
+    'Shared cannot import Rooms',
+    'features/properties/shared/hooks',
+    '@/features/properties/rooms/hooks/use-room-form',
+    false,
+  ],
+  [
+    'Hierarchy cannot import Rooms',
+    'features/properties/hierarchy/components',
+    '@/features/properties/rooms/components/room-workspace',
+    false,
+  ],
+  [
+    'Rooms cannot import Structure',
+    'features/properties/rooms/components',
+    '@/features/properties/structure/components/property-structure-workspace',
+    false,
+  ],
+  [
+    'Navigation cannot import shared workflows',
+    'features/properties/navigation',
+    '@/features/properties/shared/hooks/use-property-command',
+    false,
+  ],
+  [
+    'API cannot import navigation',
+    'features/properties/api',
+    '@/features/properties/navigation/property-links',
+    false,
+  ],
+  [
+    'Structure composes Room editor',
+    'features/properties/structure/components',
+    '@/features/properties/rooms/components/room-form',
+    true,
+  ],
+  [
+    'Rooms compose nested Floor creation',
+    'features/properties/rooms/components',
+    '@/features/properties/hierarchy/components/floor-form',
+    true,
+  ],
+  [
+    'Hierarchy uses workspace links',
+    'features/properties/hierarchy/components',
+    '@/features/properties/shared/components/scope-workspace-links',
+    true,
+  ],
+  [
+    'Property composes Structure',
+    'features/properties/property/components',
+    '@/features/properties/structure/components/property-structure-workspace',
+    true,
+  ],
 ];
 
 for (const [
@@ -269,7 +323,10 @@ for (const source of [
 
 test('lint rules keep unit tests, browser tests and production boundaries separate', async () => {
   const production = await eslint.calculateConfigForFile(
-    path.join(cwd, 'src/features/properties/components/property-list.tsx'),
+    path.join(
+      cwd,
+      'src/features/properties/property/components/property-list.tsx',
+    ),
   );
   const unit = await eslint.calculateConfigForFile(
     path.join(cwd, 'src/lib/query-keys.test.ts'),

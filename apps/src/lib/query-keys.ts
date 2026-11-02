@@ -5,22 +5,18 @@ import {
   type AuditActorFilters,
   type AuditFilters,
 } from './audit-search';
+import {
+  normalizeRoomQueryFilters,
+  type RoomQueryFilters,
+} from './room-query-filters';
+
+export type { RoomQueryFilters } from './room-query-filters';
 
 export type QueryActor = { id: string; accessVersion: string } | null;
 export type ActorQueryKey<
   Parts extends readonly unknown[] = readonly unknown[],
 > = readonly ['actor', string, string, ...Parts];
 type KeyedQuery = { queryKey: readonly unknown[] };
-export type RoomQueryFilters = {
-  buildingId?: string;
-  floorId?: string;
-  typeLabel?: string;
-  status?: 'available' | 'inactive' | 'occupied' | 'pending_move_in';
-  search?: string;
-  availableOnly?: boolean;
-  page?: number;
-  pageSize?: number;
-};
 
 export const actorQueryKey = <const Parts extends readonly unknown[]>(
   actor: QueryActor,
@@ -33,18 +29,45 @@ export const actorQueryKey = <const Parts extends readonly unknown[]>(
 ];
 
 export const hierarchyKeys = {
+  structureRooms: (
+    actor: QueryActor,
+    propertyId: string,
+    input: Readonly<RoomQueryFilters>,
+  ) =>
+    actorQueryKey(
+      actor,
+      'structure-rooms',
+      propertyId,
+      normalizeRoomQueryFilters(input),
+    ),
+  structureBuildings: (
+    actor: QueryActor,
+    propertyId: string,
+    input: Readonly<HierarchyListInput>,
+  ) => actorQueryKey(actor, 'structure-buildings', propertyId, input),
+  structureFloors: (
+    actor: QueryActor,
+    propertyId: string,
+    buildingId: string,
+    input: Readonly<HierarchyListInput>,
+  ) => actorQueryKey(actor, 'structure-floors', propertyId, buildingId, input),
   rooms: (
     actor: QueryActor,
     propertyId: string,
     input: Readonly<RoomQueryFilters>,
-  ) => actorQueryKey(actor, 'rooms', propertyId, input),
+  ) =>
+    actorQueryKey(actor, 'rooms', propertyId, normalizeRoomQueryFilters(input)),
   room: (actor: QueryActor, propertyId: string, roomId: string) =>
     actorQueryKey(actor, 'room', propertyId, roomId),
   roomLocations: (
     actor: QueryActor,
     propertyId: string,
     buildingId: string | null,
-  ) => actorQueryKey(actor, 'room-locations', propertyId, buildingId),
+    input?: Readonly<HierarchyListInput>,
+  ) =>
+    input
+      ? actorQueryKey(actor, 'room-locations', propertyId, buildingId, input)
+      : actorQueryKey(actor, 'room-locations', propertyId, buildingId),
   properties: (actor: QueryActor, input: Readonly<HierarchyListInput>) =>
     actorQueryKey(actor, 'properties', input),
   propertyOptions: (actor: QueryActor) =>
@@ -190,13 +213,15 @@ const isRoomFilters = (value: unknown): boolean => {
         'status',
         'search',
         'availableOnly',
+        'independentOnly',
         'page',
         'pageSize',
       ].includes(key)
     )
       return false;
     if (item === undefined) return true;
-    if (key === 'availableOnly') return typeof item === 'boolean';
+    if (key === 'availableOnly' || key === 'independentOnly')
+      return typeof item === 'boolean';
     if (key === 'page' || key === 'pageSize')
       return (
         typeof item === 'number' &&
@@ -254,16 +279,23 @@ export const isAppQueryKey = (key: readonly unknown[]): key is AppQueryKey => {
     case 'property':
     case 'property-access':
       return key.length === 5 && (parent || key[4] === null);
+    case 'structure-buildings':
     case 'buildings':
       return key.length === 6 && parent && isListInput(key[5], true);
+    case 'structure-rooms':
     case 'rooms':
       return key.length === 6 && parent && isRoomFilters(key[5]);
     case 'room':
       return key.length === 6 && parent && child;
     case 'room-locations':
-      return key.length === 6 && parent && (child || key[5] === null);
+      return (
+        (key.length === 6 || (key.length === 7 && isListInput(key[6], true))) &&
+        parent &&
+        (child || key[5] === null)
+      );
     case 'building':
       return key.length === 6 && parent && child;
+    case 'structure-floors':
     case 'floors':
       return key.length === 7 && parent && child && isListInput(key[6], true);
     case 'floor':
@@ -292,6 +324,16 @@ export const isAppQueryKey = (key: readonly unknown[]): key is AppQueryKey => {
 export const queryResource = ({ queryKey: key }: KeyedQuery) => {
   if (!isAppQueryKey(key)) return undefined;
   switch (key[3]) {
+    case 'structure-rooms':
+      return { resource: 'rooms', propertyId: key[4] } as const;
+    case 'structure-buildings':
+      return { resource: 'buildings', propertyId: key[4] } as const;
+    case 'structure-floors':
+      return {
+        resource: 'floors',
+        propertyId: key[4],
+        buildingId: key[5],
+      } as const;
     case 'audit':
       return {
         resource: 'audit',
@@ -403,3 +445,18 @@ export const hierarchyRefreshPolicy =
       key.buildingId === scope.buildingId
     );
   };
+
+/** Room writes also affect the Property's recorded event history. */
+export const roomRefreshPolicy = (actor: QueryActor, propertyId: string) => {
+  const hierarchy = hierarchyRefreshPolicy(actor, { propertyId });
+  return (query: KeyedQuery) => {
+    if (hierarchy(query)) return true;
+    const key = queryResource(query);
+    return (
+      actorRevisionPolicy(actor)(query) &&
+      key?.resource === 'audit' &&
+      (key.propertyId === propertyId || key.propertyId === null) &&
+      key.target === 'events'
+    );
+  };
+};

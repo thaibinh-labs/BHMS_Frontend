@@ -46,7 +46,7 @@ is a separate concern and is unchanged.
 | SF-12 | `/app/audit` with global/P context                                               | [Audit route](../../apps/src/app/routes/app/audit.tsx); authorized history, explicit filters, actors, cursor navigation; canonical detail links and contextual history links                                         | list / app / fluid                                                  | A0-A5 frontend verified; A6 live acceptance blocked |
 | SF-27 | `/app/audit/:eventId` with global/P context | Shared Audit layout and dedicated event detail; historical facts, changes, related history and validated list return | detail / app / wide | UI redesign; see current Audit evidence |
 | SF-13 | `/app`                                                                           | [ModuleEntryRoute](../../apps/src/app/routes/app/module-entry.tsx); dashboard placeholder, unavailable                                                          | state / app / fluid; no dashboard activation                        | PS-4 Done |
-| SF-14 | `/app/properties` | [PropertyList](../../apps/src/features/properties/components/property-list.tsx); available authenticated collection, independent of selected P | list / app / fluid | Property frontend done; live pending |
+| SF-14 | `/app/properties` | [PropertyList](../../apps/src/features/properties/property/components/property-list.tsx); available authenticated collection, independent of selected P | list / app / fluid | Property frontend done; live pending |
 | SF-15 | `/app/tenants`                                                                   | Same ModuleEntryRoute; tenant/occupancy placeholder, unavailable                                                                                                | state / app / fluid                                                 | PS-4 Done |
 | SF-16 | `/app/contracts`                                                                 | Same ModuleEntryRoute; contract/deposit placeholder, unavailable                                                                                                | state / app / fluid                                                 | PS-4 Done |
 | SF-17 | `/app/meters`                                                                    | Same ModuleEntryRoute; meter/service placeholder, unavailable                                                                                                   | state / app / fluid                                                 | PS-4 Done |
@@ -130,3 +130,38 @@ PS migration status. Role lists add local name/activity filtering; Access editor
 add inline feedback, unknown-key blocking and change previews. Protected Owner
 is wholly read-only. No destination, runtime migration ID or authorization policy
 is added. See [D3 verification](../evidence/administration-access-verification.md).
+
+## Operational Room workspace update — 2026-10-29
+
+Property detail now composes Rooms/Structure/Information modes using one PageShell.
+RoomWorkspace owns the single Room list/query/create dialog. Structure provides Building
+selection and Floor lists/forms inline in the original increment. The 2026-10-30 explorer
+below supersedes that Structure implementation. Building/Floor detail
+routes remain configuration destinations and expose scoped Room/Structure links instead
+of embedded Room lists. Dedicated Room detail/create routes remain unchanged.
+
+See [workspace verification](../evidence/room-workspace-verification.md) for executed checks.
+
+Phase 3 adds optional disclosure navigation and a URL-addressable Room Sheet to this same
+surface. Read/edit/lifecycle reuse one form/query pipeline; dedicated Room pages remain
+destinations. Consecutive creation extends the existing workspace dialog. No new route,
+business permission or downstream module is added. See [Phase 3 evidence](../evidence/room-workspace-phase-3-verification.md).
+
+Flexible location, 2026-10-30: the existing Property Structure surface now composes Independent
+Rooms, one expanded Building, an adaptive Floor selector and compact Room Detail links, with
+separate server pagination. Existing create dialogs complete in place. Structure edit/lifecycle
+actions move to existing Detail destinations; Rooms Quick View commands remain. Room forms add
+explicit location modes and a draft-preserving Floor-create handoff within one modal surface.
+There is no new route, permission or global store. See [P2–P6 evidence](../evidence/flexible-room-location-p2-p6-verification.md);
+authenticated runtime release acceptance remains separate.
+
+Minimal Structure refinement, 2026-10-30: the same Property Structure surface now uses
+compact Room/Add tiles, underlined Floor navigation, quiet Building sections and explicit
+progressive loading at every collection level. Existing paginated APIs back distinct
+infinite-query families; no route or permission is added. Structure alone uses fluid width.
+See [refinement evidence](../evidence/minimal-structure-refinement-verification.md).
+
+Structure final polish, 2026-10-30: the same surface uses code/type/status tiles with
+matching Add geometry, shared manual Floor Tabs, correct empty-versus-filtered states and
+an opt-in compact Building filter toolbar. No new destination, permission or API is added.
+See [final-polish evidence](../evidence/structure-explorer-final-polish-verification.md).

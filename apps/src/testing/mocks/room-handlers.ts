@@ -77,7 +77,11 @@ export const createRoomHandlers = (
         'validation_failed',
         Object.fromEntries(
           result.error.issues.map((issue) => [
-            issue.path.join('.'),
+            issue.path
+              .map((part) =>
+                String(part).replace(/^./, (first) => first.toUpperCase()),
+              )
+              .join('.'),
             [issue.message],
           ]),
         ),
@@ -137,13 +141,25 @@ export const createRoomHandlers = (
           authorize(request, p, false);
           const url = new URL(request.url);
           const raw = Object.fromEntries(url.searchParams);
+          const booleans: Record<string, boolean> = {};
+          for (const key of ['availableOnly', 'independentOnly']) {
+            if (!url.searchParams.has(key)) continue;
+            if (
+              url.searchParams.getAll(key).length !== 1 ||
+              !/^(true|false)$/i.test(raw[key])
+            )
+              fail(400, 'validation_failed');
+            booleans[key] = raw[key].toLowerCase() === 'true';
+          }
           const input = validate(roomListInputSchema, {
             ...raw,
-            ...(url.searchParams.has('availableOnly')
-              ? { availableOnly: raw.availableOnly === 'true' }
-              : {}),
+            ...booleans,
           });
           let items = mockRooms.filter((r) => r.propertyId === p);
+          if (input.independentOnly)
+            items = items.filter(
+              (r) => r.buildingId === null && r.floorId === null,
+            );
           if (input.buildingId)
             items = items.filter((r) => r.buildingId === input.buildingId);
           if (input.floorId)

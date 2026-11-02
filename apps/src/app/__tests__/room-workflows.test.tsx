@@ -218,7 +218,10 @@ test('creates a Room with exact rent and refreshes the directory', async () => {
     await screen.findByRole('button', { name: 'Tạo phòng' }),
   );
   await userEvent.type(screen.getByLabelText('Mã phòng'), '101');
-  await userEvent.type(screen.getByLabelText('Loại phòng'), 'Standard');
+  await userEvent.type(
+    screen.getByRole('textbox', { name: 'Loại phòng' }),
+    'Standard',
+  );
   await userEvent.type(
     screen.getByLabelText('Giá thuê hiện tại (VND)'),
     '9223372036854775807',
@@ -237,8 +240,8 @@ test('creates a Room with exact rent and refreshes the directory', async () => {
     }),
   );
   expect(
-    await screen.findByRole('heading', { name: 'Phòng 101' }),
-  ).toBeInTheDocument();
+    screen.queryByRole('link', { name: 'Xem phòng vừa tạo' }),
+  ).not.toBeInTheDocument();
 });
 
 test('stale Room edits keep the draft and block another write', async () => {
@@ -261,7 +264,9 @@ test('stale Room edits keep the draft and block another write', async () => {
   await userEvent.click(
     await screen.findByRole('button', { name: 'Chỉnh sửa phòng' }),
   );
-  const name = await screen.findByLabelText('Loại phòng');
+  const name = await screen.findByRole('textbox', {
+    name: 'Loại phòng',
+  });
   await userEvent.clear(name);
   await userEvent.type(name, 'Changed');
   await userEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));

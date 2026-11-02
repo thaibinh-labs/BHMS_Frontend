@@ -7,6 +7,12 @@ import {
   uuidSchema,
   versionSchema,
 } from '@/lib/api-contracts';
+import { normalizeRoomQueryFilters } from '@/lib/room-query-filters';
+
+export const roomIdentifierSchema = uuidSchema.refine(
+  (value) => value !== '00000000-0000-0000-0000-000000000000',
+  'Mã định danh không được là UUID rỗng.',
+);
 
 const hasNoControls = (value: string) =>
   Array.from(value).every((character) => {
@@ -50,13 +56,13 @@ export const roomAreaSchema = decimalString
   .nullable();
 const capacity = integerSchema.pipe(z.number().min(1).max(2147483647));
 const location = {
-  buildingId: uuidSchema.nullable(),
-  floorId: uuidSchema.nullable(),
+  buildingId: roomIdentifierSchema.nullable(),
+  floorId: roomIdentifierSchema.nullable(),
 };
 const validLocation = (value: {
   buildingId: string | null;
   floorId: string | null;
-}) => !value.floorId || Boolean(value.buildingId);
+}) => (value.buildingId === null) === (value.floorId === null);
 const details = {
   typeLabel: text(100),
   area: roomAreaSchema,
@@ -64,29 +70,35 @@ const details = {
   capacity,
   ...location,
 };
+// Omitted write locations clear the pair; response fields remain required.
+const writeDetails = {
+  ...details,
+  buildingId: location.buildingId.default(null),
+  floorId: location.floorId.default(null),
+};
 export const roomCreateSchema = z
   .object({
     code: text(32),
-    ...details,
+    ...writeDetails,
     status: z.enum(['available', 'inactive']),
   })
   .refine(validLocation, {
     path: ['floorId'],
-    message: 'Chọn tòa nhà trước khi chọn tầng.',
+    message: 'Chọn đầy đủ tòa nhà và tầng, hoặc để trống cả hai.',
   });
 export const roomUpdateSchema = z
-  .object({ ...details, version: versionSchema })
+  .object({ ...writeDetails, version: versionSchema })
   .refine(validLocation, {
     path: ['floorId'],
-    message: 'Chọn tòa nhà trước khi chọn tầng.',
+    message: 'Chọn đầy đủ tòa nhà và tầng, hoặc để trống cả hai.',
   });
 export const roomLifecycleSchema = z.object({
   reason: text(500),
   version: versionSchema,
 });
 const base = z.object({
-  id: uuidSchema,
-  propertyId: uuidSchema,
+  id: roomIdentifierSchema,
+  propertyId: roomIdentifierSchema,
   code: text(32),
   ...details,
   status: roomStatusSchema,
@@ -115,16 +127,28 @@ export const roomReadSchema = base
   );
 export const roomPageSchema = pageSchema(roomReadSchema);
 const filterText = (max: number) => z.string().max(max).refine(hasNoControls);
-export const roomListInputSchema = z.object({
-  buildingId: uuidSchema.optional(),
-  floorId: uuidSchema.optional(),
-  typeLabel: filterText(100).optional(),
-  status: roomStatusSchema.optional(),
-  search: filterText(100).optional(),
-  availableOnly: z.boolean().optional(),
-  page: integerSchema.pipe(z.number().min(1).max(2147483647)).optional(),
-  pageSize: integerSchema.pipe(z.number().min(1).max(100)).optional(),
-});
+export const roomListInputSchema = z
+  .object({
+    buildingId: roomIdentifierSchema.optional(),
+    floorId: roomIdentifierSchema.optional(),
+    typeLabel: filterText(100).optional(),
+    status: roomStatusSchema.optional(),
+    search: filterText(100).optional(),
+    availableOnly: z.boolean().optional(),
+    independentOnly: z.boolean().optional(),
+    page: integerSchema.pipe(z.number().min(1).max(2147483647)).optional(),
+    pageSize: integerSchema.pipe(z.number().min(1).max(100)).optional(),
+  })
+  .refine(
+    (value) =>
+      !value.independentOnly ||
+      (value.buildingId === undefined && value.floorId === undefined),
+    {
+      path: ['independentOnly'],
+      message: 'Không thể lọc phòng độc lập cùng tòa nhà hoặc tầng.',
+    },
+  )
+  .transform(normalizeRoomQueryFilters);
 export type RoomRead = z.output<typeof roomReadSchema>;
 export type RoomMutationResult = z.output<typeof roomMutationSchema>;
 export type RoomCreate = z.output<typeof roomCreateSchema>;

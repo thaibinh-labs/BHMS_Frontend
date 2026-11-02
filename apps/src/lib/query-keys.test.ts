@@ -1,3 +1,4 @@
+import { QueryClient } from '@tanstack/react-query';
 import { expectTypeOf } from 'vitest';
 
 import type { HierarchyListInput, ListInput } from './api-contracts';
@@ -17,7 +18,126 @@ import {
   profileRefreshPolicy,
   usersKeys,
 } from './query-keys';
+import { normalizeRoomQueryFilters } from './room-query-filters';
 const actor = { id: 'a', accessVersion: 'v1' };
+
+test('Room false/omitted independent filters share a key without mutating input', () => {
+  const input = Object.freeze({ independentOnly: false, page: 2 });
+  const canonical = hierarchyKeys.rooms(actor, 'p', { page: 2 });
+  expect(hierarchyKeys.rooms(actor, 'p', input)).toStrictEqual(canonical);
+  expect(
+    hierarchyKeys.rooms(actor, 'p', { independentOnly: undefined, page: 2 }),
+  ).toStrictEqual(canonical);
+  expect(normalizeRoomQueryFilters(input)).toStrictEqual({ page: 2 });
+  expect(input.independentOnly).toBe(false);
+  expect(
+    hierarchyKeys.rooms(actor, 'p', { independentOnly: true, page: 2 }),
+  ).not.toEqual(canonical);
+});
+
+test('independent Room pages remain decoded, scoped, and refreshable across actor revisions', () => {
+  const key = hierarchyKeys.rooms(actor, 'p', {
+    independentOnly: true,
+    page: 2,
+  });
+  expect(queryResource({ queryKey: key })).toEqual({
+    resource: 'rooms',
+    propertyId: 'p',
+  });
+  expect(isAppQueryKey(key)).toBe(true);
+  expect(propertyQueryPolicy(actor, 'p')({ queryKey: key })).toBe(true);
+  expect(
+    hierarchyRefreshPolicy(actor, { propertyId: 'p' })({ queryKey: key }),
+  ).toBe(true);
+  expect(propertyQueryPolicy(actor, 'other')({ queryKey: key })).toBe(false);
+  expect(
+    propertyQueryPolicy({ ...actor, id: 'other' }, 'p')({ queryKey: key }),
+  ).toBe(false);
+  const previous = hierarchyKeys.rooms(
+    { ...actor, accessVersion: 'old' },
+    'p',
+    { independentOnly: true },
+  );
+  expect(propertyQueryPolicy(actor, 'p')({ queryKey: previous })).toBe(true);
+  expect(
+    hierarchyRefreshPolicy(actor, { propertyId: 'p' })({ queryKey: previous }),
+  ).toBe(false);
+  expect(
+    isAppQueryKey(
+      actorQueryKey(actor, 'rooms', 'p', { independentOnly: 'true' }),
+    ),
+  ).toBe(false);
+});
+
+test('Property cancellation aborts independent queries and hierarchy refresh invalidates their cache', async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const independent = hierarchyKeys.rooms(actor, 'p', {
+    independentOnly: true,
+  });
+  const other = hierarchyKeys.rooms(actor, 'other', { independentOnly: true });
+  const aborted = vi.fn();
+  let started!: () => void;
+  const ready = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  try {
+    const pending = client
+      .fetchQuery({
+        queryKey: independent,
+        queryFn: ({ signal }) => {
+          signal.addEventListener('abort', aborted);
+          started();
+          return new Promise(() => undefined);
+        },
+      })
+      .catch(() => undefined);
+    await ready;
+    await client.cancelQueries({ predicate: propertyQueryPolicy(actor, 'p') });
+    await pending;
+    expect(aborted).toHaveBeenCalledOnce();
+    client.setQueryData(independent, { items: [], totalCount: 0 });
+    client.setQueryData(other, { items: [], totalCount: 0 });
+    await client.invalidateQueries({
+      predicate: hierarchyRefreshPolicy(actor, { propertyId: 'p' }),
+    });
+    expect(client.getQueryState(independent)?.isInvalidated).toBe(true);
+    expect(client.getQueryState(other)?.isInvalidated).toBe(false);
+  } finally {
+    client.clear();
+  }
+});
+
+test('paged location caches remain scoped and participate in hierarchy refresh', () => {
+  const first = {
+    queryKey: hierarchyKeys.roomLocations(actor, 'p', 'b', {
+      search: 'Floor',
+      pageSize: 50,
+    }),
+  };
+  expect(isAppQueryKey(first.queryKey)).toBe(true);
+  expect(queryResource(first)).toMatchObject({
+    resource: 'room-locations',
+    propertyId: 'p',
+  });
+  expect(hierarchyRefreshPolicy(actor, { propertyId: 'p' })(first)).toBe(true);
+  expect(hierarchyRefreshPolicy(actor, { propertyId: 'other' })(first)).toBe(
+    false,
+  );
+  expect(
+    hierarchyRefreshPolicy(
+      { ...actor, accessVersion: 'v2' },
+      { propertyId: 'p' },
+    )(first),
+  ).toBe(false);
+  expect(
+    hierarchyKeys.roomLocations(actor, 'p', 'b', {
+      search: 'Other',
+      pageSize: 50,
+    }),
+  ).not.toEqual(first.queryKey);
+});
 const query = (...parts: unknown[]) => ({
   queryKey: actorQueryKey(actor, ...parts),
 });
@@ -308,4 +428,94 @@ test('Property cancellation and member-removal skip checks use named resource id
   );
   expect(accessMemberQuery(accessKeys.user(actor, 'p', 'u'), 'u')).toBe(false);
   expect(accessMemberQuery(['member', 'u'], 'u')).toBe(false);
+});
+
+test('Structure infinite families isolate cache shapes and participate in actual cancellation and refresh', async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const rooms = hierarchyKeys.structureRooms(actor, 'p', {
+    independentOnly: true,
+    page: 1,
+    pageSize: 20,
+  });
+  const buildings = hierarchyKeys.structureBuildings(actor, 'p', {
+    page: 1,
+    pageSize: 20,
+  });
+  const floors = hierarchyKeys.structureFloors(actor, 'p', 'b', {
+    page: 1,
+    pageSize: 20,
+  });
+  const ordinary = hierarchyKeys.rooms(actor, 'p', {
+    independentOnly: true,
+    page: 1,
+    pageSize: 20,
+  });
+  const other = hierarchyKeys.structureRooms(actor, 'other', {
+    independentOnly: true,
+  });
+  const aborted = vi.fn();
+  let started!: () => void;
+  const ready = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  try {
+    const pending = client
+      .fetchInfiniteQuery({
+        queryKey: rooms,
+        initialPageParam: 1,
+        queryFn: ({ signal }) => {
+          signal.addEventListener('abort', aborted);
+          started();
+          return new Promise(() => undefined);
+        },
+        getNextPageParam: () => undefined,
+      })
+      .catch(() => undefined);
+    await ready;
+    await client.cancelQueries({ predicate: propertyQueryPolicy(actor, 'p') });
+    await pending;
+    expect(aborted).toHaveBeenCalledOnce();
+    client.setQueryData(ordinary, { items: [], totalCount: 0 });
+    for (const key of [rooms, buildings, floors, other])
+      client.setQueryData(key, { pages: [], pageParams: [] });
+    await client.invalidateQueries({
+      predicate: hierarchyRefreshPolicy(actor, {
+        propertyId: 'p',
+        buildingId: 'b',
+      }),
+    });
+    for (const key of [rooms, buildings, floors]) {
+      expect(isAppQueryKey(key)).toBe(true);
+      expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+    }
+    expect(client.getQueryData(ordinary)).toEqual({ items: [], totalCount: 0 });
+    expect(client.getQueryState(other)?.isInvalidated).toBe(false);
+    expect(queryResource({ queryKey: floors })).toEqual({
+      resource: 'floors',
+      propertyId: 'p',
+      buildingId: 'b',
+    });
+    expect(
+      hierarchyRefreshPolicy(actor, {
+        propertyId: 'p',
+        buildingId: 'different',
+      })({ queryKey: floors }),
+    ).toBe(false);
+    expect(
+      propertyQueryPolicy(
+        { ...actor, id: 'different' },
+        'p',
+      )({ queryKey: rooms }),
+    ).toBe(false);
+    expect(
+      hierarchyRefreshPolicy(
+        { ...actor, accessVersion: 'old' },
+        { propertyId: 'p' },
+      )({ queryKey: rooms }),
+    ).toBe(false);
+  } finally {
+    client.clear();
+  }
 });

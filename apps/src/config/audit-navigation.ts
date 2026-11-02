@@ -5,6 +5,10 @@ import {
   auditIdSchema,
   type AuditFilters,
 } from '@/lib/audit-search';
+import {
+  validWorkspaceSearch,
+  workspaceSearchKeys,
+} from '@/lib/property-workspace-search';
 
 export type AuditLocation = {
   propertyId: string | null;
@@ -82,9 +86,17 @@ export const auditReturnTo = (
       return undefined;
     if (
       [...url.searchParams.keys()].some(
-        (key) => !['propertyId', 'scope', 'tab'].includes(key),
+        (key) =>
+          ![
+            'propertyId',
+            'scope',
+            'tab',
+            ...(hierarchy && !hierarchy[2] ? workspaceSearchKeys : []),
+          ].includes(key),
       )
     )
+      return undefined;
+    if (hierarchy && !hierarchy[2] && !validWorkspaceSearch(url.searchParams))
       return undefined;
     if (
       [...url.searchParams.keys()].some(

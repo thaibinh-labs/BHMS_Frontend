@@ -107,6 +107,8 @@ Work tracking and decisions; read each document status before implementation.
 - [missing-api-integration-plan](implementation/plans/missing-api-integration-plan.md) — current OpenAPI gaps, Property/Building/Floor workflows, and staged acceptance checklist.
 - [page-system-plan](implementation/plans/page-system-plan.md)
 - [room-api-integration-plan](implementation/plans/room-api-integration-plan.md) — planned six-operation Room integration, confirmed UI decisions, ordered task checklists, and separate frontend/live acceptance gates.
+- [room-workspace-phase-3-plan](implementation/plans/room-workspace-phase-3-plan.md) — approved hierarchy navigation, URL-driven Room preview/editing, consecutive creation, delivery sequence and acceptance gates.
+- [flexible-room-location-structure-explorer-plan](implementation/plans/flexible-room-location-structure-explorer-plan.md) — paired-location contract alignment and planned Structure explorer; P0/P1 increment tracked separately.
 - [ui-foundation-plan](implementation/plans/ui-foundation-plan.md)
 
 ### Verification evidence — `evidence/`
@@ -114,6 +116,7 @@ Work tracking and decisions; read each document status before implementation.
 Dated results and limitations; historical passes do not establish current live acceptance.
 
 - [room-browsing-refinement-verification](evidence/room-browsing-refinement-verification.md) — Property tabs, embedded hierarchy Room lists, shared controls, contextual creation and mock/browser acceptance boundaries.
+- [flexible-room-location-p0-p1-verification](evidence/flexible-room-location-p0-p1-verification.md) — preserved baseline, Room contract/filter alignment, execution results, and observed runtime OpenAPI mismatch.
 
 - [modal-consistency-verification](evidence/modal-consistency-verification.md) — shared modal frame, immediate idle dismissal and consistent password forms.
 
@@ -152,6 +155,13 @@ Dated results and limitations; historical passes do not establish current live a
 - [property-navigation-verification](evidence/property-navigation-verification.md)
 - [property-management-verification](evidence/property-management-verification.md)
 - [shape-refinement-verification](evidence/shape-refinement-verification.md)
+
+- [room-workspace-verification](evidence/room-workspace-verification.md) — historical operational-first workspace and inline Structure verification.
+- [flexible-room-location-p2-p6-verification](evidence/flexible-room-location-p2-p6-verification.md) — current location modes, Structure explorer, frontend verification and live prerequisites.
+- [minimal-structure-refinement-verification](evidence/minimal-structure-refinement-verification.md) — compact Room/Add tiles, progressive loading, quiet Floor navigation and current refinement evidence.
+- [structure-explorer-final-polish-verification](evidence/structure-explorer-final-polish-verification.md) — code/type/status tiles, Floor Tabs, correct empty states and compact Building filters.
+- [structure-multiple-building-verification](evidence/structure-multiple-building-verification.md) — independent open Buildings, automatic Floor selection, direct status filtering and compatible navigation state.
+- [room-workspace-phase-3-verification](evidence/room-workspace-phase-3-verification.md) — optional scope navigation, Room preview/editor, consecutive creation and execution evidence.
 
 ### Historical records — `archive/`
 

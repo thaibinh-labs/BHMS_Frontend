@@ -19,62 +19,24 @@ for (const width of [375, 768, 1440]) {
     await expect(edit).toContainText('Chỉnh sửa');
     await expect(edit.locator('svg')).toHaveCount(1);
     const tableAction = page.getByRole('link', {
-      name: /Xem chi tiết tòa nhà B1/,
+      name: 'Chi tiết tòa nhà B1',
+      exact: true,
     });
-    const buildingPrimary = page.getByRole('link', {
+    const buildingPrimary = page.getByRole('button', {
       name: 'B1 · Tòa nhà A',
       exact: true,
     });
-    await expect(buildingPrimary).toHaveAttribute(
-      'href',
-      (await tableAction.getAttribute('href'))!,
-    );
-    await expect(tableAction.locator('svg')).toHaveCount(1);
-    await expect(tableAction).toHaveText('');
-    const actionBox = await tableAction.boundingBox();
-    expect(actionBox!.width).toBe(44);
-    expect(actionBox!.height).toBe(44);
-    await tableAction.hover();
-    await expect(
-      page.getByRole('tooltip', { name: 'Xem chi tiết' }),
-    ).toBeVisible();
-    await expect
-      .poll(() =>
-        tableAction
-          .locator('span')
-          .evaluate((element) => getComputedStyle(element, '::after').opacity),
-      )
-      .toBe('1');
-    await expect
-      .poll(() =>
-        tableAction
-          .locator('span')
-          .evaluate(
-            (element) => getComputedStyle(element, '::after').borderBottomWidth,
-          ),
-      )
-      .toBe('1px');
-    await page.mouse.move(0, 0);
-    await tableAction.focus();
-    await tableAction.press('Shift+Tab');
+    await expect(buildingPrimary).toHaveAttribute('aria-expanded', 'false');
+    await buildingPrimary.focus();
+    await page.keyboard.press('Enter');
+    await expect(buildingPrimary).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Enter');
+    await expect(buildingPrimary).toHaveAttribute('aria-expanded', 'false');
     await page.keyboard.press('Tab');
     await expect(tableAction).toBeFocused();
-    await expect
-      .poll(() =>
-        tableAction
-          .locator('span')
-          .evaluate((element) => getComputedStyle(element, '::after').opacity),
-      )
-      .toBe('1');
-    await expect(
-      page.getByRole('tooltip', { name: 'Xem chi tiết' }),
-    ).toBeVisible();
-
-    await page.keyboard.press('Escape');
-    await expect(
-      page.getByRole('tooltip', { name: 'Xem chi tiết' }),
-    ).toBeHidden();
-    await expect(tableAction).toBeFocused();
+    await expect(tableAction).toHaveText('Chi tiết');
+    const actionBox = await tableAction.boundingBox();
+    expect(actionBox!.height).toBeGreaterThanOrEqual(44);
 
     const status = page.getByRole('combobox', {
       name: 'Trạng thái',
@@ -85,12 +47,13 @@ for (const width of [375, 768, 1440]) {
       .getByRole('option', { name: 'Ngưng hoạt động', exact: true })
       .click();
     await expect(
-      page.getByText('Không tìm thấy tòa nhà', { exact: true }),
+      page.getByText('Không tìm thấy tòa nhà.', { exact: true }),
     ).toBeVisible();
     await page.getByRole('button', { name: 'Xóa bộ lọc' }).click();
     await expect(tableAction).toBeVisible();
 
     if (width === 1440) {
+      await page.getByRole('tab', { name: 'Thông tin', exact: true }).click();
       const information = await page
         .getByRole('region', { name: 'Thông tin khu trọ', exact: true })
         .locator('..')
@@ -104,17 +67,20 @@ for (const width of [375, 768, 1440]) {
       expect(
         Math.abs(information!.height - overview!.height),
       ).toBeLessThanOrEqual(1);
+      await page
+        .getByRole('tab', { name: 'Theo cấu trúc', exact: true })
+        .click();
     }
 
     const overflow = page.getByRole('button', { name: 'Thêm thao tác trang' });
     await overflow.scrollIntoViewIfNeeded();
-    const before = await edit.boundingBox();
+    const before = await overflow.boundingBox();
     await overflow.click();
     await expect(page.getByRole('menu')).toBeVisible();
     await expect(page.locator('body')).not.toHaveAttribute(
       'data-scroll-locked',
     );
-    const after = await edit.boundingBox();
+    const after = await overflow.boundingBox();
     expect(Math.abs(before!.x - after!.x)).toBeLessThanOrEqual(1);
     const deactivate = page.getByRole('menuitem', {
       name: 'Ngưng hoạt động khu trọ',
@@ -149,7 +115,7 @@ for (const width of [375, 768, 1440]) {
     ).toHaveCount(0);
     await page.keyboard.press('Escape');
 
-    await buildingPrimary.press('Enter');
+    await tableAction.press('Enter');
     await expect(
       page.getByRole('heading', { level: 1, name: 'B1 · Tòa nhà A' }),
     ).toBeVisible();

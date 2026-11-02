@@ -324,3 +324,162 @@ Reduced motion uses scroll sensitivity 100 and drag sensitivity 30 via the
 library's public props for short bounded settling (about 100ms for one wheel step), retaining library geometry and direct drag feedback. It is
 not a promise of zero animation frames. No custom reduced-motion engine is used.
 Keep timezone, validation, Today/Now and explicit Apply outside this adapter.
+
+## Property Room workspace — 2026-10-29
+
+Property uses Rooms/Structure/Information modes. Rooms prioritize selected location,
+search, status, dependent Building/Floor selectors and a paginated table/cards. The
+only summary is the authorized filtered response total, labelled matching Rooms;
+page-local data never supplies inventory/status aggregates. Structural metadata is
+available through Information and collapsed native disclosures on detail pages.
+
+Structure now uses the 2026-10-30 explorer described below, superseding its former
+Building/Floor management tables and inline edit/lifecycle actions.
+Selected nodes resolve independently of list pages. No selection is inferred from the
+first result. Unknown/revoked branches show recovery without selecting another branch.
+
+Configuration Building/Floor routes remain shareable. They expose View rooms and Manage
+structure; they no longer mount Room queries. Intentional scope transitions retain valid
+Room criteria. Conflicting legacy fixed-scope criteria require explicit clearing.
+
+Workspace Room creation closes in place after reads/invalidation succeed and provides a
+View room link; direct create pages retain detail navigation. Post-commit recovery only
+retries reads. Room identity, lifecycle, rent precision, authority and accepted versions
+remain governed by the current contracts. Null occupants remain unavailable.
+
+Read-filter location options load only when opened, 50 per page, with debounced server search and
+explicit Load more/retry. Form options request active parents; eligible Floors load after
+Building selection to distinguish no eligible Floors from a search miss. Selected labels use scoped detail reads. Lists retain server
+code ordering even when Floor displayOrder is edited.
+
+Browser history records explicit selections; typing replaces the current entry. Room
+list scroll, horizontal position and row focus restore on return using up to 20
+actor/access-revision scoped in-memory entries. Reload reconstructs committed URL state;
+exact reload scroll and automatic cross-module workspace recall are not guaranteed.
+
+See [workspace verification](../evidence/room-workspace-verification.md).
+
+### Phase 3 navigation and quick operations
+
+Keep the Room filters as the default. Optional Vị trí navigation uses native disclosure
+buttons and scope links, not an incomplete ARIA tree widget. Open only one Floor branch;
+fetch 50 locations per page and keep Load more/retry in the branch. The desktop rail has
+its own bounded scroll area; below xl use a labelled Sheet. Never infer a parent for a
+legacy floor-only filter, manufacture direct-only scopes, or label hierarchy counts as Rooms.
+
+Room-code links still open the full detail page. Xem nhanh uses validated roomPreviewId
+on the Property Rooms URL. Preserve the background query and commit pending text atomically.
+Drawer read/edit/lifecycle modes share one Sheet and the existing RoomForm/controller.
+Close after direct/reloaded entry replaces preview state; verified list-origin close may
+use Back. Browser navigation retains current dirty/busy guards, while normal modal
+dismissal retains its discard policy. Return focus to the originating quick action, or
+results if it disappeared; wait for scroll-lock release before position restoration.
+
+Lưu và tạo tiếp belongs only to workspace creation. Ordinary submit remains the Enter
+default. Keep one dialog/form, preserve committed-write protection through synchronization,
+then clear identity/code and explicitly retain the last saved location/type/area/rent/
+capacity/initial status. Failed or uncertain synchronization cannot begin a new draft or
+repeat POST. Reload opens read mode; local expansion/editor mode is not persisted.
+
+See [Phase 3 evidence](../evidence/room-workspace-phase-3-verification.md).
+
+### Flexible location and Structure explorer — 2026-10-30 (original increment)
+
+The refinement below supersedes this section's numbered pagination, solid segmented
+Floor controls, fixed viewport column counts and inline success banner presentation.
+
+Structure contains an independently paginated Independent Rooms section and a single-expanded
+Building list. Only the open Building loads Floors; only the selected Floor loads its Room page.
+Selected off-page identities use scoped detail reads. Both Room sections share compact native
+Detail links showing code and status. No pricing, management menu or Quick View appears there.
+Creation uses existing commands and closes in place after synchronization, retaining selection
+and providing a Detail link even when the result falls outside the current page/filter.
+
+Floor selection uses segmented buttons only for at most six unfiltered Floors that fit the
+measured content width; otherwise it uses server search, status and independent pagination.
+Opening the selector retains that widget for the mounted branch. Empty/error/retry/out-of-range
+states remain local. The minimum browser viewport is 375px; simulated narrow reflow is separate
+from actual zoom or screen-reader acceptance.
+
+Canonical URL state is `structureBuildingQ/Status/Page/PageSize`,
+`structureFloorQ/Status/Page/PageSize`, `structureBuildingId`, `structureFloorId`,
+`structureIndependentPage/PageSize` and `structureRoomPage/PageSize`. Valid legacy `q/status/page/pageSize`
+and `floorQ/floorStatus/floorPage/floorPageSize` aliases normalize with replace. Conflicting,
+duplicate or malformed state exposes recovery. Branch changes clear dependent selections/pages
+without changing independent pagination or Room criteria. Same-Property Detail/Audit returns
+preserve validated state. Bounded actor/revision-scoped memory restores Structure focus/scroll;
+reload reconstructs URL selection and pages.
+
+Rooms adds `roomIndependentOnly=true`, its filter chip and scope-navigation entry. Selecting
+it clears Building/Floor; selecting a location clears it. Scope handoffs reset Room page/preview
+and retain other valid criteria. False is equivalent to omission.
+
+Room forms explicitly choose Independent or In Building. Independent clears both IDs; In Building
+requires both active parents before submission. Mode/location changes preserve other fields.
+Floor creation retains the mounted Room draft and one interactive modal; cancel/save restores
+Floor focus without automatically choosing the new Floor. Quick View uses the same Sheet.
+Committed Floor refresh recovery performs reads, never a repeated POST.
+
+See [current verification and live prerequisites](../evidence/flexible-room-location-p2-p6-verification.md).
+
+### Minimal Structure refinement — 2026-10-30
+
+Structure uses compact bounded-width Room tiles with textual status and a matching dashed
+Add tile. There is one Room-create action per grid. Quiet Building separators and one
+Floor-navigation area replace nested cards and repeated visual headings. Small complete
+Floor sets use underlined native buttons; larger/filtered sets use the existing searchable
+selector with bounded Load More. Floor selection, Detail and creation remain distinct.
+
+Independent Rooms, Buildings, Floors and selected-Floor Rooms use explicit progressive
+loading through existing scoped APIs and separate infinite-query keys. Each request reads
+20 records; append retains current items. There are no numbered pages, range totals or
+page-count footers in Structure. Server filters, inactive markers, active criteria and
+local retry/recovery remain available. Later authorization failure hides protected cache data.
+
+Legacy page URLs select one bounded anchor and can load earlier records explicitly.
+Load More does not add browser-history entries. Retained query pages support Detail return
+focus/scroll; reload or expired cache reconstructs scope and anchor, not full appended depth.
+Creation retains existing commands/dialogs. Global operation feedback owns success; a quiet
+contextual saved-item Detail link provides navigation without a repeated success sentence.
+Structure alone may use fluid PageShell width. Rooms and Detail remain unchanged.
+
+See [refinement execution and limitations](../evidence/minimal-structure-refinement-verification.md).
+
+### Structure final polish — 2026-10-30
+
+The redundant Structure heading is removed. Add Building shares a compact Building search
+toolbar with a status Filter Popover, active status and clear action. Other hierarchy lists
+keep their default filter layout. Structure action/link typography is standard body/control size.
+
+Room tiles show code, type and status in stable regions. Add tiles share their geometry and
+interaction tokens. Type is secondary, limited to two lines; full code/type is available on
+hover/focus through the existing Tooltip. Neutral missing-type display does not relax the API.
+
+Small complete Floor sets use shared Tabs with manual activation; large or filtered sets
+retain searchable progressive loading. A successful unfiltered count of zero renders only
+a concise empty state and eligible Add Floor. Filtered misses retain clear-filter recovery;
+loading/errors do not imply emptiness. Established search controls stay mounted during reads.
+Return focus uses the existing content heading or named Structure group. All previously
+verified query, mutation, permission, navigation and notification behavior remains in scope.
+
+See [final-polish verification](../evidence/structure-explorer-final-polish-verification.md).
+
+
+### Full-width Rooms workspace — 2026-10-30
+
+The Rooms tab now uses a full-width results area with Building/Floor dropdowns; the earlier optional location sidebar/Sheet is no longer rendered. Structure Explorer remains a separate tab. Primary filters use a responsive four/two/one-column grid. Advanced filters default to collapsed and contain Independent Only, which remains mutually exclusive with Building/Floor. Applied chips and Clear All share one wrapping row and disappear without criteria. Show the result count once above the table; pagination keeps page metadata and controls. Preserve local filter focus while retaining history and explicit Room Detail/Quick View restoration. See [verification](../evidence/rooms-fullwidth-workspace-verification.md).
+
+
+### Quiet successful creation — 2026-10-31
+
+Normal Property/Building/Floor/Room creation uses the existing notification and scoped list refresh. Do not add transient newly-created Detail links or success banners to Structure or list sections; retain per-item navigation. Preserve open Building/Floor selection and URL state. Consecutive-create instructions and committed-write recovery controls remain functional. This supersedes earlier contextual saved-item-link guidance. See [verification](../evidence/quiet-creation-feedback-verification.md).
+
+
+### Always-visible Room filter toolbar — 2026-10-31
+
+The Rooms toolbar now shows code, status, Building, Floor and exact Room type directly in a five-field desktop row, wrapping responsively on smaller screens. There is no Advanced Filters disclosure or available-only checkbox. Independent Only stays directly accessible. Preserve available-only deep-link values and their removable chip; do not silently rewrite existing URLs. This supersedes the earlier collapsed-advanced-filter layout. See [verification](../evidence/always-visible-room-filters-verification.md).
+
+
+### Room result eye action — 2026-10-31
+
+Room results use one eye icon to invoke the existing Quick View callback, with the shared icon hover treatment and tooltip. Do not add a duplicate text Quick View button or a second Detail action to the action cell. Room-code links remain the explicit Room Detail navigation. Responsive cards use the same preview icon. See [verification](../evidence/room-eye-action-verification.md).

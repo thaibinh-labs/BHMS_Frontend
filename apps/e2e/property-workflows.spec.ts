@@ -47,8 +47,9 @@ for (const width of [375, 768, 1440]) {
       }),
     ).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+    await page.getByRole('tab', { name: 'Theo cấu trúc', exact: true }).click();
     await expect(
-      page.getByText('Chưa có tòa nhà', { exact: true }),
+      page.getByText('Chưa có tòa nhà.', { exact: true }),
     ).toBeVisible();
     expect(
       await page.evaluate(
@@ -59,9 +60,7 @@ for (const width of [375, 768, 1440]) {
       path: testInfo.outputPath(`property-long-facts-${width}.png`),
       fullPage: true,
     });
-    await page
-      .getByRole('button', { name: 'Chỉnh sửa khu trọ', exact: true })
-      .click();
+    await lifecycle(page, 'Chỉnh sửa khu trọ');
     const dialog = page.getByRole('dialog');
     await expect(
       dialog.getByRole('button', { name: 'Lưu thay đổi' }),
@@ -77,9 +76,7 @@ for (const width of [375, 768, 1440]) {
     await dialog.getByRole('button', { name: 'Xác nhận', exact: true }).click();
     await expect(dialog).toBeHidden();
     await expect(
-      page
-        .getByRole('region', { name: 'Tổng quan' })
-        .getByText('Ngưng hoạt động', { exact: true }),
+      page.locator('main').getByText('Ngưng hoạt động', { exact: true }),
     ).toBeVisible();
     await lifecycle(page, 'Kích hoạt lại khu trọ');
     await dialog

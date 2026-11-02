@@ -38,9 +38,14 @@ beforeEach(() => {
   sessionStorage.clear();
 });
 let unmountCurrent: (() => void) | undefined;
-afterEach(() => {
+afterEach(async () => {
   unmountCurrent?.();
+  unmountCurrent = undefined;
   tokenStore.clear();
+  // Radix releases its focus scope asynchronously; complete the old dialog's
+  // restoration before the next test mounts a new page and starts typing.
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 });
 const mount = async (path: string, role = 'owner') => {
   await createHttpSessionPort().signIn({
@@ -64,7 +69,7 @@ const mount = async (path: string, role = 'owner') => {
 const detail = (id = fixtureIds.propertyA) =>
   `/app/properties/${id}?propertyId=${id}`;
 const lifecycleAction = async (name = 'Ngưng hoạt động khu trọ') => {
-  await screen.findByRole('button', { name: 'Chỉnh sửa khu trọ' });
+  await screen.findByRole('button', { name: 'Thêm thao tác trang' });
   const button = screen.queryByRole('button', { name });
   if (button) {
     await userEvent.click(button);
@@ -76,9 +81,7 @@ const lifecycleAction = async (name = 'Ngưng hoạt động khu trọ') => {
   await userEvent.click(await screen.findByRole('menuitem', { name }));
 };
 const openEdit = async () => {
-  await userEvent.click(
-    await screen.findByRole('button', { name: 'Chỉnh sửa khu trọ' }),
-  );
+  await lifecycleAction('Chỉnh sửa khu trọ');
   return await screen.findByRole('dialog', { name: 'Chỉnh sửa khu trọ' });
 };
 
@@ -120,7 +123,7 @@ test('read-only actors see facts and Building rows without administration comman
   await userEvent.click(
     await screen.findByRole('tab', { name: 'Theo cấu trúc' }),
   );
-  await screen.findByRole('heading', { name: /Thông tin khu trọ/ });
+  await screen.findByRole('heading', { name: 'Danh sách tòa nhà' });
   await screen.findByText(mockBuildings[0].name, { exact: false });
   expect(
     screen.queryByRole('button', { name: 'Chỉnh sửa khu trọ' }),
@@ -237,8 +240,24 @@ test('malformed create response blocks duplicate submission without recovery act
     screen.getByLabelText('Tên khu trọ'),
     'Uncertain result',
   );
+  // Observe feedback emission instead of racing the notification's visible TTL.
+  const feedback = vi.fn(useNotifications.getState().addNotification);
+  useNotifications.setState({ addNotification: feedback });
+  expect(screen.getByLabelText('Mã khu trọ')).toHaveValue('UNCERTAIN');
+  expect(screen.getByLabelText('Tên khu trọ')).toHaveValue('Uncertain result');
+  expect(screen.getByRole('button', { name: 'Tạo khu trọ' })).toBeEnabled();
   await userEvent.click(screen.getByRole('button', { name: 'Tạo khu trọ' }));
-  await screen.findByText('Không thể hoàn tất yêu cầu');
+  await waitFor(() => expect(writes).toHaveBeenCalledOnce(), { timeout: 3000 });
+  await waitFor(
+    () =>
+      expect(feedback).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Không thể hoàn tất yêu cầu',
+          type: 'error',
+        }),
+      ),
+    { timeout: 3000 },
+  );
   expect(screen.getByRole('button', { name: 'Tạo khu trọ' })).toBeDisabled();
   expect(writes).toHaveBeenCalledTimes(1);
 });

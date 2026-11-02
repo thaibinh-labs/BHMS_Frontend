@@ -1,7 +1,7 @@
 # Room API integration — implementation checklist
 
 - Date: 2026-10-29.
-- Status: R0–R5 and the browsing refinement implemented and locally verified; broader R6/R7 release acceptance remains open.
+- Status: R0–R5, browsing refinement, and Phase 1–3 operational workspace implemented and locally verified. Phase 3 automated frontend gates passed on 2026-10-30; broader R6/R7 live/manual release acceptance remains open.
 - Goal: integrate all six Room APIs into the existing Property and rooms module.
 - Release gate: frontend verification and separate authenticated live acceptance.
 - Execution order: R0 → R1 → R2 → R3 → R4 → R5 → R6 → R7.
@@ -34,7 +34,7 @@ Frontend conventions:
   [module boundaries](../../architecture/module-boundaries.md), and
   [live integration setup](../../integration/live-integration-testing.md).
 
-### Current baseline
+### Planning baseline (before R0–R5 implementation)
 
 The supplied OpenAPI contains 52 operations. Source inspection identified consumers
 for 46 operations; the six Room operations remain unintegrated. Endpoint usage does
@@ -299,11 +299,61 @@ tasks, not successful R6/R7 gates.
 
 ## 5. UI state checklist
 
+### Operational workspace — Phases 1–2 (2026-10-29)
+
+This approved frontend-only update supersedes embedded Room lists on configuration pages.
+
+- [x] Property operational workspace with Rooms, Structure, and Information modes.
+- [x] Visible dependent Room location controls, applied criteria, and filtered result count.
+- [x] Inline Building selection and Floor management with independent URL filters.
+- [x] Configuration detail URLs retained with scoped View rooms and Manage structure links.
+- [x] Contextual Room defaults from the applied branch; workspace creation completes in place.
+- [x] Explicit committed-write/read-refresh recovery without mutation replay.
+- [x] Lazy 50-option pages, server search, selected-location hydration, and Load more recovery.
+- [x] Room-list position/focus restoration bounded to 20 app-lifetime entries.
+- [x] Preserve scoped API, monetary precision, identity, authority, lifecycle and version contracts.
+
+Room URLs retain `room*` criteria. Property modes use `tab=rooms|structure|info`;
+Structure adds `structureBuildingId` and `floorQ/floorStatus/floorPage/floorPageSize`,
+while Buildings retain `q/status/page/pageSize`. Existing nested configuration URLs and
+legacy Room-directory redirects remain valid. Explicit selections push history; text
+changes replace the current entry. Clearing criteria retains location and page size;
+clearing location retains other criteria.
+
+Building/Floor metadata uses collapsed native disclosures. The Building detail retains
+its Floor list as a configuration fallback. Floor display order is editable, but all
+lists retain current server ordering by code; no local page sort or reorder is implied.
+Tree, Drawer, Board, bulk commands, saved views, aggregate summaries, global discovery,
+and Tenant search remain outside these phases. No backend/database change is required.
+
+See [operational workspace verification](../../evidence/room-workspace-verification.md)
+for executed checks and acceptance boundaries. This does not close R6/R7 live gates.
+
+
+### Phase 3 — Navigation and quick operations (2026-10-29)
+
+The [approved Phase 3 plan](room-workspace-phase-3-plan.md) extends the existing
+workspace with optional Property/Building/Floor disclosure navigation, a URL-driven
+Room preview/editor, and workspace-only consecutive creation. Dedicated detail/create
+URLs, filters, Structure management and all existing business commands remain supported.
+
+- [x] Add validated `roomPreviewId` only to the Property Rooms workspace and safe returns.
+- [x] Coordinate preview/scope transitions with pending text in one URL update.
+- [x] Share Room facts, fresh editor entry, query identity and the existing mutation form.
+- [x] Keep read/edit/lifecycle in one Sheet and preserve navigation/dismissal behavior.
+- [x] Share on-demand 50-location pages without Room-count or complete-tree requests.
+- [x] Restore originating quick action/document/table position after overlay release.
+- [x] Start another create draft only after complete synchronization, never by replaying a write.
+
+See [Phase 3 evidence](../../evidence/room-workspace-phase-3-verification.md) for
+actual executed results and outstanding live/manual acceptance. No backend/database
+change, full ARIA tree, Board, aggregate count, bulk write or downstream integration is added.
+
 ### Room browsing refinement (2026-10-29)
 
 The approved refinement supersedes the earlier standalone-directory entry behavior:
-Property opens on All rooms and retains a Structure tab; Building and Floor embed
-scoped Room lists. Legacy directory URLs normalize to the Property Room tab.
+Property opens on All rooms and retains a Structure tab. This dated refinement originally embedded
+Room lists in Building/Floor pages; the operational workspace update above supersedes that placement. Legacy directory URLs normalize to the Property Room tab.
 
 - [x] Extract reusable scoped Room sections, results, controls, filter/query and form-state hooks.
 - [x] Replace native Room controls and custom pagination with shared system components.

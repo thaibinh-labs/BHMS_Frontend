@@ -1,3 +1,7 @@
+> Superseded placement: the later [operational workspace update](room-workspace-verification.md)
+> replaces embedded Building/Floor Room lists with configuration-to-workspace links. The
+> checks below remain evidence for the earlier implementation, not current acceptance.
+
 # Room browsing refinement — verification record
 
 Date: 2026-10-29. Scope: Property tabs, embedded Building/Floor Room lists,

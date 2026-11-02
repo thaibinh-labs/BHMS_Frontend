@@ -30,8 +30,12 @@ for (const width of [375, 768, 1440]) {
       await page
         .getByRole('button', { name: 'Đăng nhập', exact: true })
         .click();
+      if (noun === 'tòa nhà')
+        await page
+          .getByRole('tab', { name: 'Theo cấu trúc', exact: true })
+          .click();
       const opener = page.getByRole('button', {
-        name: `Tạo ${noun}`,
+        name: noun === 'tòa nhà' ? 'Thêm tòa nhà' : `Tạo ${noun}`,
         exact: true,
       });
       await expect(opener).toBeVisible();
@@ -122,7 +126,10 @@ for (const width of [375, 768, 1440]) {
         .getByLabel(`Tên ${noun}`, { exact: true })
         .fill('Modal created');
       await dialog
-        .getByRole('button', { name: `Tạo ${noun}`, exact: true })
+        .getByRole('button', {
+          name: `Tạo ${noun}`,
+          exact: true,
+        })
         .click();
       await expect(dialog).toBeHidden();
       await expect(page).toHaveURL(url);
@@ -137,12 +144,19 @@ for (const width of [375, 768, 1440]) {
       const reset = page.getByRole('button', { name: 'Xóa bộ lọc' });
       await expect(reset.locator('svg')).toHaveCount(1);
       await reset.click();
-      await expect(
-        page.getByRole('link', { name: 'MODAL · Modal created', exact: true }),
-      ).toBeVisible();
-      await page
-        .getByRole('link', { name: 'MODAL · Modal created', exact: true })
-        .click();
+      const createdLink =
+        noun === 'tòa nhà'
+          ? page.getByRole('link', {
+              name: 'Chi tiết tòa nhà MODAL',
+              exact: true,
+            })
+          : page.getByRole('link', {
+              name: 'MODAL · Modal created',
+              exact: true,
+            });
+      await expect(createdLink).toBeVisible();
+      await createdLink.focus();
+      await page.keyboard.press('Enter');
       const edit = page.getByRole('button', {
         name: `Chỉnh sửa ${noun}`,
         exact: true,

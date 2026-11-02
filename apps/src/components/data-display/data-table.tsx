@@ -46,6 +46,7 @@ export type DataTableProps<Row> = {
   /** Pointer enhancement; retain an explicit link or button for keyboard access. */
   onRowClick?: (row: Row, event: React.MouseEvent<HTMLTableRowElement>) => void;
   label?: string;
+  tableClassName?: string;
 };
 export const DataTable = <Row,>({
   data,
@@ -57,6 +58,7 @@ export const DataTable = <Row,>({
   rowActions,
   onRowClick,
   label,
+  tableClassName,
 }: DataTableProps<Row>) => {
   if (state === 'loading') return <LoadingState label="Đang tải danh sách…" />;
   if (state === 'error') return <ErrorState />;
@@ -70,7 +72,7 @@ export const DataTable = <Row,>({
     : 1;
   return (
     <div className="space-y-2">
-      <TableElement aria-label={label}>
+      <TableElement aria-label={label} className={tableClassName}>
         <TableHeader>
           <TableRow>
             {columns.map((column) => (

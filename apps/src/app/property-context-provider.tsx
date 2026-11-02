@@ -8,7 +8,7 @@ import {
   getProperty,
   getProperties,
 } from '@/features/properties/api/properties';
-import { propertyRouteContext } from '@/features/properties/lib/property-navigation';
+import { propertyRouteContext } from '@/features/properties/navigation/property-route-context';
 import { uuidSchema } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
 import {

@@ -6,7 +6,7 @@ import { RouterProvider, createMemoryRouter } from 'react-router';
 import PropertiesRoute from '@/app/routes/app/properties';
 import AppRoot from '@/app/routes/app/root';
 import { useNotifications } from '@/components/ui/notifications';
-import { usePropertyCommand } from '@/features/properties/hooks/use-property-command';
+import { usePropertyCommand } from '@/features/properties/shared/hooks/use-property-command';
 import { apiRoutes } from '@/lib/api-routes';
 import {
   usePropertyContext,
@@ -57,7 +57,7 @@ let capturedAuthority: PropertyContextValue;
 let capturedCommand: ReturnType<typeof usePropertyCommand>;
 const Capture = () => {
   capturedAuthority = usePropertyContext();
-  capturedCommand = usePropertyCommand(false);
+  capturedCommand = usePropertyCommand({ authority: 'property-manage' });
   capturedClient = useQueryClient();
   return <PropertiesRoute />;
 };
@@ -115,13 +115,17 @@ test.each(['buildings', 'floors'] as const)(
       : apiRoutes.floors.collection(p, mockBuildings[0].id);
     const noun = isBuildingList ? 'tòa nhà' : 'tầng';
     const item = isBuildingList ? mockBuildings[0] : mockFloors[0];
+    const actionName = isBuildingList
+      ? `Chi tiết tòa nhà ${item.code}`
+      : `Xem chi tiết ${noun} ${item.code} · ${item.name}`;
+    const queryKey = isBuildingList ? 'structureBuildingQ' : 'q';
     const router = await mount(path);
     const section = within(
       await screen.findByRole('region', {
-        name: isBuildingList ? 'Tòa nhà' : 'Tầng',
+        name: isBuildingList ? 'Danh sách tòa nhà' : 'Tầng',
       }),
     );
-    await section.findByRole('table');
+    await section.findByRole('link', { name: actionName });
     server.use(
       http.get(`*${collection}`, () =>
         HttpResponse.json({ title: 'Unavailable' }, { status: 503 }),
@@ -132,30 +136,37 @@ test.each(['buildings', 'floors'] as const)(
         predicate: (query) => queryResource(query)?.resource === kind,
       });
     });
-    await section.findByRole('button', { name: 'Thử lại' });
-    expect(section.queryByRole('table')).not.toBeInTheDocument();
+    const retryName = isBuildingList ? 'Thử tải lại' : 'Thử lại';
+    await section.findByRole('button', { name: retryName });
+    if (isBuildingList)
+      expect(
+        section.getByRole('link', { name: actionName }),
+      ).toBeInTheDocument();
+    else
+      expect(
+        section.queryByRole('link', { name: actionName }),
+      ).not.toBeInTheDocument();
     server.resetHandlers();
-    await userEvent.click(section.getByRole('button', { name: 'Thử lại' }));
-    await section.findByRole('table');
-    await userEvent.click(
-      section.getByRole('combobox', { name: 'Trạng thái' }),
-    );
+    await userEvent.click(section.getByRole('button', { name: retryName }));
+    await section.findByRole('link', { name: actionName });
+    await userEvent.click(screen.getByRole('combobox', { name: 'Trạng thái' }));
     await userEvent.click(
       await screen.findByRole('option', {
         name: 'Ngưng hoạt động',
       }),
     );
-    await section.findByText(`Không tìm thấy ${noun}`);
-    expect(section.queryByRole('table')).not.toBeInTheDocument();
+    await section.findByText(new RegExp(`Không tìm thấy ${noun}`));
+    expect(
+      section.queryByRole('link', { name: actionName }),
+    ).not.toBeInTheDocument();
     await userEvent.click(section.getByRole('button', { name: 'Xóa bộ lọc' }));
-    await section.findByRole('table');
+    await section.findByRole('link', { name: actionName });
     await userEvent.type(section.getByLabelText(`Tìm ${noun}`), item.code);
     await waitFor(() =>
-      expect(new URLSearchParams(router.state.location.search).get('q')).toBe(
-        item.code,
-      ),
+      expect(
+        new URLSearchParams(router.state.location.search).get(queryKey),
+      ).toBe(item.code),
     );
-    const actionName = `Xem chi tiết ${noun} ${item.code} · ${item.name}`;
     await waitFor(() => {
       const href = section
         .getByRole('link', { name: actionName })
@@ -163,7 +174,7 @@ test.each(['buildings', 'floors'] as const)(
       const returnTo = new URL(href, 'https://bhms.local').searchParams.get(
         'returnTo',
       );
-      expect(returnTo).toContain(`q=${item.code}`);
+      expect(returnTo).toContain(`${queryKey}=${item.code}`);
     });
     await waitFor(() => {
       expect(
@@ -175,12 +186,18 @@ test.each(['buildings', 'floors'] as const)(
     const detailLink = section.getByRole('link', {
       name: actionName,
     });
-    expect(detailLink).toHaveAttribute(
-      'href',
-      section
-        .getByRole('link', { name: `${item.code} · ${item.name}` })
-        .getAttribute('href'),
-    );
+    if (kind === 'buildings') {
+      expect(
+        section.getByRole('button', { name: `${item.code} · ${item.name}` }),
+      ).toHaveAttribute('aria-expanded', 'false');
+    } else {
+      expect(detailLink).toHaveAttribute(
+        'href',
+        section
+          .getByRole('link', { name: `${item.code} · ${item.name}` })
+          .getAttribute('href'),
+      );
+    }
     await userEvent.click(detailLink);
     await screen.findByRole('heading', {
       name: `${item.code} · ${item.name}`,
@@ -189,7 +206,7 @@ test.each(['buildings', 'floors'] as const)(
     const returnTo = new URLSearchParams(router.state.location.search).get(
       'returnTo',
     );
-    expect(returnTo).toContain(`q=${item.code}`);
+    expect(returnTo).toContain(`${queryKey}=${item.code}`);
   },
 );
 
@@ -390,7 +407,15 @@ test.each(createCases)(
         writes();
     });
     const router = await mount(initial);
-    const opener = await screen.findByRole('button', { name: `Tạo ${noun}` });
+    if (noun === 'tòa nhà')
+      await waitFor(() =>
+        expect(router.state.location.search).toContain(
+          'structureBuildingQ=MODAL',
+        ),
+      );
+    const opener = await screen.findByRole('button', {
+      name: noun === 'tòa nhà' ? 'Thêm tòa nhà' : `Tạo ${noun}`,
+    });
     const before = router.state.location;
     await userEvent.click(opener);
     const dialog = within(
@@ -444,7 +469,9 @@ test.each(createCases)(
     );
     const router = await mount(path);
     await userEvent.click(
-      await screen.findByRole('button', { name: `Tạo ${noun}` }),
+      await screen.findByRole('button', {
+        name: noun === 'tòa nhà' ? 'Thêm tòa nhà' : `Tạo ${noun}`,
+      }),
     );
     const dialog = within(await screen.findByRole('dialog'));
     await userEvent.type(dialog.getByLabelText(`Mã ${noun}`), 'RECOVER');
@@ -478,7 +505,9 @@ test.each(createCases)(
     await mount(path, 'cashier');
     await screen.findByRole('heading', { level: 1 });
     expect(
-      screen.queryByRole('button', { name: `Tạo ${noun}` }),
+      screen.queryByRole('button', {
+        name: noun === 'tòa nhà' ? 'Thêm tòa nhà' : `Tạo ${noun}`,
+      }),
     ).not.toBeInTheDocument();
   },
 );
@@ -540,7 +569,9 @@ test.each(createCases)(
     );
     await mount(path);
     await userEvent.click(
-      await screen.findByRole('button', { name: `Tạo ${noun}` }),
+      await screen.findByRole('button', {
+        name: noun === 'tòa nhà' ? 'Thêm tòa nhà' : `Tạo ${noun}`,
+      }),
     );
     const dialog = within(await screen.findByRole('dialog'));
     await userEvent.type(dialog.getByLabelText(`Mã ${noun}`), 'PENDING');

@@ -1,8 +1,8 @@
 import {
   propertyHref,
-  propertyRouteContext,
   roomsHref,
-} from '@/features/properties/lib/property-navigation';
+} from '@/features/properties/navigation/property-links';
+import { propertyRouteContext } from '@/features/properties/navigation/property-route-context';
 
 import { appRouteCatalog, type AppRouteMetadata } from './route-catalog';
 

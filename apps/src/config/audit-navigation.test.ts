@@ -7,6 +7,21 @@ import {
 
 const propertyId = '10000000-0000-4000-8000-000000000001';
 const eventId = '50000000-0000-4000-8000-000000000001';
+
+test('workspace Audit returns retain validated state and reject unsafe or malformed intent', () => {
+  const target = `/app/properties/${propertyId}?propertyId=${propertyId}&tab=structure&structureBuildingId=${eventId}&floorQ=Upper&roomStatus=available&roomPage=2`;
+  expect(auditReturnTo(target, propertyId)).toBe(target);
+  for (const value of [
+    `${target}&floorPage=0`,
+    `${target}&floorQ=duplicate`,
+    `${target}&returnTo=%2Fapp`,
+    target.replace('tab=structure', 'tab=unsupported'),
+    target.replace('roomStatus=available', 'roomStatus=reserved'),
+    `https://outside.example${target}`,
+  ])
+    expect(auditReturnTo(value, propertyId)).toBeUndefined();
+  expect(auditReturnTo(target, eventId)).toBeUndefined();
+});
 test('recent exact-resource intent supplies paired dates instead of requesting all history', () => {
   const location = {
     propertyId,
@@ -93,4 +108,18 @@ test('return links and builder reject contradictory scope instead of repairing i
   expect(() =>
     auditHref({ propertyId: null, filters: { propertyId }, range: 'recent' }),
   ).toThrow();
+});
+
+test('Audit returns preserve validated explorer state and reject mixed independent filters', () => {
+  const target = `/app/properties/${propertyId}?propertyId=${propertyId}&tab=structure&structureBuildingId=${eventId}&structureFloorId=${propertyId}&structureBuildingPage=2&structureFloorPage=3&structureIndependentPage=4&structureRoomPage=5`;
+  expect(auditReturnTo(target, propertyId)).toBe(target);
+  expect(
+    auditReturnTo(`${target}&structureRoomPage=6`, propertyId),
+  ).toBeUndefined();
+  expect(
+    auditReturnTo(
+      `${target}&roomIndependentOnly=true&roomBuildingId=${eventId}`,
+      propertyId,
+    ),
+  ).toBeUndefined();
 });

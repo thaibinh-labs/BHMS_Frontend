@@ -11,7 +11,7 @@ for (const width of [375, 768, 1440]) {
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
     await page.getByRole('tab', { name: 'Theo cấu trúc', exact: true }).click();
     await page
-      .getByRole('button', { name: 'Tạo tòa nhà', exact: true })
+      .getByRole('button', { name: 'Thêm tòa nhà', exact: true })
       .click();
     const dialog = page.getByRole('dialog');
     const code = dialog.getByLabel('Mã tòa nhà', { exact: true });
