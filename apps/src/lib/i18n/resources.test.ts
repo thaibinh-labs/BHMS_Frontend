@@ -44,21 +44,16 @@ test('independent instances do not capture each other’s language', async () =>
   expect(vietnamese('common:save')).toBe('Lưu');
 });
 
-test('language detection uses explicit preference then supported browser languages', () => {
-  expect(detectLanguage({ getItem: () => 'en-US' }, ['vi-VN'])).toBe('en');
+test('language detection uses the saved choice, then Vietnamese', () => {
+  expect(detectLanguage({ getItem: () => 'en-US' })).toBe('en');
+  expect(detectLanguage({ getItem: () => 'invalid' })).toBe('vi');
+  expect(detectLanguage(undefined)).toBe('vi');
   expect(
-    detectLanguage({ getItem: () => 'invalid' }, ['fr', 'en-GB', 'vi']),
-  ).toBe('en');
-  expect(detectLanguage(undefined, ['fr'])).toBe('vi');
-  expect(
-    detectLanguage(
-      {
-        getItem: () => {
-          throw new Error('blocked');
-        },
+    detectLanguage({
+      getItem: () => {
+        throw new Error('blocked');
       },
-      ['vi-VN'],
-    ),
+    }),
   ).toBe('vi');
   expect(normalizeLanguage('VI-vn')).toBe('vi');
 });

@@ -63,13 +63,10 @@ export const initializeLanguage = () => {
   try {
     storage = window.localStorage;
   } catch {
-    /* Use browser preference. */
+    /* Use the default language. */
   }
 
-  const language = detectLanguage(
-    storage,
-    navigator.languages ?? [navigator.language],
-  );
+  const language = detectLanguage(storage);
   void appI18n.changeLanguage(language);
   document.documentElement.lang = language;
 };

@@ -17,9 +17,8 @@ Shared localization cannot import feature implementations or HTTP/session adapte
 
 ## Preference and requests
 
-Selection uses valid explicit `bhms.ui.language` browser storage, then the first
-supported browser language, then Vietnamese. Regional variants normalize to `vi`
-or `en`. Formatting locales are `vi-VN` and `en-US`. Explicit choices persist across
+Selection uses valid explicit `bhms.ui.language` browser storage, then Vietnamese.
+The browser language is not used. Regional variants normalize to `vi` or `en`. Formatting locales are `vi-VN` and `en-US`. Explicit choices persist across
 logout. Storage failure does not prevent switching. Cross-tab synchronization and
 account-level preferences are deferred. The login page and application header expose
 an accessible language selector; `html.lang` is updated before initial rendering.

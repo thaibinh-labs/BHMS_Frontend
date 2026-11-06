@@ -13,7 +13,6 @@ export const normalizeLanguage = (
 
 export const detectLanguage = (
   storage: Pick<Storage, 'getItem'> | undefined,
-  browserLanguages: readonly string[],
 ): Language => {
   try {
     const saved = normalizeLanguage(storage?.getItem(languageStorageKey));
@@ -22,5 +21,5 @@ export const detectLanguage = (
     /* Browser storage can be unavailable. */
   }
 
-  return browserLanguages.map(normalizeLanguage).find(Boolean) ?? 'vi';
+  return 'vi';
 };
