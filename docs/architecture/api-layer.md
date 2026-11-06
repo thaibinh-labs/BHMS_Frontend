@@ -65,4 +65,8 @@ replacement writes; protected Owner mappings retain their read-only safeguards.
 
 Bounded transport authentication recovery is separate from mutation retries;
 automatic mutation retries remain disabled. Cancellation is not an API failure.
+A refresh ends the session only when the server rejects the token or returns a
+malformed response. Network failures, 429 and 5xx keep credentials and reject the
+waiting request with that error. If this happens during startup, SessionProvider
+reports `unavailable` and offers retry instead of redirecting to login.
 See [state ownership](state-management.md) and [error handling](error-handling.md).

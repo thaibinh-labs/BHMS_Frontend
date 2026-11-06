@@ -4,8 +4,9 @@ import { SidebarNav } from '@/app/shell/sidebar-nav';
 import { ProtectedRoute } from '@/lib/auth';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import { createFixtureSessionPort } from '@/lib/session/fixture-session-port';
-import { can, canAny } from '@/lib/session/session-contract';
+import { can, canAny, type SessionPort } from '@/lib/session/session-contract';
 import { SessionProvider, useSession } from '@/lib/session/session-provider';
+import { tokenStore } from '@/lib/session/token-store';
 import {
   view as render,
   screen,
@@ -72,6 +73,63 @@ test('a failed refresh removes the previous authenticated actor from session sta
   expect(
     screen.queryByText(fixtureActors.Owner.displayName),
   ).not.toBeInTheDocument();
+});
+
+describe('startup failure with stored credentials', () => {
+  const renderProtected = (port: SessionPort) =>
+    render(
+      <MemoryRouter initialEntries={['/app/properties']}>
+        <SessionProvider port={port}>
+          <Routes>
+            <Route
+              path="/app/properties"
+              element={
+                <ProtectedRoute>
+                  <p>Protected module</p>
+                </ProtectedRoute>
+              }
+            />
+            <Route path="*" element={<LocationDisplay />} />
+          </Routes>
+        </SessionProvider>
+      </MemoryRouter>,
+    );
+
+  beforeEach(() =>
+    tokenStore.write({
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token',
+      tokenType: 'Bearer',
+      expiresIn: 3600,
+    }),
+  );
+  afterEach(() => tokenStore.clear());
+
+  test('retry restores the session without losing the requested page', async () => {
+    const user = userEvent.setup();
+    const port = createFixtureSessionPort(fixtureActors.Owner);
+    port.restore = vi
+      .fn()
+      .mockRejectedValueOnce({ status: 503 })
+      .mockResolvedValue(fixtureActors.Owner);
+    renderProtected(port);
+
+    await user.click(await screen.findByRole('button', { name: 'Thử lại' }));
+
+    expect(await screen.findByText('Protected module')).toBeInTheDocument();
+  });
+
+  test('the user can abandon the stored session and sign in again', async () => {
+    const user = userEvent.setup();
+    const port = createFixtureSessionPort(fixtureActors.Owner);
+    port.restore = vi.fn().mockRejectedValue({ status: 503 });
+    renderProtected(port);
+
+    await user.click(await screen.findByRole('button', { name: 'Đăng nhập' }));
+
+    expect(await screen.findByTestId('location')).toHaveTextContent('/login');
+    expect(tokenStore.read()).toBeNull();
+  });
 });
 
 test('capability helpers evaluate global grants only', () => {

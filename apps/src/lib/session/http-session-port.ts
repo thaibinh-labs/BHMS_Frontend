@@ -4,6 +4,7 @@ import {
   createHttpClient,
   type RequestOptions,
 } from '@/lib/api-client';
+import type { ApiError } from '@/lib/api-error';
 import { apiRoutes } from '@/lib/api-routes';
 import { translate } from '@/lib/i18n/instance';
 
@@ -20,6 +21,13 @@ export type SessionHttpClient = {
 };
 
 const anonymousApi = createHttpClient(undefined, undefined, translate);
+
+// An outage or rate limit says nothing about the refresh token, so keep the session.
+const isTransientFailure = (error: unknown) => {
+  const { status } = error as Partial<ApiError>;
+
+  return status === null || status === 429 || (status ?? 0) >= 500;
+};
 
 const createTokenRefresher = (client: SessionHttpClient) => {
   let refreshInFlight: Promise<string | null> | null = null;
@@ -44,8 +52,10 @@ const createTokenRefresher = (client: SessionHttpClient) => {
 
         return refreshedTokens.accessToken;
       })
-      .catch(() => {
-        if (!sessionChanged) tokenStore.clear();
+      .catch((error: unknown) => {
+        if (sessionChanged) return null;
+        if (isTransientFailure(error)) throw error;
+        tokenStore.clear();
 
         return null;
       })

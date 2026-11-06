@@ -152,15 +152,44 @@ test.each(['request failure', 'malformed response'] as const)(
     const { client, anonymousClient, port } = createClients();
     tokenStore.write(tokens);
     if (failure === 'request failure')
-      vi.mocked(anonymousClient.post).mockRejectedValue(
-        new Error('Expired refresh token'),
-      );
+      vi.mocked(anonymousClient.post).mockRejectedValue({ status: 401 });
     else vi.mocked(anonymousClient.post).mockResolvedValue({});
     await expect(port.refresh()).resolves.toBeNull();
     expect(client.get).not.toHaveBeenCalled();
     expect(tokenStore.read()).toBeNull();
   },
 );
+
+test.each([null, 429, 500, 503])(
+  'refresh keeps credentials and reports the failure after status %s',
+  async (status) => {
+    const { client, anonymousClient, port } = createClients();
+    tokenStore.write(tokens);
+    const failure = { status };
+    vi.mocked(anonymousClient.post).mockRejectedValue(failure);
+    await expect(port.refresh()).rejects.toBe(failure);
+    expect(client.get).not.toHaveBeenCalled();
+    expect(tokenStore.read()).toEqual(tokens);
+  },
+);
+
+test('a transient refresh failure during an HTTP 401 retry keeps credentials', async () => {
+  tokenStore.write(tokens);
+  server.use(
+    http.get(
+      '*/api/v1/users/me',
+      () => new HttpResponse(null, { status: 401 }),
+    ),
+    http.post(
+      '*/api/v1/users/refresh',
+      () => new HttpResponse(null, { status: 503 }),
+    ),
+  );
+  await expect(createHttpSessionPort().getCurrentActor()).rejects.toMatchObject(
+    { status: 503 },
+  );
+  expect(tokenStore.read()).toEqual(tokens);
+});
 
 test('concurrent refreshes share a single token request and persist rotated tokens', async () => {
   const { anonymousClient, port } = createClients();

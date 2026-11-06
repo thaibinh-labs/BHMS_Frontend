@@ -14,7 +14,11 @@ import {
 } from '@/components/ui/form';
 import { PasswordField } from '@/components/ui/form/password-field';
 import { Input } from '@/components/ui/input';
-import { notify } from '@/components/ui/notifications';
+import {
+  normalizeFeedbackError,
+  notify,
+  notifyApiError,
+} from '@/components/ui/notifications';
 import { env } from '@/config/env';
 import { paths } from '@/config/paths';
 import { useTranslate } from '@/lib/i18n/instance';
@@ -56,13 +60,20 @@ export const LoginForm = () => {
       navigate(getSafeRedirectTo(searchParams.get('redirectTo')), {
         replace: true,
       });
-    } catch {
-      notify({
-        type: 'error',
-        title: t('auth:signInFailed'),
-        resource: 'auth:login',
-        message: t('auth:signInFailedCheckYourCredentialsAndRetry'),
-      });
+    } catch (cause) {
+      const error = normalizeFeedbackError(cause, t);
+      if (error.kind === 'rate-limited')
+        notifyApiError(error, { resource: 'auth:login' }, t);
+      else
+        notify({
+          type: 'error',
+          title: t('auth:signInFailed'),
+          resource: 'auth:login',
+          message:
+            error.status === 400 || error.status === 401
+              ? t('auth:signInFailedCheckYourCredentialsAndRetry')
+              : t('auth:signInIsUnavailableTryAgainInAMoment'),
+        });
     } finally {
       setIsPending(false);
     }
