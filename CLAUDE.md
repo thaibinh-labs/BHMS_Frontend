@@ -1,0 +1,63 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+The app is in `apps/`. Docs start at [docs/README.md](docs/README.md). Before UI work, read [docs/DESIGN.md](docs/DESIGN.md) and `docs/ui/`. `docs/archive/` doesn't override current contracts.
+
+## Commands
+
+Run from `apps/`, using Node 24.16.0 and Yarn Classic 1.22.22:
+
+```bash
+yarn install --frozen-lockfile
+yarn dev
+yarn build
+yarn generate
+```
+
+Required local checks:
+
+```bash
+yarn check-types
+yarn lint
+yarn check-boundaries
+yarn check-generator
+yarn test:ci
+yarn build
+yarn check-production
+```
+
+CI also runs `yarn format:check`, Storybook build and Playwright.
+
+Single tests:
+
+```bash
+yarn vitest run src/lib/api-client.test.ts -t "name"
+yarn playwright test e2e/room-workspace.spec.ts
+yarn playwright test --config playwright.live.config.ts e2e/live/access.live.spec.ts
+```
+
+`yarn test-e2e` runs against MSW. Live specs need a running backend, a provisioned dataset and `BHMS_E2E_*` values, and they aren't in CI (`docs/integration/live-integration-testing.md`). Never set `ignoreHTTPSErrors` or weaken CORS to make them pass.
+
+`VITE_APP_ENABLE_API_MOCKING` switches between MSW and the real API at `VITE_APP_API_URL`. There is no Vite proxy.
+
+## Architecture rules
+
+ESLint enforces these from `apps/architecture-boundaries.cjs`:
+
+- Features can't import `app`. Shared layers can't import `app` or `features`. `components` can't import `api-client` or `react-query`. Production code can't import `testing`.
+- Cross-feature imports use only the allowlisted surfaces. A new surface needs a concrete need and boundary-check coverage (`docs/architecture`).
+- `features/properties` layers are one-way: `api → navigation → shared → hierarchy → rooms → structure → property`. The Plop generator doesn't know these layers, so check where it writes.
+
+## Patterns
+
+- **New domain:** add `features/<name>/{api,components,hooks,lib}`, routes in `lib/api-routes.ts`, keys in `lib/query-keys.ts`, then switch its entry in `app/route-catalog.ts` from `unavailable` to available. Five modules are placeholders today.
+- **API:** only through `lib/api-client.ts`, parsing responses with Zod in `api/`. The client has only get, post and put, so extend it if a new contract needs DELETE. Use `lossless` parsing where money precision matters.
+- **Query keys:** must be actor-scoped through `lib/query-keys.ts`. Tokens never go in keys, caches or notifications.
+- **Mutations:** Properties use `use-property-command`; Access uses `useMutation` with `use-mutation-feedback`. Follow the feature you're in.
+- **Forms:** RHF + Zod through `components/ui/form`, with `lib/form-changes`, `form-feedback` and `unsaved-changes`.
+- **Errors:** branch on `ApiError` codes from `lib/api-error.ts`, never on message text.
+- **Permissions:** `session.can`, `usePropertyContext().can(...)`, and `requiredCapabilities` in the route catalog.
+- **Text:** add user-facing strings to `lib/i18n/locales/{vi,en}`. Vietnamese is the fallback.
+- **Styling:** design tokens only, no palette literals. The app has a single light theme. Banned legacy components: `PageContainer`, `SectionCard`, `Breadcrumb4`.
+- **Tests:** no sleeps or force-clicks. Record dated results in `docs/evidence`, keeping local, mock, browser and live runs separate.
