@@ -9,6 +9,7 @@ import { defineConfig } from 'vite';
 import viteTsconfigPaths from 'vite-tsconfig-paths';
 
 let outputDirectory: string;
+let apiUrl: string | undefined;
 
 export default defineConfig({
   base: './',
@@ -25,6 +26,39 @@ export default defineConfig({
         await rm(resolve(outputDirectory, 'mockServiceWorker.js'), {
           force: true,
         });
+      },
+    },
+    {
+      name: 'content-security-policy',
+      apply: 'build',
+      configResolved(config) {
+        apiUrl = config.env.VITE_APP_API_URL;
+      },
+      transformIndexHtml(_html, { filename }) {
+        // Storybook builds through this config, and its pages need inline scripts.
+        if (!filename.endsWith('index.html') || !apiUrl) return [];
+
+        return [
+          {
+            tag: 'meta',
+            injectTo: 'head-prepend',
+            attrs: {
+              'http-equiv': 'Content-Security-Policy',
+              content: [
+                "default-src 'self'",
+                "script-src 'self'",
+                // UI libraries inject style elements at runtime.
+                "style-src 'self' 'unsafe-inline' https://rsms.me",
+                "font-src 'self' https://rsms.me",
+                "img-src 'self' data:",
+                `connect-src 'self' ${new URL(apiUrl).origin}`,
+                "object-src 'none'",
+                "base-uri 'self'",
+                "form-action 'self'",
+              ].join('; '),
+            },
+          },
+        ];
       },
     },
   ],
