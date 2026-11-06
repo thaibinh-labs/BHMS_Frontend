@@ -1,9 +1,9 @@
 import { QueryClient } from '@tanstack/react-query';
 import { matchRoutes } from 'react-router';
 
-import { appPageCatalog } from '../page-catalog';
+import { appPageCatalog, getAppPages } from '../page-catalog';
 import {
-  appRouteCatalog,
+  getAppRoutes,
   getBreadcrumbs,
   getNavigationItems,
 } from '../route-catalog';
@@ -25,7 +25,7 @@ test('registers all P1 module entries from the route catalogue', () => {
         : route.children?.map((child) => child.path) ?? [],
     ),
   ).toEqual(
-    appRouteCatalog.flatMap((route) =>
+    getAppRoutes().flatMap((route) =>
       route.id === 'audit'
         ? ['audit', 'audit/:eventId']
         : route.id === 'access'
@@ -57,12 +57,12 @@ test('registers all P1 module entries from the route catalogue', () => {
 
 test('derives sidebar, mobile navigation, and breadcrumbs from one catalogue', () => {
   expect(getNavigationItems('sidebar').map((route) => route.id)).toEqual(
-    appRouteCatalog.map((route) => route.id),
+    getAppRoutes().map((route) => route.id),
   );
   expect(getNavigationItems('mobile').map((route) => route.id)).toEqual(
-    appRouteCatalog.map((route) => route.id),
+    getAppRoutes().map((route) => route.id),
   );
-  expect(getBreadcrumbs(appRouteCatalog[1])).toEqual([
+  expect(getBreadcrumbs(getAppRoutes()[1])).toEqual([
     { label: 'BHMS', href: '/app' },
     { label: 'Khu trọ và phòng', href: '/app/properties' },
   ]);
@@ -92,24 +92,24 @@ test('keeps Audit terminals under one lazy layout with their catalog metadata', 
 });
 
 test('covers each navigation entry with one base page and keeps deferred entries unavailable', () => {
-  for (const route of appRouteCatalog) {
-    const basePages = appPageCatalog.filter(
+  for (const route of getAppRoutes()) {
+    const basePages = getAppPages().filter(
       (page) => page.routeId === route.id && page.path === route.path,
     );
     expect(basePages).toHaveLength(1);
     expect(basePages[0].page.title).toBe(route.label);
   }
 
-  expect(new Set(appPageCatalog.map((page) => page.path)).size).toBe(
-    appPageCatalog.length,
+  expect(new Set(getAppPages().map((page) => page.path)).size).toBe(
+    getAppPages().length,
   );
   expect(
-    appRouteCatalog
+    getAppRoutes()
       .filter((route) => route.availability === 'available')
       .map((route) => route.id),
   ).toEqual(['property-room', 'users', 'access', 'audit']);
   expect(
-    appRouteCatalog.filter((route) => route.authorization === 'placeholder'),
+    getAppRoutes().filter((route) => route.authorization === 'placeholder'),
   ).toHaveLength(5);
 });
 
@@ -137,12 +137,12 @@ test.each([
     const matches = matchRoutes(createAppRoutes(new QueryClient()), url);
     const handle = matches?.at(-1)?.route.handle;
 
-    if (!handle || !('routeId' in handle) || !('title' in handle.page)) {
+    if (!handle || !('routeId' in handle) || !('titleKey' in handle.page)) {
       throw new Error(`Missing app page metadata for ${url}`);
     }
 
     expect(handle.page).toMatchObject({ shell: 'app', pattern });
-    expect(handle.page.title.trim()).not.toBe('');
+    expect(handle.page.titleKey.trim()).not.toBe('');
     expect(handle.routeId).toBeDefined();
 
     if (url === '/app/access/roles/new') {
@@ -174,20 +174,20 @@ test('declares dedicated auth/recovery shells and the redirect exemption', () =>
 test('derives base titles and child URL prefixes from a renamed module', async () => {
   vi.resetModules();
   const routeCatalog = await import('../route-catalog');
-  const getRoute = routeCatalog.getAppRoute;
+  const getRoute = routeCatalog.getAppRouteDefinition;
   const lookup = vi
-    .spyOn(routeCatalog, 'getAppRoute')
+    .spyOn(routeCatalog, 'getAppRouteDefinition')
     .mockImplementation((id) => {
       const route = getRoute(id);
 
       return id === 'users'
-        ? { ...route, path: 'accounts', label: 'Tài khoản' }
+        ? { ...route, path: 'accounts', labelKey: 'common:account' as const }
         : route;
     });
 
   try {
-    const { appPageCatalog: renamedPages } = await import('../page-catalog');
-    const userPages = renamedPages.filter((page) => page.routeId === 'users');
+    const { getAppPages: renamedPages } = await import('../page-catalog');
+    const userPages = renamedPages().filter((page) => page.routeId === 'users');
     expect(userPages.map(({ path }) => path)).toEqual([
       'accounts',
       'accounts/new',
@@ -204,7 +204,7 @@ test('derives base titles and child URL prefixes from a renamed module', async (
   }
 });
 
-test.each(appRouteCatalog.map(({ id }) => id))(
+test.each(getAppRoutes().map(({ id }) => id))(
   'lazy-loads the registered module for %s',
   async (routeId) => {
     const route = createAppRoutes(new QueryClient())[2]

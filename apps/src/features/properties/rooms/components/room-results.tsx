@@ -18,6 +18,8 @@ import {
   roomMoney,
 } from '@/features/properties/rooms/components/room-presentation';
 import { HierarchyDetailLink } from '@/features/properties/shared/components/hierarchy-detail-presentation';
+import { formatArea } from '@/lib/i18n/format';
+import { useTranslate, useLanguage } from '@/lib/i18n/instance';
 
 export const RoomResults = ({
   items,
@@ -30,7 +32,11 @@ export const RoomResults = ({
   returnTo: string;
   onPreview?: (id: string) => void;
 }) => {
+  const t = useTranslate();
+  const language = useLanguage();
+
   const href = (item: RoomRead) => roomHref(propertyId, item.id, returnTo);
+
   const previewAction = (item: RoomRead) => (
     <TooltipProvider delayDuration={250}>
       <Tooltip>
@@ -41,7 +47,7 @@ export const RoomResults = ({
             className="group"
             data-room-id={item.id}
             data-room-quick
-            aria-label={`Xem nhanh phòng ${item.code}`}
+            aria-label={t('properties:previewRoomValue', { v0: item.code })}
             onClick={() => onPreview?.(item.id)}
           >
             <IconHoverUnderline>
@@ -49,7 +55,7 @@ export const RoomResults = ({
             </IconHoverUnderline>
           </Button>
         </TooltipTrigger>
-        <TooltipContent>Xem nhanh</TooltipContent>
+        <TooltipContent>{t('common:preview')}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
   );
@@ -58,7 +64,7 @@ export const RoomResults = ({
     <>
       <div className="hidden lg:block">
         <DataTable
-          label="Danh sách phòng"
+          label={t('properties:roomList')}
           data={items}
           getRowId={(item) => item.id}
           tableClassName="[&_th:last-child]:w-px [&_td:last-child]:whitespace-nowrap"
@@ -69,7 +75,7 @@ export const RoomResults = ({
               ) : (
                 <HierarchyDetailLink
                   to={href(item)}
-                  label={`phòng ${item.code}`}
+                  label={t('properties:roomValue2', { v0: item.code })}
                 />
               )}
             </div>
@@ -77,7 +83,7 @@ export const RoomResults = ({
           columns={[
             {
               id: 'room',
-              header: 'Phòng',
+              header: t('common:rooms'),
               cell: (item) => (
                 <span data-room-id={item.id}>
                   <TablePrimaryLink href={href(item)}>
@@ -86,27 +92,33 @@ export const RoomResults = ({
                 </span>
               ),
             },
-            { id: 'location', header: 'Vị trí', cell: roomLocation },
+            {
+              id: 'location',
+              header: t('properties:location'),
+              cell: roomLocation,
+            },
             {
               id: 'area',
-              header: 'Diện tích',
+              header: t('common:area'),
               cell: (item) =>
-                item.area ? `${item.area} m²` : 'Chưa thiết lập',
+                item.area
+                  ? `${formatArea(item.area, language)} m²`
+                  : t('properties:notConfigured'),
             },
             {
               id: 'occupancy',
-              header: 'Người ở / sức chứa',
+              header: t('properties:residentsCapacity'),
               cell: (item) =>
-                `${item.currentOccupantCount ?? 'Chưa có dữ liệu'} / ${item.capacity}`,
+                `${item.currentOccupantCount ?? t('common:noDataYet')} / ${item.capacity}`,
             },
             {
               id: 'rent',
-              header: 'Giá thuê',
-              cell: (item) => roomMoney(item.currentRentalAmount),
+              header: t('properties:rent'),
+              cell: (item) => roomMoney(item.currentRentalAmount, language),
             },
             {
               id: 'status',
-              header: 'Trạng thái',
+              header: t('common:status'),
               cell: (item) => <RoomStatus status={item.status} />,
             },
           ]}
@@ -126,28 +138,32 @@ export const RoomResults = ({
               {item.code} · {item.typeLabel}
             </Link>
             <p className="text-sm text-muted-foreground">
-              {roomLocation(item)}
+              {roomLocation(item, t)}
             </p>
             <RoomStatus status={item.status} />
             {onPreview && previewAction(item)}
             <dl className="grid grid-cols-2 gap-2 text-sm">
               <div className="col-span-2">
-                <dt>Giá thuê</dt>
+                <dt>{t('properties:rent')}</dt>
                 <dd className="font-medium">
-                  {roomMoney(item.currentRentalAmount)}
+                  {roomMoney(item.currentRentalAmount, language)}
                 </dd>
               </div>
               <div>
-                <dt>Diện tích</dt>
-                <dd>{item.area ? `${item.area} m²` : 'Chưa thiết lập'}</dd>
+                <dt>{t('common:area')}</dt>
+                <dd>
+                  {item.area
+                    ? `${formatArea(item.area, language)} m²`
+                    : t('properties:notConfigured')}
+                </dd>
               </div>
               <div>
-                <dt>Sức chứa</dt>
+                <dt>{t('common:capacity')}</dt>
                 <dd>{item.capacity}</dd>
               </div>
               <div className="col-span-2">
-                <dt>Người ở</dt>
-                <dd>{item.currentOccupantCount ?? 'Chưa có dữ liệu'}</dd>
+                <dt>{t('properties:residents')}</dt>
+                <dd>{item.currentOccupantCount ?? t('common:noDataYet')}</dd>
               </div>
             </dl>
           </article>

@@ -1,4 +1,3 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { useForm } from 'react-hook-form';
@@ -11,6 +10,11 @@ import {
   handleSubmitWithFeedback,
   reportInvalidForm,
 } from '@/lib/form-feedback';
+import { useTranslate } from '@/lib/i18n/instance';
+import {
+  localizedResolver,
+  useLocalizedFormErrors,
+} from '@/lib/i18n/validation';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 import { accessApi } from '../api/access';
@@ -35,24 +39,25 @@ import { useEditorAuthority } from './use-editor-authority';
 import { useMutationFeedback } from './use-mutation-feedback';
 
 const schema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, 'Nhập tên vai trò.')
-    .max(128, 'Tên vai trò tối đa 128 ký tự.'),
+  name: z.string().trim().min(1).max(128),
   version: uuidSchema.optional(),
   isActive: z.boolean(),
   capabilities: z.array(z.string()),
 });
+
 type RoleFormInput = z.infer<typeof schema>;
 
 export const useRoleEditor = ({ initial }: { initial: AccessRole | null }) => {
+  const t = useTranslate();
   const scope = useAccessScope();
+
   const client = useQueryClient();
+
   const navigate = useNavigate();
   const location = useLocation();
   const guard = useOptionalUnsavedChanges();
   const metadata = useCapabilities();
+
   const editable =
     !initial?.isProtected &&
     scope.canRoles &&
@@ -61,21 +66,28 @@ export const useRoleEditor = ({ initial }: { initial: AccessRole | null }) => {
         ? initial.propertyId === null
         : initial.propertyId === scope.propertyId
       : Boolean(scope.propertyId));
+
   const authority = useEditorAuthority(
     initial?.id ?? 'new',
     'access.roles.manage',
     editable,
   );
   const form = useForm<RoleFormInput>({
-    resolver: zodResolver(schema),
+    resolver: localizedResolver(schema, t),
     defaultValues: initial ?? { name: '', isActive: true, capabilities: [] },
   });
+  useLocalizedFormErrors(form, schema);
+
   const values = form.watch();
+
   const [created, setCreated] = React.useState<AccessRole | null>(null);
+
   const feedback = useMutationFeedback(`role:${initial?.id ?? 'new'}`);
+
   const [confirmation, setConfirmation] = React.useState<RoleFormInput | null>(
     null,
   );
+
   const mutation = useMutation({
     mutationFn: async (input: RoleFormInput) => {
       const fresh = await authority.verify();
@@ -83,9 +95,13 @@ export const useRoleEditor = ({ initial }: { initial: AccessRole | null }) => {
         throw {
           kind: 'validation',
           status: 400,
-          title: 'Thông tin chưa hợp lệ',
+          title: t('common:invalidInformation'),
           fieldErrors: {
-            capabilities: ['Không thể cấp quyền ngoài quyền hiệu lực của bạn.'],
+            capabilities: [
+              t(
+                'access:youCannotGrantCapabilitiesOutsideYourEffectivePermissions',
+              ),
+            ],
           },
         } as ApiError;
       const own = fresh.access;
@@ -106,10 +122,12 @@ export const useRoleEditor = ({ initial }: { initial: AccessRole | null }) => {
         throw {
           kind: 'validation',
           status: 400,
-          title: 'Thông tin chưa hợp lệ',
+          title: t('common:invalidInformation'),
           fieldErrors: {
             capabilities: [
-              'Không thể thay đổi quyền hiệu lực của chính bạn qua vai trò này.',
+              t(
+                'access:youCannotChangeYourOwnEffectivePermissionsThroughThisRole',
+              ),
             ],
           },
         } as ApiError;
@@ -160,6 +178,7 @@ export const useRoleEditor = ({ initial }: { initial: AccessRole | null }) => {
       applyServerErrors(form, error);
     },
   });
+
   const changes = useAccessFormState({
     form,
     initial: created ??
@@ -216,7 +235,7 @@ export const useRoleEditor = ({ initial }: { initial: AccessRole | null }) => {
             ? scope.actor?.globalCapabilities ?? []
             : scope.context.access?.effectiveCapabilities ?? [],
         )
-          ? 'Không thể cấp quyền ngoài quyền hiệu lực của bạn.'
+          ? ('access:youCannotGrantCapabilitiesOutsideYourEffectivePermissions' as const)
           : null) ??
         (!scope.actor?.hasGlobalPropertyAccess &&
         initial?.id === scope.context.access?.roleId &&
@@ -228,17 +247,21 @@ export const useRoleEditor = ({ initial }: { initial: AccessRole | null }) => {
             ),
             scope.context.access?.effectiveCapabilities ?? [],
           ))
-          ? 'Không thể thay đổi quyền hiệu lực của chính bạn qua vai trò này.'
+          ? ('access:youCannotChangeYourOwnEffectivePermissionsThroughThisRole' as const)
           : null);
 
       if (problem) {
-        form.setError('capabilities', { type: 'validate', message: problem });
+        form.setError('capabilities', {
+          type: 'validate',
+          message: t(problem),
+        });
         reportInvalidForm(
           form,
           {
-            capabilities: { type: 'validate', message: problem },
+            capabilities: { type: problem, message: t(problem) },
           },
           { inlineOnly: true },
+          t,
         );
 
         return;
@@ -249,6 +272,7 @@ export const useRoleEditor = ({ initial }: { initial: AccessRole | null }) => {
       else mutation.mutate(input);
     },
     { inlineOnly: true },
+    t,
   );
   const allowedMetadata = metadata.metadata.filter(
     (item) => initial?.isProtected || item.propertyEligible,

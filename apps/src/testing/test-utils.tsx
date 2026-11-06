@@ -1,7 +1,7 @@
 import {
-  render as testingLibraryRender,
   screen,
   waitFor,
+  render as testingLibraryRender,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 

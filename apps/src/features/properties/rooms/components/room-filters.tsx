@@ -16,6 +16,7 @@ import {
   RoomLocationFields,
 } from '@/features/properties/shared/components/room-controls';
 import type { useRoomLocations } from '@/features/properties/shared/hooks/use-room-locations';
+import { useTranslate } from '@/lib/i18n/instance';
 
 export const RoomFilters = ({
   scope,
@@ -26,31 +27,54 @@ export const RoomFilters = ({
   filters: ReturnType<typeof useRoomFilters>;
   locations: ReturnType<typeof useRoomLocations>;
 }) => {
+  const t = useTranslate();
+
   const independentId = React.useId();
   const root = React.useRef<HTMLDivElement>(null);
   const pendingFocus = React.useRef<number | null>(null);
+
   const input = filters.input;
-  const chips: { key: RoomFilterKey; label: string }[] = [];
+  const chips: {
+    key: RoomFilterKey;
+    label: string;
+  }[] = [];
   if (input.search)
-    chips.push({ key: 'search', label: `Mã phòng: ${input.search}` });
+    chips.push({
+      key: 'search',
+      label: t('properties:roomCodeValue', { v0: input.search }),
+    });
   if (input.status)
-    chips.push({ key: 'status', label: roomStatuses[input.status] });
+    chips.push({ key: 'status', label: roomStatuses(t)[input.status] });
   if (input.typeLabel)
-    chips.push({ key: 'typeLabel', label: `Loại: ${input.typeLabel}` });
+    chips.push({
+      key: 'typeLabel',
+      label: t('properties:typeValue', { v0: input.typeLabel }),
+    });
   if (input.availableOnly)
-    chips.push({ key: 'availableOnly', label: 'Chỉ phòng sẵn sàng cho thuê' });
+    chips.push({
+      key: 'availableOnly',
+      label: t('properties:availableRoomsOnly'),
+    });
   if (input.independentOnly)
-    chips.push({ key: 'independentOnly', label: 'Chỉ phòng độc lập' });
+    chips.push({
+      key: 'independentOnly',
+      label: t('properties:independentRoomsOnly'),
+    });
   if (scope.kind === 'property' && input.buildingId)
     chips.push({
       key: 'buildingId',
-      label: `Tòa nhà: ${locations.building.data?.name ?? input.buildingId}`,
+      label: t('properties:buildingValue', {
+        v0: locations.building.data?.name ?? input.buildingId,
+      }),
     });
   if (scope.kind !== 'floor' && input.floorId)
     chips.push({
       key: 'floorId',
-      label: `Tầng: ${locations.floor.data?.name ?? input.floorId}`,
+      label: t('properties:floorValue', {
+        v0: locations.floor.data?.name ?? input.floorId,
+      }),
     });
+
   React.useLayoutEffect(() => {
     if (pendingFocus.current === null) return;
     const buttons =
@@ -65,13 +89,13 @@ export const RoomFilters = ({
   return (
     <div ref={root} data-room-filters className="space-y-3">
       <ContentActionBar
-        label="Bộ lọc phòng"
+        label={t('properties:roomFilters')}
         controls={
           <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)]">
             <InputField
               name="roomQ"
               type="search"
-              label="Tìm mã phòng"
+              label={t('properties:searchRoomCodes')}
               value={filters.draft.search}
               maxLength={100}
               reserveErrorSpace={false}
@@ -83,7 +107,7 @@ export const RoomFilters = ({
             />
             <InputField
               name="roomTypeLabel"
-              label="Loại phòng"
+              label={t('common:roomType')}
               value={filters.draft.typeLabel}
               maxLength={100}
               reserveErrorSpace={false}
@@ -95,14 +119,14 @@ export const RoomFilters = ({
             />
             <RoomChoice
               reserveErrorSpace={false}
-              label="Trạng thái phòng"
+              label={t('properties:roomStatus')}
               value={input.status ?? 'all'}
               onChange={(value) =>
                 filters.update('status', value === 'all' ? '' : value)
               }
               options={[
-                { value: 'all', label: 'Tất cả trạng thái' },
-                ...Object.entries(roomStatuses).map(([value, label]) => ({
+                { value: 'all', label: t('common:allStatuses') },
+                ...Object.entries(roomStatuses(t)).map(([value, label]) => ({
                   value,
                   label,
                 })),
@@ -133,13 +157,13 @@ export const RoomFilters = ({
               filters.update('independentOnly', checked === true ? 'true' : '')
             }
           />
-          Chỉ phòng độc lập
+          {t('properties:independentRoomsOnly')}
         </label>
       )}
       {filters.valid && chips.length > 0 && (
         <div
           role="group"
-          aria-label="Tiêu chí phòng đã áp dụng"
+          aria-label={t('properties:appliedRoomCriteria')}
           className="flex flex-wrap items-center gap-2"
         >
           {chips.map((chip, index) => (
@@ -148,7 +172,7 @@ export const RoomFilters = ({
               data-room-chip
               variant="secondary"
               className="min-h-11 w-auto max-w-full flex-none whitespace-normal text-left"
-              aria-label={`Bỏ ${chip.label}`}
+              aria-label={t('properties:removeValue', { v0: chip.label })}
               onClick={() => {
                 if (chips.length === 1)
                   root.current
@@ -173,13 +197,13 @@ export const RoomFilters = ({
             }}
           >
             <FilterX aria-hidden="true" className="size-4" />
-            Xóa tất cả
+            {t('properties:clearAll')}
           </Button>
         </div>
       )}
       {!filters.valid && (
         <Button variant="secondary" onClick={filters.recover}>
-          Xóa bộ lọc phòng không hợp lệ
+          {t('properties:clearInvalidRoomFilters')}
         </Button>
       )}
     </div>

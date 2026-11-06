@@ -17,6 +17,7 @@ import { EmptyState, QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { AccessUser } from '@/features/access/user-directory';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usersKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
@@ -24,24 +25,29 @@ import { usersApi } from '../api/users';
 import { userDetailHref } from '../lib/user-navigation';
 
 export const UserList = () => {
+  const t = useTranslate();
   const { actor } = useSession();
   const [params, setParams] = useSearchParams();
+
   const rawPage = Number(params.get('page') ?? 1);
   const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
   const validPage = Number.isInteger(rawPage) && rawPage > 0;
   const search = (params.get('q') ?? '').slice(0, 100);
   const input = { search, page, pageSize: 20 };
+
   const query = useQuery({
     queryKey: usersKeys.list(actor, input),
     queryFn: ({ signal }) => usersApi.list(input, signal),
     enabled: validPage,
   });
+
   const getUserHref = (user: AccessUser) =>
     userDetailHref(user.id, params.toString());
+
   const columns = [
     {
       id: 'name',
-      header: 'Người dùng',
+      header: t('common:users'),
       cell: (user: AccessUser) => (
         <TablePrimaryLink href={getUserHref(user)} underlineOnHover={false}>
           <div className="min-w-0 break-words">
@@ -50,7 +56,7 @@ export const UserList = () => {
             </p>
             {user.isGlobalOwner && (
               <p className="text-xs text-muted-foreground">
-                Owner toàn hệ thống
+                {t('common:systemWideOwner')}
               </p>
             )}
           </div>
@@ -59,10 +65,10 @@ export const UserList = () => {
     },
     {
       id: 'status',
-      header: 'Trạng thái',
+      header: t('common:status'),
       cell: (user: AccessUser) => (
         <StatusBadge
-          label={user.isActive ? 'Hoạt động' : 'Ngưng hoạt động'}
+          label={user.isActive ? t('common:active') : t('common:inactive')}
           tone={user.isActive ? 'success' : 'secondary'}
         />
       ),
@@ -71,14 +77,20 @@ export const UserList = () => {
 
   return (
     <PageShell
-      title="Người dùng"
-      breadcrumbs={[{ label: 'BHMS', href: '/app' }, { label: 'Người dùng' }]}
+      title={t('common:users')}
+      breadcrumbs={[
+        { label: 'BHMS', href: '/app' },
+        { label: t('common:users') },
+      ]}
       actions={[
-        createPageAction({
-          id: 'create-user',
-          label: 'Tạo người dùng',
-          to: `/app/users/new?${new URLSearchParams({ scope: 'all', returnTo: `/app/users?${params}` })}`,
-        }),
+        createPageAction(
+          {
+            id: 'create-user',
+            label: t('common:createUser'),
+            to: `/app/users/new?${new URLSearchParams({ scope: 'all', returnTo: `/app/users?${params}` })}`,
+          },
+          t,
+        ),
       ]}
     >
       <PageContent
@@ -89,7 +101,7 @@ export const UserList = () => {
                 htmlFor="user-search"
                 className="grid w-full gap-2 text-sm sm:max-w-sm"
               >
-                Tìm tài khoản
+                {t('common:searchAccounts')}
                 <Input
                   id="user-search"
                   type="search"
@@ -121,13 +133,13 @@ export const UserList = () => {
           />
         ) : (
           <EmptyState
-            title="Trang không hợp lệ"
-            description="Về trang đầu để tiếp tục xem danh sách tài khoản."
+            title={t('common:invalidPage')}
+            description={t('users:goToTheFirstPageToContinueBrowsingAccounts')}
           />
         )}
         {query.isFetching && !query.isPending && (
           <p role="status" className="text-metadata text-muted-foreground">
-            Đang cập nhật danh sách…
+            {t('common:updatingList')}
           </p>
         )}
         {validPage &&
@@ -135,7 +147,7 @@ export const UserList = () => {
           !query.isError &&
           query.data.items.length > 0 && (
             <DataTable
-              label="Danh sách tài khoản"
+              label={t('users:accountList')}
               data={query.data.items}
               columns={columns}
               getRowId={(user) => user.id}
@@ -155,7 +167,7 @@ export const UserList = () => {
               }
               rowActions={(user) => (
                 <TableDetailLink
-                  label={`Xem tài khoản ${user.displayName}`}
+                  label={t('users:viewAccountValue', { v0: user.displayName })}
                   to={getUserHref(user)}
                 />
               )}
@@ -168,15 +180,15 @@ export const UserList = () => {
             <EmptyState
               title={
                 page > 1
-                  ? 'Trang không có dữ liệu'
+                  ? t('common:noDataOnThisPage')
                   : search
-                    ? 'Không tìm thấy tài khoản'
-                    : 'Chưa có tài khoản'
+                    ? t('common:noMatchingAccounts')
+                    : t('common:noAccountsYet')
               }
               description={
                 search
-                  ? 'Thử từ khóa khác hoặc xóa tìm kiếm.'
-                  : 'Danh sách chưa có dữ liệu trong phạm vi này.'
+                  ? t('common:tryADifferentKeywordOrClearTheSearch')
+                  : t('common:noDataInThisScopeYet')
               }
             />
           )}
@@ -191,7 +203,7 @@ export const UserList = () => {
               })
             }
           >
-            Về trang đầu
+            {t('common:goToFirstPage')}
           </Button>
         )}
       </PageContent>

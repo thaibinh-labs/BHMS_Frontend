@@ -3,14 +3,18 @@ import * as React from 'react';
 
 import type { RoomRead } from '@/features/properties/api/room-contracts';
 import { roomsApi } from '@/features/properties/api/room-queries';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 export const useRoomEditorEntry = (propertyId: string, id: string) => {
+  const t = useTranslate();
   const context = usePropertyContext();
   const { actor } = useSession();
+
   const client = useQueryClient();
+
   const [editor, setEditor] = React.useState<{
     mode: 'edit' | 'lifecycle';
     snapshot: RoomRead;
@@ -20,9 +24,13 @@ export const useRoomEditorEntry = (propertyId: string, id: string) => {
   const [error, setError] = React.useState<unknown>();
   const generation = React.useRef(0);
   const lastMode = React.useRef<'edit' | 'lifecycle'>('edit');
+
   const identity = `${actor?.id}:${actor?.accessVersion}:${propertyId}:${id}`;
+
   const currentIdentity = React.useRef(identity);
+
   currentIdentity.current = identity;
+
   React.useEffect(() => {
     setEditor(undefined);
     setError(undefined);
@@ -61,8 +69,9 @@ export const useRoomEditorEntry = (propertyId: string, id: string) => {
         throw {
           kind: 'lifecycle-conflict',
           status: 409,
-          title:
-            'Trạng thái phòng đã thay đổi. Tải lại thông tin phòng để tiếp tục.',
+          title: t(
+            'properties:roomStatusChangedReloadRoomInformationToContinue',
+          ),
           fieldErrors: {},
         };
       if (

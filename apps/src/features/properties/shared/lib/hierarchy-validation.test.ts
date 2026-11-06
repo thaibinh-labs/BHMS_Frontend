@@ -1,36 +1,107 @@
-import { hierarchyFieldError } from '@/features/properties/shared/lib/hierarchy-validation';
+import {
+  propertyCreateSchema,
+  floorCreateSchema,
+} from '@/features/properties/api/hierarchy-contracts';
+import { roomCreateSchema } from '@/features/properties/api/room-contracts';
+import { createAppI18n, translatorFor } from '@/lib/i18n/instance';
+import { validationErrorMap } from '@/lib/i18n/validation';
 
-test.each([
-  ['name', 'Required', 'Tên là bắt buộc.'],
-  ['code', "'Code' must not be empty.", 'Mã là bắt buộc.'],
-  ['name', 'Thông tin này là bắt buộc.', 'Tên là bắt buộc.'],
-  ['address', 'Tối đa 500 ký tự.', 'Địa chỉ không được vượt quá 500 ký tự.'],
-  [
-    'name',
-    "'Name' must be 200 characters or fewer.",
-    'Tên không được vượt quá 200 ký tự.',
-  ],
-  ['code', 'Already used', 'Mã đã được sử dụng trong phạm vi này.'],
-  [
-    'reason',
-    'Control characters are not allowed',
-    'Lý do không được chứa ký tự điều khiển.',
-  ],
-  [
-    'description',
-    'An unknown server validation message',
-    'Mô tả không hợp lệ. Vui lòng kiểm tra lại.',
-  ],
-  [
-    'displayOrder',
-    'Expected integer',
-    'Thứ tự hiển thị phải là số nguyên từ 0 đến 2147483647.',
-  ],
-  [
-    'displayOrder',
-    'Number must be greater than or equal to 0',
-    'Thứ tự hiển thị phải nằm trong khoảng từ 0 đến 2147483647.',
-  ],
-])('localizes %s validation: %s', (field, message, expected) => {
-  expect(hierarchyFieldError(field, message)).toBe(expected);
+const validRoom = {
+  code: 'R1',
+  typeLabel: 'Studio',
+  currentRentalAmount: '9223372036854775807',
+  area: '20.00',
+  capacity: 2,
+  status: 'available',
+};
+
+test.each(['vi', 'en'] as const)(
+  'structured issues resolve in %s without changing paths or transformations',
+  (language) => {
+    const t = translatorFor(createAppI18n(language));
+    const result = propertyCreateSchema.safeParse(
+      { code: '', name: '', address: null, description: null },
+      { errorMap: validationErrorMap(t) },
+    );
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(result.error.issues.map((issue) => issue.path)).toEqual([
+      ['code'],
+      ['name'],
+    ]);
+    expect(result.error.issues[0].message).toBe(
+      language === 'vi'
+        ? 'Thông tin này là bắt buộc.'
+        : 'This information is required.',
+    );
+    const room = roomCreateSchema.parse(validRoom, {
+      errorMap: validationErrorMap(t),
+    });
+    expect(room.currentRentalAmount).toBe('9223372036854775807');
+    expect(room.buildingId).toBeNull();
+    expect(room.floorId).toBeNull();
+    const invalidRoom = roomCreateSchema.safeParse(
+      { ...validRoom, code: '' },
+      { errorMap: validationErrorMap(t) },
+    );
+    expect(invalidRoom.success).toBe(false);
+    if (!invalidRoom.success)
+      expect(invalidRoom.error.issues[0].message).toBe(
+        language === 'vi'
+          ? 'Thông tin này là bắt buộc.'
+          : 'This information is required.',
+      );
+  },
+);
+
+test('custom issues preserve paired location semantics and hide submitted values', () => {
+  const schema = roomCreateSchema;
+
+  for (const language of ['vi', 'en'] as const) {
+    const result = schema.safeParse(
+      {
+        ...validRoom,
+        buildingId: '11111111-1111-4111-8111-111111111111',
+        floorId: null,
+      },
+      { errorMap: validationErrorMap(translatorFor(createAppI18n(language))) },
+    );
+    expect(result.success).toBe(false);
+    if (result.success) continue;
+    expect(result.error.issues[0].path).toEqual(['floorId']);
+    expect(result.error.issues[0].message).toBe(
+      language === 'vi'
+        ? 'Chọn đầy đủ tòa nhà và tầng, hoặc để trống cả hai.'
+        : 'Select both a building and floor, or neither.',
+    );
+    expect(result.error.issues[0].message).not.toContain('11111111');
+  }
+});
+
+test('numeric predicates remain identical under both UI languages', () => {
+  for (const displayOrder of [
+    'invalid',
+    -1,
+    2147483648,
+    1.5,
+    0,
+    2147483647,
+    null,
+  ]) {
+    const outcomes = (['vi', 'en'] as const).map((language) =>
+      floorCreateSchema.safeParse(
+        { code: 'F1', name: 'Floor', displayOrder },
+        {
+          errorMap: validationErrorMap(translatorFor(createAppI18n(language))),
+        },
+      ),
+    );
+    expect(outcomes[0].success).toBe(outcomes[1].success);
+    if (!outcomes[0].success && !outcomes[1].success)
+      expect(
+        outcomes[0].error.issues.map((issue) => [issue.path, issue.code]),
+      ).toEqual(
+        outcomes[1].error.issues.map((issue) => [issue.path, issue.code]),
+      );
+  }
 });

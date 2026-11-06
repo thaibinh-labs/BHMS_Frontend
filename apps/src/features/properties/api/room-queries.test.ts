@@ -11,6 +11,7 @@ import { roomsApi } from './room-queries';
 const propertyId = '123e4567-e89b-42d3-a456-426614174000';
 const id = '123e4567-e89b-42d3-a456-426614174001';
 const base = `/api/v1/properties/${propertyId}/rooms`;
+
 const item = {
   id,
   propertyId,
@@ -24,6 +25,7 @@ const item = {
   status: 'available',
   version: 1,
 };
+
 const read = {
   ...item,
   propertyCode: 'P',
@@ -34,6 +36,7 @@ const read = {
   floorName: null,
   currentOccupantCount: null,
 };
+
 test('all Room adapters use scoped routes, exact amounts and expected payloads', async () => {
   const calls: string[] = [];
   server.use(
@@ -82,6 +85,7 @@ test('all Room adapters use scoped routes, exact amounts and expected payloads',
   await roomsApi.reactivate(propertyId, id, { reason: 'reason', version: 1 });
   expect(calls).toEqual(['available', item.currentRentalAmount]);
 });
+
 test('Room query keys participate in property cancellation and remain actor-scoped', () => {
   const actor = { id: 'actor', accessVersion: '1' };
   const key = hierarchyKeys.rooms(actor, propertyId, { status: 'available' });
@@ -262,7 +266,7 @@ test.each([
         kind: 'unexpected',
         status: null,
         code: 'invalid_response',
-        title: 'Dữ liệu phản hồi không hợp lệ',
+        title: 'Invalid response data',
         fieldErrors: {},
       });
   },

@@ -3,15 +3,18 @@ import * as React from 'react';
 
 import type { PageAction } from '@/components/layouts';
 import { FormDialog, FormDialogBody } from '@/components/ui/dialog';
+import { translate } from '@/lib/i18n/instance';
+import type { Translate } from '@/lib/i18n/resources';
 
 export const hierarchyCreateAction = (
   id: string,
   label: string,
   onSelect: () => void,
+  t: Translate = translate,
 ): PageAction => ({
   id,
   label,
-  shortLabel: 'Tạo',
+  shortLabel: t('common:create'),
   kind: 'command',
   priority: 'primary',
   icon: <Plus aria-hidden="true" />,
@@ -61,7 +64,9 @@ export const hierarchyFormClass = (modal: boolean) =>
 export const HierarchyFormBody = ({
   modal,
   children,
-}: React.PropsWithChildren<{ modal: boolean }>) =>
+}: React.PropsWithChildren<{
+  modal: boolean;
+}>) =>
   modal ? (
     <FormDialogBody>{children}</FormDialogBody>
   ) : (
@@ -71,6 +76,6 @@ export const HierarchyFormBody = ({
 export const HierarchyFormFooter = ({
   modal,
   children,
-}: React.PropsWithChildren<{ modal: boolean }>) => (
-  <div className={modal ? 'shrink-0 px-card' : undefined}>{children}</div>
-);
+}: React.PropsWithChildren<{
+  modal: boolean;
+}>) => <div className={modal ? 'shrink-0 px-card' : undefined}>{children}</div>;

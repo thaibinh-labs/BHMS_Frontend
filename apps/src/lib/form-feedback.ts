@@ -11,11 +11,17 @@ import {
   useNotifications,
   type FeedbackContext,
 } from '@/components/ui/notifications';
+import { translate } from '@/lib/i18n/instance';
+import type { Translate } from '@/lib/i18n/resources';
 
 export const collectFormErrors = (
   errors: FieldErrors,
   prefix = '',
-): { field: string; message: string; type?: string }[] =>
+): {
+  field: string;
+  message: string;
+  type?: string;
+}[] =>
   Object.entries(errors).flatMap(([name, value]) => {
     if (!value || typeof value !== 'object' || name === 'ref') return [];
     const field = prefix ? `${prefix}.${name}` : name;
@@ -68,13 +74,17 @@ export const focusInvalidField = (field: string) => {
 export const reportInvalidForm = <T extends FieldValues>(
   form: UseFormReturn<T>,
   errors: FieldErrors<T>,
-  context: FeedbackContext & { inlineOnly?: boolean } = {},
+  context: FeedbackContext & {
+    inlineOnly?: boolean;
+  } = {},
+  t: Translate = translate,
 ) => {
   const items = collectFormErrors(errors);
   if (!context.inlineOnly)
     notifyInvalidSubmit(
       items.map((item) => item.message),
       { actorId: useNotifications.getState().actorId ?? undefined, ...context },
+      t,
     );
 
   if (items[0]) {
@@ -86,8 +96,11 @@ export const reportInvalidForm = <T extends FieldValues>(
 export const handleSubmitWithFeedback = <T extends FieldValues>(
   form: UseFormReturn<T>,
   onValid: SubmitHandler<T>,
-  context: FeedbackContext & { inlineOnly?: boolean } = {},
+  context: FeedbackContext & {
+    inlineOnly?: boolean;
+  } = {},
+  t: Translate = translate,
 ) =>
   form.handleSubmit(onValid, (errors) =>
-    reportInvalidForm(form, errors, context),
+    reportInvalidForm(form, errors, context, t),
   );

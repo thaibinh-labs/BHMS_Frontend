@@ -25,17 +25,22 @@ import {
 } from '@/features/properties/shared/components/hierarchy-detail-presentation';
 import { PropertyStatus } from '@/features/properties/shared/components/property-status';
 import { PropertyStructureWorkspace } from '@/features/properties/structure/components/property-structure-workspace';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { parseRoomPreview } from '@/lib/property-workspace-search';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 export const PropertyDetail = ({ id }: { id: string }) => {
+  const t = useTranslate();
   const context = usePropertyContext();
+
   const client = useQueryClient();
+
   const { actor } = useSession();
   const location = useLocation();
   const [params, setParams] = useSearchParams();
+
   const tab = params.get('tab') ?? 'rooms';
   const preview = parseRoomPreview(params);
   const back = propertyReturnHref(location.search);
@@ -43,15 +48,18 @@ export const PropertyDetail = ({ id }: { id: string }) => {
     new URL(back, 'https://bhms.local').pathname === '/app/properties'
       ? back
       : '/app/properties';
+
   const [snapshot, setSnapshot] = React.useState<Property | null>(
     context.property,
   );
   const [mode, setMode] = React.useState<'edit' | 'lifecycle' | null>(null);
   const opener = React.useRef<HTMLElement | null>(null);
   const [opening, setOpening] = React.useState(false);
+
   React.useEffect(() => {
     if (context.property?.id === id) setSnapshot(context.property);
   }, [context.property, id]);
+
   const ready = context.status === 'ready' && context.property?.id === id;
 
   const retry = async () => {
@@ -105,7 +113,9 @@ export const PropertyDetail = ({ id }: { id: string }) => {
     <PageShell
       breadcrumbCollapse="leading"
       title={
-        snapshot ? `${snapshot.code} · ${snapshot.name}` : 'Chi tiết khu trọ'
+        snapshot
+          ? `${snapshot.code} · ${snapshot.name}`
+          : t('common:propertyDetails')
       }
       headingPresentation="compact"
       headingAccessory={snapshot && <PropertyStatus status={snapshot.status} />}
@@ -113,20 +123,20 @@ export const PropertyDetail = ({ id }: { id: string }) => {
       breadcrumbs={[
         { label: 'BHMS', href: '/app' },
         {
-          label: 'Khu trọ và phòng',
+          label: t('common:propertiesAndRooms'),
           href: directoryBack,
         },
-        { label: snapshot?.name ?? 'Chi tiết khu trọ' },
+        { label: snapshot?.name ?? t('common:propertyDetails') },
       ]}
       actions={[
-        backToListAction(propertyReturnHref(location.search)),
+        backToListAction(propertyReturnHref(location.search), t),
         ...(context.can('property.manage')
           ? [
               {
                 id: 'edit-property',
                 kind: 'command' as const,
-                label: 'Chỉnh sửa khu trọ',
-                shortLabel: 'Chỉnh sửa',
+                label: t('properties:editProperty'),
+                shortLabel: t('common:edit'),
                 icon: <Pencil aria-hidden="true" />,
                 priority: 'secondary' as const,
                 pending: opening,
@@ -139,8 +149,8 @@ export const PropertyDetail = ({ id }: { id: string }) => {
               {
                 id: 'manage-property-access',
                 kind: 'link' as const,
-                label: 'Quản lý phân quyền khu trọ',
-                shortLabel: 'Quản lý phân quyền',
+                label: t('properties:managePropertyAccess'),
+                shortLabel: t('properties:manageAccess'),
                 icon: <ShieldCheck className="size-4" aria-hidden="true" />,
                 to: `/app/access?propertyId=${id}`,
               },
@@ -152,8 +162,8 @@ export const PropertyDetail = ({ id }: { id: string }) => {
                 id: 'property-lifecycle',
                 shortLabel:
                   snapshot?.status === 'inactive'
-                    ? 'Kích hoạt lại'
-                    : 'Ngưng hoạt động',
+                    ? t('common:reactivate')
+                    : t('common:inactive'),
                 icon:
                   snapshot?.status === 'inactive' ? (
                     <CirclePlay aria-hidden="true" />
@@ -167,8 +177,8 @@ export const PropertyDetail = ({ id }: { id: string }) => {
                 kind: 'command' as const,
                 label:
                   snapshot?.status === 'inactive'
-                    ? 'Kích hoạt lại khu trọ'
-                    : 'Ngưng hoạt động khu trọ',
+                    ? t('common:reactivateProperty')
+                    : t('common:deactivateProperty'),
                 onSelect: () => void open('lifecycle'),
                 pending: opening,
               },
@@ -179,8 +189,8 @@ export const PropertyDetail = ({ id }: { id: string }) => {
               {
                 id: 'audit-history',
                 kind: 'link' as const,
-                label: 'Lịch sử thao tác',
-                shortLabel: 'Lịch sử',
+                label: t('common:activityHistory'),
+                shortLabel: t('common:history'),
                 icon: <History aria-hidden="true" />,
                 to: auditEntry(
                   id,
@@ -225,7 +235,11 @@ export const PropertyDetail = ({ id }: { id: string }) => {
                 role="alert"
                 className="space-y-2 rounded-card border p-card"
               >
-                <p>Trạng thái xem nhanh phòng không hợp lệ với thẻ hiện tại.</p>
+                <p>
+                  {t(
+                    'properties:theRoomPreviewStatusIsInvalidForTheCurrentTab',
+                  )}
+                </p>
                 <Button
                   variant="secondary"
                   onClick={() =>
@@ -240,14 +254,20 @@ export const PropertyDetail = ({ id }: { id: string }) => {
                     )
                   }
                 >
-                  Xóa trạng thái xem nhanh
+                  {t('properties:clearPreviewStatus')}
                 </Button>
               </div>
             )}
-            <TabsList aria-label="Cách xem phòng">
-              <TabsTrigger value="rooms">Tất cả phòng</TabsTrigger>
-              <TabsTrigger value="structure">Theo cấu trúc</TabsTrigger>
-              <TabsTrigger value="info">Thông tin</TabsTrigger>
+            <TabsList aria-label={t('properties:roomView')}>
+              <TabsTrigger value="rooms">
+                {t('properties:allRooms')}
+              </TabsTrigger>
+              <TabsTrigger value="structure">
+                {t('properties:byStructure')}
+              </TabsTrigger>
+              <TabsTrigger value="info">
+                {t('properties:information')}
+              </TabsTrigger>
             </TabsList>
             <TabsContent value="rooms">
               <RoomWorkspace scope={{ kind: 'property', propertyId: id }} />
@@ -260,25 +280,27 @@ export const PropertyDetail = ({ id }: { id: string }) => {
             </TabsContent>
             <TabsContent value="info">
               <div className="grid items-start gap-section xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-stretch">
-                <HierarchyDetailSection title="Thông tin khu trọ">
+                <HierarchyDetailSection
+                  title={t('properties:propertyInformation')}
+                >
                   <dl className="divide-y">
-                    <HierarchyFact label="Tên khu trọ">
+                    <HierarchyFact label={t('properties:propertyName')}>
                       {snapshot.name}
                     </HierarchyFact>
-                    <HierarchyFact label="Địa chỉ">
-                      {snapshot.address ?? 'Chưa có địa chỉ'}
+                    <HierarchyFact label={t('common:address')}>
+                      {snapshot.address ?? t('properties:noAddress')}
                     </HierarchyFact>
-                    <HierarchyFact label="Mô tả">
-                      {snapshot.description ?? 'Chưa có mô tả'}
+                    <HierarchyFact label={t('common:description')}>
+                      {snapshot.description ?? t('properties:noDescription')}
                     </HierarchyFact>
                   </dl>
                 </HierarchyDetailSection>
-                <HierarchyDetailSection title="Tổng quan">
+                <HierarchyDetailSection title={t('properties:overview')}>
                   <dl className="divide-y">
-                    <HierarchyFact label="Mã khu trọ">
+                    <HierarchyFact label={t('properties:propertyCode')}>
                       {snapshot.code}
                     </HierarchyFact>
-                    <HierarchyFact label="Trạng thái">
+                    <HierarchyFact label={t('common:status')}>
                       <PropertyStatus status={snapshot.status} />
                     </HierarchyFact>
                   </dl>

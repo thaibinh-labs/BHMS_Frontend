@@ -5,6 +5,7 @@ import { buildingsApi } from '@/features/properties/api/building-queries';
 import { floorsApi } from '@/features/properties/api/floor-queries';
 import { useHierarchyLocationPages } from '@/features/properties/shared/hooks/use-hierarchy-location-pages';
 import { uuidSchema } from '@/lib/api-contracts';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
@@ -15,11 +16,14 @@ const useLocationOptions = (
   enabled: boolean,
   activeOnly = false,
 ) => {
+  const t = useTranslate();
+
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState('');
   const [applied, setApplied] = React.useState('');
   const timer = React.useRef<ReturnType<typeof setTimeout>>();
   const composing = React.useRef(false);
+
   React.useEffect(() => {
     setSearch('');
     setApplied('');
@@ -42,8 +46,13 @@ const useLocationOptions = (
     applied,
     activeOnly ? 'active' : undefined,
   );
+
   const blocked = [401, 403, 404].includes(
-    (query.error as { status?: number } | null)?.status ?? 0,
+    (
+      query.error as {
+        status?: number;
+      } | null
+    )?.status ?? 0,
   );
 
   return {
@@ -78,7 +87,7 @@ const useLocationOptions = (
       loadingMore: query.isFetchingNextPage,
       loadMoreError:
         query.isError && Boolean(query.data) && !blocked
-          ? 'Không thể tải thêm vị trí.'
+          ? t('properties:couldNotLoadMoreLocations')
           : undefined,
       onLoadMore: () => {
         void query.fetchNextPage();
@@ -99,9 +108,11 @@ export const useRoomLocations = (
 ) => {
   const { actor } = useSession();
   const context = usePropertyContext();
+
   const readable = context.can('property.read');
   const validBuilding = uuidSchema.safeParse(buildingId).success;
   const validFloor = uuidSchema.safeParse(options.floorId).success;
+
   const buildings = useLocationOptions(
     propertyId,
     null,
@@ -114,6 +125,7 @@ export const useRoomLocations = (
     readable && validBuilding && options.floors !== false,
     options.activeOnly,
   );
+
   const building = useQuery({
     queryKey: hierarchyKeys.building(actor, propertyId, buildingId),
     queryFn: ({ signal }) =>

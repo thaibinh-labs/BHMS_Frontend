@@ -1,5 +1,6 @@
 import { useId, type HTMLAttributes, type ReactNode } from 'react';
 
+import { useTranslate } from '@/lib/i18n/instance';
 import { cn } from '@/utils/cn';
 
 import { PageActionBar } from './page-action-bar';
@@ -8,25 +9,31 @@ import type { PageAction } from './page-types';
 export const ContentActionBar = ({
   controls,
   actions = [],
-  label = 'Thao tác nội dung',
+  label: providedLabel,
 }: {
   controls?: ReactNode;
   actions?: readonly PageAction[];
   label?: string;
-}) => (
-  <div
-    role="group"
-    aria-label={label}
-    className="flex min-w-0 flex-wrap items-end gap-toolbar"
-  >
-    {controls && <div className="min-w-0 flex-1">{controls}</div>}
-    {actions.length > 0 && (
-      <div className="w-full min-w-0 sm:max-w-md sm:flex-1">
-        <PageActionBar actions={actions} label={label} />
-      </div>
-    )}
-  </div>
-);
+}) => {
+  const t = useTranslate();
+
+  const label = providedLabel ?? t('common:contentActions');
+
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="flex min-w-0 flex-wrap items-end gap-toolbar"
+    >
+      {controls && <div className="min-w-0 flex-1">{controls}</div>}
+      {actions.length > 0 && (
+        <div className="w-full min-w-0 sm:max-w-md sm:flex-1">
+          <PageActionBar actions={actions} label={label} />
+        </div>
+      )}
+    </div>
+  );
+};
 
 export const PageContent = ({
   toolbar,
@@ -61,7 +68,10 @@ export const PageSection = ({
   state?: ReactNode;
   headingLevel?: 2 | 3;
 }) => {
+  const t = useTranslate();
+
   const id = useId();
+
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
 
   return (
@@ -83,7 +93,10 @@ export const PageSection = ({
         </div>
         {actions && (
           <div className="w-full sm:max-w-md sm:flex-1">
-            <PageActionBar actions={actions} label={`Thao tác ${title}`} />
+            <PageActionBar
+              actions={actions}
+              label={t('common:actionsForValue', { v0: title })}
+            />
           </div>
         )}
       </div>

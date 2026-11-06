@@ -6,6 +6,7 @@ import { FormActionBar, PageSection } from '@/components/layouts';
 import { ApiErrorState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { useFormChanges } from '@/lib/form-changes';
+import { useTranslate } from '@/lib/i18n/instance';
 import { useOperationFeedback } from '@/lib/operation-feedback';
 import { actorRefreshPolicy, profileRefreshPolicy } from '@/lib/query-keys';
 import {
@@ -40,6 +41,8 @@ export const AccountPanel = ({
   onBusyChange: (busy: boolean) => void;
   committed: (next: UserAccount) => void;
 }) => {
+  const t = useTranslate();
+
   const [account, setAccount] = React.useState(initial);
   const [name, setName] = React.useState(initial.displayName);
   const [reason, setReason] = React.useState('');
@@ -49,24 +52,33 @@ export const AccountPanel = ({
   const [action, setAction] = React.useState<'status' | 'password' | null>(
     null,
   );
+
   const { actor, revalidateActor } = useSession();
+
   const client = useQueryClient();
+
   const guard = useOptionalUnsavedChanges();
   const command = useUserCommand(`users:${account.id}:profile`);
-  const changes = useFormChanges<{ displayName: string }>({
+  const changes = useFormChanges<{
+    displayName: string;
+  }>({
     values: { displayName: name },
     initialValues: account,
     project: (value) => ({ displayName: value.displayName.trim() }),
   });
+
   const dirty = changes.changed || Boolean(reason);
   const stale =
     account.accessVersion !== revision ||
     account.accessVersion !== initial.accessVersion;
+
   const refreshAll = React.useRef(false);
+
   const refreshPolicy = (query: { queryKey: readonly unknown[] }) =>
     (refreshAll.current
       ? actorRefreshPolicy(actor)
       : profileRefreshPolicy(actor, account.id))(query);
+
   const feedback = useOperationFeedback({
     actorId: actor?.id,
     resource: `users:${account.id}`,
@@ -80,6 +92,7 @@ export const AccountPanel = ({
         if (failure?.status === 'rejected') throw failure.reason;
       }),
   });
+
   React.useEffect(() => {
     onBusyChange(
       command.busy ||
@@ -118,6 +131,7 @@ export const AccountPanel = ({
     }
     // Only a pristine sibling can adopt a background read. Dirty drafts keep their revision.
   }, [initial, account.accessVersion, dirty, command.busy, changes]);
+
   useDirtyForm(dirty, command.busy);
 
   const cancel = () => {
@@ -144,7 +158,7 @@ export const AccountPanel = ({
 
       <div className="grid min-w-0 items-start gap-section lg:grid-cols-2">
         <PageSection
-          title="Thông tin tài khoản"
+          title={t('users:accountInformation')}
           actions={
             editing
               ? undefined
@@ -152,11 +166,13 @@ export const AccountPanel = ({
                   {
                     id: 'edit-user-profile',
                     kind: 'command',
-                    label: 'Chỉnh sửa hồ sơ',
-                    shortLabel: 'Chỉnh sửa',
+                    label: t('users:editProfile'),
+                    shortLabel: t('common:edit'),
                     icon: <Pencil aria-hidden="true" />,
                     disabledReason: blocked
-                      ? 'Cần hoàn tất thao tác hoặc khôi phục dữ liệu trước khi chỉnh sửa.'
+                      ? t(
+                          'users:completeTheCurrentActionOrRecoverDataBeforeEditing',
+                        )
                       : undefined,
                     onSelect: () => setEditing(true),
                   },
@@ -166,7 +182,7 @@ export const AccountPanel = ({
           <AccountFacts account={account} />
           {editing && (
             <form
-              aria-label="Chỉnh sửa hồ sơ"
+              aria-label={t('users:editProfile')}
               noValidate
               className="max-w-page-narrow space-y-form"
               onSubmit={async (event) => {
@@ -181,6 +197,7 @@ export const AccountPanel = ({
                     reason,
                   },
                   command.setErrors,
+                  t,
                 );
                 if (!input) return;
                 const result = await changes.guardSubmit(() =>
@@ -201,7 +218,7 @@ export const AccountPanel = ({
                 className="grid min-w-0 gap-4 border-0 p-0"
               >
                 <UserField
-                  label="Tên hiển thị"
+                  label={t('common:displayName')}
                   name="displayName"
                   errors={command.errors}
                   value={name}
@@ -209,7 +226,7 @@ export const AccountPanel = ({
                   onChange={(event) => setName(event.target.value)}
                 />
                 <UserField
-                  label="Lý do chỉnh sửa"
+                  label={t('users:reasonForEditing')}
                   name="reason"
                   errors={command.errors}
                   value={reason}
@@ -218,16 +235,18 @@ export const AccountPanel = ({
                 />
               </fieldset>
               <p className="text-sm text-muted-foreground">
-                Chỉnh sửa tên hiển thị không thu hồi phiên đăng nhập.
+                {t('users:editingTheDisplayNameDoesNotRevokeSessions')}
               </p>
               {active && (
                 <FormActionBar
-                  submitLabel="Lưu thông tin"
+                  submitLabel={t('users:saveInformation')}
                   pending={command.busy}
                   unchanged={!changes.changed}
                   disabledReason={
                     blocked
-                      ? 'Cần hoàn tất thao tác hoặc khôi phục dữ liệu trước khi lưu.'
+                      ? t(
+                          'common:completeTheCurrentActionOrRecoverDataBeforeSaving',
+                        )
                       : undefined
                   }
                   onCancel={cancel}
@@ -237,13 +256,12 @@ export const AccountPanel = ({
           )}
         </PageSection>
         <PageSection
-          title="Trạng thái và bảo mật"
+          title={t('users:statusAndSecurity')}
           className="border-t pt-form lg:border-l lg:border-t-0 lg:pl-section lg:pt-0"
         >
           {self ? (
             <p className="text-sm">
-              Không thể đổi trạng thái hoặc đặt lại mật khẩu của chính mình tại
-              đây. Đổi mật khẩu qua menu tài khoản.
+              {t('users:youCannotChangeYourOwnStatusOrResetYourPassword')}
             </p>
           ) : (
             <div className="flex flex-wrap gap-toolbar">
@@ -256,7 +274,9 @@ export const AccountPanel = ({
                   setAction('status');
                 }}
               >
-                {account.isActive ? 'Ngưng tài khoản' : 'Kích hoạt lại'}
+                {account.isActive
+                  ? t('users:deactivateAccount')
+                  : t('common:reactivate')}
               </Button>
               <Button
                 type="button"
@@ -267,14 +287,15 @@ export const AccountPanel = ({
                   setAction('password');
                 }}
               >
-                Đặt lại mật khẩu
+                {t('users:resetPassword')}
               </Button>
             </div>
           )}
           {dirty && (
             <p className="text-sm text-muted-foreground">
-              Lưu hoặc hủy chỉnh sửa hồ sơ trước khi thực hiện thao tác trạng
-              thái và bảo mật.
+              {t(
+                'users:saveOrCancelProfileEditsBeforePerformingStatusOrSecurity',
+              )}
             </p>
           )}
         </PageSection>

@@ -9,6 +9,8 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { WheelPickerWrapper } from '@/components/ui/wheel-picker';
+import { useTranslate, useLanguage } from '@/lib/i18n/instance';
+import { locales, type Language } from '@/lib/i18n/language';
 import { cn } from '@/utils/cn';
 
 import { TimeWheel, type TimeWheelHandle } from './time-wheel';
@@ -33,8 +35,8 @@ const readDay = (value: string) => {
     : null;
 };
 
-const dayLabel = (date: Date) =>
-  new Intl.DateTimeFormat('vi-VN', {
+const dayLabel = (date: Date, language: Language) =>
+  new Intl.DateTimeFormat(locales[language], {
     dateStyle: 'full',
     timeZone: 'UTC',
   }).format(date);
@@ -49,6 +51,7 @@ const clockIn = (timeZone?: string) => {
     minute: '2-digit',
     hourCycle: 'h23',
   }).formatToParts(new Date());
+
   const part = (type: string) =>
     Number(parts.find((item) => item.type === type)?.value);
 
@@ -76,6 +79,9 @@ export const DateTimePicker = ({
   disabled?: boolean;
   timeZone?: string;
 }) => {
+  const t = useTranslate();
+  const language = useLanguage();
+
   const id = React.useId();
   const wheels = React.useRef<{
     hour: TimeWheelHandle | null;
@@ -93,7 +99,9 @@ export const DateTimePicker = ({
   const choices = React.useRef<HTMLDivElement>(null);
   const [focusChoice, setFocusChoice] = React.useState(false);
   const [focusDay, setFocusDay] = React.useState(false);
+
   const selected = readDay(value);
+
   React.useEffect(() => {
     if (focusChoice && mode !== 'days') {
       choices.current
@@ -102,6 +110,7 @@ export const DateTimePicker = ({
       setFocusChoice(false);
     }
   }, [focusChoice, mode, yearPage]);
+
   const today = clockIn(timeZone).date;
   const year = active.getUTCFullYear();
   const month = active.getUTCMonth();
@@ -109,6 +118,7 @@ export const DateTimePicker = ({
   const offset = (first.getUTCDay() + 6) % 7;
   const count = dateAt(year, month + 1, 0).getUTCDate();
   const weeks = Math.ceil((offset + count) / 7);
+
   React.useEffect(() => {
     if (open && focusDay) {
       grid.current?.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus();
@@ -166,6 +176,44 @@ export const DateTimePicker = ({
     if (next !== value) onValueChange(next);
   };
 
+  const handleDayKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    day: number,
+    weekday: number,
+  ) => {
+    const delta = {
+      ArrowLeft: -1,
+      ArrowRight: 1,
+      ArrowUp: -7,
+      ArrowDown: 7,
+    }[event.key];
+
+    if (delta !== undefined) {
+      event.preventDefault();
+      move(dateAt(year, month, day + delta));
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      move(
+        dateAt(
+          year,
+          month,
+          day + (event.key === 'Home' ? -weekday : 6 - weekday),
+        ),
+      );
+    } else if (event.key === 'PageUp' || event.key === 'PageDown') {
+      event.preventDefault();
+      const nextMonth =
+        month + (event.key === 'PageUp' ? -1 : 1) * (event.shiftKey ? 12 : 1);
+      move(
+        dateAt(
+          year,
+          nextMonth,
+          Math.min(day, dateAt(year, nextMonth + 1, 0).getUTCDate()),
+        ),
+      );
+    }
+  };
+
   return (
     <div className="relative min-w-0">
       <InputField
@@ -199,7 +247,9 @@ export const DateTimePicker = ({
             variant="ghost"
             size="icon"
             disabled={disabled}
-            aria-label={`Chọn ${label.toLocaleLowerCase('vi-VN')}`}
+            aria-label={t('common:selectValue', {
+              v0: label.toLocaleLowerCase('vi-VN'),
+            })}
             className="absolute right-0 top-7 before:pointer-events-none before:absolute before:inset-1 before:rounded-control before:transition-colors hover:bg-transparent hover:before:bg-secondary"
           >
             <CalendarDays aria-hidden="true" className="relative size-4" />
@@ -208,7 +258,9 @@ export const DateTimePicker = ({
         <PopoverContent
           align="end"
           className="max-h-[var(--radix-popover-content-available-height)] w-[468px] max-w-[calc(100vw-1rem)] overflow-y-auto p-2"
-          aria-label={`Chọn ${label.toLocaleLowerCase('vi-VN')}`}
+          aria-label={t('common:selectValue', {
+            v0: label.toLocaleLowerCase('vi-VN'),
+          })}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             setFocusDay(true);
@@ -216,7 +268,7 @@ export const DateTimePicker = ({
         >
           <div
             role="tablist"
-            aria-label="Chọn ngày hoặc giờ"
+            aria-label={t('common:selectDateOrTime')}
             className="mb-2 grid grid-cols-2 gap-1 border-b pb-2 sm:hidden"
           >
             {(['date', 'time'] as const).map((tab, index) => (
@@ -256,7 +308,7 @@ export const DateTimePicker = ({
                   }
                 }}
               >
-                {tab === 'date' ? 'Ngày' : 'Giờ'}
+                {tab === 'date' ? t('common:date') : t('common:hour')}
               </Button>
             ))}
           </div>
@@ -264,7 +316,7 @@ export const DateTimePicker = ({
             <div
               id={`${id}-date-panel`}
               role="tabpanel"
-              aria-label="Chọn ngày"
+              aria-label={t('common:selectDate')}
               className={cn('min-w-0 sm:block', panel !== 'date' && 'hidden')}
             >
               <div className="flex items-center justify-between gap-2">
@@ -274,10 +326,10 @@ export const DateTimePicker = ({
                   size="icon"
                   aria-label={
                     mode === 'years'
-                      ? '12 năm trước'
+                      ? t('common:previous12Years')
                       : mode === 'months'
-                        ? 'Năm trước'
-                        : 'Tháng trước'
+                        ? t('common:previousYear')
+                        : t('common:previousMonth')
                   }
                   disabled={
                     mode === 'years'
@@ -293,19 +345,20 @@ export const DateTimePicker = ({
                     type="button"
                     variant="ghost"
                     className="min-h-11 px-2"
-                    aria-label="Chọn tháng"
+                    aria-label={t('common:selectMonth')}
                     onClick={() => {
                       setMode('months');
                       setFocusChoice(true);
                     }}
                   >
-                    Tháng {month + 1}
+                    {t('common:month') + ' '}
+                    {month + 1}
                   </Button>
                   <Button
                     type="button"
                     variant="ghost"
                     className="min-h-11 px-2"
-                    aria-label="Chọn năm"
+                    aria-label={t('common:selectYear')}
                     onClick={() => {
                       setYearPage(Math.floor(year / 12) * 12);
                       setMode('years');
@@ -318,7 +371,7 @@ export const DateTimePicker = ({
                 <p id={`${id}-month`} aria-live="polite" className="sr-only">
                   {mode === 'years'
                     ? `${yearPage}–${yearPage + 11}`
-                    : `Tháng ${month + 1}, ${year}`}
+                    : t('common:monthValueValue', { v0: month + 1, v1: year })}
                 </p>
                 <Button
                   type="button"
@@ -326,10 +379,10 @@ export const DateTimePicker = ({
                   size="icon"
                   aria-label={
                     mode === 'years'
-                      ? '12 năm sau'
+                      ? t('common:next12Years')
                       : mode === 'months'
-                        ? 'Năm sau'
-                        : 'Tháng sau'
+                        ? t('common:nextYear')
+                        : t('common:nextMonth')
                   }
                   disabled={
                     mode === 'years'
@@ -346,7 +399,11 @@ export const DateTimePicker = ({
                   ref={choices}
                   className="grid grid-cols-3 gap-2 py-2"
                   role="group"
-                  aria-label={mode === 'months' ? 'Chọn tháng' : 'Chọn năm'}
+                  aria-label={
+                    mode === 'months'
+                      ? t('common:selectMonth')
+                      : t('common:selectYear')
+                  }
                 >
                   {mode === 'years' && (
                     <p className="col-span-3 text-center text-sm text-muted-foreground">
@@ -388,7 +445,9 @@ export const DateTimePicker = ({
                           }
                         }}
                       >
-                        {mode === 'months' ? `Tháng ${index + 1}` : nextYear}
+                        {mode === 'months'
+                          ? t('common:monthValue', { v0: index + 1 })
+                          : nextYear}
                       </Button>
                     );
                   })}
@@ -397,7 +456,12 @@ export const DateTimePicker = ({
               {mode === 'days' && (
                 <div ref={grid} role="grid" aria-labelledby={`${id}-month`}>
                   <div role="row" className="grid grid-cols-7">
-                    {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((day) => (
+                    {Array.from({ length: 7 }, (_, index) =>
+                      new Intl.DateTimeFormat(locales[language], {
+                        weekday: 'short',
+                        timeZone: 'UTC',
+                      }).format(new Date(Date.UTC(2026, 0, 5 + index))),
+                    ).map((day) => (
                       <span
                         key={day}
                         role="columnheader"
@@ -426,7 +490,7 @@ export const DateTimePicker = ({
                           >
                             <button
                               type="button"
-                              aria-label={dayLabel(date)}
+                              aria-label={dayLabel(date, language)}
                               aria-current={
                                 dayKey(date) === dayKey(today)
                                   ? 'date'
@@ -448,57 +512,9 @@ export const DateTimePicker = ({
                                   `${dayKey(date)}T${value.slice(11) || '00:00'}`,
                                 );
                               }}
-                              onKeyDown={(event) => {
-                                const delta = {
-                                  ArrowLeft: -1,
-                                  ArrowRight: 1,
-                                  ArrowUp: -7,
-                                  ArrowDown: 7,
-                                }[event.key];
-
-                                if (delta !== undefined) {
-                                  event.preventDefault();
-                                  move(dateAt(year, month, day + delta));
-                                } else if (
-                                  event.key === 'Home' ||
-                                  event.key === 'End'
-                                ) {
-                                  event.preventDefault();
-                                  move(
-                                    dateAt(
-                                      year,
-                                      month,
-                                      day +
-                                        (event.key === 'Home'
-                                          ? -weekday
-                                          : 6 - weekday),
-                                    ),
-                                  );
-                                } else if (
-                                  event.key === 'PageUp' ||
-                                  event.key === 'PageDown'
-                                ) {
-                                  event.preventDefault();
-                                  const nextMonth =
-                                    month +
-                                    (event.key === 'PageUp' ? -1 : 1) *
-                                      (event.shiftKey ? 12 : 1);
-                                  move(
-                                    dateAt(
-                                      year,
-                                      nextMonth,
-                                      Math.min(
-                                        day,
-                                        dateAt(
-                                          year,
-                                          nextMonth + 1,
-                                          0,
-                                        ).getUTCDate(),
-                                      ),
-                                    ),
-                                  );
-                                }
-                              }}
+                              onKeyDown={(event) =>
+                                handleDayKeyDown(event, day, weekday)
+                              }
                             >
                               {day}
                             </button>
@@ -513,7 +529,7 @@ export const DateTimePicker = ({
             <div
               id={`${id}-time-panel`}
               role="tabpanel"
-              aria-label="Chọn giờ"
+              aria-label={t('common:selectTime')}
               className={cn(
                 'min-w-0 sm:flex sm:items-center sm:border-l sm:pl-2',
                 panel !== 'time' && 'hidden',
@@ -525,7 +541,7 @@ export const DateTimePicker = ({
                   ref={(wheel) => {
                     wheels.current.hour = wheel;
                   }}
-                  label="Giờ (24 giờ)"
+                  label={t('common:hour24Hour')}
                   value={value.slice(11, 13) || '00'}
                   count={24}
                   disabled={!selected}
@@ -536,7 +552,7 @@ export const DateTimePicker = ({
                   ref={(wheel) => {
                     wheels.current.minute = wheel;
                   }}
-                  label="Phút"
+                  label={t('common:minute')}
                   value={value.slice(14, 16) || '00'}
                   count={60}
                   disabled={!selected}
@@ -552,7 +568,7 @@ export const DateTimePicker = ({
               className="min-h-11 px-2"
               onClick={() => chooseCurrent(false)}
             >
-              Hôm nay
+              {t('common:today')}
             </Button>
             <Button
               type="button"
@@ -560,7 +576,7 @@ export const DateTimePicker = ({
               className="min-h-11 px-2"
               onClick={() => chooseCurrent(true)}
             >
-              Bây giờ
+              {t('common:now')}
             </Button>
             <Button
               type="button"
@@ -571,7 +587,7 @@ export const DateTimePicker = ({
                 setOpen(false);
               }}
             >
-              Xong
+              {t('common:done')}
             </Button>
           </div>
         </PopoverContent>

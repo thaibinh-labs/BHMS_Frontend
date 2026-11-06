@@ -21,6 +21,7 @@ import {
   userWorkspaceReturnHref,
 } from '@/features/users/lib/user-navigation';
 import type { ApiError } from '@/lib/api-error';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usersKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 import { usePreservedNavigation } from '@/lib/unsaved-changes';
@@ -35,6 +36,7 @@ const DraftPanel = ({
   children: React.ReactNode;
 }) => {
   const ref = React.useRef<HTMLDivElement>(null);
+
   React.useLayoutEffect(() => {
     if (ref.current) ref.current.inert = !active;
   }, [active]);
@@ -52,24 +54,34 @@ const DraftPanel = ({
 };
 
 export const UserWorkspace = ({ id }: { id: string }) => {
+  const t = useTranslate();
   const { actor } = useSession();
   const { search } = useLocation();
   const [params, setParams] = useSearchParams();
+
   const client = useQueryClient();
+
   const key = usersKeys.account(actor, id);
+
   const query = useQuery({
     queryKey: key,
     queryFn: ({ signal }) => usersApi.detail(id, signal),
   });
+
   const [revision, setRevision] = React.useState<string>();
   const [accountBusy, setAccountBusy] = React.useState(false);
   const [accessBusy, setAccessBusy] = React.useState(false);
+
   usePreservedNavigation(isUserTabNavigation);
+
   React.useEffect(() => {
     if (query.data) setRevision(query.data.accessVersion);
   }, [query.data]);
+
   const tab = params.get('tab') === 'access' ? 'access' : 'account';
+
   const requestedTab = React.useRef(tab);
+
   requestedTab.current = tab;
   const authorizedData = ![403, 404].includes(
     (query.error as ApiError | null)?.status ?? 0,
@@ -86,18 +98,20 @@ export const UserWorkspace = ({ id }: { id: string }) => {
 
   return (
     <PageShell
-      title={authorizedData?.displayName ?? 'Thông tin người dùng'}
+      title={authorizedData?.displayName ?? t('app:userInformation')}
       contentWidth="wide"
       breadcrumbs={[
         { label: 'BHMS', href: '/app' },
         {
-          label: back.startsWith('/app/access') ? 'Phân quyền' : 'Người dùng',
+          label: back.startsWith('/app/access')
+            ? t('common:access')
+            : t('common:users'),
           href: back,
         },
-        { label: authorizedData?.displayName ?? 'Thông tin người dùng' },
+        { label: authorizedData?.displayName ?? t('app:userInformation') },
       ]}
       actions={[
-        backToListAction(back),
+        backToListAction(back, t),
         ...(authorizedData &&
         actor?.isActive &&
         actor.hasGlobalPropertyAccess &&
@@ -106,8 +120,8 @@ export const UserWorkspace = ({ id }: { id: string }) => {
               {
                 id: 'user-history',
                 kind: 'link' as const,
-                label: 'Lịch sử về người dùng',
-                shortLabel: 'Lịch sử',
+                label: t('app:userHistory'),
+                shortLabel: t('common:history'),
                 icon: <History aria-hidden="true" />,
                 to: auditEntry(
                   null,
@@ -119,8 +133,8 @@ export const UserWorkspace = ({ id }: { id: string }) => {
               {
                 id: 'actor-history',
                 kind: 'link' as const,
-                label: 'Thao tác của người dùng',
-                shortLabel: 'Thao tác',
+                label: t('app:userActions'),
+                shortLabel: t('common:actions'),
                 icon: <Activity aria-hidden="true" />,
                 to: auditHref({
                   propertyId: null,
@@ -146,15 +160,19 @@ export const UserWorkspace = ({ id }: { id: string }) => {
             status={
               <StatusBadge
                 label={
-                  authorizedData.isActive ? 'Hoạt động' : 'Ngưng hoạt động'
+                  authorizedData.isActive
+                    ? t('common:active')
+                    : t('common:inactive')
                 }
                 tone={authorizedData.isActive ? 'success' : 'secondary'}
               />
             }
             metadata={
               authorizedData.isGlobalOwner
-                ? 'Owner toàn hệ thống'
-                : `${authorizedData.assignments.length} khu trọ được phân quyền`
+                ? t('common:systemWideOwner')
+                : t('app:valueAssignedProperties', {
+                    count: authorizedData.assignments.length,
+                  })
             }
           />
           <Tabs
@@ -170,9 +188,9 @@ export const UserWorkspace = ({ id }: { id: string }) => {
               });
             }}
           >
-            <TabsList aria-label="Thông tin người dùng">
-              <TabsTrigger value="account">Tài khoản</TabsTrigger>
-              <TabsTrigger value="access">Phân quyền</TabsTrigger>
+            <TabsList aria-label={t('app:userInformation')}>
+              <TabsTrigger value="account">{t('common:account')}</TabsTrigger>
+              <TabsTrigger value="access">{t('common:access')}</TabsTrigger>
             </TabsList>
             <DraftPanel value="account" active={tab === 'account'}>
               <AccountPanel

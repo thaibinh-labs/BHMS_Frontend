@@ -9,6 +9,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { getProperties, getProperty } from '@/features/properties/access-reads';
+import { useTranslate } from '@/lib/i18n/instance';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
@@ -29,10 +30,13 @@ export const PropertyPicker = ({
   describedBy?: string;
   excludedIds?: readonly string[];
 }) => {
+  const t = useTranslate();
   const { actor } = useSession();
+
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState('');
   const [page, setPage] = React.useState(1);
+
   const property = useQuery({
     queryKey: hierarchyKeys.property(actor, value),
     queryFn: ({ signal }) => getProperty(value, signal),
@@ -64,7 +68,7 @@ export const PropertyPicker = ({
         >
           {property.data
             ? `${property.data.code} · ${property.data.name}`
-            : value || 'Chọn khu trọ'}
+            : value || t('common:selectProperty')}
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -72,7 +76,7 @@ export const PropertyPicker = ({
         align="start"
       >
         <Input
-          aria-label="Tìm khu trọ để phân quyền"
+          aria-label={t('access:findAPropertyToAssignAccess')}
           maxLength={100}
           value={search}
           onChange={(event) => {
@@ -81,11 +85,13 @@ export const PropertyPicker = ({
           }}
         />
         <div className="max-h-64 space-y-1 overflow-y-auto">
-          {query.isPending && <p role="status">Đang tải khu trọ…</p>}
+          {query.isPending && (
+            <p role="status">{t('common:loadingProperties')}</p>
+          )}
           {query.isError && (
             <div>
               <Button variant="outline" onClick={() => void query.refetch()}>
-                Thử lại
+                {t('common:tryAgain')}
               </Button>
             </div>
           )}
@@ -103,12 +109,12 @@ export const PropertyPicker = ({
             >
               {item.code} · {item.name}
               {excludedIds.includes(item.id) && item.id !== value
-                ? ' (Đã chọn)'
+                ? t('access:selected')
                 : ''}
             </Button>
           ))}
           {query.data?.items.length === 0 && (
-            <p role="status">Không có khu trọ phù hợp.</p>
+            <p role="status">{t('access:noMatchingProperties')}</p>
           )}
         </div>
         <div className="flex justify-between gap-2">
@@ -117,9 +123,12 @@ export const PropertyPicker = ({
             disabled={page === 1 || query.isFetching}
             onClick={() => setPage(page - 1)}
           >
-            Trước
+            {t('common:previous')}
           </Button>
-          <span className="text-sm">Trang {page}</span>
+          <span className="text-sm">
+            {t('common:page') + ' '}
+            {page}
+          </span>
           <Button
             variant="outline"
             disabled={
@@ -129,7 +138,7 @@ export const PropertyPicker = ({
             }
             onClick={() => setPage(page + 1)}
           >
-            Sau
+            {t('common:next')}
           </Button>
         </div>
       </PopoverContent>

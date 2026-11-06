@@ -3,6 +3,8 @@ import {
   localCapabilityMetadata,
   permissionModuleLabel,
 } from '@/features/access/permission-presentation';
+import { translate } from '@/lib/i18n/instance';
+import type { Translate } from '@/lib/i18n/resources';
 
 import type {
   AuditChange,
@@ -18,9 +20,15 @@ export type AuditIdentityView = {
   code: string | null;
   isCurrent: boolean;
 };
-type CapabilityView = { key: string; label: string };
+type CapabilityView = {
+  key: string;
+  label: string;
+};
 export type AuditValueView =
-  | { kind: 'text'; text: string }
+  | {
+      kind: 'text';
+      text: string;
+    }
   | {
       kind: 'assignments';
       items: {
@@ -29,22 +37,40 @@ export type AuditValueView =
         grants: CapabilityView[];
       }[];
     }
-  | { kind: 'identity'; identity: AuditIdentityView }
-  | { kind: 'capabilities'; items: CapabilityView[] }
-  | { kind: 'staff'; items: AuditIdentityView[] };
+  | {
+      kind: 'identity';
+      identity: AuditIdentityView;
+    }
+  | {
+      kind: 'capabilities';
+      items: CapabilityView[];
+    }
+  | {
+      kind: 'staff';
+      items: AuditIdentityView[];
+    };
 export type AuditChangeRowView = {
   rowId: string;
   label: string;
   before: AuditValueView;
   after: AuditValueView;
 };
-
 type ReferenceIndex = ReadonlyMap<string, AuditReference | null>;
 type Kind = 'assignments' | 'role' | 'grants' | 'capabilities' | 'staff';
-type Assignment = { propertyId: string; roleId: string; grants: string[] };
+type Assignment = {
+  propertyId: string;
+  roleId: string;
+  grants: string[];
+};
 type Value =
-  | { kind: 'assignments'; items: Assignment[] }
-  | { kind: 'ids' | 'capabilities'; items: string[] }
+  | {
+      kind: 'assignments';
+      items: Assignment[];
+    }
+  | {
+      kind: 'ids' | 'capabilities';
+      items: string[];
+    }
   | null;
 
 const keyFor = (type: string, id: string, propertyId: string | null) =>
@@ -178,14 +204,17 @@ const identity = (
   };
 };
 
-const capabilityList = (items: string[]): CapabilityView[] =>
+const capabilityList = (
+  items: string[],
+  t: Translate = translate,
+): CapabilityView[] =>
   [...items].sort().map((key) => {
     const metadata = localCapabilityMetadata.find((item) => item.key === key);
 
     return {
       key,
       label: metadata
-        ? `${capabilityLabel(metadata)} · ${permissionModuleLabel(metadata.module)}`
+        ? `${capabilityLabel(metadata, t)} · ${permissionModuleLabel(metadata.module, t)}`
         : key,
     };
   });
@@ -196,7 +225,13 @@ const accessAuditValues = (
   event: AuditSummary,
   change: AuditChange,
   references: ReferenceIndex,
-): { before: AuditValueView; after: AuditValueView } | undefined => {
+  t: Translate = translate,
+):
+  | {
+      before: AuditValueView;
+      after: AuditValueView;
+    }
+  | undefined => {
   if (change.isRedacted) return undefined;
   const kind = kindFor(event, change.name);
   if (!kind) return undefined;
@@ -206,7 +241,7 @@ const accessAuditValues = (
   if (before === undefined || after === undefined) return undefined;
 
   const present = (value: Value): AuditValueView => {
-    if (value === null) return text('Không ghi nhận');
+    if (value === null) return text(t('audit:notRecorded'));
     if (value.kind === 'assignments')
       return value.items.length
         ? {
@@ -226,17 +261,17 @@ const accessAuditValues = (
                   item.roleId,
                   item.propertyId,
                 ),
-                grants: capabilityList(item.grants),
+                grants: capabilityList(item.grants, t),
               })),
           }
-        : text('Không có phân công khu trọ');
+        : text(t('audit:noPropertyAssignments'));
     if (value.kind === 'capabilities')
       return value.items.length
-        ? { kind: 'capabilities', items: capabilityList(value.items) }
+        ? { kind: 'capabilities', items: capabilityList(value.items, t) }
         : text(
             kind === 'grants'
-              ? 'Không có quyền bổ sung'
-              : 'Không có quyền trong vai trò',
+              ? t('audit:noExtraCapabilities')
+              : t('audit:noRoleCapabilities'),
           );
     if (kind === 'role')
       return {
@@ -256,7 +291,7 @@ const accessAuditValues = (
             .sort()
             .map((item) => identity(references, 'User', item, null)),
         }
-      : text('Không có nhân viên được ghi nhận');
+      : text(t('audit:noStaffRecorded'));
   };
 
   return { before: present(before), after: present(after) };
@@ -281,6 +316,7 @@ export const buildAuditChangeRows = (
   event: AuditSummary,
   changes: readonly AuditChange[],
   references: readonly AuditReference[] = [],
+  t: Translate = translate,
 ) => {
   const index = indexAuditReferences(references);
   const technicalRows: {
@@ -292,7 +328,7 @@ export const buildAuditChangeRows = (
   let hasCurrentLabels = false;
   const rows: AuditChangeRowView[] = changes.map((change, position) => {
     const rowId = String(position);
-    const values = accessAuditValues(event, change, index);
+    const values = accessAuditValues(event, change, index, t);
 
     if (values) {
       hasCurrentLabels ||=
@@ -310,9 +346,10 @@ export const buildAuditChangeRows = (
 
     return {
       rowId,
-      label: auditChangeLabel(event, change),
-      before: values?.before ?? text(auditChangeValue(event, change, 'before')),
-      after: values?.after ?? text(auditChangeValue(event, change, 'after')),
+      label: auditChangeLabel(event, change, t),
+      before:
+        values?.before ?? text(auditChangeValue(event, change, 'before', t)),
+      after: values?.after ?? text(auditChangeValue(event, change, 'after', t)),
     };
   });
 

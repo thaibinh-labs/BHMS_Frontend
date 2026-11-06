@@ -6,12 +6,15 @@ import {
 import { FieldError } from '@/components/ui/form/field-error';
 import { InputField } from '@/components/ui/form/input-field';
 import { useRoomForm } from '@/features/properties/rooms/hooks/use-room-form';
+import { useTranslate } from '@/lib/i18n/instance';
 
 export const RoomLifecycleFields = ({
   controller,
 }: {
   controller: ReturnType<typeof useRoomForm>;
 }) => {
+  const t = useTranslate();
+
   const {
     reason,
     setReason,
@@ -25,11 +28,14 @@ export const RoomLifecycleFields = ({
 
   return (
     <>
-      <p>Xác nhận thay đổi trạng thái phòng {snapshot?.code}.</p>
+      <p>
+        {t('properties:confirmRoomStatusChange') + ' '}
+        {snapshot?.code}.
+      </p>
       <InputField
         name="reason"
         reserveErrorSpace={false}
-        label="Lý do"
+        label={t('common:reason')}
         value={reason}
         error={command.errors.reason}
         maxLength={500}
@@ -50,7 +56,7 @@ export const RoomLifecycleFields = ({
               command.errors.confirmation ? 'error-confirmation' : undefined
             }
           />
-          Tôi xác nhận thao tác.
+          {t('properties:iConfirmThisAction')}
         </label>
         {command.errors.confirmation && (
           <FieldError

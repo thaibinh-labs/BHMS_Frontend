@@ -8,6 +8,8 @@ import {
 import { getOnboardingRoles } from '@/features/access/onboarding';
 import type { AccessRole } from '@/features/access/onboarding-contracts';
 import type { ApiError } from '@/lib/api-error';
+import { messageText } from '@/lib/i18n/controlled-errors';
+import { useTranslate } from '@/lib/i18n/instance';
 import { useOperationFeedback } from '@/lib/operation-feedback';
 import { actorRefreshPolicy, usersKeys } from '@/lib/query-keys';
 import {
@@ -35,8 +37,14 @@ type Failure = {
   fields: FormErrors;
 };
 type Outcome =
-  | { account: UserAccount; failure?: never }
-  | { account?: never; failure: Failure };
+  | {
+      account: UserAccount;
+      failure?: never;
+    }
+  | {
+      account?: never;
+      failure: Failure;
+    };
 type Phase =
   | 'idle'
   | 'checking'
@@ -47,13 +55,17 @@ type Phase =
   | 'forbidden';
 
 export const useUserCreateCommand = () => {
+  const t = useTranslate();
   const session = useSession();
+
   const client = useQueryClient();
+
   const running = useRef(false);
   const [phase, setPhase] = useState<Phase>('idle');
   const [failure, setFailure] = useState<Failure>();
   const [retryAt, setRetryAt] = useState(0);
   const [now, setNow] = useState(Date.now);
+
   const feedback = useOperationFeedback({
     actorId: session.actor?.id,
     resource: 'users:create',
@@ -62,6 +74,7 @@ export const useUserCreateCommand = () => {
         invalidateQueriesAndWait(client, actorRefreshPolicy(session.actor)),
       ),
   });
+
   useEffect(() => {
     if (retryAt <= Date.now()) return;
     const timer = window.setInterval(() => {
@@ -72,6 +85,7 @@ export const useUserCreateCommand = () => {
 
     return () => window.clearInterval(timer);
   }, [retryAt]);
+
   const retrySeconds = Math.max(0, Math.ceil((retryAt - now) / 1000));
   const locked =
     phase === 'uncertain' ||
@@ -105,7 +119,7 @@ export const useUserCreateCommand = () => {
         throw {
           kind: 'forbidden',
           status: 403,
-          title: 'Không có quyền tạo tài khoản',
+          title: t('users:noPermissionToCreateAccounts'),
           fieldErrors: {},
         } satisfies ApiError;
 
@@ -132,9 +146,12 @@ export const useUserCreateCommand = () => {
           throw {
             kind: 'validation',
             status: 400,
-            title: 'Kiểm tra lại quyền truy cập trước khi tạo',
+            title: t('users:recheckAccessBeforeCreating'),
             fieldErrors: Object.fromEntries(
-              Object.entries(fields).map(([key, message]) => [key, [message]]),
+              Object.entries(fields).map(([key, message]) => [
+                key,
+                [messageText(message, t)!],
+              ]),
             ),
           } satisfies ApiError;
       }
@@ -155,10 +172,10 @@ export const useUserCreateCommand = () => {
 
       return { account };
     } catch (cause) {
-      const error = normalizeFeedbackError(cause);
+      const error = normalizeFeedbackError(cause, t);
       const fields = createErrorFields(error.fieldErrors ?? {}, assignments);
       if (error.kind === 'duplicate-conflict')
-        fields['profile.loginIdentifier'] = 'Email đăng nhập đã tồn tại.';
+        fields['profile.loginIdentifier'] = t('users:loginEmailAlreadyExists');
       const next: Failure = { error, stage, fields };
       setFailure(next);
       setPhase(
@@ -178,10 +195,14 @@ export const useUserCreateCommand = () => {
         error.kind !== 'unexpected' &&
         !(stage === 'preflight' && error.kind === 'validation')
       )
-        notifyApiError(error, {
-          actorId: session.actor?.id,
-          resource: 'users:create',
-        });
+        notifyApiError(
+          error,
+          {
+            actorId: session.actor?.id,
+            resource: 'users:create',
+          },
+          t,
+        );
       if (error.status === 403)
         void session.revalidateActor().catch(() => undefined);
 

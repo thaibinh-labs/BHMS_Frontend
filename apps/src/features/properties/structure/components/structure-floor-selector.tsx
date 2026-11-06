@@ -9,6 +9,7 @@ import { RoomChoice } from '@/features/properties/shared/components/room-control
 import type { HierarchyFilterModel } from '@/features/properties/shared/lib/control-models';
 import { StructureLoadMore } from '@/features/properties/structure/components/structure-load-more';
 import type { useStructureFloors } from '@/features/properties/structure/hooks/use-structure-pages';
+import { useTranslate } from '@/lib/i18n/instance';
 
 export const StructureFloorSelector = ({
   query,
@@ -29,21 +30,29 @@ export const StructureFloorSelector = ({
   panel?: React.ReactNode;
   children?: React.ReactNode;
 }) => {
+  const t = useTranslate();
+
   const [preferSelector, setPreferSelector] = React.useState(false);
   const established = React.useRef(false);
+
   if (query.data) established.current = true;
+
   const root = React.useRef<HTMLDivElement>(null);
   const [width, setWidth] = React.useState(0);
+
   React.useLayoutEffect(() => {
     const node = root.current;
     if (!node) return;
+
     const measure = () => setWidth(node.clientWidth);
+
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
 
     return () => observer.disconnect();
   }, []);
+
   const filtered = Boolean(filters.input.search || filters.input.status);
   const empty =
     query.ready && !query.error && query.totalCount === 0 && !filtered;
@@ -63,7 +72,7 @@ export const StructureFloorSelector = ({
     ...query.items.filter((floor) => floor.id !== selected?.id),
   ].map((floor) => ({
     value: floor.id,
-    label: `${floor.code} · ${floor.name}${floor.status === 'inactive' ? ' (ngưng hoạt động)' : ''}`,
+    label: `${floor.code} · ${floor.name}${floor.status === 'inactive' ? t('common:inactive2') : ''}`,
   }));
   const tabFloors =
     selected && !query.items.some((floor) => floor.id === selected.id)
@@ -71,7 +80,7 @@ export const StructureFloorSelector = ({
       : query.items;
   const floorTabs = (
     <TabsList
-      aria-label="Chọn tầng"
+      aria-label={t('properties:selectFloor')}
       className="min-w-0 flex-1 basis-52 justify-start gap-1 overflow-x-auto"
     >
       {tabFloors.map((floor) => (
@@ -87,7 +96,7 @@ export const StructureFloorSelector = ({
           }
         >
           {floor.code} · {floor.name}
-          {floor.status === 'inactive' ? ' (ngưng hoạt động)' : ''}
+          {floor.status === 'inactive' ? t('common:inactive2') : ''}
         </TabsTrigger>
       ))}
     </TabsList>
@@ -108,7 +117,9 @@ export const StructureFloorSelector = ({
       />
       {empty ? (
         <div className="flex flex-wrap items-center gap-3">
-          <p className="text-sm text-muted-foreground">Chưa có tầng.</p>
+          <p className="text-sm text-muted-foreground">
+            {t('properties:noFloorsYet2')}
+          </p>
           {createAction}
         </div>
       ) : (
@@ -144,10 +155,10 @@ export const StructureFloorSelector = ({
                     <div className="min-w-0 flex-1 basis-60">
                       <SearchableSelect
                         mode="single"
-                        label="Chọn tầng"
+                        label={t('properties:selectFloor')}
                         options={options}
                         value={selected?.id ?? null}
-                        placeholder="Chọn tầng để xem phòng"
+                        placeholder={t('properties:selectAFloorToViewRooms')}
                         onValueChange={(id) => select(id ?? '')}
                         loading={query.isPending}
                         onRetry={() => void query.refetch()}
@@ -162,7 +173,7 @@ export const StructureFloorSelector = ({
                           hasMore: query.hasNextPage,
                           loadingMore: query.isFetching,
                           loadMoreError: query.isFetchNextPageError
-                            ? 'Không thể tải thêm tầng.'
+                            ? t('properties:couldNotLoadMoreFloors')
                             : undefined,
                           onLoadMore: () => {
                             if (!query.isFetching)
@@ -181,28 +192,28 @@ export const StructureFloorSelector = ({
                 {(query.data || established.current) && (
                   <details className="text-sm">
                     <summary className="min-h-11 cursor-pointer py-3 text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                      Bộ lọc tầng
+                      {t('properties:floorFilters')}
                       {filters.input.search ? ` · ${filters.input.search}` : ''}
                       {filters.input.status
-                        ? ` · ${filters.input.status === 'active' ? 'Hoạt động' : 'Ngưng hoạt động'}`
+                        ? ` · ${filters.input.status === 'active' ? t('common:active') : t('common:inactive')}`
                         : ''}
                     </summary>
                     <div className="flex flex-wrap items-end gap-2 py-2">
                       <RoomChoice
-                        label="Trạng thái tầng"
+                        label={t('properties:floorStatus')}
                         value={filters.input.status ?? 'all'}
                         onChange={(value) =>
                           filters.update('status', value === 'all' ? '' : value)
                         }
                         options={[
-                          { value: 'all', label: 'Tất cả trạng thái' },
-                          { value: 'active', label: 'Hoạt động' },
-                          { value: 'inactive', label: 'Ngưng hoạt động' },
+                          { value: 'all', label: t('common:allStatuses') },
+                          { value: 'active', label: t('common:active') },
+                          { value: 'inactive', label: t('common:inactive') },
                         ]}
                       />
                       {filtered && !miss && (
                         <Button variant="ghost" onClick={filters.reset}>
-                          Xóa bộ lọc tầng
+                          {t('properties:clearFloorFilters')}
                         </Button>
                       )}
                     </div>
@@ -211,17 +222,17 @@ export const StructureFloorSelector = ({
                 {miss && (
                   <div className="flex flex-wrap items-center gap-3">
                     <p role="status" className="text-sm text-muted-foreground">
-                      Không tìm thấy tầng.
+                      {t('properties:noMatchingFloors2')}
                     </p>
                     <Button variant="ghost" onClick={filters.reset}>
-                      Xóa bộ lọc tầng
+                      {t('properties:clearFloorFilters')}
                     </Button>
                   </div>
                 )}
                 {query.hasPreviousPage && (
                   <StructureLoadMore
                     query={{ ...query, hasNextPage: false }}
-                    label="tầng"
+                    label={t('properties:floor')}
                   />
                 )}
                 {query.error &&

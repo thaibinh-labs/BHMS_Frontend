@@ -12,8 +12,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useTranslate } from '@/lib/i18n/instance';
 
-export type FilterOption = { label: string; value: string };
+export type FilterOption = {
+  label: string;
+  value: string;
+};
 export type OperationalFiltersProps = {
   keyword?: boolean;
   propertyOptions?: readonly FilterOption[];
@@ -55,10 +59,13 @@ export const OperationalFilters = ({
   statusOptions,
   dateRange = false,
 }: OperationalFiltersProps) => {
+  const t = useTranslate();
   const [searchParams, setSearchParams] = useSearchParams();
+
   const activeCount = operationalFilterKeys.filter((key) =>
     searchParams.has(key),
   ).length;
+
   const setValue = (key: string, value?: string) =>
     setSearchParams((current) =>
       updateParam(new URLSearchParams(current), key, value),
@@ -66,28 +73,28 @@ export const OperationalFilters = ({
 
   return (
     <section
-      aria-label="Bộ lọc"
+      aria-label={t('common:filters')}
       className="flex flex-wrap items-end gap-toolbar rounded-card border bg-card p-card"
     >
       {keyword && (
         <label className="grid gap-1 text-sm font-medium">
-          Từ khóa
+          {t('common:keyword')}
           <Input
             value={searchParams.get('q') ?? ''}
             onChange={(event) => setValue('q', event.target.value)}
-            placeholder="Tìm kiếm"
+            placeholder={t('common:search')}
           />
         </label>
       )}
       {propertyOptions && (
         <label className="grid gap-1 text-sm font-medium">
-          Khu trọ
+          {t('common:property')}
           <Select
             value={searchParams.get('propertyId') ?? ''}
             onValueChange={(value) => setValue('propertyId', value)}
           >
             <SelectTrigger className="w-48">
-              <SelectValue placeholder="Tất cả khu trọ" />
+              <SelectValue placeholder={t('common:allProperties')} />
             </SelectTrigger>
             <SelectContent>
               {propertyOptions.map((option) => (
@@ -101,13 +108,13 @@ export const OperationalFilters = ({
       )}
       {statusOptions && (
         <label className="grid gap-1 text-sm font-medium">
-          Trạng thái
+          {t('common:status')}
           <Select
             value={searchParams.get('status') ?? ''}
             onValueChange={(value) => setValue('status', value)}
           >
             <SelectTrigger className="w-44">
-              <SelectValue placeholder="Tất cả trạng thái" />
+              <SelectValue placeholder={t('common:allStatuses')} />
             </SelectTrigger>
             <SelectContent>
               {statusOptions.map((option) => (
@@ -122,7 +129,7 @@ export const OperationalFilters = ({
       {dateRange && (
         <>
           <label className="grid gap-1 text-sm font-medium">
-            Từ ngày
+            {t('common:fromDate')}
             <Input
               type="date"
               value={searchParams.get('from') ?? ''}
@@ -130,7 +137,7 @@ export const OperationalFilters = ({
             />
           </label>
           <label className="grid gap-1 text-sm font-medium">
-            Đến ngày
+            {t('common:toDate')}
             <Input
               type="date"
               value={searchParams.get('to') ?? ''}
@@ -153,7 +160,8 @@ export const OperationalFilters = ({
           }
         >
           <X className="mr-1 size-4" />
-          Xóa bộ lọc ({activeCount})
+          {t('common:clearFilters')}
+          {activeCount})
         </Button>
       )}
     </section>

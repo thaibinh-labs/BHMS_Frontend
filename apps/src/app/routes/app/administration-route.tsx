@@ -14,6 +14,7 @@ import {
   LoadingState,
 } from '@/components/states';
 import { notifyApiError } from '@/components/ui/notifications';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { actorRefreshPolicy } from '@/lib/query-keys';
 import {
@@ -30,9 +31,13 @@ export const AdministrationRoute = ({
   routeId: 'users' | 'access' | 'audit';
   children: ReactNode;
 }) => {
-  const route = getAppRoute(routeId);
+  const t = useTranslate();
+
+  const route = getAppRoute(routeId, t);
+
   const { actor, status } = useSession();
   const context = usePropertyContext();
+
   const client = useQueryClient();
 
   const retryContext = () => {
@@ -45,10 +50,14 @@ export const AdministrationRoute = ({
       const failed = results.find((result) => result.status === 'rejected');
       if (failed?.status === 'rejected') throw failed.reason;
     }).catch((error) =>
-      notifyApiError(error, {
-        actorId: actor?.id,
-        resource: `${routeId}:context`,
-      }),
+      notifyApiError(
+        error,
+        {
+          actorId: actor?.id,
+          resource: `${routeId}:context`,
+        },
+        t,
+      ),
     );
   };
 
@@ -58,7 +67,7 @@ export const AdministrationRoute = ({
   else if (route.authorization !== 'global' && context.error) {
     state = <ApiErrorState error={context.error} onRetry={retryContext} />;
   } else if (route.authorization !== 'global' && context.status === 'empty') {
-    state = <EmptyState title="Chưa có khu trọ được phân quyền" />;
+    state = <EmptyState title={t('common:noAssignedProperties')} />;
   } else if (route.authorization !== 'global' && context.status !== 'ready') {
     state = <LoadingState />;
   } else if (!canViewAppRoute(actor, route, context))

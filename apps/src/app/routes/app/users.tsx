@@ -6,28 +6,31 @@ import { EmptyState } from '@/components/states';
 import { UserCreate } from '@/features/users/components/user-create';
 import { UserList } from '@/features/users/components/user-list';
 import { uuidSchema } from '@/lib/api-contracts';
+import { useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
 
 import { AdministrationRoute } from './administration-route';
 
 const UsersRoute = () => {
+  const t = useTranslate();
   const { userId } = useParams();
   const { actor } = useSession();
+
   const create = /^\/app\/users\/new\/?$/.test(useLocation().pathname);
 
   return (
     <AdministrationRoute routeId="users">
       {userId && !uuidSchema.safeParse(userId).success ? (
         <PageShell
-          title="Không tìm thấy người dùng"
+          title={t('app:userNotFound')}
           breadcrumbs={[
-            { label: 'Người dùng', href: '/app/users?scope=all' },
-            { label: 'Không tìm thấy dữ liệu' },
+            { label: t('common:users'), href: '/app/users?scope=all' },
+            { label: t('common:dataNotFound') },
           ]}
         >
           <EmptyState
-            title="Không tìm thấy dữ liệu"
-            description="Người dùng không hợp lệ hoặc không nằm trong phạm vi truy cập."
+            title={t('common:dataNotFound')}
+            description={t('app:theUserIsInvalidOrOutsideYourAccessScope')}
           />
         </PageShell>
       ) : (

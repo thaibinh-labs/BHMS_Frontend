@@ -5,13 +5,17 @@ import {
   type UseFormReturn,
 } from 'react-hook-form';
 
+import { useTranslate } from '@/lib/i18n/instance';
+
 export type SemanticValue =
   | null
   | boolean
   | string
   | number
   | readonly SemanticValue[]
-  | { readonly [key: string]: SemanticValue | undefined };
+  | {
+      readonly [key: string]: SemanticValue | undefined;
+    };
 
 /** Features normalize domain equivalence; this only stabilizes object key order. */
 export const semanticSnapshot = (value: SemanticValue): string => {
@@ -57,9 +61,13 @@ export const useFormChanges = <T>({
   initialValues: T;
   project: (values: T) => SemanticValue;
 }) => {
+  const t = useTranslate();
+
   const baseline = useRef<string>();
+
   if (baseline.current === undefined)
     baseline.current = semanticSnapshot(project(initialValues));
+
   const [, update] = useState(0);
 
   const accept = (authoritativeValues: T) => {
@@ -71,7 +79,7 @@ export const useFormChanges = <T>({
 
   return {
     changed,
-    unchangedReason: changed ? undefined : 'Không có thay đổi',
+    unchangedReason: changed ? undefined : t('common:noChanges'),
     acceptCommitted: accept,
     acceptReload: accept,
     /** Invoke with current submitted values; unchanged input produces zero writes. */

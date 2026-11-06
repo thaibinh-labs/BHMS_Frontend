@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useTranslate } from '@/lib/i18n/instance';
 
 import type { LocationSelectorModel } from '../lib/control-models';
 
@@ -24,7 +25,10 @@ export const RoomChoice = ({
   label: string;
   value: string;
   onChange: (value: string) => void;
-  options: readonly { value: string; label: string }[];
+  options: readonly {
+    value: string;
+    label: string;
+  }[];
   disabled?: boolean;
   error?: string;
   reserveErrorSpace?: boolean;
@@ -73,7 +77,10 @@ export const RoomLocationFields = ({
   disabled = false,
   errors = {},
   reserveErrorSpace = true,
-}: { buildings: LocationSelectorModel; floors: LocationSelectorModel } & {
+}: {
+  buildings: LocationSelectorModel;
+  floors: LocationSelectorModel;
+} & {
   buildingId: string;
   floorId: string;
   onBuildingChange: (value: string) => void;
@@ -85,30 +92,32 @@ export const RoomLocationFields = ({
   errors?: Record<string, string>;
   reserveErrorSpace?: boolean;
 }) => {
+  const t = useTranslate();
+
   const buildingOptions = (buildings.data ?? [])
     .filter((b) => !editable || b.status === 'active' || b.id === buildingId)
     .map((b) => ({
       value: b.id,
-      label: `${b.code} · ${b.name}${b.status === 'inactive' ? ' (ngưng hoạt động)' : ''}`,
+      label: `${b.code} · ${b.name}${b.status === 'inactive' ? t('common:inactive2') : ''}`,
       disabled: editable && b.status !== 'active',
     }));
   const floorOptions = (floors.data ?? [])
     .filter((f) => !editable || f.status === 'active' || f.id === floorId)
     .map((f) => ({
       value: f.id,
-      label: `${f.code} · ${f.name}${f.status === 'inactive' ? ' (ngưng hoạt động)' : ''}`,
+      label: `${f.code} · ${f.name}${f.status === 'inactive' ? t('common:inactive2') : ''}`,
       disabled: editable && f.status !== 'active',
     }));
   if (buildingId && !buildingOptions.some((item) => item.value === buildingId))
     buildingOptions.push({
       value: buildingId,
-      label: 'Tòa nhà đã chọn (chưa tải được tên)',
+      label: t('properties:selectedBuildingNameNotLoaded'),
       disabled: editable,
     });
   if (floorId && !floorOptions.some((item) => item.value === floorId))
     floorOptions.push({
       value: floorId,
-      label: 'Tầng đã chọn (chưa tải được tên)',
+      label: t('properties:selectedFloorNameNotLoaded'),
       disabled: editable,
     });
 
@@ -119,18 +128,31 @@ export const RoomLocationFields = ({
           id={editable ? 'field-buildingId' : undefined}
           mode="single"
           reserveErrorSpace={reserveErrorSpace}
-          label="Tòa nhà"
+          label={t('common:building')}
           value={buildingId || null}
           options={[
-            { value: '', label: editable ? 'Chọn tòa nhà' : 'Tất cả tòa nhà' },
+            {
+              value: '',
+              label: editable
+                ? t('properties:selectBuilding')
+                : t('properties:allBuildings'),
+            },
             ...buildingOptions,
           ]}
           onValueChange={(value) => onBuildingChange(value ?? '')}
           disabled={disabled}
-          placeholder={editable ? 'Chọn tòa nhà' : 'Tất cả tòa nhà'}
+          placeholder={
+            editable
+              ? t('properties:selectBuilding')
+              : t('properties:allBuildings')
+          }
           loading={buildings.isPending}
           remote={buildings.remote}
-          loadError={buildings.isError ? 'Không thể tải tòa nhà.' : undefined}
+          loadError={
+            buildings.isError
+              ? t('properties:couldNotLoadBuildings')
+              : undefined
+          }
           onRetry={() => void buildings.refetch()}
           error={errors.buildingId}
         />
@@ -141,19 +163,28 @@ export const RoomLocationFields = ({
           key={buildingId}
           mode="single"
           reserveErrorSpace={reserveErrorSpace}
-          label="Tầng"
+          label={t('common:floor')}
           value={floorId || null}
           options={[
-            { value: '', label: editable ? 'Chọn tầng' : 'Tất cả tầng' },
+            {
+              value: '',
+              label: editable
+                ? t('properties:selectFloor')
+                : t('properties:allFloors'),
+            },
             ...floorOptions,
           ]}
           onValueChange={(value) => onFloorChange(value ?? '')}
           disabled={disabled || !buildingId}
-          placeholder={editable ? 'Chọn tầng' : 'Tất cả tầng'}
+          placeholder={
+            editable ? t('properties:selectFloor') : t('properties:allFloors')
+          }
           loading={Boolean(buildingId) && floors.isPending}
           remote={floors.remote}
           loadError={
-            buildingId && floors.isError ? 'Không thể tải tầng.' : undefined
+            buildingId && floors.isError
+              ? t('properties:couldNotLoadFloors')
+              : undefined
           }
           onRetry={() => void floors.refetch()}
           error={errors.floorId}

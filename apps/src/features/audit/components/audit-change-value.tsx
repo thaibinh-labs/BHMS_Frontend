@@ -1,3 +1,5 @@
+import { useTranslate } from '@/lib/i18n/instance';
+
 import type {
   AuditIdentityView,
   AuditValueView,
@@ -15,19 +17,29 @@ const IdentityValue = ({ value }: { value: AuditIdentityView }) => (
 const CapabilityList = ({
   items,
 }: {
-  items: { key: string; label: string }[];
-}) =>
-  items.length ? (
+  items: {
+    key: string;
+    label: string;
+  }[];
+}) => {
+  const t = useTranslate();
+
+  return items.length ? (
     <ul className="list-disc space-y-1 pl-4 [overflow-wrap:anywhere]">
       {items.map((item, index) => (
         <li key={`${item.key}-${index}`}>{item.label}</li>
       ))}
     </ul>
   ) : (
-    <span className="text-muted-foreground">Không có quyền bổ sung</span>
+    <span className="text-muted-foreground">
+      {t('audit:noExtraCapabilities')}
+    </span>
   );
+};
 
 export const AuditChangeValue = ({ value }: { value: AuditValueView }) => {
+  const t = useTranslate();
+
   switch (value.kind) {
     case 'text':
       return (
@@ -62,14 +74,16 @@ export const AuditChangeValue = ({ value }: { value: AuditValueView }) => {
               </div>
               <dl className="mt-3 space-y-3">
                 <div>
-                  <dt className="text-xs text-muted-foreground">Vai trò</dt>
+                  <dt className="text-xs text-muted-foreground">
+                    {t('common:role')}
+                  </dt>
                   <dd className="mt-1">
                     <IdentityValue value={item.role} />
                   </dd>
                 </div>
                 <div>
                   <dt className="text-xs text-muted-foreground">
-                    Quyền bổ sung
+                    {t('common:extraCapabilities')}
                   </dt>
                   <dd className="mt-1">
                     <CapabilityList items={item.grants} />

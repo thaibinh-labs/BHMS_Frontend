@@ -43,7 +43,13 @@ export const buildingsApi = {
       }),
       { id, propertyId },
     ),
-  create: async (propertyId: string, input: { code: string; name: string }) =>
+  create: async (
+    propertyId: string,
+    input: {
+      code: string;
+      name: string;
+    },
+  ) =>
     parseHierarchy(
       buildingSchema,
       await api.post<unknown>(
@@ -55,7 +61,10 @@ export const buildingsApi = {
   update: async (
     propertyId: string,
     id: string,
-    input: { name: string; version: number },
+    input: {
+      name: string;
+      version: number;
+    },
   ) =>
     parseHierarchy(
       buildingSchema,

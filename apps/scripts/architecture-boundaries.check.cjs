@@ -5,7 +5,21 @@ const { ESLint } = require('eslint');
 
 const cwd = path.resolve(__dirname, '..');
 const eslint = new ESLint({ cwd });
+
 const cases = [
+  [
+    'i18n to features',
+    'lib/i18n',
+    '@/features/properties/api/properties',
+    false,
+  ],
+  ['i18n to transport', 'lib/i18n', '@/lib/api-client', false],
+  [
+    'i18n metadata to shared language policy',
+    'lib/i18n',
+    '@/lib/i18n/language',
+    true,
+  ],
   [
     'Audit value presenter to Access permission presentation',
     'features/audit/lib',
@@ -334,7 +348,9 @@ test('lint rules keep unit tests, browser tests and production boundaries separa
   const browser = await eslint.calculateConfigForFile(
     path.join(cwd, 'e2e/hierarchy-workflows.spec.ts'),
   );
+
   const enabled = (rule) => rule && !['off', 0].includes(rule[0]);
+
   assert.ok(enabled(production.rules['import/no-restricted-paths']));
   assert.ok(enabled(production.rules['import/no-cycle']));
   assert.ok(!enabled(production.rules['vitest/expect-expect']));

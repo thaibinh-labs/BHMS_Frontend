@@ -18,6 +18,7 @@ import {
 import { hierarchyParentReturnHref } from '@/features/properties/navigation/property-return';
 import { useHierarchyDraft } from '@/features/properties/shared/hooks/use-hierarchy-draft';
 import { usePropertyCommand } from '@/features/properties/shared/hooks/use-property-command';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
@@ -38,9 +39,12 @@ export const useFloorForm = ({
   close?: () => void;
   onCreated?: (item: Floor) => void;
 }) => {
+  const t = useTranslate();
   const context = usePropertyContext();
   const { actor } = useSession();
+
   const client = useQueryClient();
+
   const command = usePropertyCommand({
     authority: 'property-manage',
     scope: { propertyId, buildingId },
@@ -48,17 +52,20 @@ export const useFloorForm = ({
   const location = useLocation();
   const navigate = useNavigate();
   const guard = useOptionalUnsavedChanges();
+
   const parentQuery = useQuery({
     queryKey: hierarchyKeys.building(actor, propertyId, buildingId),
     queryFn: ({ signal }) =>
       buildingsApi.detail(propertyId, buildingId, signal),
     enabled: context.can('property.read'),
   });
+
   const toValues = (item?: Floor) => ({
     code: item?.code ?? '',
     name: item?.name ?? '',
     displayOrder: item?.displayOrder?.toString() ?? '',
   });
+
   const {
     snapshot,
     values,
@@ -88,7 +95,9 @@ export const useFloorForm = ({
       };
     },
   });
+
   const busy = command.busy || command.isRecovering || loading;
+
   useDirtyForm(dirty, busy);
 
   const back = hierarchyParentReturnHref(
@@ -118,12 +127,12 @@ export const useFloorForm = ({
   );
   const title =
     mode === 'create'
-      ? 'Tạo tầng'
+      ? t('common:createFloor')
       : mode === 'edit'
-        ? 'Chỉnh sửa tầng'
+        ? t('properties:editFloor')
         : snapshot?.status === 'active'
-          ? 'Ngưng hoạt động tầng'
-          : 'Kích hoạt lại tầng';
+          ? t('common:deactivateFloor')
+          : t('common:reactivateFloor');
 
   const leave = (path?: string) => {
     const action = () => {
@@ -175,7 +184,7 @@ export const useFloorForm = ({
 
     if (mode === 'lifecycle' && !confirmed) {
       command.setErrors({
-        confirmation: 'Xác nhận thao tác trước khi tiếp tục.',
+        confirmation: t('properties:confirmTheActionBeforeContinuing'),
       });
 
       return;
@@ -196,7 +205,7 @@ export const useFloorForm = ({
         throw {
           kind: 'lifecycle-conflict',
           status: 409,
-          title: 'Khu trọ và tòa nhà phải đang hoạt động.',
+          title: t('properties:thePropertyAndBuildingMustBeActive'),
           fieldErrors: {},
         };
 

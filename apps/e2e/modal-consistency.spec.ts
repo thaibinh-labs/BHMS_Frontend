@@ -4,7 +4,9 @@ import { expect, test, type Page } from './mock-test';
 test.use({ trace: 'off', video: 'off', screenshot: 'off' });
 const target = '00000000-0000-4000-8000-000000000002';
 const targetUrl = `/app/users/${target}?scope=all`;
+
 type Dismissal = 'cancel' | 'close' | 'escape' | 'outside';
+
 const exits: Dismissal[] = ['cancel', 'close', 'escape', 'outside'];
 
 const signIn = async (page: Page, path = targetUrl) => {
@@ -24,7 +26,9 @@ const dismiss = async (
     cancel: () =>
       dialog.getByRole('button', { name: 'Hủy', exact: true }).click(),
     close: () =>
-      dialog.getByRole('button', { name: 'Close dialog', exact: true }).click(),
+      dialog
+        .getByRole('button', { name: 'Đóng hộp thoại', exact: true })
+        .click(),
     escape: () => page.keyboard.press('Escape'),
     outside: () => page.mouse.click(4, 4),
   };
@@ -194,7 +198,7 @@ for (const kind of ['own', 'reset'] as const) {
       dialog.getByRole('button', { name: 'Hủy', exact: true }),
     ).toBeDisabled();
     await expect(
-      dialog.getByRole('button', { name: 'Close dialog', exact: true }),
+      dialog.getByRole('button', { name: 'Đóng hộp thoại', exact: true }),
     ).toBeDisabled();
     await page.keyboard.press('Escape');
     await page.mouse.click(4, 4);

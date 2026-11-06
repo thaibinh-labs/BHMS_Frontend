@@ -14,7 +14,10 @@ const useLocationPages = <T extends Building>(
   read: (
     page: number,
     signal: AbortSignal,
-  ) => Promise<{ items: T[]; totalCount: number }>,
+  ) => Promise<{
+    items: T[];
+    totalCount: number;
+  }>,
   propertyId: string,
   branch: string | null,
   enabled: boolean,
@@ -22,6 +25,7 @@ const useLocationPages = <T extends Building>(
   status?: 'active' | 'inactive',
 ) => {
   const { actor } = useSession();
+
   const query = useInfiniteQuery({
     queryKey: hierarchyKeys.roomLocations(actor, propertyId, branch, {
       search,
@@ -40,6 +44,7 @@ const useLocationPages = <T extends Building>(
         : undefined,
     enabled,
   });
+
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
 
   return {
@@ -53,8 +58,8 @@ export const useBuildingLocationPages = (
   enabled: boolean,
   search = '',
   status?: 'active' | 'inactive',
-) =>
-  useLocationPages<Building>(
+) => {
+  return useLocationPages<Building>(
     (page, signal) =>
       getBuildings(
         propertyId,
@@ -67,14 +72,16 @@ export const useBuildingLocationPages = (
     search,
     status,
   );
+};
+
 export const useFloorLocationPages = (
   propertyId: string,
   buildingId: string,
   enabled: boolean,
   search = '',
   status?: 'active' | 'inactive',
-) =>
-  useLocationPages<Floor>(
+) => {
+  return useLocationPages<Floor>(
     (page, signal) =>
       getFloors(
         propertyId,
@@ -88,6 +95,7 @@ export const useFloorLocationPages = (
     search,
     status,
   );
+};
 
 /** Common option projection for consumers switching between entity kinds. */
 export const useHierarchyLocationPages = (
@@ -96,8 +104,8 @@ export const useHierarchyLocationPages = (
   enabled: boolean,
   search = '',
   status?: 'active' | 'inactive',
-) =>
-  useLocationPages<Building>(
+) => {
+  return useLocationPages<Building>(
     (page, signal) =>
       branch === null
         ? getBuildings(
@@ -117,3 +125,4 @@ export const useHierarchyLocationPages = (
     search,
     status,
   );
+};

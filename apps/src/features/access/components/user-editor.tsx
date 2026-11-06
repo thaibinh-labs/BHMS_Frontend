@@ -1,8 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router';
 
-export { projectUserAccess } from '../lib/user-access-form';
-
 import { FormActionBar } from '@/components/layouts';
 import { ForbiddenState, QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
@@ -10,6 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { FieldError } from '@/components/ui/form/field-error';
 import { uuidSchema } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
+import { useTranslate } from '@/lib/i18n/instance';
 
 import { accessApi } from '../api/access';
 import type { UserAccess } from '../api/access-contracts';
@@ -21,6 +20,8 @@ import { ConfirmChange, UnknownPermissions } from './access-common';
 import { AccessPage } from './access-page';
 import { AssignmentEditor } from './assignment-editor';
 
+export { projectUserAccess } from '../lib/user-access-form';
+
 const UserForm = ({
   initial,
   active = true,
@@ -31,6 +32,7 @@ const UserForm = ({
 }: PanelProps & {
   initial: UserAccess;
 }) => {
+  const t = useTranslate();
   const {
     metadata,
     form,
@@ -56,7 +58,7 @@ const UserForm = ({
 
   return (
     <form
-      aria-label="Chỉnh sửa phân quyền"
+      aria-label={t('access:editAccess')}
       onSubmit={(event) => {
         if (disabled || !changes.changed) {
           event.preventDefault();
@@ -78,7 +80,9 @@ const UserForm = ({
 
       <UnknownPermissions keys={unknown} />
       {self && (
-        <p className="text-sm">Bạn không thể thay đổi quyền của chính mình.</p>
+        <p className="text-sm">
+          {t('access:youCannotChangeYourOwnPermissions')}
+        </p>
       )}
       <div>
         <label
@@ -89,7 +93,7 @@ const UserForm = ({
             id="field-isGlobalOwner"
             disabled={disabled}
             checked={values.isGlobalOwner}
-            aria-label="Owner toàn hệ thống"
+            aria-label={t('common:systemWideOwner')}
             aria-invalid={Boolean(form.formState.errors.isGlobalOwner)}
             aria-describedby="owner-error"
             onCheckedChange={(checked) => {
@@ -98,7 +102,7 @@ const UserForm = ({
               });
             }}
           />
-          Owner toàn hệ thống
+          {t('common:systemWideOwner')}
         </label>
         <FieldError
           id="owner-error"
@@ -107,9 +111,7 @@ const UserForm = ({
       </div>
       {values.isGlobalOwner ? (
         <p className="text-sm text-muted-foreground">
-          Owner có phạm vi toàn hệ thống. Danh sách khu trọ được giữ trong bản
-          nháp khi chuyển lại, nhưng phân quyền theo khu trọ sẽ được gỡ khi lưu
-          Owner.
+          {t('access:ownerHasSystemWideScopePropertyAssignmentsRemainInThe')}
         </p>
       ) : (
         <div
@@ -117,13 +119,12 @@ const UserForm = ({
           tabIndex={-1}
           className="space-y-4"
           role="group"
-          aria-label="Phân quyền khu trọ"
+          aria-label={t('access:propertyAccess')}
           aria-describedby="assignments-error"
         >
           {rows.fields.length === 0 && (
             <p className="text-sm text-muted-foreground">
-              Chưa có khu trọ được phân quyền. Thêm khu trọ để chọn vai trò và
-              quyền bổ sung.
+              {t('access:noPropertyAssignmentsYetAddAPropertyToSelectA')}
             </p>
           )}
           {rows.fields.map((field, index) => (
@@ -144,7 +145,7 @@ const UserForm = ({
               rows.append({ propertyId: '', roleId: '', extraCapabilities: [] })
             }
           >
-            Thêm khu trọ
+            {t('common:addProperty')}
           </Button>
           <FieldError
             id="assignments-error"
@@ -160,8 +161,8 @@ const UserForm = ({
           disabledReason={
             disabled || (metadata.canCatalog && !metadata.data)
               ? self
-                ? 'Bạn không thể thay đổi quyền của chính mình.'
-                : 'Cần hoàn tất thao tác hoặc khôi phục dữ liệu trước khi lưu.'
+                ? t('access:youCannotChangeYourOwnPermissions')
+                : t('common:completeTheCurrentActionOrRecoverDataBeforeSaving')
               : undefined
           }
           onCancel={cancel}
@@ -170,7 +171,7 @@ const UserForm = ({
       <ConfirmChange
         open={active && Boolean(confirmation)}
         busy={mutation.isPending}
-        title="Xác nhận thay đổi quyền truy cập?"
+        title={t('access:confirmAccessChanges')}
         onCancel={() => setConfirmation(null)}
         onConfirm={() => {
           if (!disabled) confirmation?.();
@@ -184,18 +185,23 @@ const UserForm = ({
 export const UserAccessPanel = ({
   userId,
   ...props
-}: PanelProps & { userId: string }) => {
+}: PanelProps & {
+  userId: string;
+}) => {
   const scope = useAccessScope();
+
   const enabled =
     scope.ready &&
     scope.global &&
     scope.canUsers &&
     uuidSchema.safeParse(userId).success;
+
   const query = useQuery({
     queryKey: scope.keys.user(userId),
     queryFn: ({ signal }) => accessApi.user(userId, signal),
     enabled,
   });
+
   const denied = [403, 404].includes(
     (query.error as ApiError | null)?.status ?? 0,
   );
@@ -218,10 +224,11 @@ export const UserAccessPanel = ({
 };
 
 export const UserEditor = () => {
+  const t = useTranslate();
   const { userId = '' } = useParams();
 
   return (
-    <AccessPage title="Quyền người dùng" back>
+    <AccessPage title={t('access:userPermissions')} back>
       <UserAccessPanel userId={userId} />
     </AccessPage>
   );

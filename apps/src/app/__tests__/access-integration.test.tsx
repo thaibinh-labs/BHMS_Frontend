@@ -6,6 +6,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import AppRoot from '@/app/routes/app/root';
 import { useNotifications } from '@/components/ui/notifications';
 import { AccessWorkspace } from '@/features/access/components/access-workspace';
+import { appI18n } from '@/lib/i18n/instance';
 import {
   usePropertyContext,
   type PropertyContextValue,
@@ -31,6 +32,7 @@ let unmountCurrent: (() => void) | undefined;
 // JSDOM's AbortSignal is not accepted by Node's Request. This router has no
 // loaders; cancellation of the actual HTTP queries remains exercised by Axios.
 const NativeRequest = globalThis.Request;
+
 beforeAll(() =>
   vi.stubGlobal(
     'Request',
@@ -41,6 +43,7 @@ beforeAll(() =>
     },
   ),
 );
+
 afterAll(() => vi.stubGlobal('Request', NativeRequest));
 
 const mount = async (path: string, account = 'owner') => {
@@ -102,6 +105,7 @@ beforeEach(() => {
   tokenStore.clear();
   sessionStorage.clear();
 });
+
 afterEach(() => {
   unmountCurrent?.();
   tokenStore.clear();
@@ -117,6 +121,7 @@ test('Owner defaults to global discovery and staff with no global grants discove
   expect(staff.router.state.location.search).toBe(`?propertyId=${P}`);
   expect(fixtureActors.Delegate.globalCapabilities).toEqual([]);
 });
+
 test('access search is URL-backed and exposes clear only while active', async () => {
   const { router, user } = await mount('/app/access?scope=all');
   await screen.findByRole('table', { name: 'Danh sách người dùng' });
@@ -138,6 +143,7 @@ test('access search is URL-backed and exposes clear only while active', async ()
     screen.queryByRole('button', { name: 'Xóa bộ lọc' }),
   ).not.toBeInTheDocument();
 });
+
 test('primary Access user cell and eye action share the scoped detail destination', async () => {
   const { router, user } = await mount('/app/access?scope=all');
   const table = await screen.findByRole('table', {
@@ -179,6 +185,7 @@ test('primary Access user cell and eye action share the scoped detail destinatio
   );
   expect(returnTo).toBe('/app/access?scope=all');
 });
+
 test('explicit URL context wins over remembered choice and invalid IDs are never substituted', async () => {
   sessionStorage.setItem(`bhms.property.${fixtureActors.Owner.id}`, Q);
   const { router } = await mount(`/app/access?propertyId=${P}`);
@@ -190,6 +197,7 @@ test('explicit URL context wins over remembered choice and invalid IDs are never
   expect(invalid.router.state.location.search).toBe('?propertyId=invalid');
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
 });
+
 test('revoked remembered scope falls back to server ordering but explicit unauthorized scope is denied', async () => {
   sessionStorage.setItem(`bhms.property.${fixtureActors.Delegate.id}`, Q);
   const { router } = await mount('/app/access', 'delegate');
@@ -200,12 +208,14 @@ test('revoked remembered scope falls back to server ordering but explicit unauth
   await screen.findByText('Không tìm thấy dữ liệu');
   expect(explicit.router.state.location.search).toBe(`?propertyId=${Q}`);
 });
+
 test('empty authorized discovery has an explicit state', async () => {
   mockAccess[fixtureActors.Delegate.id].assignments = [];
   await mount('/app/access', 'delegate');
   await screen.findByText('Chưa có khu trọ được phân quyền');
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
 });
+
 test('global replacement preserves every untouched assignment and loaded revision', async () => {
   const before = structuredClone(mockAccess[manager]);
   const { user } = await mount(`/app/access/users/${manager}?scope=all`);
@@ -246,6 +256,7 @@ test('global replacement preserves every untouched assignment and loaded revisio
     ],
   });
 });
+
 test('a committed update with failed refresh reports one warning and blocks replay without recovery controls', async () => {
   const { user } = await mount(`/app/access/users/${manager}?scope=all`);
   const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
@@ -288,6 +299,7 @@ test('a committed update with failed refresh reports one warning and blocks repl
     screen.queryByRole('region', { name: 'Khôi phục dữ liệu' }),
   ).not.toBeInTheDocument();
 });
+
 test('role footer disables during save and accepts the successful baseline', async () => {
   const { user } = await mount(
     `/app/access/roles/${fixtureIds.localRole}?propertyId=${P}`,
@@ -331,6 +343,7 @@ test('role footer disables during save and accepts the successful baseline', asy
     expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled(),
   );
 });
+
 test('RoleEditor preserves the conflicted draft and blocks replay after notification dismissal', async () => {
   const { user } = await mount(
     `/app/access/roles/${fixtureIds.localRole}?propertyId=${P}`,
@@ -372,6 +385,7 @@ test('RoleEditor preserves the conflicted draft and blocks replay after notifica
   fireEvent.submit(screen.getByRole('form', { name: 'Chỉnh sửa vai trò' }));
   expect(writes).toBe(1);
 });
+
 test('delegated member conflict preserves draft and never resubmits without recovery controls', async () => {
   const { user } = await mount(
     `/app/access/members/${manager}?propertyId=${P}`,
@@ -409,6 +423,7 @@ test('delegated member conflict preserves draft and never resubmits without reco
   await user.click(save);
   expect(writes).toBe(1);
 });
+
 test('member removal is an explicit destructive action with a scoped confirmation', async () => {
   const { user } = await mount(
     `/app/access/members/${manager}?propertyId=${P}`,
@@ -448,6 +463,7 @@ test('member removal is an explicit destructive action with a scoped confirmatio
     screen.queryByRole('region', { name: 'Khôi phục dữ liệu' }),
   ).not.toBeInTheDocument();
 });
+
 test('dirty navigation and context switching require discard and strip stale detail targets', async () => {
   const { user, router } = await mount(
     `/app/access/users/${manager}?scope=all`,
@@ -477,6 +493,7 @@ test('dirty navigation and context switching require discard and strip stale det
   expect(router.state.location.pathname).toBe('/app/access');
   expect(router.state.location.search).toBe(`?propertyId=${P}`);
 });
+
 test('delegates create a local role without requesting the Owner capability catalog', async () => {
   let catalog = 0;
   server.use(
@@ -505,6 +522,7 @@ test('delegates create a local role without requesting the Owner capability cata
   ).toMatchObject({ propertyId: P, capabilities: ['property.read'] });
   expect(catalog).toBe(0);
 });
+
 test('self access and shared roles in Property context remain read-only', async () => {
   await mount(
     `/app/access/members/${fixtureActors.Delegate.id}?propertyId=${P}`,
@@ -517,6 +535,7 @@ test('self access and shared roles in Property context remain read-only', async 
   await screen.findByText(/Vai trò này chỉ được xem/);
   expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
 });
+
 test('protected Owner is entirely read-only and cannot submit a write', async () => {
   let writes = 0;
   server.use(
@@ -539,6 +558,7 @@ test('protected Owner is entirely read-only and cannot submit a write', async ()
   fireEvent.submit(screen.getByRole('form', { name: 'Chỉnh sửa vai trò' }));
   expect(writes).toBe(0);
 });
+
 test('late obsolete Property access cannot overwrite the current URL selection', async () => {
   server.use(
     http.get(`*/api/v1/properties/${P}/access`, async () => {
@@ -597,6 +617,7 @@ test('Owner onboards a pre-existing unassigned account through the complete assi
     { propertyId: P, roleId: managerRole, extraCapabilities: [] },
   ]);
 });
+
 test('Owner conversion confirms before writing and ignores hidden incomplete draft rows', async () => {
   const { user } = await mount(`/app/access/users/${manager}?scope=all`);
   const save = await screen.findByRole('button', { name: 'Lưu thay đổi' });
@@ -622,6 +643,7 @@ test('Owner conversion confirms before writing and ignores hidden incomplete dra
     assignments: [],
   });
 });
+
 test('member editor rejects unreadable role assignments before a write', async () => {
   mockRoles.find((role) => role.id === fixtureIds.localRole)!.capabilities = [
     'tenant.read',
@@ -659,6 +681,7 @@ test('member editor rejects unreadable role assignments before a write', async (
   expect(useNotifications.getState().notifications).toHaveLength(0);
   expect(writes).toBe(0);
 });
+
 test('member role selector retains the unassigned choice and inline required validation', async () => {
   const { user } = await mount(
     `/app/access/members/${manager}?propertyId=${P}`,
@@ -678,6 +701,7 @@ test('member role selector retains the unassigned choice and inline required val
     fixtureActors.Manager.accessVersion,
   );
 });
+
 test('delegate cannot grant a role whose complete permission set exceeds its ceiling', async () => {
   mockAccess[fixtureActors.Delegate.id].assignments = [
     {
@@ -707,6 +731,7 @@ test('delegate cannot grant a role whose complete permission set exceeds its cei
     fixtureActors.Manager.accessVersion,
   );
 });
+
 test('delegated local role changes cannot alter the acting member effective access', async () => {
   mockAccess[fixtureActors.Delegate.id].assignments = [
     {
@@ -1454,3 +1479,39 @@ test('failed Owner save retains assignments and Cancel restores the saved baseli
   expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
   expect(mockAccess[manager]).toEqual(before);
 });
+
+test.each([
+  ['users', 'Danh sách người dùng', 'User list', 'Người dùng', 'Users'],
+  ['roles', 'Danh sách vai trò', 'Role list', 'Vai trò', 'Role'],
+])(
+  'Access %s columns translate without changing scoped row links',
+  async (tab, viLabel, enLabel, viHeader, enHeader) => {
+    const { router } = await mount(`/app/access?scope=all&tab=${tab}`);
+    const table = await screen.findByRole('table', { name: viLabel });
+    expect(
+      within(table).getByRole('columnheader', { name: viHeader }),
+    ).toBeVisible();
+    const links = within(table)
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'));
+    const location = router.state.location;
+
+    await act(async () => {
+      await appI18n.changeLanguage('en');
+    });
+
+    const translated = await screen.findByRole('table', { name: enLabel });
+    expect(
+      within(translated).getByRole('columnheader', { name: enHeader }),
+    ).toBeVisible();
+    expect(
+      within(translated).getByRole('columnheader', { name: 'Status' }),
+    ).toBeVisible();
+    expect(
+      within(translated)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(links);
+    expect(router.state.location).toBe(location);
+  },
+);

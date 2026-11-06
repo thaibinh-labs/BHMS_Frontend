@@ -9,6 +9,7 @@ import {
   useFloorLocationPages,
 } from '@/features/properties/shared/hooks/use-hierarchy-location-pages';
 import type { useRoomLocations } from '@/features/properties/shared/hooks/use-room-locations';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 
 export const RoomScopeNavigation = ({
@@ -30,10 +31,13 @@ export const RoomScopeNavigation = ({
     independentOnly?: boolean,
   ) => void;
 }) => {
+  const t = useTranslate();
   const context = usePropertyContext();
   const location = useLocation();
+
   const [expanded, setExpanded] = React.useState('');
   const groupId = React.useId();
+
   const buildings = useBuildingLocationPages(
     propertyId,
     context.can('property.read'),
@@ -98,7 +102,9 @@ export const RoomScopeNavigation = ({
       />
       {query.data && query.isError && (
         <p role="alert" className="text-sm text-destructive">
-          Không thể tải thêm {label}. Các vị trí đã tải vẫn được giữ.
+          {t('properties:couldNotLoadMore') + ' '}
+          {label}
+          {t('properties:previouslyLoadedLocationsArePreserved')}
         </p>
       )}
       {(query.hasNextPage || (query.data && query.isError)) && (
@@ -108,10 +114,10 @@ export const RoomScopeNavigation = ({
           onClick={() => void query.fetchNextPage()}
         >
           {query.isError
-            ? `Thử tải thêm ${label}`
+            ? t('properties:retryLoadingMoreValue', { v0: label })
             : query.isFetchingNextPage
-              ? 'Đang tải thêm…'
-              : `Tải thêm ${label}`}
+              ? t('common:loadingMore')
+              : t('properties:loadMoreValue', { v0: label })}
         </Button>
       )}
     </>
@@ -119,22 +125,28 @@ export const RoomScopeNavigation = ({
 
   return (
     <nav
-      aria-label="Vị trí phòng"
+      aria-label={t('properties:roomLocation')}
       className="min-w-0 space-y-3 [overflow-wrap:anywhere]"
     >
       {(buildingId || floorId) && (
         <div className="space-y-1 rounded-control border p-2 text-sm">
-          <p className="font-medium">Vị trí đang chọn</p>
+          <p className="font-medium">{t('properties:selectedLocation')}</p>
           {buildingId && (
             <p>
-              {locations.building.data?.name ?? 'Tòa nhà chưa tải được tên'}
+              {locations.building.data?.name ??
+                t('properties:buildingNameNotLoaded')}
             </p>
           )}
           {floorId &&
             (buildingId ? (
-              <p>{locations.floor.data?.name ?? 'Tầng chưa tải được tên'}</p>
+              <p>
+                {locations.floor.data?.name ??
+                  t('properties:floorNameNotLoaded')}
+              </p>
             ) : (
-              <p>Tầng chưa xác định tòa nhà. Dùng Xóa vị trí để chọn lại.</p>
+              <p>
+                {t('properties:theFloorSBuildingIsUnknownClearTheLocationTo')}
+              </p>
             ))}
           {(locations.building.isError ||
             (buildingId && floorId && locations.floor.isError)) && (
@@ -145,21 +157,34 @@ export const RoomScopeNavigation = ({
                 if (floorId && buildingId) void locations.floor.refetch();
               }}
             >
-              Tải lại vị trí đã chọn
+              {t('properties:reloadSelectedLocation')}
             </Button>
           )}
         </div>
       )}
       <ul className="space-y-1">
-        <li>{scopeLink('Tất cả phòng trong khu trọ')}</li>
-        <li>{scopeLink('Phòng độc lập', undefined, undefined, true)}</li>
+        <li>{scopeLink(t('properties:allRoomsInProperty'))}</li>
+        <li>
+          {scopeLink(
+            t('properties:independentRoom'),
+            undefined,
+            undefined,
+            true,
+          )}
+        </li>
         {buildings.items.map((building) => (
           <li key={building.id} className="min-w-0">
             <div className="flex min-w-0 items-start">
               <Button
                 variant="ghost"
                 className="min-h-11 shrink-0"
-                aria-label={`${expanded === building.id ? 'Thu gọn' : 'Mở rộng'} tòa nhà ${building.code}`}
+                aria-label={t('properties:valueBuildingValue', {
+                  v0:
+                    expanded === building.id
+                      ? t('properties:collapse')
+                      : t('properties:expand'),
+                  v1: building.code,
+                })}
                 aria-expanded={expanded === building.id}
                 aria-controls={`${groupId}-${building.id}`}
                 onClick={() =>
@@ -173,7 +198,7 @@ export const RoomScopeNavigation = ({
                 )}
               </Button>
               {scopeLink(
-                `${building.code} · ${building.name}${building.status === 'inactive' ? ' (ngưng hoạt động)' : ''}`,
+                `${building.code} · ${building.name}${building.status === 'inactive' ? t('common:inactive2') : ''}`,
                 building.id,
               )}
             </div>
@@ -186,17 +211,17 @@ export const RoomScopeNavigation = ({
                   {floors.items.map((floor) => (
                     <li key={floor.id}>
                       {scopeLink(
-                        `${floor.code} · ${floor.name}${floor.status === 'inactive' ? ' (ngưng hoạt động)' : ''}`,
+                        `${floor.code} · ${floor.name}${floor.status === 'inactive' ? t('common:inactive2') : ''}`,
                         building.id,
                         floor.id,
                       )}
                     </li>
                   ))}
                 </ul>
-                {paging(floors, 'tầng')}
+                {paging(floors, t('properties:floor'))}
                 {floors.data && !floors.items.length && !floors.isError && (
                   <p className="text-sm text-muted-foreground">
-                    Chưa có tầng trong tòa nhà.
+                    {t('properties:noFloorsInThisBuildingYet')}
                   </p>
                 )}
               </div>
@@ -204,10 +229,10 @@ export const RoomScopeNavigation = ({
           </li>
         ))}
       </ul>
-      {paging(buildings, 'tòa nhà')}
+      {paging(buildings, t('properties:building'))}
       {buildings.data && !buildings.items.length && !buildings.isError && (
         <p className="text-sm text-muted-foreground">
-          Khu trọ chưa có tòa nhà. Phòng có thể trực thuộc khu trọ.
+          {t('properties:thisPropertyHasNoBuildingsYetRoomsCanBelongDirectly')}
         </p>
       )}
     </nav>

@@ -74,3 +74,12 @@ aggregate types/lint, boundary and generator checks, serial Vitest, production
 build/artifact checks and Storybook build. Its browser job runs the full mock suite
 and Storybook browser checks. Live scenarios are typechecked/linted but require a
 separate, explicitly configured live run. No Git hook invokes these commands.
+
+## Localization acceptance
+
+Keep the existing Vietnamese baseline deterministic. Use isolated i18n instances for
+English/translation tests and Storybook. Verify custom Zod refinements and RHF, server
+error snapshots, focus and draft preservation, all HTTP client variants, precision/time
+zones, and catalog placeholder/plural integrity. Mock browser fixtures seed a Vietnamese
+preference only when none exists; localization scenarios explicitly change it. See the
+[localization verification record](../evidence/frontend-localization-verification.md).

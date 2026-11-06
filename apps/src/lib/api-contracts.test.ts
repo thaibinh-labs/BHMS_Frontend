@@ -41,12 +41,14 @@ test('normalizes integer wire values and keeps access/role UUID revisions opaque
   );
   expect(roleSchema.safeParse({ version: 42 }).success).toBe(false);
 });
+
 test.each(['1.5', '1e3', '', 1.5, Number.MAX_SAFE_INTEGER + 1])(
   'rejects non-integer contract value %s',
   (value) => {
     expect(integerSchema.safeParse(value).success).toBe(false);
   },
 );
+
 test('invalid response errors contain no private response body', () => {
   expect(() =>
     parseContract(propertyAccessSchema, { password: 'private-value' }),
@@ -59,11 +61,12 @@ test('invalid response errors contain no private response body', () => {
       kind: 'unexpected',
       status: null,
       code: 'invalid_response',
-      title: 'Dữ liệu phản hồi không hợp lệ',
+      title: 'Invalid response data',
       fieldErrors: {},
     });
   }
 });
+
 test.each([
   ['duplicate_resource', 'duplicate-conflict'],
   ['lifecycle_conflict', 'lifecycle-conflict'],
@@ -82,18 +85,21 @@ test.each([
     currentVersion: fixtureActors.Owner.accessVersion,
   });
 });
+
 test('falls back safely for an incomplete conflict and never infers from its title', () => {
   expect(toApiError(409, { title: 'concurrency' }).kind).toBe(
     'duplicate-or-lifecycle-conflict',
   );
   expect(toApiError(404, null).kind).toBe('not-found');
 });
+
 test.each([400, 401, 403, 404, 409, 422])(
   'does not retry business/authentication failures %s',
   (status) => {
     expect(retryTransientRead(0, { status })).toBe(false);
   },
 );
+
 test('retries transient reads once, excluding cancellation and invalid contracts', () => {
   expect(retryTransientRead(0, { status: 503 })).toBe(true);
   expect(retryTransientRead(0, { status: null })).toBe(true);
@@ -103,6 +109,7 @@ test('retries transient reads once, excluding cancellation and invalid contracts
     retryTransientRead(0, { status: null, code: 'invalid_response' }),
   ).toBe(false);
 });
+
 test('preserves request cancellation without mapping it into ApiError', async () => {
   const controller = new AbortController();
   controller.abort();
@@ -112,6 +119,7 @@ test('preserves request cancellation without mapping it into ApiError', async ()
   expect(isCancel(error)).toBe(true);
   expect(error).not.toHaveProperty('kind');
 });
+
 test('sends typed query parameters and PUT payloads with bearer injection', async () => {
   server.use(
     http.put('*/typed-request', async ({ request }) => {

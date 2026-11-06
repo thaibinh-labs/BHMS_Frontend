@@ -22,26 +22,28 @@ import {
   HierarchyFormFooter,
   hierarchyFormClass,
 } from '@/features/properties/shared/components/hierarchy-form-dialog';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 
 export const BuildingCreate = ({ propertyId }: { propertyId: string }) => {
+  const t = useTranslate();
   const context = usePropertyContext();
 
   return (
     <PageShell
       breadcrumbCollapse="leading"
-      title="Tạo tòa nhà"
+      title={t('common:createBuilding')}
       breadcrumbs={[
         { label: 'BHMS', href: '/app' },
-        { label: 'Khu trọ và phòng', href: '/app/properties' },
+        { label: t('common:propertiesAndRooms'), href: '/app/properties' },
         {
-          label: context.property?.name ?? 'Khu trọ',
+          label: context.property?.name ?? t('common:property'),
           href: propertyHref(propertyId),
         },
-        { label: 'Tạo tòa nhà' },
+        { label: t('common:createBuilding') },
       ]}
       contentWidth="narrow"
-      actions={[backToListAction(propertyHref(propertyId))]}
+      actions={[backToListAction(propertyHref(propertyId), t)]}
     >
       {!context.property ? (
         <QueryState
@@ -111,6 +113,7 @@ const BuildingForm = ({
   restoreFocus?: () => void;
   onCreated?: (item: Building) => void;
 }) => {
+  const t = useTranslate();
   const {
     values,
     setValues,
@@ -129,6 +132,7 @@ const BuildingForm = ({
     command,
     submit,
   } = useBuildingForm({ propertyId, initial, mode, close, onCreated });
+
   const form = (
     <form
       noValidate
@@ -148,11 +152,12 @@ const BuildingForm = ({
           {mode === 'lifecycle' ? (
             <>
               <p className="text-sm">
-                Ngưng các phòng trực thuộc và tầng đang hoạt động trước khi
-                ngưng tòa nhà.
+                {t(
+                  'properties:deactivateRoomsAndActiveFloorsWithinThisBuildingBeforeDeactivating',
+                )}
               </p>
               <PropertyField
-                label="Lý do"
+                label={t('common:reason')}
                 name="reason"
                 reserveErrorSpace={false}
                 value={reason}
@@ -178,7 +183,7 @@ const BuildingForm = ({
                         : undefined
                     }
                   />
-                  Tôi xác nhận thao tác với tòa nhà này.
+                  {t('properties:iConfirmThisActionOnThisBuilding')}
                 </label>
                 {command.errors.confirmation && (
                   <FieldError
@@ -191,7 +196,7 @@ const BuildingForm = ({
           ) : (
             <>
               <PropertyField
-                label="Mã tòa nhà"
+                label={t('properties:buildingCode')}
                 name="code"
                 readOnly={mode !== 'create'}
                 maxLength={32}
@@ -202,7 +207,7 @@ const BuildingForm = ({
                 }
               />
               <PropertyField
-                label="Tên tòa nhà"
+                label={t('properties:buildingName')}
                 name="name"
                 maxLength={200}
                 value={values.name}
@@ -221,15 +226,15 @@ const BuildingForm = ({
           unchanged={mode === 'edit' && !changes.changed}
           disabledReason={
             command.blocked || !allowed || stale || created
-              ? 'Cần kiểm tra lại dữ liệu và quyền thực hiện.'
+              ? t('properties:recheckDataAndPermissions')
               : undefined
           }
           submitLabel={
             mode === 'create'
-              ? 'Tạo tòa nhà'
+              ? t('common:createBuilding')
               : mode === 'edit'
-                ? 'Lưu thay đổi'
-                : 'Xác nhận'
+                ? t('common:saveChanges')
+                : t('common:confirm')
           }
           submitIcon={
             mode === 'create' ? (

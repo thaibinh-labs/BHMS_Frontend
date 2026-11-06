@@ -4,8 +4,13 @@ import { z } from 'zod';
 
 import { normalizeFeedbackError } from '@/components/ui/notifications';
 import type { Property } from '@/features/properties/api/property-contracts';
-import { hierarchyFieldError } from '@/features/properties/shared/lib/hierarchy-validation';
-import { focusInvalidField, normalizeFieldPath } from '@/lib/form-feedback';
+import { normalizeFieldPath } from '@/lib/form-feedback';
+import {
+  useControlledErrors,
+  describeValidationIssue,
+} from '@/lib/i18n/controlled-errors';
+import { useTranslate } from '@/lib/i18n/instance';
+import { validationErrorMap } from '@/lib/i18n/validation';
 import { useOperationFeedback } from '@/lib/operation-feedback';
 import { usePropertyContext } from '@/lib/property-context';
 import { hierarchyKeys, hierarchyRefreshPolicy } from '@/lib/query-keys';
@@ -15,14 +20,14 @@ import {
 } from '@/lib/react-query';
 import { useSession } from '@/lib/session/session-provider';
 
-type Errors = Record<string, string>;
-
 export type PropertyCommandOptions = {
   authority: 'global-property' | 'property-manage';
-  scope?: { propertyId: string; buildingId?: string };
+  scope?: {
+    propertyId: string;
+    buildingId?: string;
+  };
   fieldErrors?: {
     name: (key: string) => string;
-    message: (field: string, message: string) => string;
   };
   refreshPolicy?: ReturnType<typeof hierarchyRefreshPolicy>;
 };
@@ -33,15 +38,23 @@ export const usePropertyCommand = ({
   fieldErrors,
   refreshPolicy,
 }: PropertyCommandOptions) => {
+  const t = useTranslate();
+
   const global = authority === 'global-property';
+
   const session = useSession();
   const context = usePropertyContext();
+
   const client = useQueryClient();
+
   const [busy, setBusy] = React.useState(false);
   const running = React.useRef(false);
-  const [errors, setErrors] = React.useState<Errors>({});
+
+  const { errors, setErrors } = useControlledErrors();
+
   const ownsQuery =
     refreshPolicy ?? hierarchyRefreshPolicy(session.actor, scope);
+
   const refresh = () =>
     withQueryFeedbackOwner(client, ownsQuery, async () => {
       const results = await Promise.allSettled([
@@ -51,18 +64,15 @@ export const usePropertyCommand = ({
       const rejected = results.find((result) => result.status === 'rejected');
       if (rejected?.status === 'rejected') throw rejected.reason;
     });
+
   const feedback = useOperationFeedback({
     actorId: session.actor?.id,
     resource: 'properties:command',
     refresh,
   });
-  React.useEffect(() => {
-    const first = Object.keys(errors)[0];
-    if (first) focusInvalidField(first);
-  }, [errors]);
 
   const localizeFailure = (cause: unknown) => {
-    const error = normalizeFeedbackError(cause);
+    const error = normalizeFeedbackError(cause, t);
 
     return {
       ...error,
@@ -75,14 +85,7 @@ export const usePropertyCommand = ({
               ? 'displayOrder'
               : field;
 
-          return [
-            name,
-            [
-              fieldErrors
-                ? fieldErrors.message(name, messages.join(' '))
-                : hierarchyFieldError(name, messages.join(' ')),
-            ],
-          ];
+          return [name, messages];
         }),
       ),
     };
@@ -94,16 +97,14 @@ export const usePropertyCommand = ({
     schema: Schema,
     value: unknown,
   ): z.output<Schema> | null => {
-    const result = schema.safeParse(value);
+    const result = schema.safeParse(value, { errorMap: validationErrorMap(t) });
     setErrors(
       result.success
         ? {}
         : Object.fromEntries(
             result.error.issues.map((issue) => [
               issue.path.join('.'),
-              fieldErrors
-                ? fieldErrors.message(issue.path.join('.'), issue.message)
-                : hierarchyFieldError(issue.path.join('.'), issue.message),
+              describeValidationIssue(issue),
             ]),
           ),
     );
@@ -127,7 +128,7 @@ export const usePropertyCommand = ({
       throw {
         kind: 'forbidden',
         status: 403,
-        title: 'Không có quyền thực hiện',
+        title: t('common:actionNotPermitted'),
         fieldErrors: {},
       };
   };
@@ -168,7 +169,7 @@ export const usePropertyCommand = ({
         ),
       );
       if (error.code === 'duplicate_resource')
-        setErrors({ code: 'Mã đã được sử dụng trong phạm vi này.' });
+        setErrors({ code: t('properties:codeIsAlreadyUsedInThisScope') });
 
       return null;
     } finally {

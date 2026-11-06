@@ -21,6 +21,7 @@ import {
 } from '@/features/properties/shared/components/hierarchy-detail-presentation';
 import { PropertyStatus } from '@/features/properties/shared/components/property-status';
 import { ScopeWorkspaceLinks } from '@/features/properties/shared/components/scope-workspace-links';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
@@ -34,12 +35,15 @@ export const FloorDetail = ({
   buildingId: string;
   id: string;
 }) => {
+  const t = useTranslate();
   const context = usePropertyContext();
   const { actor } = useSession();
   const location = useLocation();
+
   const [mode, setMode] = React.useState<'edit' | 'lifecycle' | null>(null);
   const opener = React.useRef<HTMLElement | null>(null);
   const [opening, setOpening] = React.useState(false);
+
   const parent = useQuery({
     queryKey: hierarchyKeys.building(actor, propertyId, buildingId),
     queryFn: ({ signal }) =>
@@ -53,6 +57,7 @@ export const FloorDetail = ({
     enabled:
       context.can('property.read') && Boolean(parent.data) && !parent.isError,
   });
+
   const item = query.data;
 
   const open = async (next: 'edit' | 'lifecycle') => {
@@ -86,25 +91,25 @@ export const FloorDetail = ({
   return (
     <PageShell
       breadcrumbCollapse="leading"
-      title={item ? `${item.code} · ${item.name}` : 'Chi tiết tầng'}
+      title={item ? `${item.code} · ${item.name}` : t('common:floorDetails')}
       contentWidth="wide"
       headingPresentation="compact"
       headingAccessory={item && <PropertyStatus status={item.status} />}
       breadcrumbs={[
         { label: 'BHMS', href: '/app' },
-        { label: 'Khu trọ và phòng', href: '/app/properties' },
+        { label: t('common:propertiesAndRooms'), href: '/app/properties' },
         {
-          label: context.property?.name ?? 'Khu trọ',
+          label: context.property?.name ?? t('common:property'),
           href: propertyHref(propertyId),
         },
         {
-          label: parent.data?.name ?? 'Tòa nhà',
+          label: parent.data?.name ?? t('common:building'),
           href: buildingHref(propertyId, buildingId),
         },
-        { label: item?.name ?? 'Tầng' },
+        { label: item?.name ?? t('common:floor') },
       ]}
       actions={[
-        backToListAction(back),
+        backToListAction(back, t),
         ...(item &&
         !query.isError &&
         !parent.isError &&
@@ -113,15 +118,15 @@ export const FloorDetail = ({
               {
                 id: 'edit-floor',
                 kind: 'command' as const,
-                label: 'Chỉnh sửa tầng',
-                shortLabel: 'Chỉnh sửa',
+                label: t('properties:editFloor'),
+                shortLabel: t('common:edit'),
                 icon: <Pencil aria-hidden="true" />,
                 priority: 'primary' as const,
                 pending: opening,
                 disabledReason:
                   context.property?.status !== 'active' ||
                   parent.data?.status !== 'active'
-                    ? 'Khu trọ và tòa nhà phải đang hoạt động.'
+                    ? t('properties:thePropertyAndBuildingMustBeActive')
                     : undefined,
                 onSelect: () => void open('edit'),
               },
@@ -129,8 +134,8 @@ export const FloorDetail = ({
                 id: 'floor-lifecycle',
                 shortLabel:
                   item.status === 'inactive'
-                    ? 'Kích hoạt lại'
-                    : 'Ngưng hoạt động',
+                    ? t('common:reactivate')
+                    : t('common:inactive'),
                 icon:
                   item.status === 'inactive' ? (
                     <CirclePlay aria-hidden="true" />
@@ -144,14 +149,14 @@ export const FloorDetail = ({
                 kind: 'command' as const,
                 label:
                   item.status === 'active'
-                    ? 'Ngưng hoạt động tầng'
-                    : 'Kích hoạt lại tầng',
+                    ? t('common:deactivateFloor')
+                    : t('common:reactivateFloor'),
                 pending: opening,
                 disabledReason:
                   item.status === 'inactive' &&
                   (context.property?.status !== 'active' ||
                     parent.data?.status !== 'active')
-                    ? 'Kích hoạt khu trọ và tòa nhà trước.'
+                    ? t('properties:activateThePropertyAndBuildingFirst')
                     : undefined,
                 onSelect: () => void open('lifecycle'),
               },
@@ -162,8 +167,8 @@ export const FloorDetail = ({
               {
                 id: 'audit-history',
                 kind: 'link' as const,
-                label: 'Lịch sử thao tác',
-                shortLabel: 'Lịch sử',
+                label: t('common:activityHistory'),
+                shortLabel: t('common:history'),
                 icon: <History aria-hidden="true" />,
                 to: auditEntry(
                   propertyId,
@@ -190,11 +195,15 @@ export const FloorDetail = ({
       {item && (
         <div className="space-y-section">
           <div className="grid items-start gap-section xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-stretch">
-            <HierarchyDetailSection title="Thông tin tầng">
+            <HierarchyDetailSection title={t('properties:floorInformation')}>
               <dl className="divide-y">
-                <HierarchyFact label="Tên tầng">{item.name}</HierarchyFact>
-                <HierarchyFact label="Mã tầng">{item.code}</HierarchyFact>
-                <HierarchyFact label="Trạng thái">
+                <HierarchyFact label={t('properties:floorName')}>
+                  {item.name}
+                </HierarchyFact>
+                <HierarchyFact label={t('properties:floorCode')}>
+                  {item.code}
+                </HierarchyFact>
+                <HierarchyFact label={t('common:status')}>
                   <PropertyStatus status={item.status} />
                 </HierarchyFact>
               </dl>
@@ -204,9 +213,9 @@ export const FloorDetail = ({
                 />
               )}
             </HierarchyDetailSection>
-            <HierarchyDetailSection title="Cấu trúc">
+            <HierarchyDetailSection title={t('properties:structure')}>
               <dl className="divide-y">
-                <HierarchyFact label="Khu trọ">
+                <HierarchyFact label={t('common:property')}>
                   <Link
                     className={`inline-flex min-h-11 max-w-full items-center text-primary ${standaloneLinkDecoration}`}
                     to={propertyHref(propertyId)}
@@ -214,7 +223,7 @@ export const FloorDetail = ({
                     {context.property?.name}
                   </Link>
                 </HierarchyFact>
-                <HierarchyFact label="Tòa nhà">
+                <HierarchyFact label={t('common:building')}>
                   <Link
                     className={`inline-flex min-h-11 max-w-full items-center text-primary ${standaloneLinkDecoration}`}
                     to={buildingHref(propertyId, buildingId)}
@@ -222,8 +231,8 @@ export const FloorDetail = ({
                     {parent.data?.code} · {parent.data?.name}
                   </Link>
                 </HierarchyFact>
-                <HierarchyFact label="Thứ tự hiển thị">
-                  {item.displayOrder ?? 'Chưa thiết lập'}
+                <HierarchyFact label={t('common:displayOrder')}>
+                  {item.displayOrder ?? t('properties:notConfigured')}
                 </HierarchyFact>
               </dl>
             </HierarchyDetailSection>

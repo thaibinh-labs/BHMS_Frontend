@@ -23,13 +23,14 @@ import {
   localCapabilityMetadata,
   PropertyPicker,
 } from '@/features/access/onboarding';
+import { messageText } from '@/lib/i18n/controlled-errors';
+import { useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
 
 import {
   assignmentField,
   type AssignmentState,
   type DraftAssignment,
-  type FormErrors,
 } from '../lib/user-create-model';
 
 import { PermissionDetails } from './user-create-permissions';
@@ -45,24 +46,30 @@ export const AssignmentRow = ({
 }: {
   state: AssignmentState;
   index: number;
-  errors: FormErrors;
+  errors: Record<string, string>;
   excludedIds: string[];
   change: (row: DraftAssignment) => void;
   remove: () => void;
   retry: () => void;
 }) => {
+  const t = useTranslate();
+
   const { row } = state;
+
   const { actor } = useSession();
+
   const uniqueId = useId();
   const [nextProperty, setNextProperty] = useState<{
     propertyId: string;
     propertyLabel?: string;
   }>();
+
   const propertyField = assignmentField(row.draftId, 'propertyId');
   const roleField = assignmentField(row.draftId, 'roleId');
   const propertyError = errors[propertyField];
   const roleError = errors[roleField];
   const availabilityField = assignmentField(row.draftId, 'availability');
+
   const replaceProperty = (propertyId: string, propertyLabel?: string) =>
     change({
       ...row,
@@ -84,10 +91,13 @@ export const AssignmentRow = ({
             id={`${uniqueId}-title`}
             className="text-section-title [overflow-wrap:anywhere]"
           >
-            {row.propertyLabel || `Phân quyền khu trọ ${index + 1}`}
+            {row.propertyLabel ||
+              t('users:propertyAccessValue', { v0: index + 1 })}
           </h3>
           {state.problem && (
-            <p className="text-sm text-muted-foreground">{state.problem}</p>
+            <p className="text-sm text-muted-foreground">
+              {messageText(state.problem, t)}
+            </p>
           )}
         </div>
         <Button
@@ -95,7 +105,7 @@ export const AssignmentRow = ({
           size="icon"
           variant="ghost"
           className="group text-primary hover:bg-transparent active:text-primary-active"
-          aria-label={`Gỡ khu trọ ${index + 1}`}
+          aria-label={t('common:removePropertyValue', { v0: index + 1 })}
           onClick={remove}
         >
           <IconHoverUnderline>
@@ -109,7 +119,8 @@ export const AssignmentRow = ({
             className="block text-sm font-medium"
             htmlFor={`field-${propertyField}`}
           >
-            Khu trọ {index + 1}
+            {t('common:property') + ' '}
+            {index + 1}
           </label>
           <PropertyPicker
             id={`field-${propertyField}`}
@@ -137,7 +148,8 @@ export const AssignmentRow = ({
             className="block text-sm font-medium"
             htmlFor={`field-${roleField}`}
           >
-            Vai trò tại khu trọ {index + 1}
+            {t('users:roleAtProperty') + ' '}
+            {index + 1}
           </label>
           <Select
             value={row.roleId || SELECT_EMPTY_VALUE}
@@ -158,10 +170,12 @@ export const AssignmentRow = ({
                 roleError ? `${uniqueId}-role-error` : undefined
               }
             >
-              <SelectValue placeholder="Chọn vai trò" />
+              <SelectValue placeholder={t('common:selectRole')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={SELECT_EMPTY_VALUE}>Chọn vai trò</SelectItem>
+              <SelectItem value={SELECT_EMPTY_VALUE}>
+                {t('common:selectRole')}
+              </SelectItem>
               {state.options.map((role) => (
                 <SelectItem key={role.id} value={role.id}>
                   {role.name}
@@ -176,7 +190,7 @@ export const AssignmentRow = ({
         <div
           id={`field-${availabilityField}`}
           role="group"
-          aria-label={`Trạng thái vai trò khu trọ ${index + 1}`}
+          aria-label={t('users:propertyRoleStatusValue', { v0: index + 1 })}
           tabIndex={-1}
           aria-describedby={
             errors[availabilityField]
@@ -186,12 +200,12 @@ export const AssignmentRow = ({
         >
           {row.propertyId && state.loading && (
             <p role="status" className="text-sm text-muted-foreground">
-              Đang tải vai trò…
+              {t('users:loadingRoles')}
             </p>
           )}
           {state.failed && (
             <Button type="button" variant="outline" onClick={retry}>
-              Tải lại vai trò
+              {t('users:reloadRoles')}
             </Button>
           )}
           {(state.loading || state.failed) && (
@@ -208,8 +222,7 @@ export const AssignmentRow = ({
         state.options.length === 0 && (
           <div className="space-y-2 text-sm">
             <p>
-              Chưa có vai trò phù hợp. Cần chuẩn bị vai trò trước khi phân
-              quyền.
+              {t('users:noSuitableRolesYetPrepareRolesBeforeAssigningAccess')}
             </p>
             {actor?.globalCapabilities.includes('access.roles.manage') && (
               <Button asChild variant="link">
@@ -218,7 +231,7 @@ export const AssignmentRow = ({
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Quản lý vai trò (tab mới)
+                  {t('users:manageRolesNewTab')}
                 </Link>
               </Button>
             )}
@@ -228,12 +241,13 @@ export const AssignmentRow = ({
         <Alert variant="warning">
           <AlertDescription>
             <p className="mb-3">
-              Vai trò đã thay đổi từ khi được chọn. Kiểm tra quyền mới trước khi
-              xác nhận.
+              {t(
+                'users:theRoleHasChangedSinceSelectionReviewTheNewPermissions',
+              )}
             </p>
             <PermissionDetails
               keys={state.currentRole.capabilities}
-              title="Xem quyền vai trò mới"
+              title={t('users:viewNewRolePermissions')}
             />
             <Button
               className="mt-3"
@@ -241,7 +255,7 @@ export const AssignmentRow = ({
               variant="outline"
               onClick={() => change({ ...row, role: state.currentRole })}
             >
-              Xác nhận quyền vai trò mới
+              {t('users:confirmNewRolePermissions')}
             </Button>
           </AlertDescription>
         </Alert>
@@ -249,7 +263,8 @@ export const AssignmentRow = ({
       {row.role && (
         <div className="space-y-4 border-t pt-4">
           <p className="text-sm font-medium">
-            Quyền được cấp từ vai trò {row.role.name}
+            {t('users:capabilitiesGrantedByRole') + ' '}
+            {row.role.name}
           </p>
           <AssignmentPermissions
             inherited={state.inherited}
@@ -275,8 +290,8 @@ export const AssignmentRow = ({
       )}
       <FormDialog
         role="alertdialog"
-        title="Đổi khu trọ được phân quyền?"
-        description="Vai trò và quyền bổ sung của dòng này sẽ được xóa để chọn lại cho khu trọ mới. Các khu trọ khác được giữ nguyên."
+        title={t('users:changeAssignedProperty')}
+        description={t('users:thisRowSRoleAndExtraCapabilitiesWillBeCleared')}
         open={Boolean(nextProperty)}
         close={() => setNextProperty(undefined)}
       >
@@ -286,7 +301,7 @@ export const AssignmentRow = ({
             variant="outline"
             onClick={() => setNextProperty(undefined)}
           >
-            Giữ khu trọ hiện tại
+            {t('users:keepCurrentProperty')}
           </Button>
           <Button
             type="button"
@@ -299,7 +314,7 @@ export const AssignmentRow = ({
               setNextProperty(undefined);
             }}
           >
-            Đổi khu trọ
+            {t('users:changeProperty')}
           </Button>
         </FormDialogFooter>
       </FormDialog>

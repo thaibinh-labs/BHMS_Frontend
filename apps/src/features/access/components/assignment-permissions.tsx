@@ -2,6 +2,7 @@ import { ChevronDown } from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
 
 import { FieldError } from '@/components/ui/form/field-error';
+import { useTranslate } from '@/lib/i18n/instance';
 
 import type { Capability } from '../api/access-contracts';
 
@@ -32,10 +33,14 @@ export const AssignmentPermissions = ({
   error?: string;
   onChange: (keys: string[]) => void;
 }) => {
+  const t = useTranslate();
+
   const permissions = useRef<HTMLDetailsElement>(null);
+
   useLayoutEffect(() => {
     if (error && permissions.current) permissions.current.open = true;
   }, [error]);
+
   const roleKeys = [...new Set(inherited)];
   const additionalKeys = [...new Set(additional)];
   const effective = new Set([...roleKeys, ...additionalKeys]);
@@ -45,11 +50,15 @@ export const AssignmentPermissions = ({
     <div className="min-w-0 space-y-3">
       <p className="text-metadata text-muted-foreground">
         {ready
-          ? `Từ vai trò: ${roleKeys.length} · Bổ sung: ${additionalKeys.length} · Hiệu lực: ${effective.size}`
-          : 'Chọn vai trò hợp lệ để xem quyền'}
+          ? t('access:fromRoleValueExtraValueEffectiveValue', {
+              v0: roleKeys.length,
+              v1: additionalKeys.length,
+              v2: effective.size,
+            })
+          : t('access:selectAValidRoleToViewPermissions')}
       </p>
       <PermissionDetails
-        title="Quyền từ vai trò"
+        title={t('access:roleCapabilities')}
         keys={roleKeys}
         metadata={metadata}
       />
@@ -58,7 +67,10 @@ export const AssignmentPermissions = ({
         className="group min-w-0 rounded-control border"
       >
         <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-control px-3 py-2 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:text-primary-active">
-          <span>Quyền bổ sung ({additionalKeys.length})</span>
+          <span>
+            {t('access:extraCapabilities')}
+            {additionalKeys.length})
+          </span>
           <ChevronDown
             aria-hidden="true"
             className="size-4 shrink-0 group-open:rotate-180"
@@ -66,20 +78,22 @@ export const AssignmentPermissions = ({
         </summary>
         <div className="space-y-3 border-t p-3">
           <p className="text-sm text-muted-foreground">
-            Chỉ thêm quyền cần thiết chưa được vai trò đáp ứng. Thay đổi chỉ áp
-            dụng cho tài khoản này tại khu trọ này.
+            {t('access:addOnlyNecessaryCapabilitiesNotAlreadyGrantedByTheRole')}
           </p>
           {overlaps.length > 0 && (
             <p className="text-sm text-muted-foreground">
-              {overlaps.length} quyền bổ sung đã có từ vai trò. Gỡ quyền bổ sung
-              vẫn giữ quyền từ vai trò; tổng quyền hiệu lực không tính trùng.
+              {overlaps.length}
+              {' ' +
+                t(
+                  'access:extraCapabilitiesAlreadyGrantedByTheRoleRemovingAnExtra',
+                )}
             </p>
           )}
           <div
             id={fieldId}
             tabIndex={-1}
             role="group"
-            aria-label="Quyền bổ sung"
+            aria-label={t('common:extraCapabilities')}
             aria-describedby={errorId}
           >
             <PermissionPicker

@@ -11,6 +11,8 @@ import {
   notifyApiError,
   useNotifications,
 } from '@/components/ui/notifications';
+import { translate } from '@/lib/i18n/instance';
+import type { Translate } from '@/lib/i18n/resources';
 
 import type { ApiError } from './api-error';
 import { actorQueryIdentity } from './query-keys';
@@ -33,7 +35,10 @@ export const queryConfig = {
   mutations: { retry: false },
 } satisfies DefaultOptions;
 
-type FeedbackMeta = { feedback?: 'automatic' | 'silent' };
+type FeedbackMeta = {
+  feedback?: 'automatic' | 'silent';
+};
+
 declare module '@tanstack/react-query' {
   interface Register {
     queryMeta: FeedbackMeta & Record<string, unknown>;
@@ -41,11 +46,15 @@ declare module '@tanstack/react-query' {
 }
 
 type QueryPredicate = (query: Pick<Query, 'queryKey'>) => boolean;
+
 const feedbackOwners = new WeakMap<QueryClient, Set<QueryPredicate>>();
 
 /** An unsuccessful refetch may still carry cached data; never use it to replace a draft. */
 export const refetchQueryData = async <T>(
-  refetch: () => Promise<{ data: T | undefined; isError: boolean }>,
+  refetch: () => Promise<{
+    data: T | undefined;
+    isError: boolean;
+  }>,
 ) => {
   const result = await refetch();
 
@@ -94,7 +103,7 @@ export const withQueryFeedbackOwner = async <T>(
   }
 };
 
-export const createAppQueryClient = () => {
+export const createAppQueryClient = (t: Translate = translate) => {
   const client: QueryClient = new QueryClient({
     defaultOptions: queryConfig,
     queryCache: new QueryCache({
@@ -120,7 +129,7 @@ export const createAppQueryClient = () => {
             identity?.revision !== session.accessVersion)
         )
           return;
-        notifyApiError(error, { actorId, resource: query.queryHash });
+        notifyApiError(error, { actorId, resource: query.queryHash }, t);
       },
     }),
   });

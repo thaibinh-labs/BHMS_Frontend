@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 
+import { useControlledErrors } from '@/lib/i18n/controlled-errors';
+
 import {
   accountErrors,
   reasonErrors,
@@ -14,6 +16,7 @@ const emptyAccount: AccountDraft = {
   password: '',
   confirmation: '',
 };
+
 const fieldNames: Record<keyof AccountDraft, string> = {
   login: 'profile.loginIdentifier',
   name: 'profile.displayName',
@@ -29,11 +32,17 @@ export const useUserCreateDraft = () => {
   const [step, setStep] = useState(0);
   const [visited, setVisited] = useState(0);
   const [returnToReview, setReturnToReview] = useState(false);
-  const [errors, setErrors] = useState<FormErrors>({});
+
+  const { errors, setErrors } = useControlledErrors(false);
+
   const validated = useRef(new Set<string>());
-  const [focus, setFocus] = useState<{ field?: string; sequence: number }>({
+  const [focus, setFocus] = useState<{
+    field?: string;
+    sequence: number;
+  }>({
     sequence: 0,
   });
+
   const requestFocus = (field?: string) =>
     setFocus((old) => ({ field, sequence: old.sequence + 1 }));
 

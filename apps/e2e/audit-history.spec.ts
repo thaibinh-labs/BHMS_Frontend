@@ -204,11 +204,6 @@ test('current actor names and Vietnamese labels work before actor selection', as
   await expect(
     detail.getByRole('definition').filter({ hasText: 'Chủ hệ thống' }),
   ).toBeVisible();
-  await expect(
-    detail.getByText(
-      'Tên hiện tại khi tra cứu; không phải tên tại thời điểm sự kiện.',
-    ),
-  ).toBeVisible();
   await expect(detail.getByText('Địa chỉ', { exact: true })).toBeVisible();
   await expect(detail.getByText('Có ghi nhận', { exact: true })).toBeVisible();
   expect(lookups).toEqual([]);
@@ -857,7 +852,10 @@ test('Property and exact Building history retain contextual return navigation', 
   await expect(page).not.toHaveURL(/resourceType=/);
   await expect(page).toHaveURL(/range=recent/);
   await page.getByRole('link', { name: 'Quay lại tài nguyên' }).click();
-  await page.getByRole('link', { name: 'B1 · Tòa nhà A', exact: true }).click();
+  await page.getByRole('tab', { name: 'Theo cấu trúc', exact: true }).click();
+  await page
+    .getByRole('link', { name: 'Chi tiết tòa nhà B1', exact: true })
+    .click();
   await (await pageAction(page, 'Lịch sử thao tác')).click();
   await expect(page).toHaveURL(/resourceType=Building/);
   await expect(page).toHaveURL(
@@ -929,6 +927,9 @@ test('keyboard-only filters, actor picker and cursor controls remain operable', 
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   expect(searches).toBe(2);
+  await expect(
+    page.getByRole('combobox', { name: 'Hành động', exact: true }),
+  ).toBeFocused();
   await page
     .getByRole('button', { name: 'Tác nhân Chọn tác nhân', exact: true })
     .focus();
@@ -1123,6 +1124,9 @@ const openWheelInvestigation = async (page: Page) => {
   await page
     .getByRole('button', { name: 'Chọn từ thời điểm', exact: true })
     .click();
+  await expect(
+    page.getByRole('grid').locator('button[tabindex="0"]'),
+  ).toBeFocused();
 
   return page.getByRole('listbox', { name: 'Giờ (24 giờ)', exact: true });
 };

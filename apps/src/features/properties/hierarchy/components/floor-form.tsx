@@ -27,6 +27,7 @@ import {
   HierarchyFormFooter,
   hierarchyFormClass,
 } from '@/features/properties/shared/components/hierarchy-form-dialog';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 
 export const FloorCreate = ({
@@ -36,24 +37,28 @@ export const FloorCreate = ({
   propertyId: string;
   buildingId: string;
 }) => {
+  const t = useTranslate();
   const context = usePropertyContext();
 
   return (
     <PageShell
       breadcrumbCollapse="leading"
-      title="Tạo tầng"
+      title={t('common:createFloor')}
       breadcrumbs={[
         { label: 'BHMS', href: '/app' },
-        { label: 'Khu trọ và phòng', href: '/app/properties' },
+        { label: t('common:propertiesAndRooms'), href: '/app/properties' },
         {
-          label: context.property?.name ?? 'Khu trọ',
+          label: context.property?.name ?? t('common:property'),
           href: propertyHref(propertyId),
         },
-        { label: 'Tòa nhà', href: buildingHref(propertyId, buildingId) },
-        { label: 'Tạo tầng' },
+        {
+          label: t('common:building'),
+          href: buildingHref(propertyId, buildingId),
+        },
+        { label: t('common:createFloor') },
       ]}
       contentWidth="narrow"
-      actions={[backToListAction(buildingHref(propertyId, buildingId))]}
+      actions={[backToListAction(buildingHref(propertyId, buildingId), t)]}
     >
       {!context.property ? (
         <QueryState
@@ -143,6 +148,7 @@ const FloorForm = ({
   embedded?: boolean;
   onBusyChange?: (busy: boolean) => void;
 }) => {
+  const t = useTranslate();
   const {
     values,
     setValues,
@@ -165,18 +171,22 @@ const FloorForm = ({
     context,
     recoverCreated,
   } = useFloorForm({ propertyId, buildingId, initial, mode, close, onCreated });
+
   const formRef = React.useRef<HTMLFormElement>(null);
+
   React.useLayoutEffect(() => {
     onBusyChange?.(busy);
 
     return () => onBusyChange?.(false);
   }, [busy, onBusyChange]);
+
   React.useEffect(() => {
     if (embedded)
       formRef.current
         ?.querySelector<HTMLInputElement>('input[name="code"]')
         ?.focus();
   }, [embedded]);
+
   const form = (
     <form
       ref={formRef}
@@ -186,7 +196,9 @@ const FloorForm = ({
       onSubmit={submit}
     >
       <HierarchyFormBody modal={Boolean(close)}>
-        {embedded && <h3 className="text-base font-semibold">Tạo tầng</h3>}
+        {embedded && (
+          <h3 className="text-base font-semibold">{t('common:createFloor')}</h3>
+        )}
         <QueryState
           pending={parentQuery.isPending && context.status === 'ready'}
           error={parentQuery.error}
@@ -203,10 +215,10 @@ const FloorForm = ({
           {mode === 'lifecycle' ? (
             <>
               <p className="text-sm">
-                Ngưng các phòng trực thuộc trước khi ngưng tầng.
+                {t('properties:deactivateRoomsOnThisFloorBeforeDeactivatingIt')}
               </p>
               <PropertyField
-                label="Lý do"
+                label={t('common:reason')}
                 name="reason"
                 reserveErrorSpace={false}
                 value={reason}
@@ -232,7 +244,7 @@ const FloorForm = ({
                         : undefined
                     }
                   />
-                  Tôi xác nhận thao tác với tầng này.
+                  {t('properties:iConfirmThisActionOnThisFloor')}
                 </label>
                 {command.errors.confirmation && (
                   <FieldError
@@ -245,7 +257,7 @@ const FloorForm = ({
           ) : (
             <>
               <PropertyField
-                label="Mã tầng"
+                label={t('properties:floorCode')}
                 name="code"
                 readOnly={mode !== 'create'}
                 maxLength={32}
@@ -256,7 +268,7 @@ const FloorForm = ({
                 }
               />
               <PropertyField
-                label="Tên tầng"
+                label={t('properties:floorName')}
                 name="name"
                 maxLength={200}
                 value={values.name}
@@ -266,9 +278,11 @@ const FloorForm = ({
                 }
               />
               <PropertyField
-                label="Thứ tự hiển thị"
+                label={t('common:displayOrder')}
                 name="displayOrder"
-                description="Danh sách hiện sắp xếp theo mã tầng."
+                description={t(
+                  'properties:theListIsCurrentlySortedByFloorCode',
+                )}
                 inputMode="numeric"
                 value={values.displayOrder}
                 error={command.errors.displayOrder}
@@ -283,14 +297,14 @@ const FloorForm = ({
       <HierarchyFormFooter modal={Boolean(close)}>
         {created && (
           <div role="status" className="space-y-2 py-3 text-sm">
-            <p>Đã tạo tầng. Tải lại dữ liệu đã lưu để tiếp tục.</p>
+            <p>{t('properties:floorCreatedReloadSavedDataToContinue')}</p>
             <Button
               type="button"
               variant="secondary"
               disabled={busy}
               onClick={recoverCreated}
             >
-              Tải lại dữ liệu tầng đã lưu
+              {t('properties:reloadSavedFloorData')}
             </Button>
           </div>
         )}
@@ -299,15 +313,15 @@ const FloorForm = ({
           unchanged={mode === 'edit' && !changes.changed}
           disabledReason={
             command.blocked || !allowed || stale || created
-              ? 'Cần kiểm tra lại dữ liệu và quyền thực hiện.'
+              ? t('properties:recheckDataAndPermissions')
               : undefined
           }
           submitLabel={
             mode === 'create'
-              ? 'Tạo tầng'
+              ? t('common:createFloor')
               : mode === 'edit'
-                ? 'Lưu thay đổi'
-                : 'Xác nhận'
+                ? t('common:saveChanges')
+                : t('common:confirm')
           }
           submitIcon={
             mode === 'create' ? (

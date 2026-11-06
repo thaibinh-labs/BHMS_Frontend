@@ -1,6 +1,7 @@
 import { HttpResponse, http } from 'msw';
 import { expect, test, vi } from 'vitest';
 
+import type { Language } from '@/lib/i18n/language';
 import { server } from '@/testing/mocks/server';
 
 import { createHttpClient } from './api-client';
@@ -174,4 +175,59 @@ test.each([
   const client = createHttpClient({ refreshBearerToken });
   await expect(client.post(path, {})).rejects.toMatchObject({ status: 401 });
   expect(refreshBearerToken).not.toHaveBeenCalled();
+});
+
+test('each dispatch reads the selected language for anonymous and authenticated clients', async () => {
+  let language: Language = 'vi';
+  const received: (string | null)[] = [];
+  server.use(
+    http.get('*/language-probe', ({ request }) => {
+      received.push(request.headers.get('Accept-Language'));
+
+      return HttpResponse.json({ ok: true });
+    }),
+  );
+  const anonymous = createHttpClient({}, () => language);
+  const authenticated = createHttpClient(
+    { getBearerToken: async () => 'synthetic-token' },
+    () => language,
+  );
+  await anonymous.get('/language-probe');
+  await authenticated.get('/language-probe');
+  language = 'en';
+  await anonymous.get('/language-probe');
+  await authenticated.get('/language-probe');
+  expect(received).toEqual(['vi', 'vi', 'en', 'en']);
+});
+
+test('authentication retry reads the current language and retains correlation identity', async () => {
+  let language: Language = 'vi';
+  const received: { language: string | null; correlation: string | null }[] =
+    [];
+  server.use(
+    http.post('*/language-retry', ({ request }) => {
+      received.push({
+        language: request.headers.get('Accept-Language'),
+        correlation: request.headers.get('X-Correlation-ID'),
+      });
+
+      return received.length === 1
+        ? new HttpResponse(null, { status: 401 })
+        : HttpResponse.json({ ok: true });
+    }),
+  );
+  const client = createHttpClient(
+    {
+      refreshBearerToken: async () => {
+        language = 'en';
+
+        return 'new-synthetic-token';
+      },
+    },
+    () => language,
+  );
+  await client.post('/language-retry', {});
+  expect(received.map((item) => item.language)).toEqual(['vi', 'en']);
+  expect(received[0].correlation).toBeTruthy();
+  expect(received[1].correlation).toBe(received[0].correlation);
 });

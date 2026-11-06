@@ -29,6 +29,7 @@ import { server } from '@/testing/mocks/server';
 import { render, screen, userEvent, waitFor } from '@/testing/test-utils';
 
 const NativeRequest = globalThis.Request;
+
 beforeAll(() =>
   vi.stubGlobal(
     'Request',
@@ -39,7 +40,9 @@ beforeAll(() =>
     },
   ),
 );
+
 afterAll(() => vi.stubGlobal('Request', NativeRequest));
+
 beforeEach(() => {
   useNotifications.setState(useNotifications.getInitialState(), true);
   resetMockSession();
@@ -47,11 +50,14 @@ beforeEach(() => {
   tokenStore.clear();
   sessionStorage.clear();
 });
+
 let unmountCurrent: (() => void) | undefined;
+
 afterEach(() => {
   unmountCurrent?.();
   tokenStore.clear();
 });
+
 let capturedClient: QueryClient;
 let capturedAuthority: PropertyContextValue;
 let capturedCommand: ReturnType<typeof usePropertyCommand>;
@@ -85,10 +91,13 @@ const mount = async (path: string, role = 'owner') => {
 };
 
 const p = fixtureIds.propertyA;
+
 const buildingPath = () =>
   `/app/properties/${p}/buildings/${mockBuildings[0].id}?propertyId=${p}`;
+
 const floorPath = () =>
   `${buildingPath().split('?')[0]}/floors/${mockFloors[0].id}?propertyId=${p}`;
+
 const seed = () =>
   mockFloors.push({
     id: crypto.randomUUID(),
@@ -244,7 +253,7 @@ test('pending Building write blocks duplicate submit and dismissal until authori
   await userEvent.type(dialog.getByLabelText('Tên tòa nhà'), 'Committed');
   await userEvent.click(dialog.getByRole('button', { name: 'Lưu thay đổi' }));
   await waitFor(() => expect(writes).toHaveBeenCalledTimes(1));
-  expect(dialog.getByRole('button', { name: 'Close dialog' })).toBeDisabled();
+  expect(dialog.getByRole('button', { name: 'Đóng hộp thoại' })).toBeDisabled();
   expect(dialog.getByLabelText('Tên tòa nhà')).toBeDisabled();
   fireEvent.submit(dialog.getByRole('form', { name: 'Chỉnh sửa tòa nhà' }));
   await userEvent.keyboard('{Escape}');
@@ -255,6 +264,7 @@ test('pending Building write blocks duplicate submit and dismissal until authori
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
   );
 });
+
 test('permission loss during Floor editing preserves the draft with one API notification and no write', async () => {
   seed();
   const writes = vi.fn();
@@ -285,6 +295,7 @@ test('permission loss during Floor editing preserves the draft with one API noti
   );
   server.events.removeAllListeners();
 });
+
 test.each(['building', 'floor'] as const)(
   'background %s refresh never overwrites draft or accepted revision',
   async (kind) => {
@@ -351,7 +362,8 @@ test('committed Floor save with failed refetch shows one warning and never repea
   ]);
   expect(useNotifications.getState().queue).toHaveLength(0);
 });
-test('server Floor order validation maps its wire field once and focuses the field', async () => {
+
+test('server Floor order validation preserves its message and focuses the mapped field', async () => {
   seed();
   server.use(
     http.put(
@@ -373,16 +385,16 @@ test('server Floor order validation maps its wire field once and focuses the fie
   await userEvent.clear(dialog.getByLabelText('Thứ tự hiển thị'));
   await userEvent.type(dialog.getByLabelText('Thứ tự hiển thị'), '8');
   await userEvent.click(dialog.getByRole('button', { name: 'Lưu thay đổi' }));
-  await dialog.findByText(
-    'Thứ tự hiển thị phải là số nguyên từ 0 đến 2147483647.',
-  );
+  await dialog.findByText('Choose a supported order.');
   expect(
-    dialog.queryByText('Choose a supported order.'),
+    dialog.queryByText(
+      'Thứ tự hiển thị phải là số nguyên từ 0 đến 2147483647.',
+    ),
   ).not.toBeInTheDocument();
   expect(dialog.getByLabelText('Thứ tự hiển thị')).toHaveFocus();
   expect(useNotifications.getState().notifications).toHaveLength(1);
   expect(useNotifications.getState().notifications[0].message).toBe(
-    'Thứ tự hiển thị phải là số nguyên từ 0 đến 2147483647.',
+    'Choose a supported order.',
   );
   expect(useNotifications.getState().queue).toHaveLength(0);
 });
@@ -547,7 +559,7 @@ test('Floor invalid integer/range inputs produce Vietnamese errors without write
     });
     await userEvent.click(dialog.getByRole('button', { name: 'Tạo tầng' }));
     expect(dialog.getByLabelText('Thứ tự hiển thị')).toHaveFocus();
-    expect(dialog.getByText(/Thứ tự hiển thị phải/)).toBeInTheDocument();
+    expect(dialog.getByRole('alert')).toBeInTheDocument();
     expect(writes).not.toHaveBeenCalled();
   }
 
@@ -595,7 +607,9 @@ test.each(createCases)(
     );
     await userEvent.click(dialog.getByRole('button', { name: `Tạo ${noun}` }));
     await waitFor(() => expect(writes).toHaveBeenCalledTimes(1));
-    expect(dialog.getByRole('button', { name: 'Close dialog' })).toBeDisabled();
+    expect(
+      dialog.getByRole('button', { name: 'Đóng hộp thoại' }),
+    ).toBeDisabled();
     expect(dialog.getByRole('button', { name: 'Hủy' })).toBeDisabled();
     await userEvent.keyboard('{Escape}');
     fireEvent.submit(dialog.getByRole('form'));

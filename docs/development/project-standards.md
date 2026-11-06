@@ -20,6 +20,44 @@ participate in tooling lint; generated output and raw templates do not.
 it explicitly on changed files. Keep related logic together and avoid unrelated
 formatting changes. Use `kebab-case` for files and source folders.
 
+Run `yarn format:check` to check maintained code or `yarn format:write` to format
+it. Both commands work from the repository root and from `apps`. The scope includes
+source, tests, stories, configuration, scripts and generator implementation,
+including the root package and CI workflow. Both commands use the same explicit
+Prettier configuration. Generated assets, lockfiles, contract snapshots and raw
+templates are excluded.
+CI checks formatting without rewriting files. Use the existing Prettier editor
+configuration for format-on-save.
+
+### Readability and logical spacing
+
+Use two-space indentation, single quotes, semicolons, trailing commas and the
+existing 80-column Prettier target. Preserve existing line endings. Prettier owns
+mechanical layout; ESLint enforces import separation and padding around block
+statements and before returns.
+
+- Separate imports from declarations and standalone functions from one another.
+  Keep related types and simple constants together.
+- Prefer imports, local types/constants, pure helpers, then the main export when
+  dependencies permit. Do not reorder initialization or side-effect imports to
+  achieve this layout.
+- Within components and hooks, separate context, state/refs, queries, derived
+  values, effects, handlers and the final return with one blank line where their
+  responsibility changes. Keep related declarations compact; do not insert a
+  blank line after every variable.
+- Preserve hook order, effect dependencies and execution order. Closely coupled
+  setup and synchronization may remain interleaved.
+- Name a dense expression or extract a local helper only when it exposes a
+  distinct responsibility. Function length alone is not a reason to split it.
+  Avoid generic abstractions, unnecessary memoization and new component wrappers.
+- Let Prettier lay out JSX. Preserve text spaces, element order, keys, refs and
+  accessibility attributes; do not add JSX comments or wrappers for spacing.
+
+Formatting and structural extractions should be reviewed separately. Readability
+cleanup must preserve behavior; record functional issues separately instead of
+silently fixing them. Use the testing guide's checks and existing workflow tests
+for any extraction, including keyboard/focus and localization behavior.
+
 [Application TypeScript](../../apps/tsconfig.json) covers `src`.
 [Tooling TypeScript](../../apps/tsconfig.tooling.json) covers E2E, Playwright,
 Vite and Storybook configuration. Type checks do not replace response validation,

@@ -1,194 +1,229 @@
+import { translate } from '@/lib/i18n/instance';
+import type { Translate } from '@/lib/i18n/resources';
+
 /** Presentation only. Exact wire codes and recorded evidence remain unchanged. */
-export const auditMessages: Record<string, Readonly<Record<string, string>>> = {
+export const auditMessages = (
+  t: Translate = translate,
+): Record<string, Readonly<Record<string, string>>> => ({
   actions: {
-    'room.create': 'Tạo phòng',
-    'room.update': 'Cập nhật phòng',
-    'room.deactivate': 'Ngưng hoạt động phòng',
-    'room.reactivate': 'Kích hoạt lại phòng',
-    'access.user.replace': 'Thay thế quyền truy cập người dùng',
-    'access.property.replace': 'Thay thế quyền truy cập khu trọ',
-    'access.development.reset': 'Đặt lại quyền truy cập phát triển',
-    'identity.user.create': 'Tạo người dùng',
-    'identity.user.profile.update': 'Cập nhật hồ sơ người dùng',
-    'identity.user.password.reset': 'Đặt lại mật khẩu người dùng',
-    'identity.user.password.change': 'Đổi mật khẩu',
-    'identity.bootstrap_owner': 'Khởi tạo chủ hệ thống',
-    'identity.user.status.set': 'Thay đổi trạng thái người dùng',
-    'access.role.create': 'Tạo vai trò',
-    'access.role.capabilities.set': 'Cập nhật quyền của vai trò',
-    'property.create': 'Tạo khu trọ',
-    'property.update': 'Cập nhật khu trọ',
-    'property.deactivate': 'Ngưng hoạt động khu trọ',
-    'property.reactivate': 'Kích hoạt lại khu trọ',
-    'building.create': 'Tạo tòa nhà',
-    'building.update': 'Cập nhật tòa nhà',
-    'building.deactivate': 'Ngưng hoạt động tòa nhà',
-    'building.reactivate': 'Kích hoạt lại tòa nhà',
-    'floor.create': 'Tạo tầng',
-    'floor.update': 'Cập nhật tầng',
-    'floor.deactivate': 'Ngưng hoạt động tầng',
-    'floor.reactivate': 'Kích hoạt lại tầng',
+    'room.create': t('common:createRoom'),
+    'room.update': t('audit:updateRoom'),
+    'room.deactivate': t('common:deactivateRoom'),
+    'room.reactivate': t('common:reactivateRoom'),
+    'access.user.replace': t('audit:replaceUserAccess'),
+    'access.property.replace': t('audit:replacePropertyAccess'),
+    'access.development.reset': t('audit:resetDevelopmentAccess'),
+    'identity.user.create': t('common:createUser'),
+    'identity.user.profile.update': t('audit:updateUserProfile'),
+    'identity.user.password.reset': t('audit:resetUserPassword'),
+    'identity.user.password.change': t('common:changePassword'),
+    'identity.bootstrap_owner': t('audit:bootstrapSystemOwner'),
+    'identity.user.status.set': t('audit:changeUserStatus'),
+    'access.role.create': t('common:createRole'),
+    'access.role.capabilities.set': t('audit:updateRoleCapabilities'),
+    'property.create': t('common:createProperty'),
+    'property.update': t('audit:updateProperty'),
+    'property.deactivate': t('common:deactivateProperty'),
+    'property.reactivate': t('common:reactivateProperty'),
+    'building.create': t('common:createBuilding'),
+    'building.update': t('audit:updateBuilding'),
+    'building.deactivate': t('common:deactivateBuilding'),
+    'building.reactivate': t('common:reactivateBuilding'),
+    'floor.create': t('common:createFloor'),
+    'floor.update': t('audit:updateFloor'),
+    'floor.deactivate': t('common:deactivateFloor'),
+    'floor.reactivate': t('common:reactivateFloor'),
   },
   resourceTypes: {
-    Role: 'Vai trò',
-    User: 'Người dùng',
-    Property: 'Khu trọ',
-    Building: 'Tòa nhà',
-    Floor: 'Tầng',
-    Room: 'Phòng',
+    Role: t('common:role'),
+    User: t('common:users'),
+    Property: t('common:property'),
+    Building: t('common:building'),
+    Floor: t('common:floor'),
+    Room: t('common:rooms'),
   },
-  outcomes: { Succeeded: 'Thành công', Denied: 'Bị từ chối' },
-  actorKinds: { User: 'Người dùng', System: 'Hệ thống' },
-};
+  outcomes: { Succeeded: t('audit:succeeded'), Denied: t('audit:denied') },
+  actorKinds: { User: t('common:users'), System: t('audit:system') },
+});
 
 type ChangeMessage = {
   label: string;
   values?: Readonly<Record<string, string>>;
 };
-const code = { label: 'Mã' };
-const name = { label: 'Tên' };
-const status = {
-  label: 'Trạng thái',
-  values: { active: 'Đang hoạt động', inactive: 'Ngưng hoạt động' },
-};
-const roomStatus = {
-  label: 'Trạng thái',
+
+const code = (t: Translate = translate) => ({ label: t('common:code') });
+
+const name = (t: Translate = translate) => ({ label: t('common:name') });
+
+const status = (t: Translate = translate) => ({
+  label: t('common:status'),
+  values: { active: t('audit:active'), inactive: t('common:inactive') },
+});
+
+const roomStatus = (t: Translate = translate) => ({
+  label: t('common:status'),
   values: {
-    available: 'Sẵn sàng cho thuê',
-    pending_move_in: 'Chờ nhận phòng',
-    occupied: 'Đang có người ở',
-    inactive: 'Ngưng hoạt động',
+    available: t('common:availableToRent'),
+    pending_move_in: t('common:pendingMoveIn'),
+    occupied: t('common:occupied'),
+    inactive: t('common:inactive'),
   },
-};
-const presence = { set: 'Có ghi nhận', unset: 'Không có nội dung' };
-const isActive = {
-  label: 'Trạng thái hoạt động',
-  values: { True: 'Đang hoạt động', False: 'Ngưng hoạt động' },
-};
-const isGlobalOwner = {
-  label: 'Chủ hệ thống',
-  values: { True: 'Có', False: 'Không' },
-};
-const assignments = { label: 'Phân công quyền truy cập' };
-const capabilities = { label: 'Quyền' };
+});
+
+const presence = (t: Translate = translate) => ({
+  set: t('audit:recorded'),
+  unset: t('audit:noContent'),
+});
+
+const isActive = (t: Translate = translate) => ({
+  label: t('audit:activeStatus'),
+  values: { True: t('audit:active'), False: t('common:inactive') },
+});
+
+const isGlobalOwner = (t: Translate = translate) => ({
+  label: t('common:systemOwner'),
+  values: { True: t('audit:yes'), False: t('audit:no') },
+});
+
+const assignments = (t: Translate = translate) => ({
+  label: t('audit:accessAssignments'),
+});
+
+const capabilities = (t: Translate = translate) => ({
+  label: t('common:capabilities'),
+});
 
 /** Only documented action/resource/field combinations receive value translations. */
-export const auditChangeMessages: Readonly<
+export const auditChangeMessages = (
+  t: Translate = translate,
+): Readonly<
   Record<
     string,
-    { resourceType: string; fields: Record<string, ChangeMessage> }
+    {
+      resourceType: string;
+      fields: Record<string, ChangeMessage>;
+    }
   >
-> = {
+> => ({
   'property.create': {
     resourceType: 'Property',
-    fields: { Code: code, Status: status },
+    fields: { Code: code(t), Status: status(t) },
   },
   'property.update': {
     resourceType: 'Property',
     fields: {
-      Name: name,
-      Address: { label: 'Địa chỉ', values: presence },
-      Description: { label: 'Mô tả', values: presence },
+      Name: name(t),
+      Address: { label: t('common:address'), values: presence(t) },
+      Description: { label: t('common:description'), values: presence(t) },
     },
   },
   'property.deactivate': {
     resourceType: 'Property',
-    fields: { Status: status },
+    fields: { Status: status(t) },
   },
   'property.reactivate': {
     resourceType: 'Property',
-    fields: { Status: status },
+    fields: { Status: status(t) },
   },
   'building.create': {
     resourceType: 'Building',
-    fields: { Code: code, Status: status },
+    fields: { Code: code(t), Status: status(t) },
   },
-  'building.update': { resourceType: 'Building', fields: { Name: name } },
+  'building.update': { resourceType: 'Building', fields: { Name: name(t) } },
   'building.deactivate': {
     resourceType: 'Building',
-    fields: { Status: status },
+    fields: { Status: status(t) },
   },
   'building.reactivate': {
     resourceType: 'Building',
-    fields: { Status: status },
+    fields: { Status: status(t) },
   },
   'floor.create': {
     resourceType: 'Floor',
-    fields: { Code: code, Status: status },
+    fields: { Code: code(t), Status: status(t) },
   },
   'floor.update': {
     resourceType: 'Floor',
-    fields: { Name: name, DisplayOrder: { label: 'Thứ tự hiển thị' } },
+    fields: {
+      Name: name(t),
+      DisplayOrder: { label: t('common:displayOrder') },
+    },
   },
-  'floor.deactivate': { resourceType: 'Floor', fields: { Status: status } },
-  'floor.reactivate': { resourceType: 'Floor', fields: { Status: status } },
+  'floor.deactivate': { resourceType: 'Floor', fields: { Status: status(t) } },
+  'floor.reactivate': { resourceType: 'Floor', fields: { Status: status(t) } },
   'room.create': {
     resourceType: 'Room',
-    fields: { Code: code, Status: roomStatus },
+    fields: { Code: code(t), Status: roomStatus(t) },
   },
   'room.update': {
     resourceType: 'Room',
     fields: {
-      TypeLabel: { label: 'Loại phòng' },
-      Area: { label: 'Diện tích' },
-      CurrentRentalAmount: { label: 'Giá thuê hiện tại' },
-      Capacity: { label: 'Sức chứa' },
-      BuildingId: { label: 'ID tòa nhà' },
-      FloorId: { label: 'ID tầng' },
+      TypeLabel: { label: t('common:roomType') },
+      Area: { label: t('common:area') },
+      CurrentRentalAmount: { label: t('audit:currentRent') },
+      Capacity: { label: t('common:capacity') },
+      BuildingId: { label: t('audit:buildingID') },
+      FloorId: { label: t('audit:floorID') },
     },
   },
-  'room.deactivate': { resourceType: 'Room', fields: { Status: roomStatus } },
-  'room.reactivate': { resourceType: 'Room', fields: { Status: roomStatus } },
+  'room.deactivate': {
+    resourceType: 'Room',
+    fields: { Status: roomStatus(t) },
+  },
+  'room.reactivate': {
+    resourceType: 'Room',
+    fields: { Status: roomStatus(t) },
+  },
   'identity.bootstrap_owner': {
     resourceType: 'User',
-    fields: { IsActive: isActive, Role: { label: 'Vai trò' } },
+    fields: { IsActive: isActive(t), Role: { label: t('common:role') } },
   },
   'identity.user.create': {
     resourceType: 'User',
     fields: {
-      IsActive: isActive,
-      IsGlobalOwner: isGlobalOwner,
+      IsActive: isActive(t),
+      IsGlobalOwner: isGlobalOwner(t),
       Profile: {
-        label: 'Hồ sơ',
-        values: { Created: 'Đã tạo (nội dung rút gọn)' },
+        label: t('audit:profile'),
+        values: { Created: t('audit:createdSummary') },
       },
-      Assignments: assignments,
+      Assignments: assignments(t),
     },
   },
   'identity.user.profile.update': {
     resourceType: 'User',
     fields: {
       DisplayName: {
-        label: 'Tên hiển thị',
-        values: { Changed: 'Đã thay đổi (nội dung rút gọn)' },
+        label: t('common:displayName'),
+        values: { Changed: t('audit:changedSummary') },
       },
     },
   },
   'identity.user.status.set': {
     resourceType: 'User',
-    fields: { IsActive: isActive },
+    fields: { IsActive: isActive(t) },
   },
   'access.user.replace': {
     resourceType: 'User',
-    fields: { IsGlobalOwner: isGlobalOwner, Assignments: assignments },
+    fields: { IsGlobalOwner: isGlobalOwner(t), Assignments: assignments(t) },
   },
   'access.property.replace': {
     resourceType: 'User',
     fields: {
-      RoleId: { label: 'Vai trò' },
-      Grants: { label: 'Quyền bổ sung' },
+      RoleId: { label: t('common:role') },
+      Grants: { label: t('common:extraCapabilities') },
     },
   },
   'access.development.reset': {
     resourceType: 'User',
-    fields: { DeactivatedStaffIds: { label: 'Nhân viên ngưng hoạt động' } },
+    fields: { DeactivatedStaffIds: { label: t('audit:inactiveStaffMember') } },
   },
   'access.role.create': {
     resourceType: 'Role',
-    fields: { Capabilities: capabilities },
+    fields: { Capabilities: capabilities(t) },
   },
   'access.role.capabilities.set': {
     resourceType: 'Role',
-    fields: { Capabilities: capabilities, IsActive: isActive },
+    fields: { Capabilities: capabilities(t), IsActive: isActive(t) },
   },
-};
+});

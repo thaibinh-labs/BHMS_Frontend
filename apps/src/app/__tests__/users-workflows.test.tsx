@@ -27,6 +27,7 @@ import { view, screen, userEvent, waitFor } from '@/testing/test-utils';
 
 const manager = fixtureActors.Manager.id;
 const NativeRequest = globalThis.Request;
+
 beforeAll(() =>
   vi.stubGlobal(
     'Request',
@@ -37,8 +38,10 @@ beforeAll(() =>
     },
   ),
 );
+
 afterAll(() => vi.stubGlobal('Request', NativeRequest));
 let unmount: (() => void) | undefined;
+
 beforeEach(() => {
   resetMockSession();
   resetAccessFixtures();
@@ -46,6 +49,7 @@ beforeEach(() => {
   sessionStorage.clear();
   useNotifications.setState(useNotifications.getInitialState(), true);
 });
+
 afterEach(() => {
   unmount?.();
   tokenStore.clear();
@@ -129,7 +133,7 @@ test.each([
     expect(invalid).toHaveAccessibleDescription(
       action === 'Tiếp tục'
         ? expect.stringContaining('Nhập email đăng nhập.')
-        : 'Thông tin chưa hợp lệ. Kiểm tra giá trị bắt buộc và giới hạn ký tự.',
+        : 'Thông tin này là bắt buộc.',
     );
     expect(
       screen.queryByText('Kiểm tra thông tin trước khi tiếp tục'),

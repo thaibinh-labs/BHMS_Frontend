@@ -15,24 +15,27 @@ import { propertyReturnHref } from '@/features/properties/navigation/property-re
 import { RoomDetailContent } from '@/features/properties/rooms/components/room-detail-content';
 import { RoomForm } from '@/features/properties/rooms/components/room-form';
 import { useRoomEditorEntry } from '@/features/properties/rooms/hooks/use-room-editor-entry';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 export const RoomList = ({ propertyId }: { propertyId: string }) => {
+  const t = useTranslate();
   const location = useLocation();
+
   const target = legacyRoomListHref(propertyId, location.search);
 
   return target ? (
     <Navigate replace to={target} />
   ) : (
     <PageShell
-      title="Phòng"
-      actions={[backToListAction(roomsHref(propertyId))]}
+      title={t('common:rooms')}
+      actions={[backToListAction(roomsHref(propertyId), t)]}
     >
       <EmptyState
-        title="Bộ lọc phòng không hợp lệ"
-        description="Trở về khu trọ để chọn lại bộ lọc."
+        title={t('properties:invalidRoomFilters')}
+        description={t('properties:returnToThePropertyToChooseFiltersAgain')}
       />
     </PageShell>
   );
@@ -45,16 +48,20 @@ export const RoomDetail = ({
   propertyId: string;
   id: string;
 }) => {
+  const t = useTranslate();
   const context = usePropertyContext();
   const { actor } = useSession();
   const location = useLocation();
   const entry = useRoomEditorEntry(propertyId, id);
+
   const { opening, open } = entry;
+
   const query = useQuery({
     queryKey: hierarchyKeys.room(actor, propertyId, id),
     queryFn: ({ signal }) => roomsApi.detail(propertyId, id, signal),
     enabled: context.can('property.read'),
   });
+
   const item = query.data;
   const back = propertyReturnHref(
     location.search,
@@ -64,27 +71,31 @@ export const RoomDetail = ({
 
   return (
     <PageShell
-      title={item ? `Phòng ${item.code}` : 'Chi tiết phòng'}
+      title={
+        item
+          ? t('properties:roomValue', { v0: item.code })
+          : t('common:roomDetails')
+      }
       headingPresentation="compact"
       breadcrumbs={[
         { label: 'BHMS', href: '/app' },
-        { label: 'Khu trọ và phòng', href: '/app/properties' },
+        { label: t('common:propertiesAndRooms'), href: '/app/properties' },
         {
-          label: context.property?.name ?? 'Khu trọ',
+          label: context.property?.name ?? t('common:property'),
           href: propertyHref(propertyId),
         },
-        { label: 'Phòng', href: roomsHref(propertyId) },
-        { label: item?.code ?? 'Chi tiết' },
+        { label: t('common:rooms'), href: roomsHref(propertyId) },
+        { label: item?.code ?? t('properties:details') },
       ]}
       actions={[
-        backToListAction(back),
+        backToListAction(back, t),
         ...(item && !query.isError && context.can('property.manage')
           ? [
               {
                 id: 'edit',
                 kind: 'command' as const,
-                label: 'Chỉnh sửa phòng',
-                shortLabel: 'Chỉnh sửa',
+                label: t('properties:editRoom'),
+                shortLabel: t('common:edit'),
                 icon: <Pencil aria-hidden="true" />,
                 priority: 'primary' as const,
                 pending: opening,
@@ -97,8 +108,8 @@ export const RoomDetail = ({
                       kind: 'command' as const,
                       label:
                         item.status === 'available'
-                          ? 'Ngưng hoạt động'
-                          : 'Kích hoạt lại',
+                          ? t('common:inactive')
+                          : t('common:reactivate'),
                       icon:
                         item.status === 'available' ? (
                           <CirclePause aria-hidden="true" />
@@ -121,8 +132,8 @@ export const RoomDetail = ({
               {
                 id: 'audit',
                 kind: 'link' as const,
-                label: 'Lịch sử thao tác',
-                shortLabel: 'Lịch sử',
+                label: t('common:activityHistory'),
+                shortLabel: t('common:history'),
                 icon: <History aria-hidden="true" />,
                 to: auditEntry(
                   propertyId,
@@ -161,16 +172,20 @@ export const RoomDetail = ({
   );
 };
 
-export const RoomCreate = ({ propertyId }: { propertyId: string }) => (
-  <PageShell
-    title="Tạo phòng"
-    breadcrumbs={[
-      { label: 'BHMS', href: '/app' },
-      { label: 'Phòng', href: roomsHref(propertyId) },
-      { label: 'Tạo phòng' },
-    ]}
-    actions={[backToListAction(roomsHref(propertyId))]}
-  >
-    <RoomForm propertyId={propertyId} mode="create" />
-  </PageShell>
-);
+export const RoomCreate = ({ propertyId }: { propertyId: string }) => {
+  const t = useTranslate();
+
+  return (
+    <PageShell
+      title={t('common:createRoom')}
+      breadcrumbs={[
+        { label: 'BHMS', href: '/app' },
+        { label: t('common:rooms'), href: roomsHref(propertyId) },
+        { label: t('common:createRoom') },
+      ]}
+      actions={[backToListAction(roomsHref(propertyId), t)]}
+    >
+      <RoomForm propertyId={propertyId} mode="create" />
+    </PageShell>
+  );
+};

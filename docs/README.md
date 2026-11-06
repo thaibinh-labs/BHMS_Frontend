@@ -48,6 +48,8 @@ Application structure and architectural decisions.
 - [adr-001-retain-react-vite-architecture](architecture/adr-001-retain-react-vite-architecture.md)
 - [api-layer](architecture/api-layer.md)
 - [application-overview](architecture/application-overview.md)
+- [frontend-localization](architecture/frontend-localization.md) — language, validation, formatting, and extension policy.
+- [frontend-localization-verification](evidence/frontend-localization-verification.md) — executed checks and acceptance boundaries.
 - [error-handling](architecture/error-handling.md)
 - [module-boundaries](architecture/module-boundaries.md) — application composition, feature collaboration interfaces, and enforcement checks.
 - [project-structure](architecture/project-structure.md)
@@ -162,6 +164,8 @@ Dated results and limitations; historical passes do not establish current live a
 - [structure-explorer-final-polish-verification](evidence/structure-explorer-final-polish-verification.md) — code/type/status tiles, Floor Tabs, correct empty states and compact Building filters.
 - [structure-multiple-building-verification](evidence/structure-multiple-building-verification.md) — independent open Buildings, automatic Floor selection, direct status filtering and compatible navigation state.
 - [room-workspace-phase-3-verification](evidence/room-workspace-phase-3-verification.md) — optional scope navigation, Room preview/editor, consecutive creation and execution evidence.
+
+- [Frontend readability verification](evidence/frontend-readability-verification.md) — formatting rules, targeted extractions and verification evidence.
 
 ### Historical records — `archive/`
 

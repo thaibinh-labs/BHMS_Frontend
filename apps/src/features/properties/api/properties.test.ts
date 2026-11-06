@@ -46,7 +46,7 @@ test('wrong Property access never replaces a valid cached document or exposes th
       kind: 'unexpected',
       status: null,
       code: 'invalid_response',
-      title: 'Dữ liệu phản hồi không hợp lệ',
+      title: 'Invalid response data',
       fieldErrors: {},
     });
     expect(client.getQueryData(queryKey)).toEqual(access);

@@ -1,19 +1,26 @@
 import { UnavailableState } from '@/components/states';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 
 export const AuditUnavailable = () => {
+  const t = useTranslate();
   const { property } = usePropertyContext();
 
   return (
     <>
-      <p aria-label="Phạm vi nhật ký" className="text-sm text-muted-foreground">
+      <p
+        aria-label={t('audit:auditScope')}
+        className="text-sm text-muted-foreground"
+      >
         {property
           ? `${property.code} · ${property.name}`
-          : 'Quản trị toàn hệ thống'}
+          : t('common:systemAdministration')}
       </p>
       <UnavailableState
-        title="Nhật ký chưa khả dụng"
-        description="Chưa hỗ trợ tra cứu lịch sử thao tác. Các thay đổi vẫn được hệ thống ghi nhận."
+        title={t('audit:auditLogUnavailable')}
+        description={t(
+          'audit:activityHistoryLookupIsNotSupportedYetChangesAreStill',
+        )}
       />
     </>
   );

@@ -1,6 +1,7 @@
 import * as React from 'react';
 
 import { useDisclosure } from '@/hooks/use-disclosure';
+import { useTranslate } from '@/lib/i18n/instance';
 
 import { Button } from '../button';
 import {
@@ -27,7 +28,9 @@ export const FormDrawer = ({
   triggerButton,
   submitButton,
 }: FormDrawerProps) => {
+  const t = useTranslate();
   const { close, open, isOpen } = useDisclosure();
+
   React.useEffect(() => {
     if (isDone) close();
   }, [isDone, close]);
@@ -47,7 +50,7 @@ export const FormDrawer = ({
         </div>
         <SheetFooter>
           <Button variant="secondary" type="button" onClick={close}>
-            Hủy
+            {t('common:cancel')}
           </Button>
           {submitButton}
         </SheetFooter>

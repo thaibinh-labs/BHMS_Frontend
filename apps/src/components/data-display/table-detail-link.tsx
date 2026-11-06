@@ -9,15 +9,20 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useTranslate } from '@/lib/i18n/instance';
 
 /** Compact, accessible detail navigation for DataTable action columns. */
 export const TableDetailLink = ({
   to,
   label,
+  focusIdentity,
 }: {
   to: string;
   label: string;
+  focusIdentity?: string;
 }) => {
+  const t = useTranslate();
+
   const [open, setOpen] = useState(false);
   const keyboardFocused = useRef(false);
   const pointerFocus = useRef(false);
@@ -39,6 +44,7 @@ export const TableDetailLink = ({
       >
         <TooltipTrigger asChild>
           <Link
+            data-audit-focus={focusIdentity}
             className="group inline-flex size-touch shrink-0 items-center justify-center rounded-control text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             to={to}
             aria-label={label}
@@ -60,7 +66,7 @@ export const TableDetailLink = ({
             </IconHoverUnderline>
           </Link>
         </TooltipTrigger>
-        <TooltipContent>Xem chi tiết</TooltipContent>
+        <TooltipContent>{t('common:viewDetails')}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
   );

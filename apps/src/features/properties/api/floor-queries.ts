@@ -50,7 +50,11 @@ export const floorsApi = {
   create: async (
     propertyId: string,
     buildingId: string,
-    input: { code: string; name: string; displayOrder: number | null },
+    input: {
+      code: string;
+      name: string;
+      displayOrder: number | null;
+    },
   ) =>
     parseHierarchy(
       floorSchema,
@@ -64,7 +68,11 @@ export const floorsApi = {
     propertyId: string,
     buildingId: string,
     id: string,
-    input: { name: string; displayOrder: number | null; version: number },
+    input: {
+      name: string;
+      displayOrder: number | null;
+      version: number;
+    },
   ) =>
     parseHierarchy(
       floorSchema,

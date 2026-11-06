@@ -6,6 +6,7 @@ import {
   notifyApiError,
   type FeedbackContext,
 } from '@/components/ui/notifications';
+import { useTranslate } from '@/lib/i18n/instance';
 
 import type { ApiError } from './api-error';
 
@@ -14,16 +15,21 @@ export const useOperationFeedback = ({
   actorId,
   resource,
   refresh,
-}: FeedbackContext & { refresh: () => Promise<unknown> }) => {
+}: FeedbackContext & {
+  refresh: () => Promise<unknown>;
+}) => {
+  const t = useTranslate();
+
   const [error, setError] = React.useState<ApiError | null>(null);
   const [refreshFailed, setRefreshFailed] = React.useState(false);
   const [isRecovering, setIsRecovering] = React.useState(false);
   const recovering = React.useRef(false);
+
   const context = { actorId, resource };
 
   const fail = (cause: unknown) => {
-    setError(normalizeFeedbackError(cause));
-    notifyApiError(cause, context);
+    setError(normalizeFeedbackError(cause, t));
+    notifyApiError(cause, context, t);
   };
 
   const afterSave = async () => {
@@ -32,16 +38,17 @@ export const useOperationFeedback = ({
     try {
       await refresh();
       setRefreshFailed(false);
-      notify({ type: 'success', title: 'Đã lưu thay đổi.', ...context });
+      notify({ type: 'success', title: t('common:changesSaved'), ...context });
 
       return true;
     } catch {
       setRefreshFailed(true);
       notify({
         type: 'warning',
-        title: 'Đã lưu thay đổi.',
-        message:
-          'Không thể xác thực lại dữ liệu và quyền truy cập. Hãy tải lại trước khi tiếp tục.',
+        title: t('common:changesSaved'),
+        message: t(
+          'common:couldNotRevalidateDataAndAccessReloadBeforeContinuing',
+        ),
         ...context,
       });
 
@@ -60,7 +67,7 @@ export const useOperationFeedback = ({
       setRefreshFailed(false);
     } catch (cause) {
       setRefreshFailed(true);
-      notifyApiError(cause, context);
+      notifyApiError(cause, context, t);
     } finally {
       recovering.current = false;
       setIsRecovering(false);

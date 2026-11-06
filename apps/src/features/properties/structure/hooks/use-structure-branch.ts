@@ -19,8 +19,10 @@ export const useStructureBranch = (
 ) => {
   const context = usePropertyContext();
   const { actor } = useSession();
+
   const input = search.branchInput(building.id);
   const floorId = input.structureFloorId ?? '';
+
   const filters = useHierarchyFilters(
     floorFilterKeys,
     building.id,
@@ -32,6 +34,7 @@ export const useStructureBranch = (
     filters.input,
     search.valid && filters.valid && context.can('property.read'),
   );
+
   const floor = useQuery({
     queryKey: hierarchyKeys.floor(
       actor,
@@ -43,13 +46,17 @@ export const useStructureBranch = (
       floorsApi.detail(building.propertyId, building.id, floorId, signal),
     enabled: search.valid && Boolean(floorId) && context.can('property.read'),
   });
+
   const active =
     context.property?.status === 'active' && building.status === 'active';
+
   const [roomsReady, setRoomsReady] = React.useState('');
+
   const roomReady = React.useCallback(
     (value: boolean) => setRoomsReady(value ? floorId : ''),
     [floorId],
   );
+
   const floorReady = Boolean(floor.data || floor.error);
   const empty =
     floors.ready &&
@@ -59,7 +66,12 @@ export const useStructureBranch = (
     !filters.input.status;
   const firstFloor = floors.items[0]?.id;
   const missingFloor =
-    (floor.error as { status?: number } | null)?.status === 404;
+    (
+      floor.error as {
+        status?: number;
+      } | null
+    )?.status === 404;
+
   React.useEffect(() => {
     if (
       (!floorId || missingFloor) &&
@@ -78,6 +90,7 @@ export const useStructureBranch = (
     building.id,
     search,
   ]);
+
   React.useEffect(() => {
     ready(
       floors.ready &&

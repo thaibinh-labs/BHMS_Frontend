@@ -1,21 +1,30 @@
 import * as React from 'react';
 
 import { Button } from '@/components/ui/button';
+import { useTranslate } from '@/lib/i18n/instance';
 
-type WindowData = { pages: { items: { id: string }[] }[] };
+type WindowData = {
+  pages: {
+    items: {
+      id: string;
+    }[];
+  }[];
+};
 export type StructureProgress = {
   hasNextPage: boolean;
   hasPreviousPage: boolean;
   isFetching: boolean;
   isFetchNextPageError: boolean;
   isFetchPreviousPageError: boolean;
-  fetchNextPage: (options: {
-    cancelRefetch: boolean;
-  }) => Promise<{ data?: WindowData }>;
-  fetchPreviousPage: (options: {
-    cancelRefetch: boolean;
-  }) => Promise<{ data?: WindowData }>;
-  items: { id: string }[];
+  fetchNextPage: (options: { cancelRefetch: boolean }) => Promise<{
+    data?: WindowData;
+  }>;
+  fetchPreviousPage: (options: { cancelRefetch: boolean }) => Promise<{
+    data?: WindowData;
+  }>;
+  items: {
+    id: string;
+  }[];
   blocked: boolean;
 };
 
@@ -26,6 +35,8 @@ export const StructureLoadMore = ({
   query: StructureProgress;
   label: string;
 }) => {
+  const t = useTranslate();
+
   const lock = React.useRef(false);
   const [announcement, setAnnouncement] = React.useState('');
 
@@ -57,7 +68,9 @@ export const StructureLoadMore = ({
           .filter((item) => !known.has(item.id)) ?? [];
       setAnnouncement(
         added.length
-          ? `Đã tải thêm ${new Set(added.map((item) => item.id)).size} mục.`
+          ? t('properties:loadedValueMoreItems', {
+              v0: new Set(added.map((item) => item.id)).size,
+            })
           : '',
       );
       window.requestAnimationFrame(() =>
@@ -100,8 +113,8 @@ export const StructureLoadMore = ({
               onClick={(event) => void load(event, true)}
             >
               {query.isFetchPreviousPageError
-                ? 'Thử tải các mục trước'
-                : 'Tải các mục trước'}
+                ? t('properties:retryLoadingPreviousItems')
+                : t('properties:loadPreviousItems')}
             </Button>
           )}
           {query.hasNextPage && (
@@ -109,9 +122,11 @@ export const StructureLoadMore = ({
               variant="ghost"
               isLoading={query.isFetching}
               onClick={(event) => void load(event, false)}
-              aria-label={`${query.isFetchNextPageError ? 'Thử tải thêm' : 'Xem thêm'} ${label}`}
+              aria-label={`${query.isFetchNextPageError ? t('common:retryLoadingMore') : t('properties:showMore')} ${label}`}
             >
-              {query.isFetchNextPageError ? 'Thử tải thêm' : 'Xem thêm'}
+              {query.isFetchNextPageError
+                ? t('common:retryLoadingMore')
+                : t('properties:showMore')}
             </Button>
           )}
         </div>

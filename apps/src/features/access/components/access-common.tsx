@@ -9,6 +9,7 @@ import {
   FormDialogFooter,
   confirmationFooterClassName,
 } from '@/components/ui/dialog';
+import { useTranslate } from '@/lib/i18n/instance';
 
 import type { Capability } from '../api/access-contracts';
 import { capabilityLabel } from '../lib/access-policy';
@@ -19,12 +20,16 @@ import {
   permissionsInGroup,
 } from '../lib/permission-groups';
 
-export const MissingRecord = () => (
-  <EmptyState
-    title="Không tìm thấy dữ liệu"
-    description="Dữ liệu không tồn tại hoặc không nằm trong phạm vi truy cập."
-  />
-);
+export const MissingRecord = () => {
+  const t = useTranslate();
+
+  return (
+    <EmptyState
+      title={t('common:dataNotFound')}
+      description={t('access:theDataDoesNotExistOrIsOutsideYourAccess')}
+    />
+  );
+};
 
 export const PermissionPicker = ({
   metadata,
@@ -49,7 +54,10 @@ export const PermissionPicker = ({
   describedBy?: string;
   onChange: (keys: string[]) => void;
 }) => {
+  const t = useTranslate();
+
   const pickerId = React.useId();
+
   const options = React.useMemo(
     () =>
       additionalOnly
@@ -75,16 +83,21 @@ export const PermissionPicker = ({
       ),
     [baseline, groups, options, value],
   );
+
   const [openGroups, setOpenGroups] =
     React.useState<Set<string>>(initiallyOpen);
+
   const groupSignature = groups.join('|');
+
   const initializedGroups = React.useRef('');
+
   React.useEffect(() => {
     if (groupSignature && initializedGroups.current !== groupSignature) {
       initializedGroups.current = groupSignature;
       setOpenGroups(initiallyOpen);
     }
   }, [groupSignature, initiallyOpen]);
+
   const renderModules = (items: readonly Capability[]) => (
     <div
       className={
@@ -96,7 +109,7 @@ export const PermissionPicker = ({
       {[...new Set(items.map((item) => item.module))].map((module) => (
         <fieldset key={module} className="min-w-0 border-0 p-0">
           <legend className="mb-2 text-sm font-medium">
-            {permissionModuleLabel(module)}
+            {permissionModuleLabel(module, t)}
           </legend>
           <div
             className={
@@ -112,7 +125,7 @@ export const PermissionPicker = ({
                   (inherited && !additionalOnly) ||
                   locked.includes(item.key) ||
                   (!ceiling.includes(item.key) && !value.includes(item.key));
-                const label = capabilityLabel(item);
+                const label = capabilityLabel(item, t);
                 const labelId = `${pickerId}-permission-${item.key.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
                 const keyId = `${labelId}-key`;
 
@@ -159,9 +172,9 @@ export const PermissionPicker = ({
                           <span className="text-xs text-muted-foreground">
                             {inherited
                               ? additionalOnly
-                                ? 'Đã có từ vai trò'
-                                : 'Từ vai trò'
-                              : 'Không thể thay đổi'}
+                                ? t('access:alreadyGrantedByRole')
+                                : t('access:fromRole')
+                              : t('access:cannotChange')}
                           </span>
                         )}
                       </span>
@@ -173,12 +186,14 @@ export const PermissionPicker = ({
                           type="button"
                           variant="outline"
                           disabled={disabled}
-                          aria-label={`Gỡ quyền bổ sung ${item.key}`}
+                          aria-label={t('access:removeExtraCapabilityValue', {
+                            v0: item.key,
+                          })}
                           onClick={() =>
                             onChange(value.filter((key) => key !== item.key))
                           }
                         >
-                          Gỡ quyền bổ sung
+                          {t('access:removeExtraCapability')}
                         </Button>
                       )}
                   </div>
@@ -189,6 +204,7 @@ export const PermissionPicker = ({
       ))}
     </div>
   );
+
   if (additionalOnly) return renderModules(options);
 
   return (
@@ -213,7 +229,7 @@ export const PermissionPicker = ({
           >
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-control p-2 text-section-title outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
               <span className="min-w-0 truncate">
-                {permissionGroupLabel(group)}
+                {permissionGroupLabel(group, t)}
               </span>
               <span className="shrink-0 rounded-supporting bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
                 {selected}/{items.length}
@@ -227,15 +243,18 @@ export const PermissionPicker = ({
   );
 };
 
-export const UnknownPermissions = ({ keys }: { keys: readonly string[] }) =>
-  keys.length ? (
+export const UnknownPermissions = ({ keys }: { keys: readonly string[] }) => {
+  const t = useTranslate();
+
+  return keys.length ? (
     <div
       role="status"
       className="space-y-2 rounded-card border border-warning p-3 text-sm"
     >
       <p>
-        Có quyền chưa được nhận diện. Chỉ được xem cho đến khi danh mục quyền
-        được đồng bộ.
+        {t(
+          'access:someCapabilitiesAreUnrecognizedViewingOnlyUntilTheCapabilityCatalog',
+        )}
       </p>
       <ul className="space-y-1">
         {keys.map((key) => (
@@ -246,6 +265,7 @@ export const UnknownPermissions = ({ keys }: { keys: readonly string[] }) =>
       </ul>
     </div>
   ) : null;
+};
 
 export const ConfirmChange = ({
   open,
@@ -261,37 +281,40 @@ export const ConfirmChange = ({
   description?: React.ReactNode;
   onCancel: () => void;
   onConfirm: () => void;
-}) => (
-  <FormDialog
-    role="alertdialog"
-    title={title}
-    description={
-      description ??
-      'Thay đổi có thể thu hồi quyền truy cập và yêu cầu người dùng đăng nhập lại.'
-    }
-    open={open}
-    busy={busy}
-    close={onCancel}
-  >
-    <FormDialogFooter className={confirmationFooterClassName}>
-      <Button
-        type="button"
-        variant="outline"
-        disabled={busy}
-        onClick={onCancel}
-      >
-        Hủy
-      </Button>
-      <Button
-        type="button"
-        variant="destructive"
-        icon={<ShieldAlert aria-hidden="true" className="size-4" />}
-        disabled={busy}
-        isLoading={busy}
-        onClick={onConfirm}
-      >
-        Xác nhận
-      </Button>
-    </FormDialogFooter>
-  </FormDialog>
-);
+}) => {
+  const t = useTranslate();
+
+  return (
+    <FormDialog
+      role="alertdialog"
+      title={title}
+      description={
+        description ?? t('access:changesMayRevokeAccessAndRequireTheUserToSign')
+      }
+      open={open}
+      busy={busy}
+      close={onCancel}
+    >
+      <FormDialogFooter className={confirmationFooterClassName}>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={busy}
+          onClick={onCancel}
+        >
+          {t('common:cancel')}
+        </Button>
+        <Button
+          type="button"
+          variant="destructive"
+          icon={<ShieldAlert aria-hidden="true" className="size-4" />}
+          disabled={busy}
+          isLoading={busy}
+          onClick={onConfirm}
+        >
+          {t('common:confirm')}
+        </Button>
+      </FormDialogFooter>
+    </FormDialog>
+  );
+};

@@ -28,6 +28,7 @@ const propertyLayers = [
   'structure',
   'property',
 ];
+
 const propertyZones = propertyLayers.flatMap((consumer, index) =>
   propertyLayers.slice(index + 1).map((provider) => ({
     target: `./src/features/properties/${consumer}`,
@@ -39,6 +40,16 @@ const propertyZones = propertyLayers.flatMap((consumer, index) =>
 
 exports.architectureZones = [
   ...propertyZones,
+  {
+    target: './src/lib/i18n',
+    from: [
+      './src/app',
+      './src/features',
+      './src/lib/api-client.ts',
+      './src/lib/react-query.ts',
+      './src/lib/session',
+    ],
+  },
   { target: './src/features', from: './src/app' },
   {
     target: [

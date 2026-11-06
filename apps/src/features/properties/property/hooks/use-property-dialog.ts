@@ -9,6 +9,7 @@ import { propertiesApi } from '@/features/properties/api/properties';
 import type { Property } from '@/features/properties/api/property-contracts';
 import { usePropertyCommand } from '@/features/properties/shared/hooks/use-property-command';
 import { useFormChanges } from '@/lib/form-changes';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 import { useDirtyForm } from '@/lib/unsaved-changes';
@@ -26,18 +27,22 @@ export const usePropertyDialog = ({
   close: () => void;
   committed: (next: Property) => void;
 }) => {
+  const t = useTranslate();
   const { actor } = useSession();
   const context = usePropertyContext();
   const command = usePropertyCommand({
     authority: mode === 'lifecycle' ? 'global-property' : 'property-manage',
   });
+
   const [snapshot, setSnapshot] = React.useState(initial);
   const [values, setValues] = React.useState<PropertyCreateInput>(initial);
   const [reason, setReason] = React.useState('');
   const [confirmed, setConfirmed] = React.useState(false);
+
   const busy = command.busy || command.isRecovering;
 
   const changes = useFormChanges({ values, initialValues: initial, project });
+
   const dirty = changes.changed || Boolean(reason) || confirmed;
   const stale = context.property?.version !== snapshot.version;
   const permitted =
@@ -47,6 +52,7 @@ export const usePropertyDialog = ({
             actor.globalCapabilities.includes('property.create'),
         )
       : context.can('property.manage');
+
   useDirtyForm(dirty, busy);
 
   const requestClose = () => {
@@ -56,10 +62,10 @@ export const usePropertyDialog = ({
 
   const title =
     mode === 'edit'
-      ? 'Chỉnh sửa khu trọ'
+      ? t('properties:editProperty')
       : snapshot.status === 'active'
-        ? 'Ngưng hoạt động khu trọ'
-        : 'Kích hoạt lại khu trọ';
+        ? t('common:deactivateProperty')
+        : t('common:reactivateProperty');
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -75,7 +81,7 @@ export const usePropertyDialog = ({
 
     if (mode === 'lifecycle' && !confirmed) {
       command.setErrors({
-        confirmation: 'Xác nhận thao tác trước khi tiếp tục.',
+        confirmation: t('properties:confirmTheActionBeforeContinuing'),
       });
 
       return;

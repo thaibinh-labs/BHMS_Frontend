@@ -10,6 +10,7 @@ import {
   auditFieldErrors,
   type AuditFilters as Filters,
 } from '@/lib/audit-search';
+import { useTranslate, useLanguage } from '@/lib/i18n/instance';
 
 import { auditDate, auditFilterLabels } from '../lib/audit-filters';
 import { auditLabel } from '../lib/audit-presentation';
@@ -21,6 +22,8 @@ import { AuditResourceIdentity } from './audit-resource-identity';
 import { AuditResults } from './audit-results';
 
 export const AuditWorkspace = () => {
+  const t = useTranslate();
+  const language = useLanguage();
   const {
     location,
     history,
@@ -32,10 +35,17 @@ export const AuditWorkspace = () => {
     resetBaseline,
     listPosition,
   } = useAuditInvestigation();
+
   const workspace = React.useRef<HTMLDivElement>(null);
   const results = React.useRef<HTMLElement>(null);
+
   const fingerprint = JSON.stringify([location.range, location.filters]);
-  const chipFocus = React.useRef<{ next?: string; field: string } | null>(null);
+
+  const chipFocus = React.useRef<{
+    next?: string;
+    field: string;
+  } | null>(null);
+
   React.useLayoutEffect(() => {
     const pending = chipFocus.current;
     if (!pending) return;
@@ -57,6 +67,7 @@ export const AuditWorkspace = () => {
       : fallback;
     (next ?? visibleFallback)?.focus();
   }, [fingerprint]);
+
   React.useLayoutEffect(() => {
     const scroller = document.scrollingElement ?? document.documentElement;
     const currentWorkspace = workspace.current;
@@ -71,7 +82,7 @@ export const AuditWorkspace = () => {
       ).find(
         (item) =>
           item.getAttribute('href') === saved.href &&
-          (item.getAttribute('aria-label') ?? undefined) === saved.label,
+          (item.dataset.auditFocus ?? undefined) === saved.action,
       );
       link?.focus({ preventScroll: true });
       scroller.scrollTop = saved.top;
@@ -93,13 +104,14 @@ export const AuditWorkspace = () => {
           active instanceof HTMLAnchorElement
             ? active.getAttribute('href') ?? undefined
             : undefined,
-        label:
+        action:
           active instanceof HTMLAnchorElement
-            ? active.getAttribute('aria-label') ?? undefined
+            ? active.dataset.auditFocus
             : undefined,
       };
     };
   }, [fingerprint, listPosition]);
+
   const serverErrors = React.useMemo(
     () =>
       history.error?.status === 400 && !history.cursorFailed
@@ -151,9 +163,9 @@ export const AuditWorkspace = () => {
     if (key === 'actorId')
       return names[value] && !uuidSchema.safeParse(names[value]).success
         ? names[value]
-        : 'Tác nhân đã chọn';
+        : t('audit:selectedActor');
     if (key === 'workflowReference' && uuidSchema.safeParse(value).success)
-      return 'Luồng đã chọn';
+      return t('audit:selectedWorkflow');
     const type =
       key === 'action'
         ? 'actions'
@@ -165,7 +177,7 @@ export const AuditWorkspace = () => {
               ? 'outcomes'
               : undefined;
 
-    return type ? auditLabel(history.metadata.data, type, value) : value;
+    return type ? auditLabel(history.metadata.data, type, value, t) : value;
   };
 
   const appliedFilters = Object.entries(location.filters).filter(
@@ -186,16 +198,19 @@ export const AuditWorkspace = () => {
 
   return (
     <PageShell
-      title="Nhật ký"
-      breadcrumbs={[{ label: 'BHMS', href: '/app' }, { label: 'Nhật ký' }]}
+      title={t('common:auditLog')}
+      breadcrumbs={[
+        { label: 'BHMS', href: '/app' },
+        { label: t('common:auditLog') },
+      ]}
       actions={
         location.returnTo
           ? [
               {
                 id: 'return-resource',
                 kind: 'link',
-                label: 'Quay lại tài nguyên',
-                shortLabel: 'Quay lại',
+                label: t('audit:backToResource'),
+                shortLabel: t('common:back'),
                 icon: <ArrowLeft aria-hidden="true" />,
                 to: location.returnTo,
               },
@@ -227,7 +242,7 @@ export const AuditWorkspace = () => {
                   (appliedFilters.length > 0 ||
                     location.range === 'custom') && (
                     <div
-                      aria-label="Bộ lọc đã áp dụng"
+                      aria-label={t('audit:appliedFilters')}
                       className="flex flex-wrap gap-1.5"
                     >
                       {appliedFilters.map(([key, value]) =>
@@ -239,6 +254,7 @@ export const AuditWorkspace = () => {
                               history.metadata.data,
                               'resourceTypes',
                               resourceSelection.type,
+                              t,
                             )}
                             onEdit={editResourceId}
                             onRemove={() => remove('resourceId')}
@@ -254,13 +270,14 @@ export const AuditWorkspace = () => {
                           >
                             <span className="min-w-0 break-all">
                               {key === 'resourceId'
-                                ? 'Tài nguyên'
-                                : auditFilterLabels[key as keyof Filters]}
+                                ? t('audit:resource')
+                                : auditFilterLabels(t)[key as keyof Filters]}
                               : {filterValue(key, String(value))}
                             </span>
                             <X aria-hidden="true" className="size-3 shrink-0" />
                             <span className="sr-only">
-                              Xóa {auditFilterLabels[key as keyof Filters]}
+                              {t('audit:clear') + ' '}
+                              {auditFilterLabels(t)[key as keyof Filters]}
                             </span>
                           </Button>
                         ),
@@ -274,11 +291,11 @@ export const AuditWorkspace = () => {
                           onClick={() => remove('period')}
                         >
                           <span className="min-w-0 break-all">
-                            Khoảng thời gian: Tùy chọn
+                            {t('audit:timeRangeCustom')}
                           </span>
                           <X aria-hidden="true" className="size-3 shrink-0" />
                           <span className="sr-only">
-                            Xóa khoảng thời gian tùy chọn
+                            {t('audit:clearCustomTimeRange')}
                           </span>
                         </Button>
                       )}
@@ -299,7 +316,7 @@ export const AuditWorkspace = () => {
           <section
             ref={results}
             tabIndex={-1}
-            aria-label="Kết quả nhật ký"
+            aria-label={t('audit:auditResults')}
             className="min-w-0 space-y-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             <div className="flex flex-wrap items-end justify-between gap-3">
@@ -307,11 +324,19 @@ export const AuditWorkspace = () => {
                 {history.page && (
                   <p
                     className="break-words text-sm text-muted-foreground"
-                    aria-label="Khoảng thời gian hiệu lực"
+                    aria-label={t('audit:effectiveTimeRange')}
                   >
                     {history.page.effectiveFromUtc
-                      ? `${auditDate(history.page.effectiveFromUtc)} đến trước ${auditDate(history.page.effectiveToUtc)}`
-                      : `Toàn bộ lịch sử đã ghi nhận đến trước ${auditDate(history.page.effectiveToUtc)}`}
+                      ? t('audit:valueUntilBeforeValue', {
+                          v0: auditDate(
+                            history.page.effectiveFromUtc,
+                            language,
+                          ),
+                          v1: auditDate(history.page.effectiveToUtc, language),
+                        })
+                      : t('audit:allRecordedHistoryBeforeValue', {
+                          v0: auditDate(history.page.effectiveToUtc, language),
+                        })}
                   </p>
                 )}
               </div>
@@ -324,17 +349,18 @@ export const AuditWorkspace = () => {
                 icon={<RefreshCw aria-hidden="true" className="size-4" />}
                 isLoading={history.query.isFetching}
               >
-                Làm mới
+                {t('audit:refresh')}
               </Button>
             </div>
             {history.cursorFailed ? (
               <div role="alert" className="space-y-2 rounded-card border p-4">
                 <p>
-                  Phiên tra cứu đã hết hiệu lực. Giữ bộ lọc và bắt đầu lại để
-                  xem lịch sử hiện tại.
+                  {t(
+                    'audit:theInvestigationSessionHasExpiredKeepTheFiltersAndRestart',
+                  )}
                 </p>
                 <Button type="button" onClick={history.restart}>
-                  Bắt đầu lại tra cứu
+                  {t('audit:restartInvestigation')}
                 </Button>
               </div>
             ) : (
@@ -349,7 +375,7 @@ export const AuditWorkspace = () => {
               )
             )}
             {history.query.isPending && (
-              <LoadingState label="Đang tải lịch sử thao tác" />
+              <LoadingState label={t('audit:loadingActivityHistory')} />
             )}
             {history.page &&
               (history.page.items.length ? (
@@ -360,22 +386,26 @@ export const AuditWorkspace = () => {
                 />
               ) : (
                 <EmptyState
-                  title="Không có sự kiện phù hợp"
-                  description="Không có sự kiện trong phạm vi và khoảng thời gian này. Hãy điều chỉnh bộ lọc hoặc xem khoảng thời gian khác."
+                  title={t('audit:noMatchingEvents')}
+                  description={t(
+                    'audit:noEventsInThisScopeAndTimeRangeAdjustThe',
+                  )}
                 />
               ))}
             {!history.query.isPending && (
               <p role="status" className="text-sm text-muted-foreground">
                 {history.query.isFetching
-                  ? 'Đang tải nhật ký…'
+                  ? t('audit:loadingAuditLog')
                   : history.page
-                    ? `${history.page.items.length} sự kiện trong lượt hiển thị`
+                    ? t('audit:valueEventsInThisPage', {
+                        count: history.page.items.length,
+                      })
                     : ''}
               </p>
             )}
             {history.page && (
               <nav
-                aria-label="Điều hướng lịch sử"
+                aria-label={t('audit:historyNavigation')}
                 className="flex flex-wrap items-center justify-between gap-3"
               >
                 <Button
@@ -387,7 +417,7 @@ export const AuditWorkspace = () => {
                     results.current?.focus();
                   }}
                 >
-                  Trước
+                  {t('common:previous')}
                 </Button>
                 <Button
                   type="button"
@@ -401,7 +431,7 @@ export const AuditWorkspace = () => {
                     void history.next().then(() => results.current?.focus())
                   }
                 >
-                  Tiếp
+                  {t('audit:next')}
                 </Button>
               </nav>
             )}

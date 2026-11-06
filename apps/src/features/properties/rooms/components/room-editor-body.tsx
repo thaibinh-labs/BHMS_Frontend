@@ -15,6 +15,7 @@ import {
   HierarchyFormFooter,
   hierarchyFormClass,
 } from '@/features/properties/shared/components/hierarchy-form-dialog';
+import { useTranslate } from '@/lib/i18n/instance';
 
 import { RoomDetailFields } from './room-detail-fields';
 import { RoomLifecycleFields } from './room-lifecycle-fields';
@@ -32,6 +33,8 @@ export const RoomEditorBody = ({
   createdFloor,
   onCreateFloor,
 }: EditorBodyProps) => {
+  const t = useTranslate();
+
   const { mode, close } = props;
   const {
     context,
@@ -62,9 +65,11 @@ export const RoomEditorBody = ({
         {lastCreated && (
           <div role="status" className="space-y-2 py-3 text-sm">
             <p>
-              Đã tạo phòng {lastCreated.code}. Giữ vị trí, loại phòng, diện
-              tích, giá thuê, sức chứa và trạng thái ban đầu. Nhập mã phòng mới
-              để tạo tiếp.
+              {t('properties:roomCreated') + ' '}
+              {lastCreated.code}
+              {t(
+                'properties:locationTypeAreaRentCapacityAndInitialStatusArePreserved',
+              )}
             </p>
           </div>
         )}
@@ -91,7 +96,7 @@ export const RoomEditorBody = ({
       <HierarchyFormFooter modal={Boolean(close)}>
         {savedId && (
           <div role="status" className="space-y-2 py-3 text-sm">
-            <p>Đã lưu phòng. Hãy tải lại dữ liệu trước khi tiếp tục.</p>
+            <p>{t('properties:roomSavedReloadDataBeforeContinuing')}</p>
             <div className="flex flex-wrap gap-2">
               <Button
                 type="button"
@@ -99,14 +104,14 @@ export const RoomEditorBody = ({
                 disabled={busy}
                 onClick={recoverCommitted}
               >
-                Tải lại dữ liệu đã lưu
+                {t('properties:reloadSavedData')}
               </Button>
               {!busy && savedHref && (
                 <Link
                   className={`inline-flex min-h-11 items-center text-primary ${standaloneLinkDecoration}`}
                   to={savedHref}
                 >
-                  Xem phòng đã lưu
+                  {t('properties:viewSavedRoom')}
                 </Link>
               )}
             </div>
@@ -128,7 +133,7 @@ export const RoomEditorBody = ({
             props.allowCreateAnother &&
             props.afterCreate === 'workspace'
               ? {
-                  label: 'Lưu và tạo tiếp',
+                  label: t('properties:saveAndCreateAnother'),
                   name: 'roomCompletion',
                   value: 'another',
                 }
@@ -141,15 +146,15 @@ export const RoomEditorBody = ({
             Boolean(created) ||
             committed ||
             !context.can('property.manage')
-              ? 'Cần kiểm tra lại dữ liệu và quyền thực hiện.'
+              ? t('properties:recheckDataAndPermissions')
               : undefined
           }
           submitLabel={
             mode === 'create'
-              ? 'Tạo phòng'
+              ? t('common:createRoom')
               : mode === 'edit'
-                ? 'Lưu thay đổi'
-                : 'Xác nhận'
+                ? t('common:saveChanges')
+                : t('common:confirm')
           }
           onCancel={leave}
         />

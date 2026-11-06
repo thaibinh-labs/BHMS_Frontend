@@ -11,11 +11,13 @@ import {
   StepperTitle,
   StepperTrigger,
 } from '@/components/ui/stepper';
+import { translate, useTranslate } from '@/lib/i18n/instance';
+import type { Translate } from '@/lib/i18n/resources';
 
-export const userCreateSteps = [
-  { id: 'account', title: 'Tài khoản' },
-  { id: 'access', title: 'Quyền truy cập' },
-  { id: 'review', title: 'Xác nhận' },
+export const userCreateSteps = (t: Translate = translate) => [
+  { id: 'account', title: t('common:account') },
+  { id: 'access', title: t('users:accessPermissions') },
+  { id: 'review', title: t('common:confirm') },
 ];
 
 /** Shadcn Studio stepper-10, with form-owned validation and visited-stage navigation. */
@@ -34,12 +36,16 @@ export const UserCreateStepper = ({
   onStepChange: (step: number) => void;
   children: ReactNode;
 }) => {
+  const t = useTranslate();
+
   return (
     <Stepper
-      steps={userCreateSteps}
-      value={userCreateSteps[step].id}
+      steps={userCreateSteps(t)}
+      value={userCreateSteps(t)[step].id}
       onValueChange={(value) => {
-        const target = userCreateSteps.findIndex((item) => item.id === value);
+        const target = userCreateSteps(t).findIndex(
+          (item) => item.id === value,
+        );
         if (!disabled && target >= 0 && target <= visited && target !== step)
           onStepChange(target);
       }}
@@ -50,13 +56,14 @@ export const UserCreateStepper = ({
       className="min-w-0 space-y-6 sm:space-y-8"
     >
       <p className="sr-only" aria-live="polite" aria-atomic="true">
-        Bước {step + 1}/{userCreateSteps.length}: {userCreateSteps[step].title}
+        {t('users:step') + ' '}
+        {step + 1}/{userCreateSteps(t).length}: {userCreateSteps(t)[step].title}
       </p>
       <StepperNav
-        aria-label="Các bước tạo tài khoản"
+        aria-label={t('users:accountCreationSteps')}
         className="mx-auto flex max-w-3xl gap-0"
       >
-        {userCreateSteps.map((item, index) => (
+        {userCreateSteps(t).map((item, index) => (
           <StepperItem
             key={item.id}
             stepId={item.id}
@@ -64,7 +71,7 @@ export const UserCreateStepper = ({
             disabled={disabled || index > visited}
             className="relative min-w-0 flex-1 items-start"
           >
-            {index < userCreateSteps.length - 1 && (
+            {index < userCreateSteps(t).length - 1 && (
               <span
                 aria-hidden="true"
                 data-slot="wizard-connector"
@@ -75,12 +82,12 @@ export const UserCreateStepper = ({
               aria-label={item.title}
               aria-description={
                 index === step
-                  ? 'Đang thực hiện'
+                  ? t('users:current')
                   : completed[index]
-                    ? 'Đã nhập thông tin'
+                    ? t('users:informationEntered')
                     : index <= visited
-                      ? 'Chưa hoàn tất'
-                      : 'Chưa thực hiện'
+                      ? t('users:incomplete')
+                      : t('users:notStarted')
               }
               aria-current={step === index ? 'step' : undefined}
               className="group relative z-10 min-h-20 w-full flex-col items-center justify-start gap-2 rounded-control p-2 text-muted-foreground transition-colors hover:text-primary active:text-primary-active disabled:opacity-60 data-[state=active]:text-primary motion-reduce:transition-none"
@@ -98,7 +105,7 @@ export const UserCreateStepper = ({
         ))}
       </StepperNav>
       <StepperPanel className="min-w-0">
-        {userCreateSteps.map((item, index) => (
+        {userCreateSteps(t).map((item, index) => (
           <StepperContent key={item.id} value={item.id}>
             {step === index && children}
           </StepperContent>

@@ -9,7 +9,7 @@ components.
 - `notify({ type, title, message?, actorId?, resource? })` handles explicit
   success, warning, and informational outcomes.
 - `notifyApiError(error, context?)` uses normalized error kinds/codes and safe
-  Vietnamese copy. Raw server `title`/`detail` are not displayed. Validation field
+  selected-language copy. Raw server `title`/`detail` are not displayed. Validation field
   messages remain available; correlation IDs are display-only and do not defeat
   semantic deduplication.
 - `handleSubmitWithFeedback(form, onValid, context?)` reports invalid submits

@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/card';
 import { standaloneLinkDecoration } from '@/components/ui/link';
 import { auditHref } from '@/config/audit-navigation';
 import type { ApiError } from '@/lib/api-error';
+import { useTranslate, useLanguage } from '@/lib/i18n/instance';
 import { auditKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
@@ -42,6 +43,7 @@ const DetailSection = ({
     </PageSection>
   </Card>
 );
+
 const Fact = ({
   label,
   children,
@@ -56,17 +58,23 @@ const Fact = ({
     </dd>
   </div>
 );
+
 const relatedLink = `inline-flex min-h-11 items-center rounded-control text-sm font-medium text-primary ${standaloneLinkDecoration} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`;
 
 export const AuditEventDetail = () => {
+  const t = useTranslate();
+  const language = useLanguage();
   const { actor } = useSession();
   const { location, history, deny } = useAuditInvestigation();
+
   const eventId = location.eventId!;
+
   React.useLayoutEffect(() => {
     document
       .querySelector('[data-page-frame]')
       ?.scrollIntoView({ block: 'start' });
   }, [eventId]);
+
   const query = useQuery({
     ...auditReadPolicy,
     staleTime: 0,
@@ -85,19 +93,28 @@ export const AuditEventDetail = () => {
       }
     },
   });
+
   const detail = query.isError || query.isFetching ? undefined : query.data;
   const event = detail?.event;
+
   const changePresentation = React.useMemo(
     () =>
       detail
-        ? buildAuditChangeRows(detail.event, detail.changes, detail.references)
+        ? buildAuditChangeRows(
+            detail.event,
+            detail.changes,
+            detail.references,
+            t,
+          )
         : null,
-    [detail],
+    [detail, t],
   );
+
   const hasActorName =
     event?.actor.kind === 'User' &&
     Boolean(event.actor.id && event.actor.currentDisplayName?.trim());
   const back = auditHref({ ...location, eventId: undefined });
+
   const investigationHref = (
     filters: typeof location.filters,
     range: typeof location.range,
@@ -111,26 +128,28 @@ export const AuditEventDetail = () => {
 
   return (
     <PageShell
-      title="Chi tiết sự kiện"
+      title={t('common:eventDetails')}
       contentWidth="wide"
       breadcrumbs={[
         { label: 'BHMS', href: '/app' },
-        { label: 'Nhật ký', href: back },
-        { label: 'Chi tiết sự kiện' },
+        { label: t('common:auditLog'), href: back },
+        { label: t('common:eventDetails') },
       ]}
-      actions={[backToListAction(back)]}
+      actions={[backToListAction(back, t)]}
     >
       <div
         role="region"
-        aria-label="Chi tiết sự kiện"
+        aria-label={t('common:eventDetails')}
         className="min-w-0 space-y-section"
       >
-        {query.isFetching && <LoadingState label="Đang tải sự kiện" />}
+        {query.isFetching && <LoadingState label={t('audit:loadingEvent')} />}
         {query.isError &&
           ((query.error as ApiError).status === 404 ? (
             <EmptyState
-              title="Không thể xem sự kiện"
-              description="Sự kiện không tồn tại hoặc không thuộc phạm vi được phép xem."
+              title={t('audit:cannotViewEvent')}
+              description={t(
+                'audit:theEventDoesNotExistOrIsOutsideYourPermitted',
+              )}
             />
           ) : (
             <ApiErrorState
@@ -140,84 +159,93 @@ export const AuditEventDetail = () => {
           ))}
         {detail && event && (
           <>
-            <DetailSection title="Thông tin sự kiện">
+            <DetailSection title={t('audit:eventInformation')}>
               <dl className="divide-y">
-                <Fact label="Hành động">
-                  {auditLabel(history.metadata.data, 'actions', event.action)}
+                <Fact label={t('audit:action')}>
+                  {auditLabel(
+                    history.metadata.data,
+                    'actions',
+                    event.action,
+                    t,
+                  )}
                 </Fact>
-                <Fact label="Kết quả">
-                  <StatusBadge {...auditOutcome(event.outcome)} />
+                <Fact label={t('audit:outcome')}>
+                  <StatusBadge {...auditOutcome(event.outcome, t)} />
                 </Fact>
-                <Fact label="Thời điểm">
+                <Fact label={t('audit:time')}>
                   <time dateTime={event.occurredAtUtc}>
-                    {auditDate(event.occurredAtUtc)} (UTC+07:00)
+                    {auditDate(event.occurredAtUtc, language)} (UTC+07:00)
                   </time>
                 </Fact>
-                <Fact label="Loại tài nguyên">
+                <Fact label={t('audit:resourceType')}>
                   {auditLabel(
                     history.metadata.data,
                     'resourceTypes',
                     event.resource.type,
+                    t,
                   )}
                 </Fact>
-                <Fact label="Tài nguyên">
+                <Fact label={t('audit:resource')}>
                   {event.resource.reference?.trim()
                     ? event.resource.reference
                     : auditCurrentIdentityLabel(event.resource.current) ??
-                      'Không ghi nhận'}
+                      t('audit:notRecorded')}
                   {event.resource.reference?.trim() &&
                     auditCurrentIdentityLabel(event.resource.current) && (
                       <span className="mt-1 block text-xs text-muted-foreground">
-                        Hiện tại:{' '}
+                        {t('audit:current')}{' '}
                         {auditCurrentIdentityLabel(event.resource.current)}
                       </span>
                     )}
                 </Fact>
-                <Fact label="Phạm vi">
+                <Fact label={t('audit:scope')}>
                   {event.property
                     ? auditCurrentIdentityLabel(event.property.current) ??
-                      'Không ghi nhận'
-                    : 'Toàn hệ thống'}
+                      t('audit:notRecorded')
+                    : t('audit:systemWide')}
                 </Fact>
-                <Fact label="Tác nhân">
+                <Fact label={t('audit:actor')}>
                   <div className="flex min-w-0 flex-wrap items-center gap-x-3">
                     <span className="min-w-0 [overflow-wrap:anywhere]">
                       {hasActorName || event.actor.kind === 'System'
-                        ? auditActorLabel(event)
-                        : 'Không ghi nhận'}
+                        ? auditActorLabel(event, t)
+                        : t('audit:notRecorded')}
                     </span>
                     <AuditAccessSnapshot detail={detail} />
                   </div>
                 </Fact>
                 {event.reasonCode !== null && (
-                  <Fact label="Mã lý do">{recorded(event.reasonCode)}</Fact>
+                  <Fact label={t('audit:reasonCode')}>
+                    {recorded(event.reasonCode, t)}
+                  </Fact>
                 )}
               </dl>
             </DetailSection>
-            <DetailSection title="Thay đổi">
+            <DetailSection title={t('audit:changes')}>
               {changePresentation?.rows.length ? (
                 <div className="space-y-3">
                   {changePresentation.hasCurrentLabels && (
                     <p className="text-xs text-muted-foreground">
-                      Tên khu trọ, vai trò và nhân viên trong phần quyền là tên
-                      hiện tại khi tra cứu.
+                      {t(
+                        'audit:propertyRoleAndStaffNamesInPermissionDetailsAreTheir',
+                      )}
                     </p>
                   )}
                   <DataTable
-                    label="Thay đổi của sự kiện"
+                    label={t('audit:eventChanges')}
                     data={changePresentation.rows}
                     getRowId={(change) => change.rowId}
                     columns={[
                       {
                         id: 'name',
-                        header: 'Trường',
+                        header: t('audit:field'),
                         className:
                           'w-1/5 min-w-40 max-w-60 align-top [overflow-wrap:anywhere]',
                         cell: (change) => change.label,
                       },
                       {
                         id: 'before',
-                        header: 'Trước',
+                        header: t('common:previous'),
                         className:
                           'w-2/5 min-w-52 align-top [overflow-wrap:anywhere]',
                         cell: (change) => (
@@ -245,27 +273,27 @@ export const AuditEventDetail = () => {
                           aria-hidden="true"
                           className="size-4 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none"
                         />
-                        Chi tiết kỹ thuật
+                        {t('audit:technicalDetails')}
                       </summary>
                       <div className="mt-2">
                         <DataTable
-                          label="Giá trị kỹ thuật của thay đổi"
+                          label={t('audit:technicalChangeValues')}
                           data={changePresentation.technicalRows}
                           getRowId={(change) => change.rowId}
                           columns={[
                             {
                               id: 'name',
-                              header: 'Trường',
+                              header: t('audit:field'),
                               className: 'w-1/5 min-w-40 align-top',
                               cell: (change) => <code>{change.name}</code>,
                             },
                             {
                               id: 'before',
-                              header: 'Trước',
+                              header: t('common:previous'),
                               className: 'w-2/5 min-w-52 align-top',
                               cell: (change) => (
                                 <code className="whitespace-pre-wrap break-all text-xs">
-                                  {recorded(change.before)}
+                                  {recorded(change.before, t)}
                                 </code>
                               ),
                             },
@@ -275,7 +303,7 @@ export const AuditEventDetail = () => {
                               className: 'w-2/5 min-w-52 align-top',
                               cell: (change) => (
                                 <code className="whitespace-pre-wrap break-all text-xs">
-                                  {recorded(change.after)}
+                                  {recorded(change.after, t)}
                                 </code>
                               ),
                             },
@@ -286,17 +314,17 @@ export const AuditEventDetail = () => {
                   )}
                 </div>
               ) : (
-                <p className="text-sm">Không ghi nhận thay đổi.</p>
+                <p className="text-sm">{t('audit:noChangesRecorded')}</p>
               )}
             </DetailSection>
-            <DetailSection title="Thông tin bổ sung">
+            <DetailSection title={t('audit:additionalInformation')}>
               <dl className="divide-y">
-                <Fact label="Lý do nghiệp vụ">
+                <Fact label={t('audit:businessReason')}>
                   {detail.isBusinessReasonRedacted
-                    ? 'Lý do được ẩn.'
-                    : recorded(detail.businessReason)}
+                    ? t('audit:reasonHidden')
+                    : recorded(detail.businessReason, t)}
                 </Fact>
-                <Fact label="Điều tra liên quan">
+                <Fact label={t('audit:relatedInvestigation')}>
                   <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1">
                     {event.resource.id && (
                       <Link
@@ -309,7 +337,7 @@ export const AuditEventDetail = () => {
                           'history',
                         )}
                       >
-                        Lịch sử tài nguyên
+                        {t('audit:resourceHistory')}
                       </Link>
                     )}
                     {event.workflowReference && (
@@ -320,7 +348,7 @@ export const AuditEventDetail = () => {
                           'history',
                         )}
                       >
-                        Lịch sử workflow
+                        {t('audit:workflowHistory')}
                       </Link>
                     )}
                     {event.actor.kind === 'User' && event.actor.id && (
@@ -331,14 +359,14 @@ export const AuditEventDetail = () => {
                           'recent',
                         )}
                       >
-                        Thao tác của tác nhân · 7 ngày
+                        {t('audit:actorActions7Days')}
                       </Link>
                     )}
                     {!event.resource.id &&
                       !event.workflowReference &&
                       !event.actor.id && (
                         <p className="text-sm">
-                          Không ghi nhận tham chiếu liên quan.
+                          {t('audit:noRelatedReferencesRecorded')}
                         </p>
                       )}
                   </div>

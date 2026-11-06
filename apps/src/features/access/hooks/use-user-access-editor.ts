@@ -1,4 +1,3 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
@@ -11,6 +10,11 @@ import {
   handleSubmitWithFeedback,
   reportInvalidForm,
 } from '@/lib/form-feedback';
+import { useTranslate } from '@/lib/i18n/instance';
+import {
+  localizedResolver,
+  useLocalizedFormErrors,
+} from '@/lib/i18n/validation';
 import { accessKeys } from '@/lib/query-keys';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
@@ -65,7 +69,7 @@ const schema = z
       context.addIssue({
         code: 'custom',
         path: ['assignments'],
-        message: 'Mỗi khu trọ chỉ được phân quyền một lần.',
+        params: { validationKey: 'access:eachPropertyCanOnlyBeAssignedOnce' },
       });
   });
 
@@ -79,22 +83,32 @@ export const useUserAccessEditor = ({
 }: PanelProps & {
   initial: UserAccess;
 }) => {
+  const t = useTranslate();
   const scope = useAccessScope();
+
   const client = useQueryClient();
+
   const metadata = useCapabilities();
   const authority = useEditorAuthority(initial.userId, 'access.users.manage');
   const form = useForm<UserAccessWrite>({
-    resolver: zodResolver(schema),
+    resolver: localizedResolver(schema, t),
     defaultValues: initial,
   });
+
   const [baseline, setBaseline] = React.useState(initial);
+
   const changes = useRHFFormChanges(form, projectUserAccess);
   const guard = useOptionalUnsavedChanges();
+
   const stale =
     initial.accessVersion !== baseline.accessVersion ||
     Boolean(targetRevision && targetRevision !== baseline.accessVersion);
+
   const rows = useFieldArray({ control: form.control, name: 'assignments' });
+  useLocalizedFormErrors(form, schema);
+
   const values = form.watch();
+
   const assignmentRoles = useQueries({
     queries: values.assignments.map((assignment) => ({
       queryKey: accessKeys.roles(scope.actor, assignment.propertyId),
@@ -105,6 +119,7 @@ export const useUserAccessEditor = ({
         uuidSchema.safeParse(assignment.propertyId).success,
     })),
   });
+
   const unknown = unknownCapabilities(
     (values.isGlobalOwner ? [] : values.assignments).flatMap(
       (assignment, index) => [
@@ -116,11 +131,15 @@ export const useUserAccessEditor = ({
     ),
     metadata.metadata,
   );
+
   const feedback = useMutationFeedback(`user:${initial.userId}`);
+
   const [confirmation, setConfirmation] = React.useState<(() => void) | null>(
     null,
   );
+
   const self = scope.actor?.id === initial.userId;
+
   const mutation = useMutation({
     mutationFn: async (input: UserAccessWrite) => {
       await authority.verify();
@@ -139,8 +158,8 @@ export const useUserAccessEditor = ({
           throw {
             kind: 'validation',
             status: 400,
-            title: 'Thông tin chưa hợp lệ',
-            fieldErrors: { assignments: [problem] },
+            title: t('common:invalidInformation'),
+            fieldErrors: { assignments: [t(problem)] },
           } as ApiError;
       }
 
@@ -172,6 +191,7 @@ export const useUserAccessEditor = ({
       });
     },
   });
+
   React.useEffect(() => {
     onBusyChange?.(
       mutation.isPending || feedback.refreshFailed || feedback.isRecovering,
@@ -184,6 +204,7 @@ export const useUserAccessEditor = ({
     feedback.isRecovering,
     onBusyChange,
   ]);
+
   React.useEffect(() => {
     if (
       initial.accessVersion !== baseline.accessVersion &&
@@ -203,6 +224,7 @@ export const useUserAccessEditor = ({
     form,
     changes,
   ]);
+
   useDirtyForm(changes.changed, mutation.isPending);
 
   const cancel = () => {
@@ -253,9 +275,10 @@ export const useUserAccessEditor = ({
             capabilityProblem(
               assignment.extraCapabilities,
               metadata.metadata,
+              undefined,
             ) ??
             (role && !canAssignRole(role, assignment.propertyId)
-              ? 'Chọn vai trò hợp lệ trong khu trọ.'
+              ? ('access:selectAValidRoleAtThisProperty' as const)
               : membershipProblem(
                   role,
                   assignment.extraCapabilities,
@@ -265,15 +288,18 @@ export const useUserAccessEditor = ({
 
           if (problem) {
             const field = `assignments.${index}.roleId` as const;
-            form.setError(field, { type: 'validate', message: problem });
+            form.setError(field, { type: problem, message: t(problem) });
             reportInvalidForm(
               form,
               {
                 assignments: {
-                  [index]: { roleId: { type: 'validate', message: problem } },
+                  [index]: {
+                    roleId: { type: problem, message: t(problem) },
+                  },
                 },
               },
               { inlineOnly: true },
+              t,
             );
 
             return;
@@ -291,10 +317,13 @@ export const useUserAccessEditor = ({
               extraCapabilities: [...item.extraCapabilities],
             })),
       };
+
       const save = () => mutation.mutate(payload);
+
       setConfirmation(() => save);
     },
     { inlineOnly: true },
+    t,
   );
 
   return {

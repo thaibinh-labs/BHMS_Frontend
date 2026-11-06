@@ -17,6 +17,7 @@ import { render, screen, userEvent, waitFor } from '@/testing/test-utils';
 
 const roomId = '123e4567-e89b-42d3-a456-426614174001';
 const NativeRequest = globalThis.Request;
+
 beforeAll(() =>
   vi.stubGlobal(
     'Request',
@@ -27,7 +28,9 @@ beforeAll(() =>
     },
   ),
 );
+
 afterAll(() => vi.stubGlobal('Request', NativeRequest));
+
 const room = {
   id: roomId,
   propertyId: fixtureIds.propertyA,
@@ -48,12 +51,14 @@ const room = {
   floorName: null,
   currentOccupantCount: null,
 };
+
 beforeEach(() => {
   resetMockSession();
   resetAccessFixtures();
   tokenStore.clear();
   sessionStorage.clear();
 });
+
 afterEach(() => tokenStore.clear());
 
 const mount = async (path: string, role = 'owner') => {
@@ -89,6 +94,7 @@ test('read-only users browse embedded rooms without creation commands', async ()
     screen.queryByRole('button', { name: 'Tạo phòng' }),
   ).not.toBeInTheDocument();
 });
+
 test('Room directory displays exact rent and links to a scoped detail', async () => {
   server.use(
     http.get(`*${apiRoutes.rooms.collection(fixtureIds.propertyA)}`, () =>
@@ -134,6 +140,7 @@ test('contradictory Property scope blocks Room requests', async () => {
   ).toBeInTheDocument();
   expect(read).not.toHaveBeenCalled();
 });
+
 test('Room create rejects invalid inputs before any write', async () => {
   const write = vi.fn();
   server.use(
@@ -155,7 +162,11 @@ test('Room create rejects invalid inputs before any write', async () => {
   await userEvent.click(
     screen.getByRole('button', { name: 'Tạo phòng', hidden: false }),
   );
-  expect(await screen.findByText(/Mã phòng là bắt buộc/)).toBeInTheDocument();
+  await waitFor(() =>
+    expect(screen.getByLabelText('Mã phòng')).toHaveAccessibleDescription(
+      'Thông tin này là bắt buộc.',
+    ),
+  );
   expect(write).not.toHaveBeenCalled();
 });
 

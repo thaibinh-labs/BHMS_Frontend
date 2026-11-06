@@ -4,6 +4,8 @@ import {
 } from '@/features/properties/api/room-contracts';
 import { integerSchema } from '@/lib/api-contracts';
 import { normalizeFieldPath } from '@/lib/form-feedback';
+import { translate } from '@/lib/i18n/instance';
+import type { Translate } from '@/lib/i18n/resources';
 
 /** Normalize only valid numeric drafts; invalid text must remain dirty. */
 export const projectRoomNumbers = (value: {
@@ -27,20 +29,6 @@ export const projectRoomNumbers = (value: {
   };
 };
 
-const names: Record<string, string> = {
-  code: 'Mã phòng',
-  typelabel: 'Loại phòng',
-  area: 'Diện tích',
-  currentrentalamount: 'Giá thuê',
-  capacity: 'Sức chứa',
-  buildingid: 'Tòa nhà',
-  floorid: 'Tầng',
-  independentonly: 'Bộ lọc phòng độc lập',
-  status: 'Trạng thái',
-  reason: 'Lý do',
-  version: 'Phiên bản dữ liệu',
-};
-
 export const roomFieldName = (field: string) => {
   const key = normalizeFieldPath(field).split('.').pop()?.toLowerCase() ?? '';
 
@@ -57,36 +45,20 @@ export const roomFieldName = (field: string) => {
   );
 };
 
-export const roomFieldError = (field: string, message: string) => {
-  if (field.toLowerCase() === 'independentonly')
-    return 'Không thể lọc phòng độc lập cùng tòa nhà hoặc tầng.';
-  if (
-    field.toLowerCase() === 'floorid' &&
-    /both|together|đầy đủ/i.test(message)
-  )
-    return 'Chọn đầy đủ tòa nhà và tầng, hoặc để trống cả hai.';
-  const name = names[field.toLowerCase()] ?? 'Thông tin';
-  if (/duplicate|already|unique/i.test(message))
-    return `${name} đã được sử dụng trong khu trọ này.`;
-  if (/required|must not be empty|bắt buộc/i.test(message))
-    return `${name} là bắt buộc.`;
-
-  return `${name} không hợp lệ. Vui lòng kiểm tra lại.`;
-};
-
 export const roomFieldErrors = (
   errors: Record<string, string[]>,
   code?: string,
+  t: Translate = translate,
 ) => {
   const result = Object.fromEntries(
     Object.entries(errors).map(([field, messages]) => {
       const name = roomFieldName(field);
 
-      return [name, roomFieldError(name, messages.join(' '))];
+      return [name, messages.join(' ')];
     }),
   );
   if (code === 'duplicate_resource')
-    result.code = 'Mã phòng đã được sử dụng trong khu trọ này.';
+    result.code = t('properties:roomCodeIsAlreadyUsedAtThisProperty');
 
   return result;
 };

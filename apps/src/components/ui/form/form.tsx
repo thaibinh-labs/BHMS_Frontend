@@ -1,4 +1,3 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import * as LabelPrimitive from '@radix-ui/react-label';
 import { Slot } from '@radix-ui/react-slot';
 import * as React from 'react';
@@ -17,6 +16,11 @@ import {
 import { ZodType, z } from 'zod';
 
 import { handleSubmitWithFeedback } from '@/lib/form-feedback';
+import { useTranslate } from '@/lib/i18n/instance';
+import {
+  localizedResolver,
+  useLocalizedFormErrors,
+} from '@/lib/i18n/validation';
 import { cn } from '@/utils/cn';
 
 import { Label } from './label';
@@ -58,7 +62,6 @@ const useFormField = () => {
   const { getFieldState, formState } = useFormContext();
 
   const fieldState = getFieldState(fieldContext.name, formState);
-
   const { id } = itemContext;
 
   return {
@@ -93,6 +96,7 @@ const FormItem = React.forwardRef<
     </FormItemContext.Provider>
   );
 });
+
 FormItem.displayName = 'FormItem';
 
 const FormLabel = React.forwardRef<
@@ -110,6 +114,7 @@ const FormLabel = React.forwardRef<
     />
   );
 });
+
 FormLabel.displayName = 'FormLabel';
 
 const FormControl = React.forwardRef<
@@ -133,6 +138,7 @@ const FormControl = React.forwardRef<
     />
   );
 });
+
 FormControl.displayName = 'FormControl';
 
 const FormDescription = React.forwardRef<
@@ -150,6 +156,7 @@ const FormDescription = React.forwardRef<
     />
   );
 });
+
 FormDescription.displayName = 'FormDescription';
 
 const FormMessage = React.forwardRef<
@@ -157,6 +164,7 @@ const FormMessage = React.forwardRef<
   React.HTMLAttributes<HTMLParagraphElement>
 >(({ className, children, ...props }, ref) => {
   const { error, formMessageId } = useFormField();
+
   const body = error ? String(error?.message) : children;
 
   return (
@@ -175,6 +183,7 @@ const FormMessage = React.forwardRef<
     </p>
   );
 });
+
 FormMessage.displayName = 'FormMessage';
 
 type FormProps<TFormValues extends FieldValues, Schema> = {
@@ -197,13 +206,15 @@ const Form = <
   id,
   schema,
 }: FormProps<TFormValues, Schema>) => {
-  const form = useForm({ ...options, resolver: zodResolver(schema) });
+  const t = useTranslate();
+  const form = useForm({ ...options, resolver: localizedResolver(schema, t) });
+  useLocalizedFormErrors(form, schema);
 
   return (
     <FormProvider {...form}>
       <form
         className={cn('space-y-6', className)}
-        onSubmit={handleSubmitWithFeedback(form, onSubmit)}
+        onSubmit={handleSubmitWithFeedback(form, onSubmit, undefined, t)}
         id={id}
       >
         {children(form)}

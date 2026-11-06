@@ -17,6 +17,7 @@ import {
 import { hierarchyParentReturnHref } from '@/features/properties/navigation/property-return';
 import { useHierarchyDraft } from '@/features/properties/shared/hooks/use-hierarchy-draft';
 import { usePropertyCommand } from '@/features/properties/shared/hooks/use-property-command';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
@@ -35,9 +36,12 @@ export const useBuildingForm = ({
   close?: () => void;
   onCreated?: (item: Building) => void;
 }) => {
+  const t = useTranslate();
   const context = usePropertyContext();
   const { actor } = useSession();
+
   const client = useQueryClient();
+
   const command = usePropertyCommand({
     authority: 'property-manage',
     scope: { propertyId },
@@ -66,7 +70,9 @@ export const useBuildingForm = ({
     }),
     project: (value) => ({ code: value.code.trim(), name: value.name.trim() }),
   });
+
   const busy = command.busy || command.isRecovering || loading;
+
   useDirtyForm(dirty, busy);
 
   const back = hierarchyParentReturnHref(
@@ -92,12 +98,12 @@ export const useBuildingForm = ({
   );
   const title =
     mode === 'create'
-      ? 'Tạo tòa nhà'
+      ? t('common:createBuilding')
       : mode === 'edit'
-        ? 'Chỉnh sửa tòa nhà'
+        ? t('properties:editBuilding')
         : snapshot?.status === 'active'
-          ? 'Ngưng hoạt động tòa nhà'
-          : 'Kích hoạt lại tòa nhà';
+          ? t('common:deactivateBuilding')
+          : t('common:reactivateBuilding');
 
   const leave = (path?: string) => {
     const action = () => {
@@ -145,7 +151,7 @@ export const useBuildingForm = ({
 
     if (mode === 'lifecycle' && !confirmed) {
       command.setErrors({
-        confirmation: 'Xác nhận thao tác trước khi tiếp tục.',
+        confirmation: t('properties:confirmTheActionBeforeContinuing'),
       });
 
       return;
@@ -158,7 +164,7 @@ export const useBuildingForm = ({
         throw {
           kind: 'lifecycle-conflict',
           status: 409,
-          title: 'Khu trọ phải đang hoạt động.',
+          title: t('properties:thePropertyMustBeActive'),
           fieldErrors: {},
         };
 

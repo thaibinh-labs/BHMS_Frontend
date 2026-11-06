@@ -2,6 +2,7 @@ import { Save } from 'lucide-react';
 import { useId, useLayoutEffect, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { useTranslate } from '@/lib/i18n/instance';
 import { cn } from '@/utils/cn';
 
 import { ActionReason } from './action-reason';
@@ -27,14 +28,18 @@ export type FormActionBarProps = {
   disabledReason?: string;
   placement?: 'inline' | 'sticky';
   leading?: ReactNode;
-  secondarySubmit?: { label: string; name: string; value: string };
+  secondarySubmit?: {
+    label: string;
+    name: string;
+    value: string;
+  };
 };
 
 export const FormActionBar = ({
   form,
-  submitLabel = 'Lưu thay đổi',
+  submitLabel: providedSubmitLabel,
   submitIcon = <Save aria-hidden="true" className="size-4" />,
-  cancelLabel = 'Hủy',
+  cancelLabel: providedCancelLabel,
   onCancel,
   pending = false,
   unchanged = false,
@@ -43,10 +48,19 @@ export const FormActionBar = ({
   leading,
   secondarySubmit,
 }: FormActionBarProps) => {
+  const t = useTranslate();
+
+  const submitLabel = providedSubmitLabel ?? t('common:saveChanges');
+  const cancelLabel = providedCancelLabel ?? t('common:cancel');
+
   const id = useId();
+
   const { ref, height } = useElementSize<HTMLDivElement>();
+
   const reason =
-    disabledReason ?? (!pending && unchanged ? 'Không có thay đổi' : undefined);
+    disabledReason ??
+    (!pending && unchanged ? t('common:noChanges') : undefined);
+
   useLayoutEffect(() => {
     const element = ref.current;
     if (placement !== 'sticky' || !element) return;
@@ -64,7 +78,7 @@ export const FormActionBar = ({
       ref={ref}
       data-form-actions={placement}
       role="group"
-      aria-label="Thao tác biểu mẫu"
+      aria-label={t('common:formActions')}
       className={cn(
         'min-w-0 border-t bg-background py-4',
         placement === 'sticky' && 'form-actions-sticky',

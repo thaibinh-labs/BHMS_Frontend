@@ -1,0 +1,12 @@
+{
+  "required": "This information is required.",
+  "invalid": "Invalid value.",
+  "minimum": "Value must be at least {{minimum}}.",
+  "maximum": "Value must be at most {{maximum}}.",
+  "textMinimum": "Enter at least {{minimum}} characters.",
+  "textMaximum": "Enter at most {{maximum}} characters.",
+  "email": "Enter a valid email address.",
+  "integer": "Enter a valid integer.",
+  "format": "Enter a valid format.",
+  "selection": "Select a valid value."
+}

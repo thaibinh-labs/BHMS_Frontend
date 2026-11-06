@@ -1,5 +1,7 @@
 import { FallbackProps } from 'react-error-boundary';
 
+import { useTranslate } from '@/lib/i18n/instance';
+
 import { RecoveryLayout } from '../layouts/recovery-layout';
 import { Button } from '../ui/button';
 
@@ -7,29 +9,35 @@ type ErrorFallbackContentProps = {
   onRetry: () => void;
 };
 
-const ErrorFallbackContent = ({ onRetry }: ErrorFallbackContentProps) => (
-  <RecoveryLayout title="Đã xảy ra lỗi khi hiển thị BHMS">
-    <div className="flex flex-col items-center gap-4 text-center" role="alert">
-      <p className="max-w-md text-sm text-muted-foreground">
-        Dữ liệu của bạn không được hiển thị trong thông báo này. Hãy thử lại
-        hoặc tải lại trang.
-      </p>
-      <p className="text-xs text-muted-foreground">
-        Mã tham chiếu: BHMS-RENDER-ERROR
-      </p>
-      <div className="flex flex-wrap justify-center gap-3">
-        <Button onClick={onRetry}>Thử lại</Button>
-        <Button
-          onClick={() => window.location.reload()}
-          type="button"
-          variant="outline"
-        >
-          Tải lại trang
-        </Button>
+const ErrorFallbackContent = ({ onRetry }: ErrorFallbackContentProps) => {
+  const t = useTranslate();
+
+  return (
+    <RecoveryLayout title={t('common:anErrorOccurredWhileDisplayingBHMS')}>
+      <div
+        className="flex flex-col items-center gap-4 text-center"
+        role="alert"
+      >
+        <p className="max-w-md text-sm text-muted-foreground">
+          {t('common:yourDataIsNotShownInThisMessageTryAgain')}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {t('common:referenceBHMSRENDERERROR')}
+        </p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Button onClick={onRetry}>{t('common:tryAgain')}</Button>
+          <Button
+            onClick={() => window.location.reload()}
+            type="button"
+            variant="outline"
+          >
+            {t('common:reloadPage')}
+          </Button>
+        </div>
       </div>
-    </div>
-  </RecoveryLayout>
-);
+    </RecoveryLayout>
+  );
+};
 
 export const MainErrorFallback = ({ resetErrorBoundary }: FallbackProps) => (
   <ErrorFallbackContent onRetry={resetErrorBoundary} />

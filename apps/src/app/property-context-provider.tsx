@@ -11,6 +11,7 @@ import {
 import { propertyRouteContext } from '@/features/properties/navigation/property-route-context';
 import { uuidSchema } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
+import { useTranslate } from '@/lib/i18n/instance';
 import {
   PropertyContext,
   type PropertyContextAccess,
@@ -29,23 +30,30 @@ export const PropertyContextProvider = ({
 }: {
   children: React.ReactNode;
 }) => {
+  const t = useTranslate();
   const { actor, revalidateActor } = useSession();
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
+
   const client = useQueryClient();
+
   const guard = useOptionalUnsavedChanges();
+
   const [validating, setValidating] = React.useState(false);
   const [revalidationError, setRevalidationError] = React.useState<{
     scope: string;
     error: ApiError;
   } | null>(null);
   const attemptedRevisionRefresh = React.useRef<string | null>(null);
+
   const globalUsers = isUsersRoute(location.pathname);
+
   const management = React.useMemo(
     () => propertyRouteContext(location.pathname, location.search),
     [location.pathname, location.search],
   );
+
   const detached =
     management.kind === 'directory' || management.kind === 'create';
   const selection: PropertySelection = detached
@@ -72,6 +80,7 @@ export const PropertyContextProvider = ({
                 : { kind: 'invalid' }
               : { kind: 'none' };
   const id = selection.kind === 'property' ? selection.propertyId : null;
+
   const discovery = useQuery({
     queryKey: hierarchyKeys.properties(actor, { page: 1, pageSize: 20 }),
     queryFn: ({ signal }) => getProperties({ page: 1, pageSize: 20 }, signal),
@@ -88,7 +97,9 @@ export const PropertyContextProvider = ({
     enabled: Boolean(actor && id),
     staleTime: 0,
   });
+
   const storageKey = actor ? `bhms.property.${actor.id}` : null;
+
   React.useEffect(() => {
     if (management.kind === 'other' || management.kind === 'invalid') return;
     if (management.kind === 'selected' && management.canonical) return;
@@ -121,6 +132,7 @@ export const PropertyContextProvider = ({
       { replace: true },
     );
   }, [management, detached, params, setParams]);
+
   React.useEffect(() => {
     if (!globalUsers || !actor?.hasGlobalPropertyAccess) return;
     if (params.get('scope') === 'all' && !params.has('propertyId')) return;
@@ -135,6 +147,7 @@ export const PropertyContextProvider = ({
       { replace: true },
     );
   }, [globalUsers, actor?.hasGlobalPropertyAccess, params, setParams]);
+
   React.useEffect(() => {
     if (
       globalUsers ||
@@ -222,6 +235,7 @@ export const PropertyContextProvider = ({
     setParams,
     client,
   ]);
+
   React.useEffect(() => {
     if (!storageKey || !id || !property.data || !access.data) return;
 
@@ -231,7 +245,9 @@ export const PropertyContextProvider = ({
       /* Storage is optional. */
     }
   }, [storageKey, id, property.data, access.data]);
+
   const previous = React.useRef(id);
+
   React.useEffect(() => {
     const oldId = previous.current;
     previous.current = id;
@@ -240,6 +256,7 @@ export const PropertyContextProvider = ({
         predicate: propertyQueryPolicy(actor, oldId),
       });
   }, [id, actor, client]);
+
   React.useEffect(() => {
     if (
       !access.data ||
@@ -252,6 +269,7 @@ export const PropertyContextProvider = ({
     attemptedRevisionRefresh.current = mismatch;
     void revalidateActor().catch(() => undefined);
   }, [access.data, actor, id, revalidateActor]);
+
   const validatedAccess =
     access.data?.propertyId === id &&
     access.data.accessVersion === actor?.accessVersion
@@ -260,7 +278,7 @@ export const PropertyContextProvider = ({
   const invalidError: ApiError = {
     kind: 'not-found',
     status: 404,
-    title: 'Phạm vi không hợp lệ',
+    title: t('app:invalidScope'),
     fieldErrors: {},
   };
   const scopeIdentity = `${actor?.id}:${id}`;
@@ -309,7 +327,7 @@ export const PropertyContextProvider = ({
       return;
 
     const apply = () => {
-      navigate(propertyScopeSwitchHref(location, nextId));
+      navigate(propertyScopeSwitchHref(location, nextId, t));
     };
 
     if (guard) guard.requestAction(apply);
@@ -317,13 +335,16 @@ export const PropertyContextProvider = ({
   };
 
   const liveScope = React.useRef({ actor, id, kind: selection.kind });
+
   liveScope.current = { actor, id, kind: selection.kind };
+
   const authorityRequests = React.useRef(0);
 
   const revalidateAuthority = async ({
     errorScope = 'context',
   }: AuthorityRevalidationOptions = {}) => {
     const captured = liveScope.current;
+
     const unchanged = () =>
       liveScope.current.actor?.id === captured.actor?.id &&
       liveScope.current.id === captured.id &&
@@ -370,7 +391,7 @@ export const PropertyContextProvider = ({
       if (errorScope === 'context' && unchanged())
         setRevalidationError({
           scope: scopeIdentity,
-          error: normalizeFeedbackError(cause),
+          error: normalizeFeedbackError(cause, t),
         });
       throw cause;
     } finally {

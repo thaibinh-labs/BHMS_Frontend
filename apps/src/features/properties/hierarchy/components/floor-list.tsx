@@ -23,6 +23,7 @@ import {
 import { PropertyStatus } from '@/features/properties/shared/components/property-status';
 import { useHierarchyFilters } from '@/features/properties/shared/hooks/use-hierarchy-filters';
 import type { HierarchyFilterModel } from '@/features/properties/shared/lib/control-models';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
@@ -36,11 +37,15 @@ export const FloorListContent = ({
   readFailed?: boolean;
   filters: HierarchyFilterModel;
 }) => {
+  const t = useTranslate();
   const { actor } = useSession();
+
   const [creating, setCreating] = React.useState(false);
   const opener = React.useRef<HTMLElement | null>(null);
+
   const context = usePropertyContext();
   const location = useLocation();
+
   const query = useQuery({
     queryKey: hierarchyKeys.floors(
       actor,
@@ -52,7 +57,9 @@ export const FloorListContent = ({
       getFloors(building.propertyId, building.id, filters.input, signal),
     enabled: context.can('property.read') && filters.valid,
   });
+
   const returnTo = `${location.pathname}${location.search}`;
+
   const getFloorHref = (item: Floor) =>
     floorHref(building.propertyId, building.id, item.id, returnTo);
 
@@ -60,26 +67,33 @@ export const FloorListContent = ({
     <>
       {!readFailed && (
         <HierarchyDetailSection
-          title="Tầng"
+          title={t('common:floor')}
           actions={
             context.can('property.manage') &&
             context.property?.status === 'active' &&
             building.status === 'active'
               ? [
-                  hierarchyCreateAction('create-floor', 'Tạo tầng', () => {
-                    opener.current = document.activeElement as HTMLElement;
-                    setCreating(true);
-                  }),
+                  hierarchyCreateAction(
+                    'create-floor',
+                    t('common:createFloor'),
+                    () => {
+                      opener.current = document.activeElement as HTMLElement;
+                      setCreating(true);
+                    },
+                    t,
+                  ),
                 ]
               : []
           }
         >
           <div className="space-y-4">
-            <HierarchyFilters filters={filters} label="tầng" />
+            <HierarchyFilters filters={filters} label={t('properties:floor')} />
             {!filters.valid ? (
               <EmptyState
-                title="Bộ lọc không hợp lệ"
-                description="Xóa bộ lọc để xem tầng trong tòa nhà."
+                title={t('properties:invalidFilters')}
+                description={t(
+                  'properties:clearFiltersToViewFloorsInThisBuilding',
+                )}
               />
             ) : (
               <QueryState
@@ -93,21 +107,24 @@ export const FloorListContent = ({
               !query.isError &&
               (query.data.items.length ? (
                 <DataTable
-                  label="Danh sách tầng"
+                  label={t('properties:floorList')}
                   data={query.data.items}
                   getRowId={(item) => item.id}
                   rowActions={(item) => (
                     <div className="flex flex-wrap justify-end gap-2">
                       <HierarchyDetailLink
                         to={getFloorHref(item)}
-                        label={`tầng ${item.code} · ${item.name}`}
+                        label={t('properties:floorValueValue', {
+                          v0: item.code,
+                          v1: item.name,
+                        })}
                       />
                     </div>
                   )}
                   columns={[
                     {
                       id: 'name',
-                      header: 'Tầng',
+                      header: t('common:floor'),
                       cell: (item) => (
                         <TablePrimaryLink href={getFloorHref(item)}>
                           {item.code} · {item.name}
@@ -116,13 +133,14 @@ export const FloorListContent = ({
                     },
                     {
                       id: 'status',
-                      header: 'Trạng thái',
+                      header: t('common:status'),
                       cell: (item) => <PropertyStatus status={item.status} />,
                     },
                     {
                       id: 'displayOrder',
-                      header: 'Thứ tự hiển thị',
-                      cell: (item) => item.displayOrder ?? 'Chưa thiết lập',
+                      header: t('common:displayOrder'),
+                      cell: (item) =>
+                        item.displayOrder ?? t('properties:notConfigured'),
                     },
                   ]}
                   pagination={{
@@ -140,12 +158,14 @@ export const FloorListContent = ({
                 <EmptyState
                   title={
                     filters.input.page > 1
-                      ? 'Trang không có dữ liệu'
+                      ? t('common:noDataOnThisPage')
                       : filters.input.search || filters.input.status
-                        ? 'Không tìm thấy tầng'
-                        : 'Chưa có tầng'
+                        ? t('properties:noMatchingFloors')
+                        : t('properties:noFloorsYet')
                   }
-                  description="Tầng là cấu trúc tùy chọn. Có thể tạo tầng khi khu trọ và tòa nhà đang hoạt động và có quyền quản lý."
+                  description={t(
+                    'properties:floorsAreOptionalCreateFloorsWhenThePropertyAndBuilding',
+                  )}
                 />
               ))}
           </div>

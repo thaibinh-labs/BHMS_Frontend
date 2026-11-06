@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import type { HierarchyFilterModel } from '@/features/properties/shared/lib/control-models';
+import { useTranslate } from '@/lib/i18n/instance';
 
 export const HierarchyFilters = ({
   filters,
@@ -23,13 +24,18 @@ export const HierarchyFilters = ({
   compact?: boolean;
   children?: ReactNode;
 }) => {
+  const t = useTranslate();
+
   const id = useId();
+
   const status = (
     <label
       className="grid min-w-0 gap-2 text-sm sm:w-56"
       htmlFor={`${id}-status`}
     >
-      <span className={compact ? 'sr-only' : undefined}>Trạng thái</span>
+      <span className={compact ? 'sr-only' : undefined}>
+        {t('common:status')}
+      </span>
       <Select
         value={filters.input.status ?? 'all'}
         onValueChange={(value) => {
@@ -40,9 +46,9 @@ export const HierarchyFilters = ({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">Tất cả trạng thái</SelectItem>
-          <SelectItem value="active">Hoạt động</SelectItem>
-          <SelectItem value="inactive">Ngưng hoạt động</SelectItem>
+          <SelectItem value="all">{t('common:allStatuses')}</SelectItem>
+          <SelectItem value="active">{t('common:active')}</SelectItem>
+          <SelectItem value="inactive">{t('common:inactive')}</SelectItem>
         </SelectContent>
       </Select>
     </label>
@@ -54,7 +60,7 @@ export const HierarchyFilters = ({
       onClick={filters.reset}
     >
       <FilterX className="size-4" aria-hidden="true" />
-      Xóa bộ lọc
+      {t('common:clearFilters2')}
     </Button>
   );
   const input = (
@@ -62,7 +68,7 @@ export const HierarchyFilters = ({
       id={`${id}-search`}
       className={`min-h-11 ${compact ? 'pl-9' : ''}`}
       type="search"
-      placeholder={compact ? `Tìm ${label}` : undefined}
+      placeholder={compact ? t('common:searchValue', { v0: label }) : undefined}
       maxLength={100}
       value={filters.searchDraft}
       onChange={(event) => filters.changeSearch(event.target.value)}
@@ -76,12 +82,13 @@ export const HierarchyFilters = ({
     return (
       <div
         role="group"
-        aria-label={`Bộ lọc ${label}`}
+        aria-label={t('properties:valueFilters', { v0: label })}
         className="flex min-w-0 flex-wrap items-center gap-2"
       >
         <div className="relative min-w-0 flex-1 basis-48 sm:max-w-md">
           <label className="sr-only" htmlFor={`${id}-search`}>
-            Tìm {label}
+            {t('properties:find') + ' '}
+            {label}
           </label>
           <Search
             className="pointer-events-none absolute left-3 top-3.5 size-4 text-muted-foreground"
@@ -102,14 +109,15 @@ export const HierarchyFilters = ({
   return (
     <div
       role="group"
-      aria-label={`Bộ lọc ${label}`}
+      aria-label={t('properties:valueFilters', { v0: label })}
       className="grid gap-3 sm:flex sm:flex-wrap sm:items-end"
     >
       <label
         className="grid min-w-0 gap-2 text-sm sm:w-72"
         htmlFor={`${id}-search`}
       >
-        Tìm {label}
+        {t('properties:find') + ' '}
+        {label}
         {input}
       </label>
       {status}

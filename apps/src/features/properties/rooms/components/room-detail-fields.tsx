@@ -12,6 +12,7 @@ import {
   RoomChoice,
   RoomLocationFields,
 } from '@/features/properties/shared/components/room-controls';
+import { useTranslate } from '@/lib/i18n/instance';
 
 export const RoomDetailFields = ({
   props,
@@ -24,8 +25,12 @@ export const RoomDetailFields = ({
   createdFloor?: Floor;
   onCreateFloor: () => void;
 }) => {
+  const t = useTranslate();
+
   const { mode } = props;
+
   const locationId = React.useId();
+
   const {
     context,
     values,
@@ -41,6 +46,7 @@ export const RoomDetailFields = ({
     changeBuilding,
     changeFloor,
   } = controller;
+
   const input = (
     name: 'code' | 'typeLabel' | 'area' | 'currentRentalAmount' | 'capacity',
     label: string,
@@ -58,14 +64,14 @@ export const RoomDetailFields = ({
 
   return (
     <>
-      {input('code', 'Mã phòng', mode !== 'create')}
-      {input('typeLabel', 'Loại phòng')}
-      {input('area', 'Diện tích (m²)')}
-      {input('currentRentalAmount', 'Giá thuê hiện tại (VND)')}
-      {input('capacity', 'Sức chứa')}
+      {input('code', t('properties:roomCode'), mode !== 'create')}
+      {input('typeLabel', t('common:roomType'))}
+      {input('area', t('properties:areaM'))}
+      {input('currentRentalAmount', t('properties:currentRentVND'))}
+      {input('capacity', t('common:capacity'))}
       {mode === 'create' ? (
         <RoomChoice
-          label="Trạng thái ban đầu"
+          label={t('properties:initialStatus')}
           value={values.status}
           onChange={(value) =>
             setValues({
@@ -74,8 +80,8 @@ export const RoomDetailFields = ({
             })
           }
           options={[
-            { value: 'available', label: 'Sẵn sàng cho thuê' },
-            { value: 'inactive', label: 'Ngưng hoạt động' },
+            { value: 'available', label: t('common:availableToRent') },
+            { value: 'inactive', label: t('common:inactive') },
           ]}
           disabled={busy || committed}
           error={command.errors.status}
@@ -83,22 +89,28 @@ export const RoomDetailFields = ({
       ) : (
         snapshot && (
           <div className="space-y-2">
-            <p className="text-sm font-medium">Trạng thái</p>
+            <p className="text-sm font-medium">{t('common:status')}</p>
             <RoomStatus status={snapshot.status} />
           </div>
         )
       )}
       <fieldset className="space-y-2 sm:col-span-2">
-        <legend className="text-sm font-medium">Vị trí phòng</legend>
+        <legend className="text-sm font-medium">
+          {t('properties:roomLocation')}
+        </legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {(
             [
               [
                 'independent',
-                'Phòng độc lập',
-                'Trực thuộc khu trọ, không thuộc tòa nhà hoặc tầng.',
+                t('properties:independentRoom'),
+                t('properties:directlyUnderThePropertyWithoutABuildingOrFloor'),
               ],
-              ['building', 'Phòng thuộc tòa nhà', 'Phải chọn tòa nhà và tầng.'],
+              [
+                'building',
+                t('properties:roomInBuilding'),
+                t('properties:aBuildingAndFloorMustBeSelected'),
+              ],
             ] as const
           ).map(([value, label, description]) => (
             <label
@@ -153,13 +165,14 @@ export const RoomDetailFields = ({
             <div className="space-y-2 text-sm sm:col-span-2">
               {floors.unfiltered && floors.totalCount === 0 && (
                 <p>
-                  Tòa nhà chưa có tầng đang hoạt động. Thêm hoặc kích hoạt tầng
-                  trước khi tạo phòng.
+                  {t('properties:thisBuildingHasNoActiveFloorsAddOrActivateA')}
                 </p>
               )}
               {createdFloor?.buildingId === values.buildingId && (
                 <p role="status">
-                  Đã tạo tầng {createdFloor.code}. Hãy chọn tầng để tiếp tục.
+                  {t('properties:floorCreated') + ' '}
+                  {createdFloor.code}
+                  {t('properties:selectAFloorToContinue')}
                 </p>
               )}
               {mode !== 'create' &&
@@ -174,7 +187,7 @@ export const RoomDetailFields = ({
                       onCreateFloor();
                     }}
                   >
-                    Thêm tầng cho tòa nhà này
+                    {t('properties:addAFloorToThisBuilding')}
                   </Button>
                 )}
             </div>
@@ -182,12 +195,10 @@ export const RoomDetailFields = ({
         </>
       )}
       <p className="text-sm text-muted-foreground sm:col-span-2">
-        Vị trí phải đang hoạt động để lưu. Chọn vị trí khác hoặc kích hoạt lại
-        vị trí hiện tại trước.
+        {t('properties:theLocationMustBeActiveToSaveChooseAnotherLocation')}
       </p>
       <p className="text-sm sm:col-span-2">
-        Giá thuê là giá đề xuất cho hợp đồng mới; hợp đồng hiện tại không thay
-        đổi.
+        {t('properties:rentIsASuggestedPriceForNewContractsExistingContracts')}
       </p>
     </>
   );

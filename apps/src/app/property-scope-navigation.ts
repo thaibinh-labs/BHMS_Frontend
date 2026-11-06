@@ -3,10 +3,15 @@ import {
   roomsHref,
 } from '@/features/properties/navigation/property-links';
 import { propertyRouteContext } from '@/features/properties/navigation/property-route-context';
+import { translate } from '@/lib/i18n/instance';
+import type { Translate } from '@/lib/i18n/resources';
 
-import { appRouteCatalog, type AppRouteMetadata } from './route-catalog';
+import { getAppRoutes, type AppRouteMetadata } from './route-catalog';
 
-type ScopeSwitchPolicy = { clearSearch: boolean };
+type ScopeSwitchPolicy = {
+  clearSearch: boolean;
+};
+
 const scopeSwitchPolicies: Partial<
   Record<AppRouteMetadata['id'], ScopeSwitchPolicy>
 > = {
@@ -16,8 +21,12 @@ const scopeSwitchPolicies: Partial<
 
 /** Computes navigation only; PropertyContext owns authority and dirty/busy guards. */
 export const propertyScopeSwitchHref = (
-  location: { pathname: string; search: string },
+  location: {
+    pathname: string;
+    search: string;
+  },
   propertyId: string | null,
+  t: Translate = translate,
 ) => {
   const management = propertyRouteContext(location.pathname, location.search);
   if (
@@ -27,8 +36,7 @@ export const propertyScopeSwitchHref = (
     return propertyId ? roomsHref(propertyId) : '/app/properties';
   if (management.kind !== 'other')
     return propertyId ? propertyHref(propertyId) : '/app/properties';
-
-  const route = appRouteCatalog.find(
+  const route = getAppRoutes(t).find(
     ({ href }) =>
       location.pathname === href ||
       (href !== '/app' && location.pathname.startsWith(`${href}/`)),

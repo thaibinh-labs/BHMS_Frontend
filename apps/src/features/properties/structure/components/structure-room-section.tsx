@@ -8,6 +8,7 @@ import { CompactRoomGrid } from '@/features/properties/rooms/components/compact-
 import { WorkspaceRoomLink } from '@/features/properties/shared/components/scope-workspace-links';
 import { StructureLoadMore } from '@/features/properties/structure/components/structure-load-more';
 import { useStructureRooms } from '@/features/properties/structure/hooks/use-structure-pages';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 
 export const StructureRoomSection = ({
@@ -27,17 +28,25 @@ export const StructureRoomSection = ({
   children?: React.ReactNode;
   onReady?: (ready: boolean) => void;
 }) => {
+  const t = useTranslate();
   const context = usePropertyContext();
   const location = useLocation();
+
   const independent = scope.kind === 'independent';
-  const title = independent ? 'Phòng độc lập' : 'Phòng trên tầng';
+  const title = independent
+    ? t('properties:independentRoom')
+    : t('properties:roomsOnFloor');
+
   const id = React.useId();
+
   const query = useStructureRooms(propertyId, input);
+
   React.useEffect(() => {
     onReady?.(query.ready);
 
     return () => onReady?.(false);
   }, [query.ready, onReady]);
+
   const manager = context.can('property.manage');
   const allowed = context.can('property.read') && !query.blocked;
 
@@ -62,7 +71,10 @@ export const StructureRoomSection = ({
           <div className="flex flex-wrap items-center gap-3 text-sm">
             {children}
             {independent && (
-              <WorkspaceRoomLink scope={scope} label="Xem phòng" />
+              <WorkspaceRoomLink
+                scope={scope}
+                label={t('properties:viewRooms')}
+              />
             )}
           </div>
         </div>
@@ -85,7 +97,9 @@ export const StructureRoomSection = ({
             create={
               manager
                 ? {
-                    label: independent ? 'Thêm phòng độc lập' : 'Thêm phòng',
+                    label: independent
+                      ? t('properties:addIndependentRoom')
+                      : t('properties:addRoom'),
                     focusKey: `create-room-${scope.kind === 'floor' ? scope.floorId : 'independent'}`,
                     disabled: !active,
                     onClick: onCreate,
@@ -100,12 +114,14 @@ export const StructureRoomSection = ({
                 manager && active ? 'sr-only' : 'text-sm text-muted-foreground'
               }
             >
-              {independent ? 'Chưa có phòng độc lập' : 'Tầng này chưa có phòng'}
+              {independent
+                ? t('properties:noIndependentRoomsYet')
+                : t('properties:noRoomsOnThisFloorYet')}
             </p>
           )}
           {manager && !active && (
             <p id={`${id}-reason`} className="text-sm text-muted-foreground">
-              Vị trí phải đang hoạt động để thêm phòng.
+              {t('properties:theLocationMustBeActiveToAddARoom')}
             </p>
           )}
           {query.error &&

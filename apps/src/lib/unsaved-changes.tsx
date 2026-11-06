@@ -13,8 +13,12 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { confirmationFooterClassName } from '@/components/ui/dialog';
+import { useTranslate } from '@/lib/i18n/instance';
 
-type Entry = { dirty: boolean; busy: boolean };
+type Entry = {
+  dirty: boolean;
+  busy: boolean;
+};
 export type NavigationLocation = {
   pathname: string;
   search: string;
@@ -32,10 +36,13 @@ type Guard = {
   ) => void;
   requestAction: (
     action: () => void,
-    options?: { afterDialogClose?: boolean },
+    options?: {
+      afterDialogClose?: boolean;
+    },
   ) => void;
   approved: (action: () => void) => void;
 };
+
 const Context = React.createContext<Guard | null>(null);
 
 export const UnsavedChangesProvider = ({
@@ -43,6 +50,8 @@ export const UnsavedChangesProvider = ({
 }: {
   children: React.ReactNode;
 }) => {
+  const t = useTranslate();
+
   const [entries, setEntries] = React.useState<Record<string, Entry>>({});
   const currentEntries = React.useRef<Record<string, Entry>>({});
   const [action, setAction] = React.useState<{
@@ -52,8 +61,10 @@ export const UnsavedChangesProvider = ({
   const afterDialogClose = React.useRef<(() => void) | null>(null);
   const bypass = React.useRef(false);
   const preserved = React.useRef(new Map<string, PreserveNavigation>());
+
   const busy = Object.values(entries).some((entry) => entry.busy);
   const dirty = Object.values(entries).some((entry) => entry.dirty);
+
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       !bypass.current &&
@@ -86,6 +97,7 @@ export const UnsavedChangesProvider = ({
       bypass.current = false;
     });
   }, []);
+
   React.useEffect(() => {
     if (!dirty && !busy) return undefined;
 
@@ -143,18 +155,20 @@ export const UnsavedChangesProvider = ({
         >
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {busy ? 'Đang lưu thay đổi' : 'Bỏ thay đổi chưa lưu?'}
+              {busy
+                ? t('common:savingChanges')
+                : t('common:discardUnsavedChanges')}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {busy
-                ? 'Chờ yêu cầu hoàn tất trước khi rời trang.'
-                : 'Các thay đổi chưa lưu sẽ bị bỏ khi bạn tiếp tục.'}
+                ? t('common:waitForTheRequestToFinishBeforeLeavingThePage')
+                : t('common:unsavedChangesWillBeDiscardedIfYouContinue')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className={confirmationFooterClassName}>
             <AlertDialogCancel asChild>
               <Button type="button" variant="secondary" onClick={cancel}>
-                Ở lại
+                {t('common:stay')}
               </Button>
             </AlertDialogCancel>
             <Button
@@ -170,7 +184,7 @@ export const UnsavedChangesProvider = ({
                 else if (pending) approved(pending.run);
               }}
             >
-              Bỏ thay đổi
+              {t('common:discardChanges')}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -184,7 +198,9 @@ export const useOptionalUnsavedChanges = () => React.useContext(Context);
 /** Only mounted editors can exempt navigation that preserves their complete draft. */
 export const usePreservedNavigation = (predicate: PreserveNavigation) => {
   const register = React.useContext(Context)?.preserveNavigation;
+
   const id = React.useId();
+
   React.useEffect(() => {
     register?.(id, predicate);
 
@@ -194,7 +210,9 @@ export const usePreservedNavigation = (predicate: PreserveNavigation) => {
 
 export const useDirtyForm = (dirty: boolean, busy = false) => {
   const register = React.useContext(Context)?.register;
+
   const id = React.useId();
+
   React.useLayoutEffect(() => {
     register?.(id, { dirty, busy });
 

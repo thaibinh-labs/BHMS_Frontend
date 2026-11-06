@@ -8,6 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { getOnboardingRoles } from '@/features/access/onboarding';
 import { focusInvalidField } from '@/lib/form-feedback';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usersKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
@@ -29,13 +30,16 @@ import { UserCreateReview } from './user-create-review';
 import { UserCreateStepper, userCreateSteps } from './user-create-stepper';
 
 export const UserCreate = () => {
+  const t = useTranslate();
   const draft = useUserCreateDraft();
   const command = useUserCreateCommand();
   const { actor } = useSession();
   const navigate = useNavigate();
   const { search } = useLocation();
   const guard = useOptionalUnsavedChanges();
+
   const content = useRef<HTMLFieldSetElement>(null);
+
   const roles = useQueries({
     queries: draft.assignments.map((row) => ({
       queryKey: row.propertyId
@@ -46,6 +50,7 @@ export const UserCreate = () => {
       enabled: Boolean(row.propertyId) && !draft.owner,
     })),
   });
+
   const assignments = draft.assignments.map((row, index) =>
     resolveAssignment(
       row,
@@ -57,6 +62,7 @@ export const UserCreate = () => {
   const accountInvalid = accountErrors(draft.account);
   const accessInvalid = accessErrors(draft.owner, assignments);
   const { focus } = draft;
+
   useEffect(() => {
     if (!focus.sequence) return;
 
@@ -70,6 +76,7 @@ export const UserCreate = () => {
       }
     }
   }, [focus]);
+
   useDirtyForm(draft.dirty, command.busy);
 
   const showErrors = (errors: FormErrors, step: number) => {
@@ -150,8 +157,9 @@ export const UserCreate = () => {
     if (!parsed.success) {
       showErrors(
         {
-          'access.assignments':
-            'Kiểm tra lại mã khu trọ, vai trò và quyền bổ sung.',
+          'access.assignments': t(
+            'users:checkPropertyIDsRolesAndExtraCapabilities',
+          ),
         },
         1,
       );
@@ -192,37 +200,39 @@ export const UserCreate = () => {
 
   const disabledReason =
     command.retrySeconds > 0
-      ? `Chờ ${command.retrySeconds} giây trước khi thử lại.`
+      ? t('users:waitValueSecondsBeforeRetrying', { v0: command.retrySeconds })
       : command.phase === 'uncertain'
-        ? 'Kiểm tra kết quả trước khi tạo tài khoản khác.'
+        ? t('users:checkTheOutcomeBeforeCreatingAnotherAccount')
         : command.locked
-          ? 'Không thể tiếp tục. Kiểm tra quyền hoặc tải lại trang.'
+          ? t('users:cannotContinueCheckPermissionsOrReloadThePage')
           : undefined;
 
   return (
     <PageShell
-      title="Thiết lập tài khoản"
+      title={t('users:accountSetup')}
       contentWidth="wide"
       headingPresentation="hidden"
       breadcrumbs={[
         { label: 'BHMS', href: '/app' },
-        { label: 'Người dùng', href: usersListHref(search) },
-        { label: 'Tài khoản mới' },
+        { label: t('common:users'), href: usersListHref(search) },
+        { label: t('users:newAccount') },
       ]}
       actions={[
         {
           id: 'cancel-create',
           kind: 'command',
-          label: 'Hủy',
+          label: t('common:cancel'),
           priority: 'secondary',
-          disabledReason: command.busy ? 'Đang xử lý yêu cầu.' : undefined,
+          disabledReason: command.busy
+            ? t('users:processingRequest')
+            : undefined,
           onSelect: () => navigate(usersListHref(search)),
         },
       ]}
     >
       <form
         noValidate
-        aria-label="Thiết lập tài khoản"
+        aria-label={t('users:accountSetup')}
         className="mx-auto w-full max-w-page-wide"
         onSubmit={(event) => {
           event.preventDefault();
@@ -256,7 +266,7 @@ export const UserCreate = () => {
               className="min-w-0 border-0 p-0"
             >
               <legend className="sr-only">
-                {userCreateSteps[draft.step].title}
+                {userCreateSteps(t)[draft.step].title}
               </legend>
               {draft.step === 0 && <UserCreateAccount draft={draft} />}
               {draft.step === 1 && (
@@ -275,8 +285,8 @@ export const UserCreate = () => {
             {command.busy && (
               <p role="status" className="text-sm text-muted-foreground">
                 {command.phase === 'checking'
-                  ? 'Đang kiểm tra quyền và dữ liệu trước khi gửi…'
-                  : 'Đang tạo tài khoản…'}
+                  ? t('users:checkingPermissionsAndDataBeforeSubmitting')
+                  : t('users:creatingAccount')}
               </p>
             )}
             <FormActionBar
@@ -284,10 +294,10 @@ export const UserCreate = () => {
               pending={command.busy}
               submitLabel={
                 draft.step === 2
-                  ? 'Tạo tài khoản'
+                  ? t('users:createAccount')
                   : draft.returnToReview
-                    ? 'Trở lại xác nhận'
-                    : 'Tiếp tục'
+                    ? t('users:backToConfirmation')
+                    : t('users:continue')
               }
               submitIcon={
                 draft.step === 2 ? (
@@ -307,7 +317,7 @@ export const UserCreate = () => {
                     disabled={command.busy || command.locked}
                     onClick={() => navigateStep(draft.step - 1)}
                   >
-                    Bước trước
+                    {t('users:previousStep')}
                   </Button>
                 )
               }
@@ -326,23 +336,21 @@ const CreateFeedback = ({
   command: ReturnType<typeof useUserCreateCommand>;
   login: string;
 }) => {
+  const t = useTranslate();
+
   if (command.phase === 'uncertain')
     return (
       <Alert variant="warning">
-        <AlertTitle>Kết quả tạo tài khoản chưa xác định</AlertTitle>
+        <AlertTitle>{t('users:accountCreationOutcomeUnknown')}</AlertTitle>
         <AlertDescription>
-          <p>
-            Yêu cầu tạo đã được gửi nhưng chưa xác nhận được kết quả. Không gửi
-            lại để tránh tạo trùng. Mật khẩu đã được xóa; các thông tin khác
-            được giữ.
-          </p>
+          <p>{t('users:theCreateRequestWasSentButItsOutcomeCouldNot')}</p>
           <Button asChild variant="link">
             <Link
               to={`/app/users?${new URLSearchParams({ scope: 'all', q: login.trim() })}`}
               target="_blank"
               rel="noreferrer"
             >
-              Kiểm tra tài khoản bằng email (tab mới)
+              {t('users:findAccountByEmailNewTab')}
             </Link>
           </Button>
         </AlertDescription>
@@ -354,18 +362,22 @@ const CreateFeedback = ({
     <Alert variant={command.phase === 'forbidden' ? 'destructive' : 'warning'}>
       <AlertTitle>
         {command.failure.stage === 'preflight'
-          ? 'Chưa gửi yêu cầu tạo tài khoản'
-          : 'Tài khoản chưa được tạo'}
+          ? t('users:accountCreationRequestNotSent')
+          : t('users:accountNotCreated')}
       </AlertTitle>
       <AlertDescription>
         <p>
           {command.phase === 'forbidden'
-            ? 'Bạn không còn quyền tạo tài khoản. Kiểm tra quyền truy cập trước khi tiếp tục.'
+            ? t('users:youNoLongerHavePermissionToCreateAccountsCheckAccess')
             : command.retrySeconds > 0
-              ? `Chờ ${command.retrySeconds} giây trước khi thử lại.`
+              ? t('users:waitValueSecondsBeforeRetrying', {
+                  v0: command.retrySeconds,
+                })
               : command.failure.stage === 'preflight'
-                ? 'Không hoàn tất kiểm tra dữ liệu hoặc vai trò đã thay đổi. Bản nháp và mật khẩu vẫn được giữ. Kiểm tra quyền truy cập hoặc thử tạo lại sau.'
-                : 'Kiểm tra lỗi tại các trường liên quan. Mật khẩu đã được xóa sau lần gửi; nhập lại ở bước Tài khoản trước khi thử lại.'}
+                ? t('users:dataChecksCouldNotFinishOrARoleChangedThe')
+                : t(
+                    'users:checkErrorsInTheRelevantFieldsThePasswordWasCleared',
+                  )}
         </p>
       </AlertDescription>
     </Alert>

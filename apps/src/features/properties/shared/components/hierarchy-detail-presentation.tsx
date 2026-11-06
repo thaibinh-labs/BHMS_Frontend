@@ -3,6 +3,7 @@ import { type ComponentProps, type ReactNode } from 'react';
 import { TableDetailLink } from '@/components/data-display';
 import { PageSection } from '@/components/layouts';
 import { Card } from '@/components/ui/card';
+import { useTranslate } from '@/lib/i18n/instance';
 
 export const HierarchyDetailSection = ({
   children,
@@ -40,5 +41,12 @@ export const HierarchyDetailLink = ({
   to: string;
   label: string;
 }) => {
-  return <TableDetailLink to={to} label={`Xem chi tiết ${label}`} />;
+  const t = useTranslate();
+
+  return (
+    <TableDetailLink
+      to={to}
+      label={t('properties:viewDetailsForValue', { v0: label })}
+    />
+  );
 };

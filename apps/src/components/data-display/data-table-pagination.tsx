@@ -9,6 +9,7 @@ import {
   PaginationLink,
 } from '@/components/ui/pagination';
 import { usePagination } from '@/hooks/use-pagination';
+import { useTranslate } from '@/lib/i18n/instance';
 
 export type DataTablePaginationProps = {
   currentPage: number;
@@ -27,11 +28,13 @@ export const DataTablePagination = ({
   onPageChange,
   paginationItemsToDisplay = 5,
 }: DataTablePaginationProps) => {
+  const t = useTranslate();
   const { items, currentPage, totalPages } = usePagination({
     currentPage: requestedPage,
     paginationItemsToDisplay,
     totalPages: requestedTotalPages,
   });
+
   const canPrevious = currentPage > 1;
   const canNext = currentPage < totalPages;
 
@@ -52,28 +55,29 @@ export const DataTablePagination = ({
       >
         {totalRecords === undefined ? (
           <>
-            Trang <span className="text-foreground">{currentPage}</span>
+            {t('common:page') + ' '}
+            <span className="text-foreground">{currentPage}</span>
           </>
         ) : (
-          `${totalRecords} bản ghi`
+          t('common:valueRecords', { count: totalRecords })
         )}
       </p>
       <Pagination
-        aria-label="Phân trang danh sách"
+        aria-label={t('common:listPagination')}
         className="mx-0 w-auto max-w-full"
       >
         <PaginationContent className="flex-wrap justify-end">
           <PaginationItem>
             <PaginationLink
               aria-disabled={!canPrevious}
-              aria-label="Trang trước"
+              aria-label={t('common:previousPage')}
               className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
               href={pageHref(currentPage - 1)}
               onClick={goToPage(currentPage - 1)}
               size="default"
             >
               <ChevronLeftIcon aria-hidden="true" />
-              <span className="hidden sm:inline">Trước</span>
+              <span className="hidden sm:inline">{t('common:previous')}</span>
             </PaginationLink>
           </PaginationItem>
           {items.map((item, index) => (
@@ -98,13 +102,13 @@ export const DataTablePagination = ({
           <PaginationItem>
             <PaginationLink
               aria-disabled={!canNext}
-              aria-label="Trang sau"
+              aria-label={t('common:nextPage')}
               className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
               href={pageHref(currentPage + 1)}
               onClick={goToPage(currentPage + 1)}
               size="default"
             >
-              <span className="hidden sm:inline">Sau</span>
+              <span className="hidden sm:inline">{t('common:next')}</span>
               <ChevronRightIcon aria-hidden="true" />
             </PaginationLink>
           </PaginationItem>

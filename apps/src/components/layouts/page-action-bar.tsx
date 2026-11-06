@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown';
 import { Spinner } from '@/components/ui/spinner';
+import { useTranslate } from '@/lib/i18n/instance';
 import { cn } from '@/utils/cn';
 
 import { resolveActionLayout } from './action-layout';
@@ -31,11 +32,15 @@ const variant = (action: PageAction) =>
 
 export const PageActionBar = ({
   actions,
-  label = 'Thao tác trang',
+  label: providedLabel,
 }: {
   actions: readonly PageAction[];
   label?: string;
 }) => {
+  const t = useTranslate();
+
+  const label = providedLabel ?? t('common:pageActions');
+
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const measurements = useRef<HTMLDivElement>(null);
@@ -49,6 +54,7 @@ export const PageActionBar = ({
     menu: 44,
     gap: 0,
   });
+
   const visible = actions.filter((action) => action.visible !== false);
   const { direct, overflow } = resolveActionLayout(
     visible,
@@ -58,6 +64,7 @@ export const PageActionBar = ({
     geometry.gap,
   );
   const directKey = direct.map((action) => action.id).join('|');
+
   const previousDirect = useRef(directKey);
 
   useLayoutEffect(() => {
@@ -250,7 +257,9 @@ export const PageActionBar = ({
               type="button"
               variant="outline"
               size="icon"
-              aria-label={`Thêm ${label.toLocaleLowerCase('vi')}`}
+              aria-label={t('common:addValue', {
+                v0: label.toLocaleLowerCase('vi'),
+              })}
             >
               <MoreHorizontal aria-hidden="true" className="size-4" />
             </Button>

@@ -3,6 +3,7 @@ import { useLocation } from 'react-router';
 
 import { ApiErrorState, EmptyState, LoadingState } from '@/components/states';
 import { notifyApiError } from '@/components/ui/notifications';
+import { useTranslate } from '@/lib/i18n/instance';
 import { actorRefreshPolicy } from '@/lib/query-keys';
 import {
   invalidateQueriesAndWait,
@@ -19,9 +20,12 @@ import { RoleEditor } from './role-editor';
 import { UserEditor } from './user-editor';
 
 export const AccessWorkspace = () => {
+  const t = useTranslate();
   const { pathname } = useLocation();
   const { context, actor } = useAccessScope();
+
   const client = useQueryClient();
+
   if (context.error)
     return (
       <AccessPage width="fluid">
@@ -39,10 +43,14 @@ export const AccessWorkspace = () => {
                 await context.revalidate();
               },
             ).catch((error) =>
-              notifyApiError(error, {
-                actorId: actor?.id,
-                resource: 'access:context-retry',
-              }),
+              notifyApiError(
+                error,
+                {
+                  actorId: actor?.id,
+                  resource: 'access:context-retry',
+                },
+                t,
+              ),
             );
           }}
         />
@@ -51,7 +59,7 @@ export const AccessWorkspace = () => {
   if (context.status === 'empty')
     return (
       <AccessPage width="fluid">
-        <EmptyState title="Chưa có khu trọ được phân quyền" />
+        <EmptyState title={t('common:noAssignedProperties')} />
       </AccessPage>
     );
   if (context.status === 'loading')

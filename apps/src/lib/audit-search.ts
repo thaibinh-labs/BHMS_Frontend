@@ -1,24 +1,29 @@
 import { z } from 'zod';
 
+import { validationIssue } from '@/lib/i18n/validation-issue';
+
 import { uuidSchema } from './api-contracts';
 import type { ApiError } from './api-error';
 
 export const auditIdSchema = uuidSchema.refine(
   (value) => value !== '00000000-0000-0000-0000-000000000000',
-  'ID không được để trống.',
+  validationIssue('common:iDMustNotBeEmpty'),
 );
+
 export const auditTimestampSchema = z
   .string()
   .datetime({ offset: true })
   .refine(
     (value) => Number.isFinite(Date.parse(value)),
-    'Thời điểm không hợp lệ.',
+    validationIssue('common:invalidTimestamp'),
   );
+
 const optionalText = (max: number) =>
   z.preprocess(
     (value) => (typeof value === 'string' ? value.trim() || undefined : value),
     z.string().max(max).optional(),
   );
+
 const scopeAndDates = {
   propertyId: auditIdSchema.optional(),
   fromUtc: auditTimestampSchema.optional(),
@@ -26,14 +31,17 @@ const scopeAndDates = {
 };
 
 const validateDates = (
-  value: { fromUtc?: string; toUtc?: string },
+  value: {
+    fromUtc?: string;
+    toUtc?: string;
+  },
   ctx: z.RefinementCtx,
 ) => {
   if (Boolean(value.fromUtc) !== Boolean(value.toUtc))
     ctx.addIssue({
       code: 'custom',
       path: [value.fromUtc ? 'toUtc' : 'fromUtc'],
-      message: 'Cần nhập cả thời điểm bắt đầu và kết thúc.',
+      params: { validationKey: 'common:bothStartAndEndTimesAreRequired' },
     });
   if (
     value.fromUtc &&
@@ -43,7 +51,7 @@ const validateDates = (
     ctx.addIssue({
       code: 'custom',
       path: ['toUtc'],
-      message: 'Thời điểm kết thúc phải sau thời điểm bắt đầu.',
+      params: { validationKey: 'common:endTimeMustBeAfterStartTime' },
     });
 };
 
@@ -68,15 +76,16 @@ export const auditFiltersSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['resourceType'],
-        message: 'Cần chọn loại tài nguyên.',
+        params: { validationKey: 'common:selectAResourceType' },
       });
     if (value.actorKind === 'System' && value.actorId)
       ctx.addIssue({
         code: 'custom',
         path: ['actorId'],
-        message: 'Tác nhân hệ thống không có ID người dùng.',
+        params: { validationKey: 'common:systemActorsDoNotHaveUserIDs' },
       });
   });
+
 export const auditActorFiltersSchema = z
   .object({
     ...scopeAndDates,
@@ -85,19 +94,23 @@ export const auditActorFiltersSchema = z
   })
   .strict()
   .superRefine(validateDates);
+
 export const auditContinuationSchema = z
   .object({
     cursor: z.string().min(1).max(8192),
   })
   .strict();
+
 export const auditEventRequestSchema = z.union([
   auditContinuationSchema,
   auditFiltersSchema,
 ]);
+
 export const auditActorRequestSchema = z.union([
   auditContinuationSchema,
   auditActorFiltersSchema,
 ]);
+
 export type AuditFilters = z.output<typeof auditFiltersSchema>;
 export type AuditActorFilters = z.output<typeof auditActorFiltersSchema>;
 export type AuditEventRequest = z.output<typeof auditEventRequestSchema>;

@@ -1,6 +1,8 @@
 import type { PagePattern, PageWidth } from '@/components/layouts/page-types';
+import { translate } from '@/lib/i18n/instance';
+import type { Translate, MessageKey } from '@/lib/i18n/resources';
 
-import { getAppRoute, type AppRouteMetadata } from './route-catalog';
+import { getAppRouteDefinition, type AppRouteMetadata } from './route-catalog';
 
 export type { PagePattern, PageWidth } from '@/components/layouts/page-types';
 
@@ -9,7 +11,7 @@ export type PageContract =
   | {
       shell: 'app' | 'auth' | 'recovery';
       pattern: PagePattern;
-      title: string;
+      titleKey: MessageKey;
       width: PageWidth;
     }
   | {
@@ -31,12 +33,12 @@ const basePage = (
   pattern: PagePattern,
   width: PageWidth,
 ): AppPageRegistration => {
-  const route = getAppRoute(routeId);
+  const route = getAppRouteDefinition(routeId);
 
   return {
     routeId,
     path: route.path,
-    page: { shell: 'app', pattern, title: route.label, width },
+    page: { shell: 'app', pattern, titleKey: route.labelKey, width },
   };
 };
 
@@ -47,7 +49,9 @@ const childPage = (
   presentation: Omit<AppPageRegistration['page'], 'shell'>,
 ): AppPageRegistration => ({
   routeId,
-  path: [getAppRoute(routeId).path, childPath].filter(Boolean).join('/'),
+  path: [getAppRouteDefinition(routeId).path, childPath]
+    .filter(Boolean)
+    .join('/'),
   page: { shell: 'app', ...presentation },
 });
 
@@ -57,48 +61,48 @@ export const appPageCatalog = [
   basePage('property-room', 'list', 'fluid'),
   childPage('property-room', 'new', {
     pattern: 'form',
-    title: 'Tạo khu trọ',
+    titleKey: 'common:createProperty',
     width: 'narrow',
   }),
   childPage('property-room', ':propertyId', {
     pattern: 'detail',
-    title: 'Chi tiết khu trọ',
+    titleKey: 'common:propertyDetails',
     width: 'wide',
   }),
   childPage('property-room', ':propertyId/rooms', {
     pattern: 'list',
-    title: 'Phòng',
+    titleKey: 'common:rooms',
     width: 'fluid',
   }),
   childPage('property-room', ':propertyId/rooms/new', {
     pattern: 'form',
-    title: 'Tạo phòng',
+    titleKey: 'common:createRoom',
     width: 'narrow',
   }),
   childPage('property-room', ':propertyId/rooms/:roomId', {
     pattern: 'detail',
-    title: 'Chi tiết phòng',
+    titleKey: 'common:roomDetails',
     width: 'wide',
   }),
   childPage('property-room', ':propertyId/buildings/new', {
     pattern: 'form',
-    title: 'Tạo tòa nhà',
+    titleKey: 'common:createBuilding',
     width: 'narrow',
   }),
   childPage('property-room', ':propertyId/buildings/:buildingId', {
     pattern: 'detail',
-    title: 'Chi tiết tòa nhà',
+    titleKey: 'common:buildingDetails',
     width: 'wide',
   }),
   childPage('property-room', ':propertyId/buildings/:buildingId/floors/new', {
     pattern: 'form',
-    title: 'Tạo tầng',
+    titleKey: 'common:createFloor',
     width: 'narrow',
   }),
   childPage(
     'property-room',
     ':propertyId/buildings/:buildingId/floors/:floorId',
-    { pattern: 'detail', title: 'Chi tiết tầng', width: 'wide' },
+    { pattern: 'detail', titleKey: 'common:floorDetails', width: 'wide' },
   ),
   basePage('tenant-occupancy', 'state', 'fluid'),
   basePage('contract-deposit', 'state', 'fluid'),
@@ -107,35 +111,35 @@ export const appPageCatalog = [
   basePage('users', 'list', 'fluid'),
   childPage('users', 'new', {
     pattern: 'wizard',
-    title: 'Tạo người dùng',
+    titleKey: 'common:createUser',
     width: 'narrow',
   }),
   childPage('users', ':userId', {
     pattern: 'detail',
-    title: 'Chi tiết người dùng',
+    titleKey: 'app:userDetails',
     width: 'wide',
   }),
   basePage('access', 'list', 'fluid'),
   childPage('access', 'users/:userId', {
     pattern: 'form',
-    title: 'Phân quyền người dùng',
+    titleKey: 'app:userAccess',
     width: 'wide',
   }),
   childPage('access', 'members/:userId', {
     pattern: 'form',
-    title: 'Phân quyền thành viên',
+    titleKey: 'common:memberAccess',
     width: 'wide',
   }),
   // Preserve the existing roleId === 'new' create mode and route parameters.
   childPage('access', 'roles/:roleId', {
     pattern: 'form',
-    title: 'Vai trò',
+    titleKey: 'common:role',
     width: 'wide',
   }),
   basePage('audit', 'list', 'fluid'),
   childPage('audit', ':eventId', {
     pattern: 'detail',
-    title: 'Chi tiết sự kiện',
+    titleKey: 'common:eventDetails',
     width: 'wide',
   }),
 ] as const satisfies readonly AppPageRegistration[];
@@ -145,13 +149,31 @@ export const dedicatedPageContracts = {
   login: {
     shell: 'auth',
     pattern: 'form',
-    title: 'Đăng nhập',
+    titleKey: 'common:signIn',
     width: 'narrow',
   },
   notFound: {
     shell: 'recovery',
     pattern: 'state',
-    title: 'Không tìm thấy trang',
+    titleKey: 'app:pageNotFound',
     width: 'narrow',
   },
 } as const satisfies Record<string, PageContract>;
+
+export const getAppPages = (t: Translate = translate) =>
+  appPageCatalog.map((registration) => ({
+    ...registration,
+    page: { ...registration.page, title: t(registration.page.titleKey) },
+  }));
+
+export const getDedicatedPageContracts = (t: Translate = translate) => ({
+  home: dedicatedPageContracts.home,
+  login: {
+    ...dedicatedPageContracts.login,
+    title: t(dedicatedPageContracts.login.titleKey),
+  },
+  notFound: {
+    ...dedicatedPageContracts.notFound,
+    title: t(dedicatedPageContracts.notFound.titleKey),
+  },
+});

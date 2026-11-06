@@ -14,6 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useTranslate } from '@/lib/i18n/instance';
 
 import DataTablePagination from './data-table-pagination';
 
@@ -61,7 +62,10 @@ export const DataTable = <Row,>({
   label,
   tableClassName,
 }: DataTableProps<Row>) => {
-  if (state === 'loading') return <LoadingState label="Đang tải danh sách…" />;
+  const t = useTranslate();
+
+  if (state === 'loading')
+    return <LoadingState label={t('common:loadingList')} />;
   if (state === 'error') return <ErrorState />;
   if (state === 'forbidden') return <ForbiddenState />;
   if (state === 'empty' || !data.length) return <EmptyState />;
@@ -83,7 +87,9 @@ export const DataTable = <Row,>({
               </TableHead>
             ))}
             {rowActions && (
-              <TableHead className="text-right">Thao tác</TableHead>
+              <TableHead className="text-right">
+                {t('common:actions')}
+              </TableHead>
             )}
           </TableRow>
         </TableHeader>

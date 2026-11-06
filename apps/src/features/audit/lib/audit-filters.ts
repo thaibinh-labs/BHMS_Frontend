@@ -2,10 +2,14 @@ import { z } from 'zod';
 
 import type { AuditLocation } from '@/config/audit-navigation';
 import { auditFiltersSchema, type AuditFilters } from '@/lib/audit-search';
+import { getLanguage, translate } from '@/lib/i18n/instance';
+import { locales, type Language } from '@/lib/i18n/language';
+import type { Translate } from '@/lib/i18n/resources';
 
 export const auditTimezone = 'Asia/Ho_Chi_Minh';
-export const auditDate = (value: string) =>
-  new Intl.DateTimeFormat('vi-VN', {
+
+export const auditDate = (value: string, language: Language = getLanguage()) =>
+  new Intl.DateTimeFormat(locales[language], {
     timeZone: auditTimezone,
     year: 'numeric',
     month: '2-digit',
@@ -15,10 +19,12 @@ export const auditDate = (value: string) =>
     second: '2-digit',
     hourCycle: 'h23',
   }).format(new Date(value));
+
 export const localAuditDate = (value?: string) =>
   value
     ? new Date(Date.parse(value) + 7 * 3600000).toISOString().slice(0, 16)
     : '';
+
 const offsetDate = (value: string) =>
   value ? `${value}${value.length === 16 ? ':00' : ''}+07:00` : undefined;
 
@@ -71,6 +77,7 @@ export const auditDraftLocation = (
   draft: AuditDraft,
   propertyId: string | null,
   now = new Date(),
+  t: Translate = translate,
 ): AuditLocation => {
   const range = draft.period === 'month' ? 'custom' : draft.period;
   const filters = auditFiltersSchema.parse({
@@ -102,7 +109,7 @@ export const auditDraftLocation = (
       {
         code: 'custom',
         path: ['fromUtc'],
-        message: 'Cần nhập cả hai mốc thời gian.',
+        message: t('audit:bothTimeBoundariesAreRequired'),
       },
     ]);
   if (range === 'history' && !filters.resourceId && !filters.workflowReference)
@@ -110,8 +117,7 @@ export const auditDraftLocation = (
       {
         code: 'custom',
         path: ['resourceId'],
-        message:
-          'Chọn tài nguyên cụ thể hoặc nhập mã luồng để xem toàn bộ lịch sử.',
+        message: t('audit:selectASpecificResourceOrEnterAWorkflowReferenceTo'),
       },
     ]);
 
@@ -136,16 +142,19 @@ export const auditEntryFilters = (location: AuditLocation): AuditLocation => ({
       : {}),
   },
 });
-export const auditFilterLabels: Partial<Record<keyof AuditFilters, string>> = {
-  actorId: 'Tác nhân',
-  actorKind: 'Loại tác nhân',
-  action: 'Hành động',
-  resourceType: 'Loại tài nguyên',
-  resourceId: 'ID tài nguyên',
-  outcome: 'Kết quả',
-  reasonCode: 'Mã lý do',
-  workflowReference: 'Mã luồng',
-  fromUtc: 'Từ thời điểm',
-  toUtc: 'Đến trước thời điểm',
-  limit: 'Số sự kiện mỗi lượt',
-};
+
+export const auditFilterLabels = (
+  t: Translate = translate,
+): Partial<Record<keyof AuditFilters, string>> => ({
+  actorId: t('audit:actor'),
+  actorKind: t('audit:actorType'),
+  action: t('audit:action'),
+  resourceType: t('audit:resourceType'),
+  resourceId: t('audit:resourceID'),
+  outcome: t('audit:outcome'),
+  reasonCode: t('audit:reasonCode'),
+  workflowReference: t('audit:workflowReference'),
+  fromUtc: t('audit:fromTime'),
+  toUtc: t('audit:beforeTime'),
+  limit: t('audit:eventsPerPage'),
+});

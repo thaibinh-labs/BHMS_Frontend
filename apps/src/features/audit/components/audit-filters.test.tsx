@@ -4,9 +4,12 @@ import type { AuditLocation } from '@/config/audit-navigation';
 import { auditFixtureOptions } from '@/testing/mocks/audit-fixtures';
 import { screen, userEvent, view } from '@/testing/test-utils';
 
+import * as auditFilterModel from '../lib/audit-filters';
+
 import { AuditFilters } from './audit-filters';
 
 const P = '10000000-0000-4000-8000-000000000001';
+
 const initial: AuditLocation = {
   propertyId: null,
   range: 'recent',
@@ -86,6 +89,7 @@ test('contextual targets alone do not enable Clear', () => {
   expect(screen.getByRole('button', { name: 'Áp dụng bộ lọc' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Xóa bộ lọc' })).toBeDisabled();
 });
+
 test('technical IDs stay hidden until explicitly opened and submit unchanged', async () => {
   const { user, apply } = setup({
     propertyId: null,
@@ -116,6 +120,7 @@ test('technical IDs stay hidden until explicitly opened and submit unchanged', a
     }),
   );
 });
+
 test('validation reveals advanced controls and focuses the required resource type', async () => {
   const { user, apply } = setup();
   await user.click(screen.getByRole('button', { name: /Bộ lọc nâng cao/ }));
@@ -177,6 +182,7 @@ test('nested disclosures support keyboard toggling and retain draft values', asy
   expect(screen.getByLabelText('ID tài nguyên')).toHaveValue(P);
   expect(apply).not.toHaveBeenCalled();
 });
+
 test('does not count the implied User kind twice or the default batch size', async () => {
   setup({
     propertyId: null,
@@ -186,6 +192,7 @@ test('does not count the implied User kind twice or the default batch size', asy
   const toggle = screen.getByRole('button', { name: 'Bộ lọc nâng cao' });
   expect(within(toggle).queryByText('1')).not.toBeInTheDocument();
 });
+
 test('main actions have visible text and stable order', () => {
   setup();
   const apply = screen.getByRole('button', { name: 'Áp dụng bộ lọc' });
@@ -222,4 +229,40 @@ test('UUID workflow references are neutral labels outside technical entry', asyn
   expect(screen.queryByDisplayValue(P)).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Nhập ID chính xác' }));
   expect(screen.getByLabelText('Mã luồng')).toHaveValue(P);
+});
+
+test('invalid UUID remains field-associated and focused without applying filters', async () => {
+  const { user, apply } = setup({
+    ...initial,
+    filters: { resourceType: 'Room' },
+  });
+  await user.click(screen.getByRole('button', { name: /Bộ lọc nâng cao/ }));
+  await user.click(screen.getByRole('button', { name: 'Nhập ID chính xác' }));
+  await user.type(screen.getByLabelText('ID tài nguyên'), 'invalid');
+  await user.click(screen.getByRole('button', { name: 'Áp dụng bộ lọc' }));
+  expect(screen.getByLabelText('ID tài nguyên')).toHaveAccessibleDescription(
+    'Nhập ID UUID hợp lệ.',
+  );
+  expect(screen.getByLabelText('ID tài nguyên')).toHaveFocus();
+  expect(apply).not.toHaveBeenCalled();
+});
+
+test('unexpected filter parsing failure keeps the safe form-level fallback', async () => {
+  const { user, apply } = setup();
+  await user.click(screen.getByRole('combobox', { name: 'Kết quả' }));
+  await user.click(screen.getByRole('option', { name: 'Thành công' }));
+  const parsing = vi
+    .spyOn(auditFilterModel, 'auditDraftLocation')
+    .mockImplementationOnce(() => {
+      throw new Error('private diagnostic');
+    });
+
+  try {
+    await user.click(screen.getByRole('button', { name: 'Áp dụng bộ lọc' }));
+    expect(screen.getByText('Kiểm tra lại bộ lọc.')).toBeVisible();
+    expect(screen.queryByText('private diagnostic')).not.toBeInTheDocument();
+    expect(apply).not.toHaveBeenCalled();
+  } finally {
+    parsing.mockRestore();
+  }
 });

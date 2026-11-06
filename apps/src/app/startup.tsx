@@ -3,55 +3,65 @@ import * as React from 'react';
 import { RecoveryLayout } from '@/components/layouts/recovery-layout';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { useTranslate } from '@/lib/i18n/instance';
 
 export type StartupInitializer = () => Promise<void | undefined>;
-
 type AppStartupProps = {
   children: React.ReactNode;
   initialize: StartupInitializer;
 };
 
-export const StartupLoading = () => (
-  <RecoveryLayout title="Đang khởi động BHMS…">
-    <div
-      className="flex flex-col items-center gap-4"
-      role="status"
-      aria-busy="true"
-      aria-label="Đang khởi động BHMS…"
-    >
-      <Spinner size="xl" />
-      <span className="sr-only">Đang khởi động BHMS…</span>
-    </div>
-  </RecoveryLayout>
-);
+export const StartupLoading = () => {
+  const t = useTranslate();
+
+  return (
+    <RecoveryLayout title={t('app:startingBHMS')}>
+      <div
+        className="flex flex-col items-center gap-4"
+        role="status"
+        aria-busy="true"
+        aria-label={t('app:startingBHMS')}
+      >
+        <Spinner size="xl" />
+        <span className="sr-only">{t('app:startingBHMS')}</span>
+      </div>
+    </RecoveryLayout>
+  );
+};
 
 type StartupFailureProps = {
   onRetry: () => void;
 };
 
-export const StartupFailure = ({ onRetry }: StartupFailureProps) => (
-  <RecoveryLayout title="Không thể khởi động BHMS">
-    <div className="flex flex-col items-center gap-4 text-center" role="alert">
-      <p className="max-w-md text-sm text-muted-foreground">
-        Dịch vụ khởi động ứng dụng chưa sẵn sàng. Vui lòng thử lại hoặc tải lại
-        trang.
-      </p>
-      <p className="text-xs text-muted-foreground">
-        Mã tham chiếu: BHMS-STARTUP-ERROR
-      </p>
-      <div className="flex flex-wrap justify-center gap-3">
-        <Button onClick={onRetry}>Thử lại</Button>
-        <Button
-          onClick={() => window.location.reload()}
-          type="button"
-          variant="outline"
-        >
-          Tải lại trang
-        </Button>
+export const StartupFailure = ({ onRetry }: StartupFailureProps) => {
+  const t = useTranslate();
+
+  return (
+    <RecoveryLayout title={t('app:couldNotStartBHMS')}>
+      <div
+        className="flex flex-col items-center gap-4 text-center"
+        role="alert"
+      >
+        <p className="max-w-md text-sm text-muted-foreground">
+          {t('app:theApplicationStartupServiceIsUnavailableTryAgainOrReload')}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {t('app:referenceBHMSSTARTUPERROR')}
+        </p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Button onClick={onRetry}>{t('common:tryAgain')}</Button>
+          <Button
+            onClick={() => window.location.reload()}
+            type="button"
+            variant="outline"
+          >
+            {t('common:reloadPage')}
+          </Button>
+        </div>
       </div>
-    </div>
-  </RecoveryLayout>
-);
+    </RecoveryLayout>
+  );
+};
 
 export const AppStartup = ({ children, initialize }: AppStartupProps) => {
   const [attempt, setAttempt] = React.useState(0);
@@ -62,7 +72,6 @@ export const AppStartup = ({ children, initialize }: AppStartupProps) => {
   React.useEffect(() => {
     let active = true;
     setStatus('loading');
-
     initialize()
       .then(() => {
         if (active) setStatus('ready');

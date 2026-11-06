@@ -1,5 +1,7 @@
 import { Check, ChevronDown } from 'lucide-react';
 
+import { useTranslate } from '@/lib/i18n/instance';
+
 import type { Capability } from '../api/access-contracts';
 import {
   capabilityLabel,
@@ -16,16 +18,19 @@ export const PermissionDetails = ({
   title: string;
   metadata?: readonly Capability[];
 }) => {
+  const t = useTranslate();
+
   const metadataFor = (key: string) =>
     metadata.find((item) => item.key === key);
 
   const labelFor = (key: string) => {
     const item = metadataFor(key);
 
-    return item ? capabilityLabel(item) : key;
+    return item ? capabilityLabel(item, t) : key;
   };
 
   const moduleFor = (key: string) => metadataFor(key)?.module ?? 'unknown';
+
   const modules = [...new Set(keys.map(moduleFor))];
 
   return (
@@ -47,7 +52,7 @@ export const PermissionDetails = ({
         {modules.map((module) => (
           <div key={module} className="min-w-0 space-y-2">
             <h4 className="text-sm font-medium">
-              {moduleLabels[module] ?? 'Quyền chưa có nhãn'}
+              {moduleLabels(t)[module] ?? t('access:unlabelledCapabilities')}
             </h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
               {keys
@@ -68,7 +73,9 @@ export const PermissionDetails = ({
           </div>
         ))}
         {!keys.length && (
-          <p className="text-sm text-muted-foreground">Không có quyền.</p>
+          <p className="text-sm text-muted-foreground">
+            {t('access:noCapabilities')}
+          </p>
         )}
       </div>
     </details>

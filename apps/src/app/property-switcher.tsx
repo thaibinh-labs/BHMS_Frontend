@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/select';
 import { getProperties } from '@/features/properties/api/properties';
 import { propertyRouteContext } from '@/features/properties/navigation/property-route-context';
+import { useTranslate } from '@/lib/i18n/instance';
 import { useOptionalPropertyContext } from '@/lib/property-context';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
@@ -19,17 +20,21 @@ import { useSession } from '@/lib/session/session-provider';
 import { isUsersRoute } from './route-catalog';
 
 export const PropertySwitcher = () => {
+  const t = useTranslate();
   const context = useOptionalPropertyContext();
   const { actor } = useSession();
   const location = useLocation();
+
   const management = propertyRouteContext(location.pathname, location.search);
   const globalUsers = isUsersRoute(location.pathname);
   const fixed =
     globalUsers ||
     management.kind === 'directory' ||
     management.kind === 'create';
+
   const [open, setOpen] = React.useState(false);
   const feedbackId = React.useId();
+
   const query = useQuery({
     queryKey: hierarchyKeys.propertyOptions(actor),
     queryFn: async ({ signal }) => {
@@ -45,14 +50,15 @@ export const PropertySwitcher = () => {
     },
     enabled: Boolean(actor && context && !fixed && open),
   });
+
   const label =
     context?.selection.kind === 'all'
-      ? 'Tất cả khu trọ'
+      ? t('common:allProperties')
       : context?.property
         ? `${context.property.code} · ${context.property.name}`
         : context?.status === 'empty'
-          ? 'Chưa có khu trọ'
-          : 'Chọn khu trọ';
+          ? t('common:noPropertiesYet')
+          : t('common:selectProperty');
 
   const choose = (id: string | null) => {
     context?.switchTo(id);
@@ -62,12 +68,12 @@ export const PropertySwitcher = () => {
   if (fixed) {
     const fixedLabel =
       management.kind === 'directory'
-        ? 'Khu trọ được truy cập'
-        : 'Quản trị toàn hệ thống';
+        ? t('app:accessibleProperties')
+        : t('common:systemAdministration');
 
     return (
       <span
-        aria-label={`Phạm vi: ${fixedLabel}`}
+        aria-label={t('app:scopeValue', { v0: fixedLabel })}
         title={fixedLabel}
         className="inline-flex min-h-11 min-w-0 flex-1 items-center rounded-control border bg-card px-2 text-xs font-medium sm:max-w-64 sm:px-3 sm:text-sm"
       >
@@ -97,7 +103,7 @@ export const PropertySwitcher = () => {
         disabled={!context}
       >
         <SelectTrigger
-          aria-label={`Phạm vi khu trọ: ${label}`}
+          aria-label={t('app:propertyScopeValue', { v0: label })}
           aria-describedby={
             query.isError || (open && (query.isPending || !options.length))
               ? feedbackId
@@ -110,35 +116,35 @@ export const PropertySwitcher = () => {
         <SelectContent className="max-w-[calc(100vw-2rem)]">
           {query.isPending && (
             <p id={feedbackId} role="status" className="px-3 py-2 text-sm">
-              Đang tải khu trọ…
+              {t('common:loadingProperties')}
             </p>
           )}
           {query.isError && (
             <p role="status" className="px-3 py-2 text-sm">
-              Không tải được danh sách khu trọ. Đóng danh sách để thử lại.
+              {t('app:couldNotLoadPropertiesCloseTheListToRetry')}
             </p>
           )}
           {query.isSuccess && !options.length && (
             <p id={feedbackId} role="status" className="px-3 py-2 text-sm">
-              Chưa có khu trọ.
+              {t('app:noPropertiesYet')}
             </p>
           )}
           {actor?.hasGlobalPropertyAccess && (
-            <SelectItem value="all">Tất cả khu trọ</SelectItem>
+            <SelectItem value="all">{t('common:allProperties')}</SelectItem>
           )}
           {options.map((item) => (
             <SelectItem key={item.id} value={item.id}>
               {item.code} · {item.name}
-              {item.status === 'inactive' ? ' · Ngưng hoạt động' : ''}
+              {item.status === 'inactive' ? t('app:inactive') : ''}
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
       {query.isError && (
         <div id={feedbackId} className="text-sm">
-          <p role="status">Không tải được danh sách khu trọ.</p>
+          <p role="status">{t('app:couldNotLoadProperties')}</p>
           <Button variant="secondary" onClick={() => void query.refetch()}>
-            Tải lại danh sách
+            {t('app:reloadList')}
           </Button>
         </div>
       )}

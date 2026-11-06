@@ -11,7 +11,7 @@ import { useFormChanges } from '@/lib/form-changes';
 import { useSession } from '@/lib/session/session-provider';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
-import { empty, project } from './property-form-values';
+import { project, empty } from './property-form-values';
 
 export const usePropertyCreateForm = (close?: () => void) => {
   const location = useLocation();
@@ -19,18 +19,24 @@ export const usePropertyCreateForm = (close?: () => void) => {
   const guard = useOptionalUnsavedChanges();
   const command = usePropertyCommand({ authority: 'global-property' });
   const { actor } = useSession();
+
   const permitted = Boolean(
     actor?.isActive &&
       actor.hasGlobalPropertyAccess &&
       actor.globalCapabilities.includes('property.create'),
   );
+
   const [values, setValues] = React.useState(empty);
   const [created, setCreated] = React.useState<Property | null>(null);
+
   const changes = useFormChanges({ values, initialValues: empty, project });
+
   const busy = command.busy || command.isRecovering;
+
   useDirtyForm(!created && changes.changed, busy);
 
   const back = propertyReturnHref(location.search);
+
   const leave = (path: string) =>
     guard ? guard.approved(() => navigate(path)) : navigate(path);
 

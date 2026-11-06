@@ -164,6 +164,7 @@ const pauseWrite = (page: Page, path: string) =>
       }),
     );
   }, path);
+
 const releaseWrite = (page: Page) =>
   page.evaluate(() =>
     window.dispatchEvent(new Event('remaining-surface-release')),
@@ -214,7 +215,7 @@ test('own password locks dismissal while pending, clears secrets after failure, 
     page.getByRole('button', { name: 'Hủy', exact: true }),
   ).toBeDisabled();
   await expect(
-    page.getByRole('button', { name: 'Close dialog' }),
+    page.getByRole('button', { name: 'Đóng hộp thoại' }),
   ).toBeDisabled();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(1);
@@ -277,7 +278,7 @@ test('lifecycle confirmation is a draft; pending action keeps its label and bloc
   await confirm.click();
   await expect(confirm).toHaveAttribute('aria-busy', 'true');
   await expect(
-    page.getByRole('button', { name: 'Close dialog' }),
+    page.getByRole('button', { name: 'Đóng hộp thoại' }),
   ).toBeDisabled();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeVisible();

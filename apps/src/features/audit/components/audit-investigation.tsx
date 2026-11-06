@@ -12,6 +12,7 @@ import {
 } from '@/config/audit-navigation';
 import type { ApiError } from '@/lib/api-error';
 import { auditIdSchema } from '@/lib/audit-search';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 
@@ -23,7 +24,7 @@ type ListPosition = {
   top: number;
   left: number;
   href?: string;
-  label?: string;
+  action?: string;
 };
 type AuditInvestigation = {
   location: AuditLocation;
@@ -36,12 +37,14 @@ type AuditInvestigation = {
   resetBaseline: AuditLocation;
   listPosition: React.MutableRefObject<ListPosition | null>;
 };
+
 const InvestigationContext = React.createContext<AuditInvestigation | null>(
   null,
 );
 
 export const useAuditInvestigation = () => {
   const investigation = React.useContext(InvestigationContext);
+
   if (!investigation) throw new Error('Audit investigation is missing.');
 
   return investigation;
@@ -54,19 +57,24 @@ const Investigation = ({
   location: AuditLocation;
   children: React.ReactNode;
 }) => {
+  const t = useTranslate();
   const navigate = useNavigate();
   const context = usePropertyContext();
+
   const [localDenied, deny] = React.useState<ApiError | null>(null);
   const [recovering, setRecovering] = React.useState(false);
+
   const history = useAuditHistory(
     location,
     !location.eventId && !localDenied && !recovering,
   );
+
   const entry = React.useRef(auditEntryFilters(location));
   const listPosition = React.useRef<ListPosition | null>(null);
   const [names, setNames] = React.useState<Record<string, string>>({});
   const mounted = React.useRef(false);
   const recoveryPending = React.useRef(false);
+
   React.useEffect(() => {
     mounted.current = true;
 
@@ -74,6 +82,7 @@ const Investigation = ({
       mounted.current = false;
     };
   }, []);
+
   const denied = localDenied ?? history.denied;
 
   const recover = async () => {
@@ -94,7 +103,7 @@ const Investigation = ({
       history.restart();
       deny(null);
     } catch (error) {
-      if (mounted.current) deny(normalizeFeedbackError(error));
+      if (mounted.current) deny(normalizeFeedbackError(error, t));
     } finally {
       recoveryPending.current = false;
       if (mounted.current) setRecovering(false);
@@ -108,7 +117,10 @@ const Investigation = ({
 
   if (denied)
     return (
-      <PageShell title="Nhật ký" breadcrumbs={[{ label: 'Nhật ký' }]}>
+      <PageShell
+        title={t('common:auditLog')}
+        breadcrumbs={[{ label: t('common:auditLog') }]}
+      >
         <ApiErrorState error={denied} />
         <Button
           type="button"
@@ -116,7 +128,7 @@ const Investigation = ({
           disabled={recovering}
           onClick={() => void recover()}
         >
-          Kiểm tra lại quyền truy cập
+          {t('audit:recheckAccess')}
         </Button>
       </PageShell>
     );
@@ -154,11 +166,13 @@ export const AuditInvestigationProvider = ({
 }: {
   children: React.ReactNode;
 }) => {
+  const t = useTranslate();
   const router = useLocation();
   const { eventId: pathEventId } = useParams();
   const navigate = useNavigate();
   const context = usePropertyContext();
   const { actor } = useSession();
+
   const propertyId = context.property?.id ?? null;
   let location: AuditLocation | null = null;
 
@@ -177,10 +191,15 @@ export const AuditInvestigationProvider = ({
 
   if (!location || location.propertyId !== propertyId)
     return (
-      <PageShell title="Nhật ký" breadcrumbs={[{ label: 'Nhật ký' }]}>
+      <PageShell
+        title={t('common:auditLog')}
+        breadcrumbs={[{ label: t('common:auditLog') }]}
+      >
         <EmptyState
-          title="Bộ lọc nhật ký không hợp lệ"
-          description="Kiểm tra đường dẫn hoặc xóa bộ lọc để tra cứu trong phạm vi hiện tại."
+          title={t('audit:invalidAuditFilters')}
+          description={t(
+            'audit:checkTheAddressOrClearFiltersToSearchWithinThe',
+          )}
           action={
             <Button
               type="button"
@@ -190,7 +209,7 @@ export const AuditInvestigationProvider = ({
                 })
               }
             >
-              Xóa bộ lọc không hợp lệ
+              {t('audit:clearInvalidFilters')}
             </Button>
           }
         />

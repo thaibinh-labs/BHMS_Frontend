@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router';
 
 import {
-  appRouteCatalog,
+  getAppRoutes,
   canViewAppRoute,
   getAppRouteHref,
   type AppRouteMetadata,
@@ -13,15 +13,20 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip/tooltip';
+import { translate, useTranslate } from '@/lib/i18n/instance';
+import type { Translate } from '@/lib/i18n/resources';
 import { useOptionalPropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 import { cn } from '@/utils/cn';
 
-const sectionLabels: Record<NavigationSection, string> = {
-  reports: 'Báo cáo',
-  operations: 'Vận hành',
-  administration: 'Quản trị',
-};
+const sectionLabels = (
+  t: Translate = translate,
+): Record<NavigationSection, string> => ({
+  reports: t('common:reports'),
+  operations: t('app:operations'),
+  administration: t('app:administration'),
+});
+
 const sections: NavigationSection[] = [
   'reports',
   'operations',
@@ -66,7 +71,6 @@ const SidebarNavItem = ({
     </NavLink>
   );
   const needsTooltip = collapsed || item.label.length > 22;
-
   if (!needsTooltip) return link;
 
   return (
@@ -87,20 +91,21 @@ const SidebarNavItem = ({
 };
 
 export const SidebarNav = ({ collapsed = false }: { collapsed?: boolean }) => {
+  const t = useTranslate();
   const { actor } = useSession();
   const context = useOptionalPropertyContext();
 
   return (
     <TooltipProvider delayDuration={250}>
       <nav
-        aria-label="Điều hướng chính"
+        aria-label={t('app:mainNavigation')}
         className={cn(
           'min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-4',
           collapsed && 'px-0 [scrollbar-gutter:stable_both-edges]',
         )}
       >
         {sections.map((section) => {
-          const items = appRouteCatalog.filter(
+          const items = getAppRoutes(t).filter(
             (item) =>
               item.navigationSection === section &&
               canViewAppRoute(actor, item, context),
@@ -110,7 +115,7 @@ export const SidebarNav = ({ collapsed = false }: { collapsed?: boolean }) => {
           return (
             <section
               key={section}
-              aria-label={sectionLabels[section]}
+              aria-label={sectionLabels(t)[section]}
               className={collapsed ? 'w-full' : undefined}
             >
               <h2
@@ -121,7 +126,7 @@ export const SidebarNav = ({ collapsed = false }: { collapsed?: boolean }) => {
                     : 'mb-2 max-h-5 opacity-100',
                 )}
               >
-                {sectionLabels[section]}
+                {sectionLabels(t)[section]}
               </h2>
               <div
                 className={cn(

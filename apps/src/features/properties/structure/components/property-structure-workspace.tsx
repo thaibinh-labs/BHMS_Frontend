@@ -14,6 +14,7 @@ import { StructureRoomSection } from '@/features/properties/structure/components
 import { useStructureBuildings } from '@/features/properties/structure/hooks/use-structure-pages';
 import { useStructurePosition } from '@/features/properties/structure/hooks/use-structure-position';
 import { useStructureSearch } from '@/features/properties/structure/hooks/use-structure-search';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 
 import type { Create } from '../structure-types';
@@ -25,14 +26,17 @@ export const PropertyStructureWorkspace = ({
 }: {
   propertyId: string;
 }) => {
+  const t = useTranslate();
   const context = usePropertyContext();
   const location = useLocation();
   const search = useStructureSearch();
+
   const [creating, setCreating] = React.useState<Create>();
   const opener = React.useRef<HTMLElement | null>(null);
   const [branchReady, setBranchReady] = React.useState<Record<string, boolean>>(
     {},
   );
+
   const markReady = React.useCallback(
     (id: string, value: boolean) =>
       setBranchReady((previous) =>
@@ -40,15 +44,20 @@ export const PropertyStructureWorkspace = ({
       ),
     [],
   );
+
   const [independentReady, setIndependentReady] = React.useState(false);
+
   const readable =
     context.can('property.read') && context.property?.id === propertyId;
+
   const buildings = useStructureBuildings(
     propertyId,
     search.buildings.input,
     readable && search.valid && search.buildings.valid,
   );
+
   const opened = search.branches.filter((branch) => branch.open);
+
   const position = useStructurePosition(
     independentReady &&
       buildings.ready &&
@@ -78,7 +87,7 @@ export const PropertyStructureWorkspace = ({
     <div
       ref={position.root}
       tabIndex={-1}
-      aria-label="Theo cấu trúc"
+      aria-label={t('properties:byStructure')}
       role="group"
       className="min-w-0 space-y-5"
       onClickCapture={(event) => {
@@ -87,9 +96,9 @@ export const PropertyStructureWorkspace = ({
     >
       {search.malformed ? (
         <div role="alert" className="space-y-3">
-          <p>Trạng thái cấu trúc không hợp lệ.</p>
+          <p>{t('properties:invalidStructureStatus')}</p>
           <Button variant="secondary" onClick={search.recover}>
-            Xóa trạng thái cấu trúc không hợp lệ
+            {t('properties:clearInvalidStructureStatus')}
           </Button>
         </div>
       ) : !search.valid ? (
@@ -109,13 +118,13 @@ export const PropertyStructureWorkspace = ({
             onCreate={() => create({ kind: 'room' })}
           ></StructureRoomSection>
           <section
-            aria-label="Danh sách tòa nhà"
+            aria-label={t('properties:buildingList')}
             data-structure-collection
             className="min-w-0 space-y-2"
           >
-            <h2 className="sr-only">Danh sách tòa nhà</h2>
+            <h2 className="sr-only">{t('properties:buildingList')}</h2>
             <HierarchyFilters
-              label="tòa nhà"
+              label={t('properties:building')}
               filters={search.buildings}
               compact
             >
@@ -126,7 +135,7 @@ export const PropertyStructureWorkspace = ({
                   onClick={() => create({ kind: 'building' })}
                 >
                   <Plus className="size-4" aria-hidden="true" />
-                  Thêm tòa nhà
+                  {t('properties:addBuilding')}
                 </Button>
               )}
             </HierarchyFilters>
@@ -139,7 +148,7 @@ export const PropertyStructureWorkspace = ({
             />
             {pinned.length > 0 && (
               <p className="text-sm text-muted-foreground">
-                Tòa nhà đang chọn nằm ngoài danh sách hiện tại.
+                {t('properties:theSelectedBuildingIsOutsideTheCurrentList')}
               </p>
             )}
             {!buildings.blocked && (
@@ -163,8 +172,8 @@ export const PropertyStructureWorkspace = ({
             {buildings.ready && !rows.length && !buildings.error && (
               <p className="text-sm text-muted-foreground">
                 {search.buildings.input.search || search.buildings.input.status
-                  ? 'Không tìm thấy tòa nhà.'
-                  : 'Chưa có tòa nhà.'}
+                  ? t('properties:noMatchingBuildings')
+                  : t('properties:noBuildingsYet')}
               </p>
             )}
             {buildings.error &&
@@ -179,7 +188,10 @@ export const PropertyStructureWorkspace = ({
                   notificationOnly
                 />
               )}
-            <StructureLoadMore query={buildings} label="tòa nhà" />
+            <StructureLoadMore
+              query={buildings}
+              label={t('properties:building')}
+            />
           </section>
         </>
       )}

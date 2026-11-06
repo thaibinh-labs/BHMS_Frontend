@@ -2,16 +2,22 @@ import { ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react';
 import * as React from 'react';
 
 import { ButtonProps, buttonVariants } from '@/components/ui/button';
+import { useTranslate } from '@/lib/i18n/instance';
 import { cn } from '@/utils/cn';
 
-const Pagination = ({ className, ...props }: React.ComponentProps<'nav'>) => (
-  <nav
-    aria-label="pagination"
-    className={cn('mx-auto flex w-full justify-center', className)}
-    role="navigation"
-    {...props}
-  />
-);
+const Pagination = ({ className, ...props }: React.ComponentProps<'nav'>) => {
+  const t = useTranslate();
+
+  return (
+    <nav
+      aria-label={t('common:pagination')}
+      className={cn('mx-auto flex w-full justify-center', className)}
+      role="navigation"
+      {...props}
+    />
+  );
+};
+
 Pagination.displayName = 'Pagination';
 
 const PaginationContent = React.forwardRef<
@@ -24,6 +30,7 @@ const PaginationContent = React.forwardRef<
     {...props}
   />
 ));
+
 PaginationContent.displayName = 'PaginationContent';
 
 const PaginationItem = React.forwardRef<
@@ -32,6 +39,7 @@ const PaginationItem = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <li ref={ref} className={cn('', className)} {...props} />
 ));
+
 PaginationItem.displayName = 'PaginationItem';
 
 type PaginationLinkProps = {
@@ -60,53 +68,69 @@ const PaginationLink = ({
     {children}
   </a>
 );
+
 PaginationLink.displayName = 'PaginationLink';
 
 const PaginationPrevious = ({
   className,
   ...props
-}: React.ComponentProps<typeof PaginationLink>) => (
-  <PaginationLink
-    aria-label="Go to previous page"
-    className={cn('gap-1 pl-2.5', className)}
-    size="default"
-    {...props}
-  >
-    <ChevronLeft className="size-4" />
-    <span>Previous</span>
-  </PaginationLink>
-);
+}: React.ComponentProps<typeof PaginationLink>) => {
+  const t = useTranslate();
+
+  return (
+    <PaginationLink
+      aria-label={t('common:previousPage')}
+      className={cn('gap-1 pl-2.5', className)}
+      size="default"
+      {...props}
+    >
+      <ChevronLeft className="size-4" />
+      <span>{t('common:previous')}</span>
+    </PaginationLink>
+  );
+};
+
 PaginationPrevious.displayName = 'PaginationPrevious';
 
 const PaginationNext = ({
   className,
   ...props
-}: React.ComponentProps<typeof PaginationLink>) => (
-  <PaginationLink
-    aria-label="Go to next page"
-    className={cn('gap-1 pr-2.5', className)}
-    size="default"
-    {...props}
-  >
-    <span>Next</span>
-    <ChevronRight className="size-4" />
-  </PaginationLink>
-);
+}: React.ComponentProps<typeof PaginationLink>) => {
+  const t = useTranslate();
+
+  return (
+    <PaginationLink
+      aria-label={t('common:nextPage')}
+      className={cn('gap-1 pr-2.5', className)}
+      size="default"
+      {...props}
+    >
+      <span>{t('common:next')}</span>
+      <ChevronRight className="size-4" />
+    </PaginationLink>
+  );
+};
+
 PaginationNext.displayName = 'PaginationNext';
 
 const PaginationEllipsis = ({
   className,
   ...props
-}: React.ComponentProps<'span'>) => (
-  <span
-    aria-hidden="true"
-    className={cn('flex h-9 w-9 items-center justify-center', className)}
-    {...props}
-  >
-    <MoreHorizontal className="size-4" />
-    <span className="sr-only">More pages</span>
-  </span>
-);
+}: React.ComponentProps<'span'>) => {
+  const t = useTranslate();
+
+  return (
+    <span
+      aria-hidden="true"
+      className={cn('flex h-9 w-9 items-center justify-center', className)}
+      {...props}
+    >
+      <MoreHorizontal className="size-4" />
+      <span className="sr-only">{t('common:morePages')}</span>
+    </span>
+  );
+};
+
 PaginationEllipsis.displayName = 'PaginationEllipsis';
 
 export {

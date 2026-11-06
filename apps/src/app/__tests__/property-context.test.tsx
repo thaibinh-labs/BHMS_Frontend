@@ -17,6 +17,7 @@ import { server } from '@/testing/mocks/server';
 import { render, screen, userEvent, waitFor } from '@/testing/test-utils';
 
 const NativeRequest = globalThis.Request;
+
 beforeAll(() =>
   vi.stubGlobal(
     'Request',
@@ -27,14 +28,18 @@ beforeAll(() =>
     },
   ),
 );
+
 afterAll(() => vi.stubGlobal('Request', NativeRequest));
+
 beforeEach(() => {
   resetMockSession();
   resetAccessFixtures();
   tokenStore.clear();
   sessionStorage.clear();
 });
+
 let unmountCurrent: (() => void) | undefined;
+
 afterEach(() => {
   unmountCurrent?.();
   tokenStore.clear();
@@ -65,7 +70,9 @@ test('empty directory and global creation do not wait for Property discovery', a
   const router = await mount('/app/properties/new?propertyId=revoked');
   expect(await screen.findByText('Quản trị toàn hệ thống')).toBeInTheDocument();
   await waitFor(() => expect(router.state.location.search).toBe(''));
-  expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('combobox', { name: /Phạm vi/ }),
+  ).not.toBeInTheDocument();
 });
 
 test('directory clears selected scope without loading a revoked remembered Property or granting global staff scope', async () => {

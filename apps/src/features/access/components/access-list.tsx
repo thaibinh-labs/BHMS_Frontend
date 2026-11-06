@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router';
 
 import {
   DataTable,
+  type DataTableColumn,
   StatusBadge,
   TableDetailLink,
   TablePrimaryLink,
@@ -26,6 +27,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useTranslate } from '@/lib/i18n/instance';
+import type { Translate } from '@/lib/i18n/resources';
 
 import { accessApi } from '../api/access';
 import type { AccessRole, AccessUser } from '../api/access-contracts';
@@ -35,10 +38,100 @@ import { listGlobalUsers } from '../user-directory';
 
 import { AccessPage } from './access-page';
 
+const createUserColumns = (
+  t: Translate,
+  getAccessUserHref: (row: AccessUser) => string,
+): DataTableColumn<AccessUser>[] => [
+  {
+    id: 'identity',
+    header: t('common:users'),
+    cell: (user: AccessUser) => (
+      <TablePrimaryLink href={getAccessUserHref(user)} underlineOnHover={false}>
+        <div className="flex min-w-0 items-center gap-3">
+          <Avatar aria-hidden="true">
+            <AvatarFallback>
+              {user.displayName
+                .split(/\s+/)
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((part) => part[0])
+                .join('')
+                .toLocaleUpperCase('vi-VN')}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <p className="break-words font-medium group-hover:underline group-focus-visible:underline">
+              {user.displayName}
+            </p>
+            {user.isGlobalOwner && (
+              <p className="text-xs text-muted-foreground">
+                {t('common:systemWideOwner')}
+              </p>
+            )}
+          </div>
+        </div>
+      </TablePrimaryLink>
+    ),
+  },
+  {
+    id: 'status',
+    header: t('common:status'),
+    cell: (user: AccessUser) => (
+      <StatusBadge
+        label={user.isActive ? t('common:active') : t('common:inactive')}
+        tone={user.isActive ? 'success' : 'secondary'}
+      />
+    ),
+  },
+];
+
+const createRoleColumns = (
+  t: Translate,
+  getAccessRoleHref: (row: AccessRole) => string,
+): DataTableColumn<AccessRole>[] => [
+  {
+    id: 'name',
+    header: t('common:role'),
+    cell: (role: AccessRole) => (
+      <TablePrimaryLink href={getAccessRoleHref(role)} underlineOnHover={false}>
+        <div className="min-w-0">
+          <p className="break-words font-medium group-hover:underline group-focus-visible:underline">
+            {role.name}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {role.isProtected
+              ? t('access:protected')
+              : role.propertyId
+                ? t('access:propertyRole')
+                : t('access:sharedRole')}
+          </p>
+        </div>
+      </TablePrimaryLink>
+    ),
+  },
+  {
+    id: 'status',
+    header: t('common:status'),
+    cell: (role: AccessRole) => (
+      <StatusBadge
+        label={role.isActive ? t('common:active') : t('common:inactive')}
+        tone={role.isActive ? 'success' : 'secondary'}
+      />
+    ),
+  },
+  {
+    id: 'permissions',
+    header: t('common:capabilities'),
+    cell: (role: AccessRole) => role.capabilities.length,
+  },
+];
+
 export const AccessList = () => {
+  const t = useTranslate();
   const { propertyId, global, context, ready, canUsers, canRoles, keys } =
     useAccessScope();
   const [params, setParams] = useSearchParams();
+
   const canViewRoles = global ? canRoles : canRoles || canUsers;
   const tab =
     (params.get('tab') === 'roles' && canViewRoles) || !canUsers
@@ -48,7 +141,9 @@ export const AccessList = () => {
   const validPage = Number.isInteger(rawPage) && rawPage >= 1;
   const page = validPage ? rawPage : 1;
   const querySearch = (params.get('q') ?? '').slice(0, 100);
+
   const [search, setSearch] = React.useState(querySearch);
+
   const change = React.useCallback(
     (name: string, value: string) =>
       setParams((current) => {
@@ -61,14 +156,18 @@ export const AccessList = () => {
       }),
     [setParams],
   );
+
   React.useEffect(() => setSearch(querySearch), [querySearch]);
+
   React.useEffect(() => {
     if (search === querySearch) return undefined;
     const timer = window.setTimeout(() => change('q', search), 250);
 
     return () => window.clearTimeout(timer);
   }, [change, querySearch, search]);
+
   const input = { search: querySearch, page, pageSize: 20 };
+
   const users = useQuery({
     queryKey: keys.users(input),
     queryFn: ({ signal }) =>
@@ -83,19 +182,23 @@ export const AccessList = () => {
     enabled:
       ready && (global ? canRoles : canRoles || canUsers) && tab === 'roles',
   });
+
   const roleStatus = params.get('status') ?? 'all';
+
   const getAccessUserHref = (user: AccessUser) =>
     accessDetailHref(
       `/app/access/${global ? 'users' : 'members'}/${user.id}`,
       context.contextSearch,
       params.toString(),
     );
+
   const getAccessRoleHref = (role: AccessRole) =>
     accessDetailHref(
       `/app/access/roles/${role.id}`,
       context.contextSearch,
       params.toString(),
     );
+
   const visibleRoles = roles.data?.filter(
     (role) =>
       role.name
@@ -107,92 +210,8 @@ export const AccessList = () => {
           ? !role.isActive
           : true),
   );
-  const usersColumns = [
-    {
-      id: 'identity',
-      header: 'Người dùng',
-      cell: (user: AccessUser) => (
-        <TablePrimaryLink
-          href={getAccessUserHref(user)}
-          underlineOnHover={false}
-        >
-          <div className="flex min-w-0 items-center gap-3">
-            <Avatar aria-hidden="true">
-              <AvatarFallback>
-                {user.displayName
-                  .split(/\s+/)
-                  .filter(Boolean)
-                  .slice(0, 2)
-                  .map((part) => part[0])
-                  .join('')
-                  .toLocaleUpperCase('vi-VN')}
-              </AvatarFallback>
-            </Avatar>
-            <div className="min-w-0">
-              <p className="break-words font-medium group-hover:underline group-focus-visible:underline">
-                {user.displayName}
-              </p>
-              {user.isGlobalOwner && (
-                <p className="text-xs text-muted-foreground">
-                  Owner toàn hệ thống
-                </p>
-              )}
-            </div>
-          </div>
-        </TablePrimaryLink>
-      ),
-    },
-    {
-      id: 'status',
-      header: 'Trạng thái',
-      cell: (user: AccessUser) => (
-        <StatusBadge
-          label={user.isActive ? 'Hoạt động' : 'Ngưng hoạt động'}
-          tone={user.isActive ? 'success' : 'secondary'}
-        />
-      ),
-    },
-  ];
-  const rolesColumns = [
-    {
-      id: 'name',
-      header: 'Vai trò',
-      cell: (role: AccessRole) => (
-        <TablePrimaryLink
-          href={getAccessRoleHref(role)}
-          underlineOnHover={false}
-        >
-          <div className="min-w-0">
-            <p className="break-words font-medium group-hover:underline group-focus-visible:underline">
-              {role.name}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {role.isProtected
-                ? 'Được bảo vệ'
-                : role.propertyId
-                  ? 'Vai trò khu trọ'
-                  : 'Vai trò dùng chung'}
-            </p>
-          </div>
-        </TablePrimaryLink>
-      ),
-    },
-    {
-      id: 'status',
-      header: 'Trạng thái',
-      cell: (role: AccessRole) => (
-        <StatusBadge
-          label={role.isActive ? 'Hoạt động' : 'Ngưng hoạt động'}
-          tone={role.isActive ? 'success' : 'secondary'}
-        />
-      ),
-    },
-    {
-      id: 'permissions',
-      header: 'Quyền',
-      cell: (role: AccessRole) => role.capabilities.length,
-    },
-  ];
+  const usersColumns = createUserColumns(t, getAccessUserHref);
+  const rolesColumns = createRoleColumns(t, getAccessRoleHref);
 
   return (
     <AccessPage
@@ -200,15 +219,18 @@ export const AccessList = () => {
       actions={
         propertyId && canRoles && tab === 'roles'
           ? [
-              createPageAction({
-                id: 'create-role',
-                label: 'Tạo vai trò',
-                to: accessDetailHref(
-                  '/app/access/roles/new',
-                  context.contextSearch,
-                  params.toString(),
-                ),
-              }),
+              createPageAction(
+                {
+                  id: 'create-role',
+                  label: t('common:createRole'),
+                  to: accessDetailHref(
+                    '/app/access/roles/new',
+                    context.contextSearch,
+                    params.toString(),
+                  ),
+                },
+                t,
+              ),
             ]
           : []
       }
@@ -217,14 +239,14 @@ export const AccessList = () => {
         <ForbiddenState />
       ) : (
         <Tabs value={tab} onValueChange={(value) => change('tab', value)}>
-          <TabsList aria-label="Quản trị quyền">
+          <TabsList aria-label={t('access:accessAdministration')}>
             {canUsers && (
               <TabsTrigger value="users">
-                {global ? 'Quyền người dùng' : 'Thành viên'}
+                {global ? t('access:userPermissions') : t('access:members')}
               </TabsTrigger>
             )}
             {(global ? canRoles : canRoles || canUsers) && (
-              <TabsTrigger value="roles">Vai trò</TabsTrigger>
+              <TabsTrigger value="roles">{t('common:role')}</TabsTrigger>
             )}
           </TabsList>
           <TabsContent value="users">
@@ -236,7 +258,7 @@ export const AccessList = () => {
                       htmlFor="access-search"
                       className="grid w-full gap-2 text-sm sm:max-w-sm"
                     >
-                      Tìm tài khoản
+                      {t('common:searchAccounts')}
                       <span className="relative">
                         <Search
                           aria-hidden="true"
@@ -261,7 +283,7 @@ export const AccessList = () => {
                         }}
                       >
                         <FilterX aria-hidden="true" className="size-4" />
-                        Xóa bộ lọc
+                        {t('common:clearFilters2')}
                       </Button>
                     )}
                   </>
@@ -275,8 +297,10 @@ export const AccessList = () => {
                 />
               ) : (
                 <EmptyState
-                  title="Trang không hợp lệ"
-                  description="Về trang đầu để tiếp tục xem danh sách trong phạm vi này."
+                  title={t('common:invalidPage')}
+                  description={t(
+                    'access:returnToTheFirstPageToBrowseThisScope',
+                  )}
                 />
               )}
               {users.isFetching && !users.isPending && (
@@ -284,7 +308,7 @@ export const AccessList = () => {
                   role="status"
                   className="text-metadata text-muted-foreground"
                 >
-                  Đang cập nhật danh sách…
+                  {t('common:updatingList')}
                 </p>
               )}
               {validPage &&
@@ -293,7 +317,7 @@ export const AccessList = () => {
                 users.data.items.length > 0 && (
                   <DataTable
                     label={
-                      global ? 'Danh sách người dùng' : 'Danh sách thành viên'
+                      global ? t('access:userList') : t('access:memberList')
                     }
                     data={users.data.items}
                     columns={usersColumns}
@@ -310,7 +334,9 @@ export const AccessList = () => {
                     onPageChange={(next) => change('page', String(next))}
                     rowActions={(user) => (
                       <TableDetailLink
-                        label={`Xem quyền của ${user.displayName}`}
+                        label={t('access:viewPermissionsForValue', {
+                          v0: user.displayName,
+                        })}
                         to={getAccessUserHref(user)}
                       />
                     )}
@@ -323,17 +349,17 @@ export const AccessList = () => {
                   <EmptyState
                     title={
                       page > 1
-                        ? 'Trang không có dữ liệu'
+                        ? t('common:noDataOnThisPage')
                         : querySearch
-                          ? 'Không tìm thấy tài khoản'
+                          ? t('common:noMatchingAccounts')
                           : global
-                            ? 'Chưa có tài khoản'
-                            : 'Chưa có thành viên'
+                            ? t('common:noAccountsYet')
+                            : t('access:noMembersYet')
                     }
                     description={
                       querySearch
-                        ? 'Thử từ khóa khác hoặc xóa tìm kiếm.'
-                        : 'Danh sách chưa có dữ liệu trong phạm vi này.'
+                        ? t('common:tryADifferentKeywordOrClearTheSearch')
+                        : t('common:noDataInThisScopeYet')
                     }
                   />
                 )}
@@ -346,7 +372,7 @@ export const AccessList = () => {
                   variant="outline"
                   onClick={() => change('page', '')}
                 >
-                  Về trang đầu
+                  {t('common:goToFirstPage')}
                 </Button>
               )}
             </PageContent>
@@ -360,7 +386,7 @@ export const AccessList = () => {
                       className="grid min-w-0 flex-1 gap-2 text-sm"
                       htmlFor="role-search"
                     >
-                      Tìm vai trò
+                      {t('access:searchRoles')}
                       <Input
                         id="role-search"
                         className="min-h-11"
@@ -371,7 +397,7 @@ export const AccessList = () => {
                     </label>
                     <div className="grid w-36 shrink-0 gap-2 text-sm sm:w-44">
                       <label htmlFor="role-status-filter">
-                        Trạng thái vai trò
+                        {t('access:roleStatus')}
                       </label>
                       <Select
                         value={roleStatus}
@@ -380,15 +406,17 @@ export const AccessList = () => {
                         <SelectTrigger
                           id="role-status-filter"
                           className="min-h-11"
-                          aria-label="Trạng thái vai trò"
+                          aria-label={t('access:roleStatus')}
                         >
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="all">Tất cả</SelectItem>
-                          <SelectItem value="active">Hoạt động</SelectItem>
+                          <SelectItem value="all">{t('common:all')}</SelectItem>
+                          <SelectItem value="active">
+                            {t('common:active')}
+                          </SelectItem>
                           <SelectItem value="inactive">
-                            Ngưng hoạt động
+                            {t('common:inactive')}
                           </SelectItem>
                         </SelectContent>
                       </Select>
@@ -405,21 +433,21 @@ export const AccessList = () => {
                 !roles.isError &&
                 (visibleRoles?.length ? (
                   <DataTable
-                    label="Danh sách vai trò"
+                    label={t('access:roleList')}
                     data={visibleRoles}
                     columns={rolesColumns}
                     getRowId={(role) => role.id}
                     rowActions={(role) => (
                       <TableDetailLink
-                        label={`Xem vai trò ${role.name}`}
+                        label={t('access:viewRoleValue', { v0: role.name })}
                         to={getAccessRoleHref(role)}
                       />
                     )}
                   />
                 ) : (
                   <EmptyState
-                    title="Không có vai trò phù hợp"
-                    description="Thử từ khóa hoặc trạng thái khác."
+                    title={t('access:noMatchingRoles')}
+                    description={t('access:tryADifferentKeywordOrStatus')}
                   />
                 ))}
             </PageContent>

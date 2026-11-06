@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useTranslate } from '@/lib/i18n/instance';
 
 import type { Capability } from '../api/access-contracts';
 import { capabilityGroup, capabilityLabel } from '../lib/access-policy';
@@ -36,7 +37,9 @@ export const RolePermissionMatrix = ({
   invalid?: boolean;
   onChange: (keys: string[]) => void;
 }) => {
+  const t = useTranslate();
   const groups = React.useMemo(() => permissionGroups(metadata), [metadata]);
+
   const [statusFilter, setStatusFilter] = React.useState<
     'all' | 'granted' | 'ungranted'
   >('all');
@@ -45,9 +48,11 @@ export const RolePermissionMatrix = ({
   const [collapsedMatches, setCollapsedMatches] = React.useState<Set<string>>(
     new Set(),
   );
+
   React.useEffect(() => {
     setCollapsedMatches(new Set());
   }, [query, statusFilter]);
+
   const initiallyOpen = React.useMemo(
     () =>
       new Set(
@@ -63,21 +68,26 @@ export const RolePermissionMatrix = ({
       ),
     [groups, metadata, value],
   );
+
   const [openGroups, setOpenGroups] =
     React.useState<Set<string>>(initiallyOpen);
+
   const groupSignature = groups.join('|');
+
   const initializedGroups = React.useRef('');
+
   React.useEffect(() => {
     if (groupSignature && initializedGroups.current !== groupSignature) {
       initializedGroups.current = groupSignature;
       setOpenGroups(initiallyOpen);
     }
   }, [groupSignature, initiallyOpen]);
+
   const normalizedQuery = query.trim().toLocaleLowerCase('vi-VN');
   const isFiltering = Boolean(normalizedQuery) || statusFilter !== 'all';
   const filteredGroups = groups
     .map((group) => {
-      const groupLabel = permissionGroupLabel(group);
+      const groupLabel = permissionGroupLabel(group, t);
       const modulesInGroup = [
         ...new Set(
           metadata
@@ -87,14 +97,14 @@ export const RolePermissionMatrix = ({
       ];
       const modules = modulesInGroup
         .map((module) => {
-          const moduleLabel = permissionModuleLabel(module);
+          const moduleLabel = permissionModuleLabel(module, t);
           const items = metadata.filter((item) => {
             if (item.module !== module) return false;
             const granted = value.includes(item.key);
             const statusMatches =
               statusFilter === 'all' ||
               (statusFilter === 'granted' ? granted : !granted);
-            const permissionText = [capabilityLabel(item), item.key]
+            const permissionText = [capabilityLabel(item, t), item.key]
               .join(' ')
               .toLocaleLowerCase('vi-VN');
             const textMatches =
@@ -133,11 +143,15 @@ export const RolePermissionMatrix = ({
     );
 
   return (
-    <section className="min-w-0 space-y-3" aria-label="Quyền vai trò">
+    <section
+      className="min-w-0 space-y-3"
+      aria-label={t('access:roleCapabilities2')}
+    >
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm text-muted-foreground" aria-live="polite">
-            {filteredCount} quyền
+            {filteredCount}
+            {' ' + t('access:capabilities')}
           </span>
           <label
             htmlFor="role-show-codes"
@@ -148,7 +162,7 @@ export const RolePermissionMatrix = ({
               checked={showCodes}
               onCheckedChange={(checked) => setShowCodes(checked === true)}
             />
-            Hiện mã quyền
+            {t('access:showCapabilityCodes')}
           </label>
         </div>
         <div className="flex w-full flex-wrap items-end justify-end gap-2 sm:w-auto">
@@ -156,21 +170,21 @@ export const RolePermissionMatrix = ({
             htmlFor="role-permission-query"
             className="grid w-full gap-1.5 text-sm sm:w-72"
           >
-            Tìm theo tên hoặc mã quyền
+            {t('access:searchByCapabilityNameOrCode')}
             <Input
               id="role-permission-query"
               className="w-full"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Ví dụ: Quản lý hoặc tenant.manage"
-              aria-label="Tìm theo tên hoặc mã quyền"
+              placeholder={t('access:exampleManageOrTenantManage')}
+              aria-label={t('access:searchByCapabilityNameOrCode')}
             />
           </label>
           <label
             htmlFor="role-permission-status"
             className="grid w-full gap-1.5 text-sm sm:w-44"
           >
-            Trạng thái cấp quyền
+            {t('access:grantStatus')}
             <Select
               value={statusFilter}
               onValueChange={(next) =>
@@ -180,14 +194,18 @@ export const RolePermissionMatrix = ({
               <SelectTrigger
                 id="role-permission-status"
                 className="w-full"
-                aria-label="Lọc theo trạng thái cấp quyền"
+                aria-label={t('access:filterByGrantStatus')}
               >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Tất cả quyền</SelectItem>
-                <SelectItem value="granted">Đã cấp</SelectItem>
-                <SelectItem value="ungranted">Chưa cấp</SelectItem>
+                <SelectItem value="all">
+                  {t('access:allCapabilities')}
+                </SelectItem>
+                <SelectItem value="granted">{t('access:granted')}</SelectItem>
+                <SelectItem value="ungranted">
+                  {t('access:notGranted')}
+                </SelectItem>
               </SelectContent>
             </Select>
           </label>
@@ -257,7 +275,7 @@ export const RolePermissionMatrix = ({
                     />
                   </svg>
                   <h3 className="min-w-0 truncate font-semibold underline-offset-4 group-hover:underline">
-                    {permissionGroupLabel(group)}
+                    {permissionGroupLabel(group, t)}
                   </h3>
                 </span>
                 <span className="shrink-0 rounded-supporting bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
@@ -276,7 +294,7 @@ export const RolePermissionMatrix = ({
                       id={`role-module-${module}`}
                       className="py-2 text-sm font-medium"
                     >
-                      {permissionModuleLabel(module)}
+                      {permissionModuleLabel(module, t)}
                     </span>
                     <div className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-1">
                       {items.map((item) => {
@@ -286,9 +304,9 @@ export const RolePermissionMatrix = ({
                           locked.includes(item.key) ||
                           (!ceiling.includes(item.key) && !granted);
                         const constraint = locked.includes(item.key)
-                          ? 'Quyền được bảo vệ'
+                          ? t('access:protectedCapability')
                           : !ceiling.includes(item.key)
-                            ? 'Ngoài quyền hiệu lực'
+                            ? t('access:outsideEffectivePermissions')
                             : undefined;
                         const labelId = `role-capability-${item.key.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
                         const keyId = `${labelId}-key`;
@@ -321,7 +339,7 @@ export const RolePermissionMatrix = ({
                             />
                             <span className="min-w-0 break-words">
                               <span id={labelId} className="block font-medium">
-                                {capabilityLabel(item)}
+                                {capabilityLabel(item, t)}
                               </span>
                               <code
                                 id={keyId}
@@ -354,7 +372,7 @@ export const RolePermissionMatrix = ({
         })}
         {filteredCount === 0 && (
           <p className="rounded-card border border-border px-4 py-8 text-center text-sm text-muted-foreground">
-            Không có quyền phù hợp
+            {t('access:noMatchingCapabilities')}
           </p>
         )}
       </div>

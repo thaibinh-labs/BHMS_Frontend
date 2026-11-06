@@ -8,30 +8,38 @@ import {
   type RoomRead,
 } from '@/features/properties/api/room-contracts';
 import { roomsApi } from '@/features/properties/api/room-queries';
+import { translate } from '@/lib/i18n/instance';
+import type { Translate } from '@/lib/i18n/resources';
 
 import type { RoomFormProps } from '../hooks/room-form-props';
 
-export const writeRoom = async ({
-  propertyId,
-  mode,
-  snapshot,
-  detail,
-  input,
-  current,
-}: {
-  propertyId: string;
-  mode: RoomFormProps['mode'];
-  snapshot?: RoomRead;
-  detail: { buildingId: string | null; floorId: string | null };
-  input: unknown;
-  current: () => boolean;
-}) => {
+export const writeRoom = async (
+  {
+    propertyId,
+    mode,
+    snapshot,
+    detail,
+    input,
+    current,
+  }: {
+    propertyId: string;
+    mode: RoomFormProps['mode'];
+    snapshot?: RoomRead;
+    detail: {
+      buildingId: string | null;
+      floorId: string | null;
+    };
+    input: unknown;
+    current: () => boolean;
+  },
+  t: Translate = translate,
+) => {
   const requireCurrent = () => {
     if (!current())
       throw {
         kind: 'forbidden',
         status: 403,
-        title: 'Phiên hoặc phạm vi đã thay đổi. Mở lại biểu mẫu để tiếp tục.',
+        title: t('properties:theSessionOrScopeHasChangedReopenTheFormTo'),
         fieldErrors: {},
       };
   };
@@ -59,7 +67,7 @@ export const writeRoom = async ({
       throw {
         kind: 'lifecycle-conflict',
         status: 409,
-        title: 'Khu trọ và vị trí phải đang hoạt động.',
+        title: t('properties:thePropertyAndLocationMustBeActive'),
         fieldErrors: {},
       };
   }

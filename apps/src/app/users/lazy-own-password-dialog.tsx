@@ -6,10 +6,12 @@ import {
   FormDialogBody,
   FormDialogFooter,
 } from '@/components/ui/dialog';
+import { useTranslate } from '@/lib/i18n/instance';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 const loadPasswordDialog = () =>
   import('@/features/users/components/own-password-dialog');
+
 type PasswordDialog = Awaited<
   ReturnType<typeof loadPasswordDialog>
 >['OwnPasswordDialog'];
@@ -26,10 +28,14 @@ export const LazyOwnPasswordDialog = ({
   load?: typeof loadPasswordDialog;
   reloadPage?: () => void;
 }) => {
+  const t = useTranslate();
+
   const [Component, setComponent] = React.useState<PasswordDialog | null>(null);
   const [failed, setFailed] = React.useState(false);
   const handingOff = React.useRef(false);
+
   const guard = useOptionalUnsavedChanges();
+
   React.useEffect(() => {
     let active = true;
     setFailed(false);
@@ -49,6 +55,7 @@ export const LazyOwnPasswordDialog = ({
       active = false;
     };
   }, [load]);
+
   if (Component) return <Component close={close} restoreFocus={restoreFocus} />;
 
   const reload = () => {
@@ -58,11 +65,11 @@ export const LazyOwnPasswordDialog = ({
 
   return (
     <FormDialog
-      title="Đổi mật khẩu"
+      title={t('common:changePassword')}
       description={
         failed
-          ? 'Không thể tải biểu mẫu. Tải lại trang để thử lại.'
-          : 'Đang tải biểu mẫu đổi mật khẩu…'
+          ? t('app:couldNotLoadTheFormReloadThePageToRetry')
+          : t('app:loadingPasswordChangeForm')
       }
       close={close}
       restoreFocus={() => {
@@ -71,14 +78,14 @@ export const LazyOwnPasswordDialog = ({
     >
       <FormDialogBody>
         <p role={failed ? 'alert' : 'status'}>
-          {failed ? 'Tải biểu mẫu thất bại.' : 'Đang tải…'}
+          {failed ? t('app:failedToLoadForm') : t('app:loading')}
         </p>
       </FormDialogBody>
       <FormDialogFooter>
         <Button type="button" variant="outline" onClick={close}>
-          Hủy
+          {t('common:cancel')}
         </Button>
-        {failed && <Button onClick={reload}>Thử lại</Button>}
+        {failed && <Button onClick={reload}>{t('common:tryAgain')}</Button>}
       </FormDialogFooter>
     </FormDialog>
   );

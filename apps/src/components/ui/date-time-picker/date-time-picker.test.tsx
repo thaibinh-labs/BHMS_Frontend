@@ -14,10 +14,11 @@ beforeEach(() => {
     window.clearTimeout(id),
   );
 });
+
 afterEach(() => vi.restoreAllMocks());
 
-const Example = () => {
-  const [value, setValue] = useState('2024-02-28T16:45');
+const Example = ({ initialValue = '2024-02-28T16:45' }) => {
+  const [value, setValue] = useState(initialValue);
 
   return (
     <DateTimePicker
@@ -115,6 +116,7 @@ test('month and year views browse without committing and allow direct leap-year 
 
 test('Today preserves time and Now uses the configured timezone across midnight', async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
+
   vi.setSystemTime(new Date('2026-10-22T18:15:00Z'));
 
   try {
@@ -175,3 +177,56 @@ test('empty-date wheels expose disabled state and cannot invent a date', async (
   await user.keyboard('{ArrowDown}');
   expect(change).not.toHaveBeenCalled();
 });
+
+test.each([
+  ['{ArrowLeft}', '2024-02-27T16:45'],
+  ['{ArrowUp}', '2024-02-21T16:45'],
+  ['{ArrowDown}', '2024-03-06T16:45'],
+  ['{Home}', '2024-02-26T16:45'],
+  ['{End}', '2024-03-03T16:45'],
+  ['{PageUp}', '2024-01-28T16:45'],
+  ['{PageDown}', '2024-03-28T16:45'],
+  ['{Shift>}{PageUp}{/Shift}', '2023-02-28T16:45'],
+])(
+  'calendar %s moves focus before committing and preserves time',
+  async (keys, expected) => {
+    view(<Example />);
+    const user = userEvent.setup();
+    const trigger = screen.getByRole('button', { name: 'Chọn từ thời điểm' });
+    await user.click(trigger);
+    await user.keyboard(keys);
+    expect(screen.getByLabelText('Từ thời điểm')).toHaveValue(
+      '2024-02-28T16:45',
+    );
+    const [year, month, day] = expected.slice(0, 10).split('-').map(Number);
+    expect(
+      screen.getByRole('button', {
+        name: new RegExp(`, ${day} tháng ${month}, ${year}$`),
+      }),
+    ).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByLabelText('Từ thời điểm')).toHaveValue(expected);
+    await user.keyboard('{Escape}');
+    expect(trigger).toHaveFocus();
+  },
+);
+
+test.each([
+  ['0001-01-01T16:45', '{ArrowLeft}'],
+  ['9999-12-31T16:45', '{ArrowRight}'],
+])(
+  'calendar keyboard navigation stays within its year bounds at %s',
+  async (initialValue, keys) => {
+    view(<Example initialValue={initialValue} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Chọn từ thời điểm' }));
+    const [year, month, day] = initialValue.slice(0, 10).split('-').map(Number);
+    const focused = screen.getByRole('button', {
+      name: new RegExp(`, ${day} tháng ${month}, ${year}$`),
+    });
+    await user.keyboard(keys);
+    expect(focused).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByLabelText('Từ thời điểm')).toHaveValue(initialValue);
+  },
+);

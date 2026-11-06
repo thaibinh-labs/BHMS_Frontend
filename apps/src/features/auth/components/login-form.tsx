@@ -17,14 +17,15 @@ import { Input } from '@/components/ui/input';
 import { notify } from '@/components/ui/notifications';
 import { env } from '@/config/env';
 import { paths } from '@/config/paths';
+import { useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
 
 export const loginInputSchema = z.object({
   email: z
     .string()
     .trim()
-    .regex(/^[^\s@]+@[^\s@]+$/, 'Nhập địa chỉ email hợp lệ.'),
-  password: z.string().min(1, 'Nhập mật khẩu.'),
+    .regex(/^[^\s@]+@[^\s@]+$/),
+  password: z.string().min(1),
 });
 
 type LoginInput = z.infer<typeof loginInputSchema>;
@@ -32,7 +33,6 @@ type LoginInput = z.infer<typeof loginInputSchema>;
 export const getSafeRedirectTo = (redirectTo: string | null) => {
   if (!redirectTo || !redirectTo.startsWith('/') || redirectTo.startsWith('//'))
     return paths.app.root.getHref();
-
   const target = new URL(redirectTo, 'http://bhms.local');
   if (target.pathname !== '/app' && !target.pathname.startsWith('/app/'))
     return paths.app.root.getHref();
@@ -41,9 +41,11 @@ export const getSafeRedirectTo = (redirectTo: string | null) => {
 };
 
 export const LoginForm = () => {
+  const t = useTranslate();
   const { signIn } = useSession();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+
   const [isPending, setIsPending] = React.useState(false);
 
   const onSubmit = async (values: LoginInput) => {
@@ -57,10 +59,9 @@ export const LoginForm = () => {
     } catch {
       notify({
         type: 'error',
-        title: 'Đăng nhập không thành công',
+        title: t('auth:signInFailed'),
         resource: 'auth:login',
-        message:
-          'Đăng nhập không thành công. Hãy kiểm tra lại thông tin và thử lại.',
+        message: t('auth:signInFailedCheckYourCredentialsAndRetry'),
       });
     } finally {
       setIsPending(false);
@@ -104,7 +105,7 @@ export const LoginForm = () => {
             name="password"
             render={({ field, fieldState }) => (
               <PasswordField
-                label="Mật khẩu"
+                label={t('common:password')}
                 error={fieldState.error?.message}
                 autoComplete="current-password"
                 disabled={isPending}
@@ -118,7 +119,7 @@ export const LoginForm = () => {
             isLoading={isPending}
             type="submit"
           >
-            Đăng nhập
+            {t('common:signIn')}
           </Button>
         </>
       )}

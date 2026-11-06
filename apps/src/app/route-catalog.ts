@@ -10,6 +10,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
+import { translate } from '@/lib/i18n/instance';
+import type { Translate, MessageKey } from '@/lib/i18n/resources';
 import type { PropertyContextValue } from '@/lib/property-context';
 import { canAny, type CurrentActor } from '@/lib/session/session-contract';
 
@@ -40,12 +42,16 @@ export type AppRouteMetadata = {
   authorization: 'global' | 'contextual' | 'placeholder' | 'collection';
 };
 
-export const appRouteCatalog: readonly AppRouteMetadata[] = [
+export type AppRouteDefinition = Omit<AppRouteMetadata, 'label'> & {
+  labelKey: MessageKey;
+};
+
+export const appRouteCatalog: readonly AppRouteDefinition[] = [
   {
     id: 'dashboard',
     path: '',
     href: '/app',
-    label: 'Tổng quan và báo cáo',
+    labelKey: 'app:overviewAndReports',
     navigationSection: 'reports',
     icon: LayoutDashboard,
     breadcrumb: 'root',
@@ -58,7 +64,7 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     id: 'property-room',
     path: 'properties',
     href: '/app/properties',
-    label: 'Khu trọ và phòng',
+    labelKey: 'common:propertiesAndRooms',
     navigationSection: 'operations',
     icon: Building2,
     breadcrumb: 'include',
@@ -71,7 +77,7 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     id: 'tenant-occupancy',
     path: 'tenants',
     href: '/app/tenants',
-    label: 'Người thuê và lưu trú',
+    labelKey: 'app:tenantsAndOccupancy',
     navigationSection: 'operations',
     icon: UsersRound,
     breadcrumb: 'include',
@@ -84,7 +90,7 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     id: 'contract-deposit',
     path: 'contracts',
     href: '/app/contracts',
-    label: 'Hợp đồng và tiền cọc',
+    labelKey: 'app:contractsAndDeposits',
     navigationSection: 'operations',
     icon: FileText,
     breadcrumb: 'include',
@@ -97,7 +103,7 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     id: 'meter-service',
     path: 'meters',
     href: '/app/meters',
-    label: 'Điện nước và dịch vụ',
+    labelKey: 'common:utilitiesAndServices',
     navigationSection: 'operations',
     icon: Gauge,
     breadcrumb: 'include',
@@ -110,7 +116,7 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     id: 'invoice-payment-debt',
     path: 'invoices',
     href: '/app/invoices',
-    label: 'Hóa đơn, thanh toán và công nợ',
+    labelKey: 'app:invoicesPaymentsAndDebt',
     navigationSection: 'operations',
     icon: ReceiptText,
     breadcrumb: 'include',
@@ -123,7 +129,7 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     id: 'users',
     path: 'users',
     href: '/app/users',
-    label: 'Người dùng',
+    labelKey: 'common:users',
     navigationSection: 'administration',
     icon: UsersRound,
     breadcrumb: 'include',
@@ -136,7 +142,7 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     id: 'access',
     path: 'access',
     href: '/app/access',
-    label: 'Phân quyền',
+    labelKey: 'common:access',
     navigationSection: 'administration',
     icon: ShieldCheck,
     breadcrumb: 'include',
@@ -149,7 +155,7 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
     id: 'audit',
     path: 'audit',
     href: '/app/audit',
-    label: 'Nhật ký',
+    labelKey: 'common:auditLog',
     navigationSection: 'administration',
     icon: ScrollText,
     breadcrumb: 'include',
@@ -160,20 +166,37 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
   },
 ] as const;
 
-export const getAppRoute = (id: AppRouteMetadata['id']) => {
+export const getAppRouteDefinition = (id: AppRouteMetadata['id']) => {
   const route = appRouteCatalog.find((candidate) => candidate.id === id);
   if (!route) throw new Error(`Unknown application route: ${id}`);
 
   return route;
 };
 
-export const getNavigationItems = (surface: 'sidebar' | 'mobile') =>
-  appRouteCatalog.map((route) => ({ ...route, surface }));
+export const getAppRoutes = (
+  t: Translate = translate,
+): readonly AppRouteMetadata[] =>
+  appRouteCatalog.map((route) => ({ ...route, label: t(route.labelKey) }));
+
+export const getAppRoute = (
+  id: AppRouteMetadata['id'],
+  t: Translate = translate,
+) => {
+  const route = getAppRoutes(t).find((candidate) => candidate.id === id);
+  if (!route) throw new Error(`Unknown application route: ${id}`);
+
+  return route;
+};
+
+export const getNavigationItems = (
+  surface: 'sidebar' | 'mobile',
+  t: Translate = translate,
+) => getAppRoutes(t).map((route) => ({ ...route, surface }));
 
 /** Viewing an unavailable placeholder does not establish Property access. */
 export const canViewAppRoute = (
   actor: CurrentActor | null,
-  route: AppRouteMetadata,
+  route: Omit<AppRouteMetadata, 'label'>,
   context?: Pick<PropertyContextValue, 'can'> | null,
 ) => {
   if (!actor?.isActive) return false;

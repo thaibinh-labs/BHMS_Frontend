@@ -10,6 +10,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
+import { useTranslate } from '@/lib/i18n/instance';
 import { cn } from '@/utils/cn';
 
 export const RequiredIndicator = () => (
@@ -24,21 +25,25 @@ export const FormFieldLabel = ({
 }: {
   children: React.ReactNode;
   required?: boolean;
-}) => (
-  <span>
-    {children}
-    {required && (
-      <>
-        <RequiredIndicator />
-        <span className="sr-only"> bắt buộc</span>
-      </>
-    )}
-  </span>
-);
+}) => {
+  const t = useTranslate();
+
+  return (
+    <span>
+      {children}
+      {required && (
+        <>
+          <RequiredIndicator />
+          <span className="sr-only">{' ' + t('common:required')}</span>
+        </>
+      )}
+    </span>
+  );
+};
 
 export const FormActions = ({
-  cancelLabel = 'Hủy',
-  submitLabel = 'Lưu',
+  cancelLabel: providedCancelLabel,
+  submitLabel: providedSubmitLabel,
   onCancel,
   className,
 }: {
@@ -47,6 +52,11 @@ export const FormActions = ({
   onCancel: () => void;
   className?: string;
 }) => {
+  const t = useTranslate();
+
+  const cancelLabel = providedCancelLabel ?? t('common:cancel');
+  const submitLabel = providedSubmitLabel ?? t('common:save');
+
   const { formState } = useFormContext();
 
   return (
@@ -83,6 +93,7 @@ export type FormSheetProps = {
   children: React.ReactNode;
   footer?: React.ReactNode;
 };
+
 export const FormSheet = ({
   open,
   onOpenChange,

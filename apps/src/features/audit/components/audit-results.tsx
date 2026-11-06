@@ -3,6 +3,7 @@ import {
   StatusBadge,
   TableDetailLink,
 } from '@/components/data-display';
+import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 
 import type { AuditFilterOptions, AuditSummary } from '../api/audit-contracts';
 import { auditDate } from '../lib/audit-filters';
@@ -22,82 +23,90 @@ export const AuditResults = ({
   events: AuditSummary[];
   metadata?: AuditFilterOptions;
   detailHref: (id: string) => string;
-}) => (
-  <DataTable
-    data={events}
-    getRowId={(event) => event.id}
-    label="Lịch sử thao tác"
-    onRowClick={(row, event) => {
-      const link = Array.from(
-        event.currentTarget.querySelectorAll<HTMLAnchorElement>('a[href]'),
-      ).find((anchor) => anchor.getAttribute('href') === detailHref(row.id));
-      link?.focus({ preventScroll: true });
-      link?.click();
-    }}
-    columns={[
-      {
-        id: 'time',
-        header: 'Thời điểm (UTC+07:00)',
-        className: 'min-w-44',
-        cell: (event) => (
-          <time dateTime={event.occurredAtUtc}>
-            {auditDate(event.occurredAtUtc)}
-          </time>
-        ),
-      },
-      {
-        id: 'actor',
-        header: 'Tác nhân (tên hiện tại)',
-        className: 'min-w-48 max-w-64 [overflow-wrap:anywhere]',
-        cell: (event) => auditActorLabel(event),
-      },
-      {
-        id: 'action',
-        header: 'Hành động',
-        className: 'min-w-48 max-w-64 [overflow-wrap:anywhere]',
-        cell: (event) => auditLabel(metadata, 'actions', event.action),
-      },
-      {
-        id: 'resource',
-        header: 'Tài nguyên',
-        className: 'min-w-52 max-w-72 [overflow-wrap:anywhere]',
-        cell: (event) => (
-          <div className="space-y-1">
-            <p className="font-medium">{auditResourceLabel(event)}</p>
-            <p className="text-xs text-muted-foreground">
-              {auditLabel(metadata, 'resourceTypes', event.resource.type)}
-            </p>
-          </div>
-        ),
-      },
-      {
-        id: 'scope',
-        header: 'Phạm vi',
-        className: 'min-w-44 max-w-60 [overflow-wrap:anywhere]',
-        cell: (event) => auditPropertyLabel(event),
-      },
-      {
-        id: 'outcome',
-        header: 'Kết quả',
-        className: 'min-w-32 max-w-60 [overflow-wrap:anywhere]',
-        cell: (event) => (
-          <div className="space-y-1">
-            <StatusBadge {...auditOutcome(event.outcome)} />
-            {event.reasonCode && (
+}) => {
+  const t = useTranslate();
+  const language = useLanguage();
+
+  return (
+    <DataTable
+      data={events}
+      getRowId={(event) => event.id}
+      label={t('common:activityHistory')}
+      onRowClick={(row, event) => {
+        const link = Array.from(
+          event.currentTarget.querySelectorAll<HTMLAnchorElement>('a[href]'),
+        ).find((anchor) => anchor.getAttribute('href') === detailHref(row.id));
+        link?.focus({ preventScroll: true });
+        link?.click();
+      }}
+      columns={[
+        {
+          id: 'time',
+          header: t('audit:timeUTC0700'),
+          className: 'min-w-44',
+          cell: (event) => (
+            <time dateTime={event.occurredAtUtc}>
+              {auditDate(event.occurredAtUtc, language)}
+            </time>
+          ),
+        },
+        {
+          id: 'actor',
+          header: t('audit:actorCurrentName'),
+          className: 'min-w-48 max-w-64 [overflow-wrap:anywhere]',
+          cell: (event) => auditActorLabel(event, t),
+        },
+        {
+          id: 'action',
+          header: t('audit:action'),
+          className: 'min-w-48 max-w-64 [overflow-wrap:anywhere]',
+          cell: (event) => auditLabel(metadata, 'actions', event.action, t),
+        },
+        {
+          id: 'resource',
+          header: t('audit:resource'),
+          className: 'min-w-52 max-w-72 [overflow-wrap:anywhere]',
+          cell: (event) => (
+            <div className="space-y-1">
+              <p className="font-medium">{auditResourceLabel(event, t)}</p>
               <p className="text-xs text-muted-foreground">
-                <span className="sr-only">Mã lý do: </span>
-                {event.reasonCode}
+                {auditLabel(metadata, 'resourceTypes', event.resource.type, t)}
               </p>
-            )}
-          </div>
-        ),
-      },
-    ]}
-    rowActions={(event) => (
-      <TableDetailLink
-        to={detailHref(event.id)}
-        label={`Xem chi tiết sự kiện ${event.id}`}
-      />
-    )}
-  />
-);
+            </div>
+          ),
+        },
+        {
+          id: 'scope',
+          header: t('audit:scope'),
+          className: 'min-w-44 max-w-60 [overflow-wrap:anywhere]',
+          cell: (event) => auditPropertyLabel(event, t),
+        },
+        {
+          id: 'outcome',
+          header: t('audit:outcome'),
+          className: 'min-w-32 max-w-60 [overflow-wrap:anywhere]',
+          cell: (event) => (
+            <div className="space-y-1">
+              <StatusBadge {...auditOutcome(event.outcome, t)} />
+              {event.reasonCode && (
+                <p className="text-xs text-muted-foreground">
+                  <span className="sr-only">
+                    {t('audit:reasonCode2') + ' '}
+                  </span>
+                  {event.reasonCode}
+                </p>
+              )}
+            </div>
+          ),
+        },
+      ]}
+      rowActions={(event) => (
+        <TableDetailLink
+          focusIdentity={`event:${event.id}:detail`}
+          to={detailHref(event.id)}
+          label={t('audit:viewEventDetailsValue', { v0: event.id })}
+        />
+      )}
+    />
+  );
+};

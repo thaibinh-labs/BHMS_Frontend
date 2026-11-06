@@ -1,6 +1,7 @@
 import { Check, ChevronDown, RefreshCw, Search } from 'lucide-react';
 import * as React from 'react';
 
+import { useTranslate } from '@/lib/i18n/instance';
 import { cn } from '@/utils/cn';
 
 import { Button } from '../button';
@@ -39,7 +40,11 @@ export type SearchableSelectProps = Selection & {
   emptyText?: string;
   loadError?: string;
   onRetry?: () => void;
-  footerAction?: { label: string; icon: React.ReactNode; onSelect: () => void };
+  footerAction?: {
+    label: string;
+    icon: React.ReactNode;
+    onSelect: () => void;
+  };
   /** Opt-in server search; local consumers keep client-side filtering. */
   remote?: {
     search: string;
@@ -63,14 +68,19 @@ const searchable = (value: string) =>
     .toLocaleLowerCase('vi-VN');
 
 export const SearchableSelect = (props: SearchableSelectProps) => {
+  const t = useTranslate();
+
   const generatedId = React.useId();
+
   const id = props.id ?? generatedId;
+
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState('');
   const [active, setActive] = React.useState(0);
   const input = React.useRef<HTMLInputElement>(null);
   const trigger = React.useRef<HTMLButtonElement>(null);
   const list = React.useRef<HTMLDivElement>(null);
+
   const values =
     props.mode === 'single'
       ? props.value === null
@@ -82,15 +92,19 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
   );
   const summary =
     props.mode === 'multiple' && values.length > 1
-      ? `${values.length} mục đã chọn`
+      ? t('common:valueSelectedItems', { count: values.length })
       : selected[0]?.label ??
-        (values.length ? 'Đã chọn' : props.placeholder ?? 'Tất cả');
+        (values.length
+          ? t('common:selected')
+          : props.placeholder ?? t('common:all'));
+
   const filterOptions = (query: string) =>
     props.options.filter((option) =>
       searchable([option.label, ...(option.keywords ?? [])].join(' ')).includes(
         searchable(query.trim()),
       ),
     );
+
   const options = props.remote ? props.options : filterOptions(search);
   const available = props.loading || props.loadError ? [] : options;
   const activeIndex =
@@ -216,7 +230,9 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
               ref={input}
               type="search"
               role="combobox"
-              aria-label={`Tìm ${props.label.toLocaleLowerCase('vi-VN')}`}
+              aria-label={t('common:searchValue', {
+                v0: props.label.toLocaleLowerCase('vi-VN'),
+              })}
               aria-expanded={open}
               aria-controls={`${id}-list`}
               aria-autocomplete="list"
@@ -225,7 +241,7 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
                   ? `${id}-option-${activeIndex}`
                   : undefined
               }
-              placeholder="Tìm kiếm…"
+              placeholder={t('common:search2')}
               maxLength={props.remote ? 100 : undefined}
               value={props.remote?.search ?? search}
               className="min-h-11 pl-9 text-base sm:text-sm"
@@ -292,10 +308,10 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
                   className="min-h-11 w-full"
                 >
                   {props.remote.loadingMore
-                    ? 'Đang tải thêm…'
+                    ? t('common:loadingMore')
                     : props.remote.loadMoreError
-                      ? 'Thử tải thêm'
-                      : 'Tải thêm'}
+                      ? t('common:retryLoadingMore')
+                      : t('common:loadMore')}
                 </Button>
               </div>
             )}
@@ -359,10 +375,10 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
               role={props.loadError ? 'alert' : 'status'}
             >
               {props.loading
-                ? props.loadingText ?? 'Đang tải lựa chọn…'
+                ? props.loadingText ?? t('common:loadingOptions')
                 : props.loadError ??
                   props.emptyText ??
-                  'Không có lựa chọn phù hợp.'}
+                  t('common:noMatchingOptions')}
               {props.loadError && props.onRetry && (
                 <Button
                   type="button"
@@ -371,7 +387,7 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
                   onClick={props.onRetry}
                   className="min-h-11"
                 >
-                  Thử lại
+                  {t('common:tryAgain')}
                 </Button>
               )}
             </div>
@@ -397,7 +413,7 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
       <span role="status" className="sr-only">
         {values.length
           ? `${props.label}: ${summary}`
-          : `${props.label}: chưa chọn`}
+          : t('common:valueNotSelected', { v0: props.label })}
       </span>
       {props.helperText && (
         <p id={`${id}-help`} className="text-sm text-muted-foreground">

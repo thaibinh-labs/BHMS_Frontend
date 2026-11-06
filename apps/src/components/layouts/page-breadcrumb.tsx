@@ -9,6 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown';
+import { useTranslate } from '@/lib/i18n/instance';
 
 import type { PageBreadcrumbItem } from './page-types';
 
@@ -19,9 +20,12 @@ export const PageBreadcrumb = ({
   items: readonly PageBreadcrumbItem[];
   collapse?: 'none' | 'leading';
 }) => {
+  const t = useTranslate();
+
   const root = useRef<HTMLElement>(null);
   const samples = useRef<HTMLDivElement>(null);
   const [hiddenCount, setHiddenCount] = useState(0);
+
   useLayoutEffect(() => {
     const element = root.current;
     const measurements = samples.current;
@@ -71,6 +75,7 @@ export const PageBreadcrumb = ({
       window.removeEventListener('resize', measure);
     };
   }, [items, collapse]);
+
   const hidden =
     collapse === 'leading'
       ? Math.min(hiddenCount, Math.max(0, items.length - 1))
@@ -78,7 +83,11 @@ export const PageBreadcrumb = ({
   if (!items.length) return null;
 
   return (
-    <nav ref={root} aria-label="Đường dẫn trang" className="relative min-w-0">
+    <nav
+      ref={root}
+      aria-label={t('common:breadcrumb')}
+      className="relative min-w-0"
+    >
       {collapse === 'leading' && (
         <div
           ref={samples}
@@ -119,7 +128,7 @@ export const PageBreadcrumb = ({
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label="Hiển thị các cấp trước"
+                  aria-label={t('common:showEarlierLevels')}
                 >
                   <MoreHorizontal aria-hidden="true" className="size-4" />
                 </Button>
@@ -133,7 +142,7 @@ export const PageBreadcrumb = ({
                   >
                     {item.href ? (
                       <Link to={item.href}>
-                        {item.href === '/app' ? 'Trang chủ' : item.label}
+                        {item.href === '/app' ? t('common:home') : item.label}
                       </Link>
                     ) : (
                       <span>{item.label}</span>
@@ -167,8 +176,8 @@ export const PageBreadcrumb = ({
                   <Link
                     to="/app"
                     className="group inline-flex min-h-touch min-w-7 items-center justify-center rounded-supporting text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    aria-label="Trang chủ"
-                    title="Trang chủ"
+                    aria-label={t('common:home')}
+                    title={t('common:home')}
                     aria-current={
                       index === items.length - 1 ? 'page' : undefined
                     }

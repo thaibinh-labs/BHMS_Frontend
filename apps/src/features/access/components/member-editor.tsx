@@ -1,4 +1,3 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { UserMinus } from 'lucide-react';
 import * as React from 'react';
@@ -23,6 +22,11 @@ import {
   handleSubmitWithFeedback,
   reportInvalidForm,
 } from '@/lib/form-feedback';
+import { useTranslate } from '@/lib/i18n/instance';
+import {
+  localizedResolver,
+  useLocalizedFormErrors,
+} from '@/lib/i18n/validation';
 import { accessMemberQuery } from '@/lib/query-keys';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
@@ -69,16 +73,21 @@ const MemberForm = ({
   roles: AccessRole[];
   userId: string;
 }) => {
+  const t = useTranslate();
   const scope = useAccessScope();
+
   const client = useQueryClient();
+
   const guard = useOptionalUnsavedChanges();
   const navigate = useNavigate();
   const location = useLocation();
+
   const removed = React.useRef(false);
+
   const metadata = useCapabilities();
   const authority = useEditorAuthority(userId, 'access.users.manage');
   const form = useForm<MemberAccessWrite>({
-    resolver: zodResolver(schema),
+    resolver: localizedResolver(schema, t),
     defaultValues: {
       accessVersion: initial.accessVersion,
       roleId: initial.roleId,
@@ -90,8 +99,12 @@ const MemberForm = ({
     // A committed removal has no member document to refetch. Authority still revalidates.
     (key) => removed.current && accessMemberQuery(key, userId),
   );
+
   const [confirmation, setConfirmation] =
     React.useState<MemberAccessWrite | null>(null);
+
+  useLocalizedFormErrors(form, schema);
+
   const values = form.watch();
   const role = roles.find((candidate) => candidate.id === values.roleId);
   const unknown = unknownCapabilities(
@@ -105,6 +118,7 @@ const MemberForm = ({
   const self = scope.actor?.id === userId;
   const editable =
     scope.canUsers && !self && !initial.hasGlobalAccess && authority.checked;
+
   const mutation = useMutation({
     mutationFn: async (input: MemberAccessWrite) => {
       const fresh = await authority.verify();
@@ -120,8 +134,8 @@ const MemberForm = ({
           throw {
             kind: 'validation',
             status: 400,
-            title: 'Thông tin chưa hợp lệ',
-            fieldErrors: { roleId: [problem] },
+            title: t('common:invalidInformation'),
+            fieldErrors: { roleId: [t(problem)] },
           } as ApiError;
       }
 
@@ -155,6 +169,7 @@ const MemberForm = ({
       applyServerErrors(form, error);
     },
   });
+
   const changes = useAccessFormState({
     form,
     initial,
@@ -192,17 +207,18 @@ const MemberForm = ({
 
       if (input.roleId === null) {
         form.setError('roleId', {
-          message: 'Chọn vai trò đang hoạt động trong khu trọ.',
+          message: t('access:selectAnActiveRoleAtThisProperty'),
         });
         reportInvalidForm(
           form,
           {
             roleId: {
               type: 'validate',
-              message: 'Chọn vai trò đang hoạt động trong khu trọ.',
+              message: t('access:selectAnActiveRoleAtThisProperty'),
             },
           },
           { inlineOnly: true },
+          t,
         );
 
         return;
@@ -211,16 +227,24 @@ const MemberForm = ({
       const grantsProblem = capabilityProblem(
         input.extraCapabilities,
         metadata.metadata,
+        undefined,
       );
 
       if (grantsProblem) {
-        form.setError('extraCapabilities', { message: grantsProblem });
+        form.setError('extraCapabilities', {
+          type: grantsProblem,
+          message: t(grantsProblem),
+        });
         reportInvalidForm(
           form,
           {
-            extraCapabilities: { type: 'validate', message: grantsProblem },
+            extraCapabilities: {
+              type: grantsProblem,
+              message: t(grantsProblem),
+            },
           },
           { inlineOnly: true },
+          t,
         );
 
         return;
@@ -228,7 +252,7 @@ const MemberForm = ({
 
       const problem =
         role && !canAssignRole(role, scope.propertyId!)
-          ? 'Chọn vai trò đang hoạt động trong khu trọ.'
+          ? ('access:selectAnActiveRoleAtThisProperty' as const)
           : membershipProblem(
               role,
               input.extraCapabilities,
@@ -237,13 +261,14 @@ const MemberForm = ({
             );
 
       if (problem) {
-        form.setError('roleId', { message: problem });
+        form.setError('roleId', { type: problem, message: t(problem) });
         reportInvalidForm(
           form,
           {
-            roleId: { type: 'validate', message: problem },
+            roleId: { type: problem, message: t(problem) },
           },
           { inlineOnly: true },
+          t,
         );
 
         return;
@@ -252,23 +277,26 @@ const MemberForm = ({
       mutation.mutate(input);
     },
     { inlineOnly: true },
+    t,
   );
 
   return (
     <AccessPage
-      title="Phân quyền thành viên"
+      title={t('common:memberAccess')}
       back
       actions={[
         {
           id: 'remove-member',
           kind: 'command',
-          label: 'Gỡ thành viên khỏi khu trọ',
-          shortLabel: 'Gỡ thành viên',
+          label: t('access:removeMemberFromProperty'),
+          shortLabel: t('access:removeMember'),
           icon: <UserMinus aria-hidden="true" className="size-4" />,
           tone: 'destructive',
           disabledReason:
             disabled || !values.roleId
-              ? 'Cần quyền hợp lệ và dữ liệu hiện tại trước khi gỡ thành viên.'
+              ? t(
+                  'access:validPermissionsAndCurrentDataAreRequiredBeforeRemovingA',
+                )
               : undefined,
           pending: mutation.isPending,
           onSelect: () => {
@@ -284,7 +312,7 @@ const MemberForm = ({
       ]}
     >
       <form
-        aria-label="Phân quyền thành viên"
+        aria-label={t('common:memberAccess')}
         onSubmit={(event) => {
           if (disabled || !changes.changed) {
             event.preventDefault();
@@ -306,23 +334,23 @@ const MemberForm = ({
 
         {removed.current && (
           <p role="status" className="text-sm">
-            Đã gỡ thành viên khỏi khu trọ. Quay lại danh sách để tiếp tục.
+            {t('access:memberRemovedFromThePropertyReturnToTheListTo')}
           </p>
         )}
         {self && (
           <p className="text-sm">
-            Bạn không thể thay đổi quyền của chính mình.
+            {t('access:youCannotChangeYourOwnPermissions')}
           </p>
         )}
         {initial.hasGlobalAccess && (
           <p className="text-sm">
-            Owner được quản trị trong phạm vi toàn hệ thống.
+            {t('access:ownerAccessIsManagedAtSystemScope')}
           </p>
         )}
         <UnknownPermissions keys={unknown} />
         <fieldset disabled={disabled} className="min-w-0 space-y-3">
           <label htmlFor="field-roleId" className="block text-sm font-medium">
-            Vai trò khu trọ
+            {t('access:propertyRole')}
           </label>
           <Select
             value={values.roleId ?? SELECT_EMPTY_VALUE}
@@ -343,10 +371,12 @@ const MemberForm = ({
               aria-invalid={Boolean(form.formState.errors.roleId)}
               aria-describedby="role-error"
             >
-              <SelectValue placeholder="Chọn vai trò" />
+              <SelectValue placeholder={t('common:selectRole')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={SELECT_EMPTY_VALUE}>Chọn vai trò</SelectItem>
+              <SelectItem value={SELECT_EMPTY_VALUE}>
+                {t('common:selectRole')}
+              </SelectItem>
               {roles
                 .filter(
                   (candidate) =>
@@ -360,7 +390,7 @@ const MemberForm = ({
                     disabled={!canAssignRole(candidate, scope.propertyId!)}
                   >
                     {candidate.name}
-                    {!candidate.isActive ? ' (ngưng hoạt động)' : ''}
+                    {!candidate.isActive ? t('common:inactive2') : ''}
                   </SelectItem>
                 ))}
             </SelectContent>
@@ -399,7 +429,9 @@ const MemberForm = ({
           unchanged={!changes.changed}
           disabledReason={
             disabled
-              ? 'Cần quyền hợp lệ và dữ liệu hiện tại trước khi lưu.'
+              ? t(
+                  'access:validPermissionsAndCurrentDataAreRequiredBeforeSaving',
+                )
               : undefined
           }
           onCancel={cancel}
@@ -407,12 +439,14 @@ const MemberForm = ({
         <ConfirmChange
           open={Boolean(confirmation)}
           busy={mutation.isPending}
-          title={`Gỡ thành viên khỏi ${scope.context.property?.name ?? 'khu trọ'}?`}
+          title={t('access:removeMemberFromValue', {
+            v0: scope.context.property?.name ?? t('common:property2'),
+          })}
           description={
             <>
-              Người dùng <span className="break-all">{userId}</span> sẽ mất vai
-              trò và toàn bộ quyền bổ sung tại khu trọ này. Quyền tại khu trọ
-              khác được giữ nguyên.
+              {t('common:users') + ' '}
+              <span className="break-all">{userId}</span>
+              {' ' + t('access:willLoseTheirRoleAndAllExtraCapabilitiesAtThis')}
             </>
           }
           onCancel={() => setConfirmation(null)}
@@ -426,13 +460,16 @@ const MemberForm = ({
 };
 
 export const MemberEditor = () => {
+  const t = useTranslate();
   const { userId = '' } = useParams();
   const scope = useAccessScope();
+
   const enabled =
     scope.ready &&
     scope.canUsers &&
     Boolean(scope.propertyId) &&
     uuidSchema.safeParse(userId).success;
+
   const member = useQuery({
     queryKey: scope.keys.member(userId),
     queryFn: ({ signal }) =>
@@ -462,7 +499,7 @@ export const MemberEditor = () => {
   }
 
   return (
-    <AccessPage title="Phân quyền thành viên" back>
+    <AccessPage title={t('common:memberAccess')} back>
       {!enabled ? (
         <ForbiddenState />
       ) : (

@@ -1,12 +1,16 @@
 import '@testing-library/jest-dom/vitest';
 
+import { appI18n } from '@/lib/i18n/instance';
 import { server } from '@/testing/mocks/server';
 
 vi.mock('zustand');
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterAll(() => server.close());
-beforeEach(() => {
+
+beforeEach(async () => {
+  await appI18n.changeLanguage('vi');
+  document.documentElement.lang = 'vi';
   const ResizeObserverMock = vi.fn(() => ({
     observe: vi.fn(),
     unobserve: vi.fn(),
@@ -21,4 +25,5 @@ beforeEach(() => {
   window.btoa = (str: string) => Buffer.from(str, 'binary').toString('base64');
   window.atob = (str: string) => Buffer.from(str, 'base64').toString('binary');
 });
+
 afterEach(() => server.resetHandlers());

@@ -2,6 +2,7 @@ import {
   localCapabilityMetadata,
   PermissionDetails,
 } from '@/features/access/onboarding';
+import { useTranslate } from '@/lib/i18n/instance';
 
 export { PermissionDetails } from '@/features/access/onboarding';
 
@@ -15,6 +16,8 @@ export const EffectiveAccess = ({
   inherited: readonly string[];
   additional: readonly string[];
 }) => {
+  const t = useTranslate();
+
   const effective = [...new Set([...inherited, ...additional])].sort();
   const overlaps = additional.filter((key) => inherited.includes(key));
 
@@ -22,23 +25,34 @@ export const EffectiveAccess = ({
     <div className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
         <p className="font-medium">
-          {effective.length} quyền hiệu lực tại khu trọ
+          {effective.length}
+          {' ' + t('users:effectiveCapabilitiesAtProperty')}
         </p>
       </div>
       {overlaps.length > 0 && (
         <p className="text-sm text-muted-foreground">
-          {overlaps.length} quyền bổ sung đã có trong vai trò. Quyền bổ sung vẫn
-          được giữ riêng; tổng quyền hiệu lực không tính trùng.
+          {overlaps.length}
+          {' ' +
+            t(
+              'users:extraCapabilitiesAlreadyGrantedByTheRoleExtraCapabilitiesRemain',
+            )}
         </p>
       )}
-      <PermissionDetails keys={inherited} title="Xem quyền từ vai trò" />
+      <PermissionDetails
+        keys={inherited}
+        title={t('users:viewRoleCapabilities')}
+      />
       {additional.length > 0 && (
-        <PermissionDetails keys={additional} title="Xem quyền bổ sung" />
+        <PermissionDetails
+          keys={additional}
+          title={t('users:viewExtraCapabilities')}
+        />
       )}
       {effective.some((key) => !metadataFor(key)) && (
         <p className="text-sm text-warning">
-          Một số quyền chưa có nhãn trong ứng dụng. Mã quyền được giữ nguyên để
-          đối chiếu.
+          {t(
+            'users:someCapabilitiesHaveNoApplicationLabelCapabilityCodesArePreserved',
+          )}
         </p>
       )}
     </div>

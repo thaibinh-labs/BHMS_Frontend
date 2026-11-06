@@ -2,6 +2,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { forwardRef, useState, type ComponentProps } from 'react';
 
 import { Button, IconHoverUnderline } from '@/components/ui/button';
+import { useTranslate } from '@/lib/i18n/instance';
 
 import { InputField } from './input-field';
 
@@ -9,7 +10,10 @@ export const PasswordField = forwardRef<
   HTMLInputElement,
   Omit<ComponentProps<typeof InputField>, 'type' | 'trailingAction'>
 >((props, ref) => {
+  const t = useTranslate();
+
   const [visible, setVisible] = useState(false);
+
   const Icon = visible ? EyeOff : Eye;
 
   return (
@@ -24,7 +28,7 @@ export const PasswordField = forwardRef<
           size="icon"
           variant="ghost"
           className="group text-primary hover:bg-transparent active:text-primary-active"
-          aria-label={`${visible ? 'Ẩn' : 'Hiện'} ${props.label.toLocaleLowerCase('vi')}`}
+          aria-label={`${visible ? t('common:hide') : t('common:show')} ${props.label.toLocaleLowerCase('vi')}`}
           aria-pressed={visible}
           disabled={props.disabled}
           onClick={() => setVisible((old) => !old)}
@@ -37,4 +41,5 @@ export const PasswordField = forwardRef<
     />
   );
 });
+
 PasswordField.displayName = 'PasswordField';

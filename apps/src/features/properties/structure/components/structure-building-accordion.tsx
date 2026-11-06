@@ -9,6 +9,7 @@ import { buildingsApi } from '@/features/properties/api/building-queries';
 import type { Building } from '@/features/properties/api/hierarchy-contracts';
 import { buildingHref } from '@/features/properties/navigation/property-links';
 import { PropertyStatus } from '@/features/properties/shared/components/property-status';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
@@ -32,14 +33,18 @@ export const StructureBuildingAccordion = ({
   create: (value: Create) => void;
   ready: (id: string, value: boolean) => void;
 }) => {
+  const t = useTranslate();
   const context = usePropertyContext();
   const { actor } = useSession();
   const location = useLocation();
+
   const panelId = React.useId();
   const triggerId = React.useId();
+
   const expanded = search.branches.some(
     (branch) => branch.buildingId === id && branch.open,
   );
+
   const building = useQuery({
     queryKey: hierarchyKeys.building(actor, propertyId, id),
     queryFn: ({ signal }) => buildingsApi.detail(propertyId, id, signal),
@@ -49,13 +54,16 @@ export const StructureBuildingAccordion = ({
       context.can('property.read') &&
       context.property?.id === propertyId,
   });
+
   const branchReady = React.useCallback(
     (value: boolean) => ready(id, value),
     [id, ready],
   );
+
   React.useEffect(() => {
     if (building.isError) ready(id, true);
   }, [building.isError, id, ready]);
+
   const display = !building.isError && building.data ? building.data : item;
 
   return (
@@ -81,7 +89,7 @@ export const StructureBuildingAccordion = ({
             <span className="min-w-0 break-words [overflow-wrap:anywhere]">
               {display
                 ? `${display.code} · ${display.name}`
-                : 'Tòa nhà đang chọn'}
+                : t('properties:selectedBuilding')}
             </span>
           </Button>
         </h3>
@@ -92,14 +100,16 @@ export const StructureBuildingAccordion = ({
           <Button asChild variant="link" className="min-h-11 px-2">
             <Link
               data-structure-focus={`building-detail-${id}`}
-              aria-label={`Chi tiết tòa nhà ${display.code}`}
+              aria-label={t('properties:buildingDetailsValue', {
+                v0: display.code,
+              })}
               to={buildingHref(
                 propertyId,
                 id,
                 location.pathname + location.search,
               )}
             >
-              Chi tiết
+              {t('properties:details')}
             </Link>
           </Button>
         )}
@@ -119,7 +129,7 @@ export const StructureBuildingAccordion = ({
             />
             {building.isError && (
               <Button variant="ghost" onClick={() => search.selectBuilding(id)}>
-                Xóa lựa chọn tòa nhà
+                {t('properties:clearBuildingSelection')}
               </Button>
             )}
             {building.data && !building.isError && (

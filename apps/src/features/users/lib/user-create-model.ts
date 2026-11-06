@@ -4,6 +4,11 @@ import type {
   Assignment,
 } from '@/features/access/onboarding-contracts';
 import { normalizeFieldPath } from '@/lib/form-feedback';
+import {
+  message,
+  type MessageMap,
+  type MessageDescriptor,
+} from '@/lib/i18n/controlled-errors';
 
 import { createUserAccountSchema } from '../api/users';
 
@@ -18,7 +23,7 @@ export type DraftAssignment = Assignment & {
   propertyLabel?: string;
   role?: AccessRole;
 };
-export type FormErrors = Record<string, string>;
+export type FormErrors = MessageMap;
 export type AssignmentState = {
   row: DraftAssignment;
   currentRole?: AccessRole;
@@ -26,7 +31,7 @@ export type AssignmentState = {
   inherited: string[];
   additional: string[];
   effective: string[];
-  problem?: string;
+  problem?: MessageDescriptor;
   field: string;
   loading: boolean;
   failed: boolean;
@@ -35,10 +40,12 @@ export type AssignmentState = {
 
 export const assignmentField = (id: string, field: string) =>
   `assignments.${id}.${field}`;
+
 export const eligible = (role: AccessRole, propertyId: string) =>
   role.isActive &&
   !role.isProtected &&
   (role.propertyId === null || role.propertyId === propertyId);
+
 export const roleSignature = (role: AccessRole) =>
   JSON.stringify([
     role.id,
@@ -64,22 +71,26 @@ export const accountErrors = (account: AccountDraft): FormErrors => {
       const email = issue.path[0] === 'loginIdentifier';
       errors[key] =
         issue.code === 'custom'
-          ? 'Không nhập ký tự điều khiển hoặc xuống dòng.'
+          ? message('users:doNotEnterControlCharactersOrLineBreaks')
           : issue.code === 'too_big'
-            ? `Nhập tối đa ${email ? 256 : 200} ký tự.`
+            ? message('users:enterAtMostValueCharacters', {
+                v0: email ? 256 : 200,
+              })
             : issue.code === 'invalid_string'
-              ? 'Nhập địa chỉ email hợp lệ, ví dụ ten@congty.vn.'
+              ? message('users:enterAValidEmailAddressForExampleNameCompanyCom')
               : email
-                ? 'Nhập email đăng nhập.'
-                : 'Nhập tên hiển thị.';
+                ? message('users:enterALoginEmail')
+                : message('users:enterADisplayName');
     }
 
   if (!account.password)
-    errors['credentials.initialPassword'] = 'Nhập mật khẩu ban đầu.';
+    errors['credentials.initialPassword'] = message(
+      'users:enterAnInitialPassword',
+    );
   if (!account.confirmation)
-    errors.confirmation = 'Nhập lại mật khẩu để xác nhận.';
+    errors.confirmation = message('users:reEnterThePasswordToConfirm');
   else if (account.password !== account.confirmation)
-    errors.confirmation = 'Mật khẩu xác nhận không khớp.';
+    errors.confirmation = message('users:passwordConfirmationDoesNotMatch');
 
   return errors;
 };
@@ -92,10 +103,10 @@ export const reasonErrors = (reason: string): FormErrors => {
   return {
     reason:
       issue.code === 'too_big'
-        ? 'Nhập tối đa 500 ký tự.'
+        ? message('users:enterAtMost500Characters')
         : issue.code === 'custom'
-          ? 'Nhập lý do trên một dòng, không có ký tự điều khiển.'
-          : 'Nhập lý do tạo tài khoản.',
+          ? message('users:enterASingleLineReasonWithoutControlCharacters')
+          : message('users:enterAReasonForAccountCreation'),
   };
 };
 
@@ -115,24 +126,27 @@ export const resolveAssignment = (
       currentRole &&
       roleSignature(row.role) !== roleSignature(currentRole),
   );
-  let problem: string | undefined;
+  let problem: MessageDescriptor | undefined;
   let field = assignmentField(row.draftId, 'roleId');
   if (!row.propertyId) {
-    problem = 'Chọn khu trọ để phân quyền.';
+    problem = message('users:selectAPropertyToAssignAccess');
     field = assignmentField(row.draftId, 'propertyId');
   } else if (loading) {
-    problem = 'Đang kiểm tra vai trò tại khu trọ này.';
+    problem = message('users:checkingRolesAtThisProperty');
     field = assignmentField(row.draftId, 'availability');
   } else if (failed) {
-    problem = 'Không tải được vai trò. Thử tải lại trước khi tiếp tục.';
+    problem = message('users:couldNotLoadRolesReloadBeforeContinuing');
     field = assignmentField(row.draftId, 'availability');
   } else if (!row.roleId || !row.role || !currentRole)
-    problem = 'Chọn một vai trò đang hoạt động và phù hợp với khu trọ.';
+    problem = message('users:selectAnActiveRoleSuitableForThisProperty');
   else if (changed)
-    problem = 'Vai trò đã thay đổi. Xem quyền mới và xác nhận cập nhật.';
+    problem = message(
+      'users:theRoleHasChangedReviewAndConfirmTheNewPermissions',
+    );
   else if (!effective.includes('property.read'))
-    problem =
-      'Cần quyền xem khu trọ. Chọn vai trò khác hoặc bổ sung quyền Xem khu trọ.';
+    problem = message(
+      'users:propertyReadAccessIsRequiredChooseAnotherRoleOrAdd',
+    );
   else if (
     additional.some(
       (key) =>
@@ -146,8 +160,9 @@ export const resolveAssignment = (
       ),
     )
   )
-    problem =
-      'Có quyền không phù hợp với phạm vi khu trọ. Kiểm tra lại vai trò và quyền bổ sung.';
+    problem = message(
+      'users:someCapabilitiesDoNotFitThePropertyScopeReviewThe',
+    );
 
   return {
     row,
@@ -171,7 +186,9 @@ export const accessErrors = (
   if (owner) return {};
   if (!assignments.length)
     return {
-      'access.assignments': 'Thêm ít nhất một khu trọ và chọn vai trò.',
+      'access.assignments': message(
+        'users:addAtLeastOnePropertyAndSelectARole',
+      ),
     };
   const errors: FormErrors = {};
   const seen = new Set<string>();
@@ -179,8 +196,9 @@ export const accessErrors = (
   for (const state of assignments) {
     if (state.problem) errors[state.field] = state.problem;
     if (state.row.propertyId && seen.has(state.row.propertyId))
-      errors[assignmentField(state.row.draftId, 'propertyId')] =
-        'Khu trọ này đã được phân quyền ở dòng khác.';
+      errors[assignmentField(state.row.draftId, 'propertyId')] = message(
+        'users:thisPropertyIsAlreadyAssignedInAnotherRow',
+      );
     seen.add(state.row.propertyId);
   }
 

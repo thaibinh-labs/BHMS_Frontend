@@ -25,6 +25,8 @@ import {
 import type { AuditLocation } from '@/config/audit-navigation';
 import { uuidSchema } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
+import { useTranslate } from '@/lib/i18n/instance';
+import type { Translate } from '@/lib/i18n/resources';
 import { cn } from '@/utils/cn';
 
 import type { AuditActor, AuditFilterOptions } from '../api/audit-contracts';
@@ -40,6 +42,38 @@ import type { AuditResourceSelection } from '../lib/audit-resource-selection';
 
 import { AuditActorPicker } from './audit-actor-picker';
 import { AuditResourceIdentity } from './audit-resource-identity';
+
+const mapAuditFilterErrors = (
+  issues: z.ZodIssue[],
+  t: Translate,
+): Record<string, string[]> => {
+  const mapped: Record<string, string[]> = {};
+
+  for (const issue of issues) {
+    const field = String(issue.path[0] ?? 'filters');
+    const name =
+      field === 'fromUtc' ? 'from' : field === 'toUtc' ? 'until' : field;
+    let message: string;
+
+    if (issue.code === 'custom') {
+      message = issue.message;
+    } else if (['actorId', 'resourceId'].includes(field)) {
+      message = t('audit:enterAValidUUID');
+    } else if (['fromUtc', 'toUtc'].includes(field)) {
+      message = t('audit:enterAValidTime');
+    } else if (issue.code === 'too_big') {
+      message = t('audit:theValueExceedsTheAllowedLimit');
+    } else {
+      message = t('audit:checkThisFieldSValue');
+    }
+
+    mapped[name] = [...(mapped[name] ?? []), message];
+  }
+
+  return Object.keys(mapped).length
+    ? mapped
+    : { filters: [t('audit:checkTheFilters')] };
+};
 
 const Choice = ({
   label,
@@ -99,38 +133,45 @@ const CodeChoice = ({
   name: string;
   value: string;
   change: (value: string) => void;
-  options?: { code: string; label: string }[];
+  options?: {
+    code: string;
+    label: string;
+  }[];
   type: 'actions' | 'resourceTypes';
   error?: string;
   unavailable: boolean;
   loading?: boolean;
-}) => (
-  <SearchableSelect
-    id={`audit-${name}`}
-    mode="single"
-    label={label}
-    value={value || ''}
-    onValueChange={(next) => change(next ?? '')}
-    error={error}
-    loading={loading}
-    helperText={
-      unavailable
-        ? 'Gợi ý chưa khả dụng. Tải lại để chọn giá trị khác.'
-        : undefined
-    }
-    options={[
-      { value: '', label: 'Tất cả' },
-      ...options.map((option) => ({
-        value: option.code,
-        label: auditLabel({ [type]: options }, type, option.code),
-        keywords: [option.code],
-      })),
-      ...(value && !options.some((option) => option.code === value)
-        ? [{ value, label: auditLabel(undefined, type, value) }]
-        : []),
-    ]}
-  />
-);
+}) => {
+  const t = useTranslate();
+
+  return (
+    <SearchableSelect
+      id={`audit-${name}`}
+      mode="single"
+      label={label}
+      value={value || ''}
+      onValueChange={(next) => change(next ?? '')}
+      error={error}
+      loading={loading}
+      helperText={
+        unavailable
+          ? t('audit:suggestionsUnavailableReloadToSelectAnotherValue')
+          : undefined
+      }
+      options={[
+        { value: '', label: t('common:all') },
+        ...options.map((option) => ({
+          value: option.code,
+          label: auditLabel({ [type]: options }, type, option.code, t),
+          keywords: [option.code],
+        })),
+        ...(value && !options.some((option) => option.code === value)
+          ? [{ value, label: auditLabel(undefined, type, value, t) }]
+          : []),
+      ]}
+    />
+  );
+};
 
 export const AuditFilters = ({
   location,
@@ -163,10 +204,15 @@ export const AuditFilters = ({
   actorNames: Record<string, string>;
   rememberActor: (actor: AuditActor) => void;
   deny: (error: ApiError) => void;
-  effectiveDates?: { fromUtc: string | null; toUtc: string };
+  effectiveDates?: {
+    fromUtc: string | null;
+    toUtc: string;
+  };
   appliedFilters?: (editResourceId: () => void) => React.ReactNode;
   resourceSelection?: AuditResourceSelection;
 }) => {
+  const t = useTranslate();
+
   const [draft, setDraft] = React.useState(() => auditDraft(location));
   const [errors, setErrors] = React.useState<Record<string, string[]>>({});
   const [advanced, setAdvanced] = React.useState(false);
@@ -188,15 +234,18 @@ export const AuditFilters = ({
         ?.querySelector<HTMLInputElement>('input[name="resourceId"]')
         ?.focus();
   }, [focusResourceId]);
+
   const selectedResource =
     resourceSelection?.type === draft.resourceType &&
     resourceSelection.id === draft.resourceId
       ? resourceSelection
       : { type: draft.resourceType, id: draft.resourceId, currentLabel: null };
   const combined = { ...(ignoreServerErrors ? {} : serverErrors), ...errors };
+
   React.useEffect(() => {
     setIgnoreServerErrors(false);
   }, [serverErrors]);
+
   const technicalError = ['actorId', 'resourceId'].some(
     (key) => combined[key]?.length,
   );
@@ -224,10 +273,12 @@ export const AuditFilters = ({
     'workflowReference',
     'limit',
   ].some((key) => combined[key]?.length);
+
   React.useEffect(() => {
     if (advancedError) setAdvanced(true);
     if (technicalError) setTechnical(true);
   }, [advancedError, technicalError]);
+
   React.useEffect(() => {
     if (focusErrors || Object.keys(serverErrors).length)
       form.current
@@ -248,10 +299,13 @@ export const AuditFilters = ({
   };
 
   const error = (name: string) => combined[name]?.join(' ');
+
   const input = (
     name: keyof AuditDraft,
     label: string,
-    extra: { maxLength?: number } = {},
+    extra: {
+      maxLength?: number;
+    } = {},
   ) => (
     <InputField
       key={name}
@@ -265,6 +319,7 @@ export const AuditFilters = ({
       {...extra}
     />
   );
+
   const dates =
     draft.period === 'recent' &&
     location.range === 'recent' &&
@@ -275,7 +330,7 @@ export const AuditFilters = ({
   return (
     <form
       ref={form}
-      aria-label="Bộ lọc nhật ký"
+      aria-label={t('audit:auditFilters')}
       className="space-y-4 [&_input]:text-base sm:[&_input]:text-sm"
       noValidate
       onSubmit={(event) => {
@@ -283,62 +338,40 @@ export const AuditFilters = ({
         if (busy || !dirty) return;
 
         try {
-          const next = auditDraftLocation(draft, location.propertyId);
+          const next = auditDraftLocation(
+            draft,
+            location.propertyId,
+            undefined,
+            t,
+          );
           setErrors({});
           apply(next);
         } catch (failure) {
           const issues = failure instanceof z.ZodError ? failure.issues : [];
-          const mapped: Record<string, string[]> = {};
-
-          for (const issue of issues) {
-            const field = String(issue.path[0] ?? 'filters');
-            const name =
-              field === 'fromUtc'
-                ? 'from'
-                : field === 'toUtc'
-                  ? 'until'
-                  : field;
-            const message =
-              issue.code === 'custom'
-                ? issue.message
-                : ['actorId', 'resourceId'].includes(field)
-                  ? 'Nhập ID UUID hợp lệ.'
-                  : ['fromUtc', 'toUtc'].includes(field)
-                    ? 'Nhập thời điểm hợp lệ.'
-                    : issue.code === 'too_big'
-                      ? 'Giá trị vượt quá giới hạn cho phép.'
-                      : 'Kiểm tra lại giá trị của trường này.';
-            mapped[name] = [...(mapped[name] ?? []), message];
-          }
-
-          setErrors(
-            Object.keys(mapped).length
-              ? mapped
-              : { filters: ['Kiểm tra lại bộ lọc.'] },
-          );
+          setErrors(mapAuditFilterErrors(issues, t));
           setFocusErrors((value) => value + 1);
         }
       }}
     >
       <div className="grid min-w-0 items-start gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Choice
-          label="Khoảng thời gian"
+          label={t('audit:timeRange')}
           name="period"
           value={draft.period}
           change={(value) => change('period', value as AuditDraft['period'])}
           options={[
-            ['recent', '7 ngày gần đây'],
-            ['month', '30 ngày gần đây'],
-            ['custom', 'Khoảng tùy chọn'],
+            ['recent', t('audit:last7Days')],
+            ['month', t('audit:last30Days')],
+            ['custom', t('audit:customRange')],
             ...(draft.resourceId || draft.workflowReference
-              ? [['history', 'Toàn bộ lịch sử đã ghi nhận'] as const]
+              ? [['history', t('audit:allRecordedHistory')] as const]
               : []),
           ]}
         />
         <CodeChoice
           name="action"
           type="actions"
-          label="Hành động"
+          label={t('audit:action')}
           value={draft.action}
           change={(value) => change('action', value)}
           options={metadata?.actions}
@@ -360,26 +393,26 @@ export const AuditFilters = ({
           disabled={draft.actorKind === 'System'}
         />
         <Choice
-          label="Kết quả"
+          label={t('audit:outcome')}
           name="outcome"
           value={draft.outcome}
           change={(value) => change('outcome', value)}
           options={[
-            ['', 'Tất cả kết quả'],
-            ['Succeeded', auditLabel(metadata, 'outcomes', 'Succeeded')],
-            ['Denied', auditLabel(metadata, 'outcomes', 'Denied')],
+            ['', t('audit:allOutcomes')],
+            ['Succeeded', auditLabel(metadata, 'outcomes', 'Succeeded', t)],
+            ['Denied', auditLabel(metadata, 'outcomes', 'Denied', t)],
           ]}
           error={error('outcome')}
         />
       </div>
       {draft.period === 'custom' && (
         <fieldset
-          aria-label="Khoảng thời gian tùy chọn"
+          aria-label={t('audit:customTimeRange')}
           className="grid gap-3 sm:grid-cols-2"
         >
           <DateTimePicker
             timeZone="Asia/Ho_Chi_Minh"
-            label="Từ thời điểm"
+            label={t('audit:fromTime')}
             name="from"
             value={draft.from}
             onValueChange={(value) => change('from', value)}
@@ -387,14 +420,14 @@ export const AuditFilters = ({
           />
           <DateTimePicker
             timeZone="Asia/Ho_Chi_Minh"
-            label="Đến trước thời điểm"
+            label={t('audit:beforeTime')}
             name="until"
             value={draft.until}
             onValueChange={(value) => change('until', value)}
             error={error('until') || error('toUtc')}
           />
           <p className="text-sm text-muted-foreground sm:col-span-2">
-            Giờ Việt Nam (UTC+07:00)
+            {t('audit:vietnamTimeUTC0700')}
           </p>
         </fieldset>
       )}
@@ -411,11 +444,13 @@ export const AuditFilters = ({
           onClick={() => setAdvanced((old) => !old)}
         >
           <SlidersHorizontal aria-hidden="true" className="size-4 shrink-0" />
-          <span>Bộ lọc nâng cao</span>
+          <span>{t('audit:advancedFilters')}</span>
           {advancedCount > 0 && (
             <span
               className="rounded-supporting bg-secondary px-2 py-0.5 text-xs"
-              aria-label={`${advancedCount} bộ lọc nâng cao đã chọn`}
+              aria-label={t('audit:valueAdvancedFiltersSelected', {
+                count: advancedCount,
+              })}
             >
               {advancedCount}
             </span>
@@ -436,7 +471,7 @@ export const AuditFilters = ({
             <CodeChoice
               name="resourceType"
               type="resourceTypes"
-              label="Loại tài nguyên"
+              label={t('audit:resourceType')}
               value={draft.resourceType}
               change={(value) => change('resourceType', value)}
               options={metadata?.resourceTypes}
@@ -450,36 +485,46 @@ export const AuditFilters = ({
                 selection={selectedResource}
                 typeLabel={
                   draft.resourceType
-                    ? auditLabel(metadata, 'resourceTypes', draft.resourceType)
-                    : 'Tài nguyên'
+                    ? auditLabel(
+                        metadata,
+                        'resourceTypes',
+                        draft.resourceType,
+                        t,
+                      )
+                    : t('audit:resource')
                 }
                 onEdit={editResourceId}
               />
             )}
             <Choice
-              label="Loại tác nhân"
+              label={t('audit:actorType')}
               name="actorKind"
               value={draft.actorKind}
               change={(value) => change('actorKind', value)}
               options={[
-                ['', 'Tất cả tác nhân'],
-                ['User', auditLabel(metadata, 'actorKinds', 'User')],
-                ['System', auditLabel(metadata, 'actorKinds', 'System')],
+                ['', t('audit:allActors')],
+                ['User', auditLabel(metadata, 'actorKinds', 'User', t)],
+                ['System', auditLabel(metadata, 'actorKinds', 'System', t)],
               ]}
               error={error('actorKind')}
             />
-            {input('reasonCode', 'Mã lý do')}
+            {input('reasonCode', t('audit:reasonCode'))}
             {uuidSchema.safeParse(draft.workflowReference).success &&
             !technical ? (
               <div className="grid content-start gap-2 text-sm">
-                <span className="font-medium">Mã luồng</span>
-                <span className="text-muted-foreground">Luồng đã chọn</span>
+                <span className="font-medium">
+                  {t('audit:workflowReference')}
+                </span>
+                <span className="text-muted-foreground">
+                  {t('audit:selectedWorkflow')}
+                </span>
               </div>
             ) : (
-              !technical && input('workflowReference', 'Mã luồng')
+              !technical &&
+              input('workflowReference', t('audit:workflowReference'))
             )}
             <Choice
-              label="Số sự kiện mỗi lượt"
+              label={t('audit:eventsPerPage')}
               name="limit"
               value={draft.limit}
               change={(value) => change('limit', value)}
@@ -507,7 +552,7 @@ export const AuditFilters = ({
               onClick={() => setTechnical((old) => !old)}
             >
               <Fingerprint aria-hidden="true" className="size-4 shrink-0" />
-              <span>Nhập ID chính xác</span>
+              <span>{t('audit:enterExactID')}</span>
               <ChevronDown
                 aria-hidden="true"
                 className={`ml-auto size-4 shrink-0 motion-safe:transition-transform ${technical ? 'rotate-180' : ''}`}
@@ -526,9 +571,11 @@ export const AuditFilters = ({
             >
               {technical && (
                 <>
-                  {input('resourceId', 'ID tài nguyên', { maxLength: 36 })}
+                  {input('resourceId', t('audit:resourceID'), {
+                    maxLength: 36,
+                  })}
                   <InputField
-                    label="ID tác nhân chính xác"
+                    label={t('audit:exactActorID')}
                     name="actorId"
                     maxLength={36}
                     value={draft.actorId}
@@ -537,7 +584,7 @@ export const AuditFilters = ({
                     error={error('actorId')}
                     className="min-h-11"
                   />
-                  {input('workflowReference', 'Mã luồng')}
+                  {input('workflowReference', t('audit:workflowReference'))}
                 </>
               )}
             </div>
@@ -547,7 +594,7 @@ export const AuditFilters = ({
       {metadataError && (
         <div className="flex flex-wrap items-center gap-2 text-sm" role="alert">
           <p>
-            Chưa tải được gợi ý. Tải lại để chọn hành động và loại tài nguyên.
+            {t('audit:suggestionsCouldNotBeLoadedReloadToSelectActionsAnd')}
           </p>
           <Button
             type="button"
@@ -556,7 +603,7 @@ export const AuditFilters = ({
             onClick={retryMetadata}
             className="min-h-11"
           >
-            Tải lại gợi ý
+            {t('audit:reloadSuggestions')}
           </Button>
         </div>
       )}
@@ -564,7 +611,7 @@ export const AuditFilters = ({
       {appliedFilters?.(editResourceId)}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
         <p role="status" className="text-sm text-muted-foreground">
-          {dirty ? 'Có thay đổi chưa áp dụng' : ''}
+          {dirty ? t('audit:unappliedChanges') : ''}
         </p>
         <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex sm:w-auto">
           <Button
@@ -574,7 +621,7 @@ export const AuditFilters = ({
             isLoading={busy}
             disabled={!dirty}
           >
-            Áp dụng bộ lọc
+            {t('audit:applyFilters')}
           </Button>
           <Button
             type="button"
@@ -589,7 +636,7 @@ export const AuditFilters = ({
             }}
             disabled={busy || !canReset}
           >
-            Xóa bộ lọc
+            {t('common:clearFilters2')}
           </Button>
         </div>
       </div>

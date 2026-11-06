@@ -1,6 +1,8 @@
 import { Info, CircleAlert, CircleX, CircleCheck, X } from 'lucide-react';
 import * as React from 'react';
 
+import { useTranslate } from '@/lib/i18n/instance';
+
 import type { Notification as NotificationData } from './notifications-store';
 import { useDocumentVisibility } from './use-document-visibility';
 import { useNotificationLifetime } from './use-notification-lifetime';
@@ -13,12 +15,14 @@ const icons = {
   warning: CircleAlert,
   error: CircleX,
 };
+
 const colors = {
   info: 'text-information',
   success: 'text-success',
   warning: 'text-warning',
   error: 'text-destructive-text',
 };
+
 const progressColors = {
   info: 'bg-information',
   success: 'bg-success',
@@ -27,7 +31,6 @@ const progressColors = {
 };
 
 type NotificationPhase = 'entering' | 'visible' | 'exiting' | 'dismissed';
-
 export type NotificationProps = {
   notification: NotificationData;
   onDismiss: (id: string) => void;
@@ -37,6 +40,8 @@ export const Notification = ({
   notification: { id, type, title, message },
   onDismiss,
 }: NotificationProps) => {
+  const t = useTranslate();
+
   const card = React.useRef<HTMLDivElement>(null);
   const titleId = React.useId();
   const origin = React.useRef<HTMLElement | null>(null);
@@ -47,7 +52,9 @@ export const Notification = ({
   const [phase, setPhase] = React.useState<NotificationPhase>('entering');
   const [hovered, setHovered] = React.useState(false);
   const [focused, setFocused] = React.useState(false);
+
   const hidden = useDocumentVisibility();
+
   const paused = hovered || focused || hidden;
 
   React.useEffect(() => {
@@ -58,7 +65,6 @@ export const Notification = ({
     phaseRef.current = next;
     setPhase(next);
   }, []);
-
   const finishDismiss = React.useCallback(() => {
     if (phaseRef.current !== 'exiting') return;
     phaseRef.current = 'dismissed';
@@ -71,7 +77,6 @@ export const Notification = ({
 
     onDismissRef.current(id);
   }, [id]);
-
   const dismiss = React.useCallback(() => {
     if (phaseRef.current === 'exiting' || phaseRef.current === 'dismissed')
       return;
@@ -110,12 +115,12 @@ export const Notification = ({
       reducedMotion ? 0 : NOTIFICATION_EXIT_DURATION,
     );
   }, [finishDismiss, transitionTo]);
-
   const { cancel, progressRef } = useNotificationLifetime({
     enabled: phase === 'entering' || phase === 'visible',
     onExpire: dismiss,
     paused,
   });
+
   cancelLifetimeRef.current = cancel;
 
   React.useEffect(
@@ -193,7 +198,7 @@ export const Notification = ({
         <button
           type="button"
           data-notification-close
-          aria-label="Đóng thông báo"
+          aria-label={t('common:dismissNotification')}
           aria-describedby={titleId}
           tabIndex={exiting ? -1 : undefined}
           className="-mr-2 -mt-2 inline-flex size-11 shrink-0 items-center justify-center rounded-control text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

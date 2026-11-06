@@ -8,7 +8,15 @@ import {
   type FeedbackContext,
 } from '@/components/ui/notifications';
 import type { ApiError } from '@/lib/api-error';
-import { focusInvalidField, normalizeFieldPath } from '@/lib/form-feedback';
+import { normalizeFieldPath } from '@/lib/form-feedback';
+import {
+  describeValidationIssue,
+  useControlledErrors,
+  type MessageMap,
+} from '@/lib/i18n/controlled-errors';
+import { translate, useTranslate } from '@/lib/i18n/instance';
+import type { Translate } from '@/lib/i18n/resources';
+import { validationErrorMap } from '@/lib/i18n/validation';
 import { useSession } from '@/lib/session/session-provider';
 
 export type FormErrors = Record<string, string>;
@@ -16,9 +24,10 @@ export type FormErrors = Record<string, string>;
 export const validateInput = <T,>(
   schema: z.ZodType<T>,
   value: unknown,
-  setErrors: (errors: FormErrors) => void,
+  setErrors: (errors: MessageMap) => void,
+  t: Translate = translate,
 ): T | null => {
-  const result = schema.safeParse(value);
+  const result = schema.safeParse(value, { errorMap: validationErrorMap(t) });
 
   if (result.success) {
     setErrors({});
@@ -30,7 +39,7 @@ export const validateInput = <T,>(
     Object.fromEntries(
       result.error.issues.map((issue) => [
         issue.path.join('.'),
-        'Thông tin chưa hợp lệ. Kiểm tra giá trị bắt buộc và giới hạn ký tự.',
+        describeValidationIssue(issue),
       ]),
     ),
   );
@@ -42,9 +51,9 @@ export const UserField = ({
   errors,
   name,
   ...props
-}: React.ComponentProps<typeof InputField> & { errors: FormErrors }) => (
-  <InputField {...props} name={name} error={errors[name]} />
-);
+}: React.ComponentProps<typeof InputField> & {
+  errors: FormErrors;
+}) => <InputField {...props} name={name} error={errors[name]} />;
 
 export const useUserCommand = (
   resource: string,
@@ -53,17 +62,18 @@ export const useUserCommand = (
     context: FeedbackContext,
   ) => void = notifyApiError,
 ) => {
+  const t = useTranslate();
   const session = useSession();
+
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<ApiError | null>(null);
-  const [errors, setErrors] = React.useState<FormErrors>({});
+
+  const { errors, setErrors } = useControlledErrors();
+
   const [retryAt, setRetryAt] = React.useState(0);
   const [waiting, setWaiting] = React.useState(false);
   const running = React.useRef(false);
-  React.useEffect(() => {
-    const field = Object.keys(errors)[0];
-    if (field) focusInvalidField(field);
-  }, [errors]);
+
   React.useEffect(() => {
     if (!retryAt) return undefined;
     setWaiting(true);
@@ -74,6 +84,7 @@ export const useUserCommand = (
 
     return () => window.clearTimeout(timer);
   }, [retryAt]);
+
   const blocked =
     waiting ||
     retryAt > Date.now() ||
@@ -84,7 +95,9 @@ export const useUserCommand = (
   const run = async <T,>(
     write: () => Promise<T>,
     global = true,
-  ): Promise<{ value: T } | null> => {
+  ): Promise<{
+    value: T;
+  } | null> => {
     if (running.current || blocked) return null;
     running.current = true;
     setBusy(true);
@@ -105,14 +118,14 @@ export const useUserCommand = (
         throw {
           kind: 'forbidden',
           status: 403,
-          title: 'Không có quyền thực hiện',
+          title: t('common:actionNotPermitted'),
           fieldErrors: {},
         } satisfies ApiError;
       }
 
       return { value: await write() };
     } catch (cause) {
-      const failure = normalizeFeedbackError(cause);
+      const failure = normalizeFeedbackError(cause, t);
       setError(failure);
       reportError(failure, { actorId: session.actor?.id, resource });
       setErrors(

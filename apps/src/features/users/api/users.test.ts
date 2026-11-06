@@ -23,6 +23,7 @@ import {
 
 const owner = fixtureActors.Owner.id;
 const manager = fixtureActors.Manager.id;
+
 const input = (): CreateUserAccount => ({
   profile: { loginIdentifier: 'new-user@example.com', displayName: 'New user' },
   credentials: { initialPassword: 'transient-secret' },
@@ -38,16 +39,19 @@ const input = (): CreateUserAccount => ({
   },
   reason: 'Onboarding',
 });
+
 const signIn = (account = 'owner') =>
   createHttpSessionPort().signIn({
     email: `${account}@local`,
     password: 'demo',
   });
+
 beforeEach(() => {
   resetAccessFixtures();
   resetMockSession();
   tokenStore.clear();
 });
+
 afterEach(() => tokenStore.clear());
 
 test('global directory retains the released endpoint, search, pagination, and response contract', async () => {
@@ -100,7 +104,7 @@ test('global directory rejects malformed account-list responses safely', async (
     kind: 'unexpected',
     status: null,
     code: 'invalid_response',
-    title: 'Dữ liệu phản hồi không hợp lệ',
+    title: 'Invalid response data',
     fieldErrors: {},
   });
 });

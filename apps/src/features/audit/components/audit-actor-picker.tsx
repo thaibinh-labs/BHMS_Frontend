@@ -16,6 +16,7 @@ import {
   auditFieldErrors,
   type AuditActorFilters,
 } from '@/lib/audit-search';
+import { useTranslate } from '@/lib/i18n/instance';
 import { auditKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
@@ -39,17 +40,22 @@ const ActorSearch = ({
   choose: (actor: AuditActor) => void;
   deny: (error: ApiError) => void;
 }) => {
+  const t = useTranslate();
   const { actor } = useSession();
+
   const client = useQueryClient();
+
   const [text, setText] = React.useState('');
   const [debounced, setDebounced] = React.useState('');
   const [epoch, setEpoch] = React.useState(0);
   const id = React.useId();
+
   React.useEffect(() => {
     const timer = setTimeout(() => setDebounced(text), 300);
 
     return () => clearTimeout(timer);
   }, [text]);
+
   const parsed = auditActorFiltersSchema.safeParse({
     propertyId: propertyId ?? undefined,
     ...dates,
@@ -58,6 +64,7 @@ const ActorSearch = ({
   });
   const filters = parsed.success ? parsed.data : {};
   const filterIdentity = JSON.stringify(filters);
+
   const queryKey = React.useMemo(
     () =>
       auditKeys.actors(
@@ -68,6 +75,7 @@ const ActorSearch = ({
       ),
     [actor, propertyId, filterIdentity, id, epoch],
   );
+
   const query = useInfiniteQuery({
     ...auditReadPolicy,
     queryKey,
@@ -80,13 +88,16 @@ const ActorSearch = ({
       }),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
+
   React.useEffect(() => {
     if (text !== debounced)
       void client.cancelQueries({ queryKey, exact: true });
   }, [text, debounced, client, queryKey]);
+
   React.useEffect(() => {
     if (auditAuthorityError(query.error)) deny(query.error as ApiError);
   }, [query.error, deny]);
+
   const cursorFailed =
     (query.error as ApiError | null)?.status === 400 &&
     Boolean(auditFieldErrors(query.error as ApiError).cursor);
@@ -99,7 +110,7 @@ const ActorSearch = ({
   return (
     <div className="space-y-3">
       <InputField
-        label="Tìm tác nhân theo tên"
+        label={t('audit:findActorByName')}
         name="actorSearch"
         type="search"
         maxLength={100}
@@ -107,20 +118,19 @@ const ActorSearch = ({
         onChange={(event) => setText(event.target.value)}
       />
       <p className="text-sm text-muted-foreground">
-        Tên hiện tại; bao gồm tài khoản ngưng hoạt động.{' '}
-        {!dates.fromUtc &&
-          'Gợi ý trong 7 ngày gần đây; dùng ID chính xác để tìm xa hơn.'}
+        {t('audit:currentNameIncludesInactiveAccounts')}{' '}
+        {!dates.fromUtc && t('audit:suggestionsCoverTheLast7DaysUseAnExactID')}
       </p>
       {!parsed.success ? (
         <p role="alert">
-          Chọn đủ hai mốc thời gian hợp lệ trước khi tìm tác nhân.
+          {t('audit:selectBothValidTimeBoundariesBeforeSearchingForActors')}
         </p>
       ) : (
-        query.isFetching && <p role="status">Đang tìm tác nhân…</p>
+        query.isFetching && <p role="status">{t('audit:searchingActors')}</p>
       )}
       {Boolean(query.error) && !auditAuthorityError(query.error) && (
         <div role="alert">
-          <p>Không tải được gợi ý tác nhân.</p>
+          <p>{t('audit:couldNotLoadActorSuggestions')}</p>
           <Button
             type="button"
             variant="outline"
@@ -131,7 +141,7 @@ const ActorSearch = ({
               else void query.refetch();
             }}
           >
-            {cursorFailed ? 'Tìm lại từ đầu' : 'Thử tìm lại'}
+            {cursorFailed ? t('audit:restartSearch') : t('audit:retrySearch')}
           </Button>
         </div>
       )}
@@ -139,11 +149,9 @@ const ActorSearch = ({
         text === debounced &&
         parsed.success &&
         !query.error &&
-        !items.length && (
-          <p>Không có tác nhân phù hợp trong khoảng thời gian này.</p>
-        )}
+        !items.length && <p>{t('audit:noMatchingActorsInThisTimeRange')}</p>}
       <ul
-        aria-label="Kết quả tác nhân"
+        aria-label={t('audit:actorResults')}
         className="max-h-64 space-y-1 overflow-y-auto"
       >
         {items.map((item) => (
@@ -159,8 +167,8 @@ const ActorSearch = ({
                 {item.displayName &&
                 !uuidSchema.safeParse(item.displayName).success
                   ? item.displayName
-                  : 'Tác nhân chưa có tên'}
-                {!item.isActive && ' (Ngưng hoạt động)'}
+                  : t('audit:unnamedActor')}
+                {!item.isActive && t('audit:inactive')}
               </span>
             </Button>
           </li>
@@ -175,7 +183,7 @@ const ActorSearch = ({
           }
           onClick={() => void query.fetchNextPage()}
         >
-          Thêm tác nhân
+          {t('audit:addActor')}
         </Button>
       )}
     </div>
@@ -199,12 +207,14 @@ export const AuditActorPicker = ({
   deny: (error: ApiError) => void;
   disabled: boolean;
 }) => {
+  const t = useTranslate();
+
   const [open, setOpen] = React.useState(false);
 
   return (
     <div className="grid min-w-0 gap-2">
       <span id="audit-actor-label" className="text-sm font-medium">
-        Tác nhân
+        {t('audit:actor')}
       </span>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
@@ -220,15 +230,15 @@ export const AuditActorPicker = ({
               {selected
                 ? name && !uuidSchema.safeParse(name).success
                   ? name
-                  : 'Tác nhân đã chọn'
-                : 'Chọn tác nhân'}
+                  : t('audit:selectedActor')
+                : t('audit:selectActor')}
             </span>
             <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
           </Button>
         </PopoverTrigger>
         <PopoverContent
           role="dialog"
-          aria-label="Tìm tác nhân nhật ký"
+          aria-label={t('audit:searchAuditActors')}
           align="start"
           className="max-h-[var(--radix-popover-content-available-height)] w-96 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain"
         >

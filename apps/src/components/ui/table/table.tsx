@@ -1,33 +1,40 @@
-/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- The named scroll region needs focus for keyboard horizontal scrolling. */
 import * as React from 'react';
 
+import { useTranslate } from '@/lib/i18n/instance';
+/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- The named scroll region needs focus for keyboard horizontal scrolling. */
 import { cn } from '@/utils/cn';
 
 const TableElement = React.forwardRef<
   HTMLTableElement,
   React.HTMLAttributes<HTMLTableElement>
->(({ className, ...props }, ref) => (
-  <div
-    className="relative w-full overflow-auto rounded-card border border-border bg-card shadow-operational focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-    role="region"
-    aria-label={
-      props['aria-label']
-        ? props['aria-label'] + ' — cuộn ngang'
-        : 'Bảng dữ liệu — cuộn ngang'
-    }
-    tabIndex={0}
-  >
-    <table
-      ref={ref}
-      className={cn(
-        'w-full min-w-[36rem] caption-bottom text-table',
-        className,
-      )}
-      {...props}
-    />
-  </div>
-));
+>(({ className, ...props }, ref) => {
+  const t = useTranslate();
+
+  return (
+    <div
+      className="relative w-full overflow-auto rounded-card border border-border bg-card shadow-operational focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      role="region"
+      aria-label={
+        props['aria-label']
+          ? props['aria-label'] + t('common:scrollHorizontally')
+          : t('common:dataTableScrollHorizontally')
+      }
+      tabIndex={0}
+    >
+      <table
+        ref={ref}
+        className={cn(
+          'w-full min-w-[36rem] caption-bottom text-table',
+          className,
+        )}
+        {...props}
+      />
+    </div>
+  );
+});
+
 TableElement.displayName = 'TableElement';
+
 const TableHeader = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
@@ -38,7 +45,9 @@ const TableHeader = React.forwardRef<
     {...props}
   />
 ));
+
 TableHeader.displayName = 'TableHeader';
+
 const TableBody = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
@@ -49,7 +58,9 @@ const TableBody = React.forwardRef<
     {...props}
   />
 ));
+
 TableBody.displayName = 'TableBody';
+
 const TableFooter = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
@@ -63,7 +74,9 @@ const TableFooter = React.forwardRef<
     {...props}
   />
 ));
+
 TableFooter.displayName = 'TableFooter';
+
 const TableRow = React.forwardRef<
   HTMLTableRowElement,
   React.HTMLAttributes<HTMLTableRowElement>
@@ -77,7 +90,9 @@ const TableRow = React.forwardRef<
     {...props}
   />
 ));
+
 TableRow.displayName = 'TableRow';
+
 const TableHead = React.forwardRef<
   HTMLTableCellElement,
   React.ThHTMLAttributes<HTMLTableCellElement>
@@ -91,7 +106,9 @@ const TableHead = React.forwardRef<
     {...props}
   />
 ));
+
 TableHead.displayName = 'TableHead';
+
 const TableCell = React.forwardRef<
   HTMLTableCellElement,
   React.TdHTMLAttributes<HTMLTableCellElement>
@@ -105,7 +122,9 @@ const TableCell = React.forwardRef<
     {...props}
   />
 ));
+
 TableCell.displayName = 'TableCell';
+
 const TableCaption = React.forwardRef<
   HTMLTableCaptionElement,
   React.HTMLAttributes<HTMLTableCaptionElement>
@@ -116,7 +135,9 @@ const TableCaption = React.forwardRef<
     {...props}
   />
 ));
+
 TableCaption.displayName = 'TableCaption';
+
 export {
   TableElement,
   TableHeader,

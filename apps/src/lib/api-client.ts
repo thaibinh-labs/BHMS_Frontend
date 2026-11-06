@@ -8,13 +8,15 @@ import { nanoid } from 'nanoid';
 import { env } from '@/config/env';
 import { toApiError } from '@/lib/api-error';
 import { sessionRequestsWithoutRefresh } from '@/lib/api-routes';
+import { translate, getLanguage } from '@/lib/i18n/instance';
+import type { Language } from '@/lib/i18n/language';
+import type { Translate } from '@/lib/i18n/resources';
 
 export type SessionAccessPort = {
   getBearerToken?: () => Promise<string | null>;
   refreshBearerToken?: () => Promise<string | null>;
   onAuthenticationLost?: () => void;
 };
-
 export type QueryParameters = Record<
   string,
   string | number | boolean | undefined
@@ -45,12 +47,16 @@ const requestOptions = (options?: RequestOptions): AxiosRequestConfig => {
     : config;
 };
 
-export const createHttpClient = (session: SessionAccessPort = {}) => {
+export const createHttpClient = (
+  session: SessionAccessPort = {},
+  language: () => Language = getLanguage,
+  t: Translate = translate,
+) => {
   const client = Axios.create({ baseURL: env.API_URL });
-
   client.interceptors.request.use(
     async (config: InternalAxiosRequestConfig) => {
       config.headers.Accept = 'application/json';
+      config.headers['Accept-Language'] = language();
       config.headers['X-Correlation-ID'] ??= nanoid();
       const token = await session.getBearerToken?.();
       if (token) config.headers.Authorization = `Bearer ${token}`;
@@ -58,7 +64,6 @@ export const createHttpClient = (session: SessionAccessPort = {}) => {
       return config;
     },
   );
-
   client.interceptors.response.use(
     (response) => response.data,
     async (error) => {
@@ -96,6 +101,7 @@ export const createHttpClient = (session: SessionAccessPort = {}) => {
           error.response?.data,
           error.response?.headers?.['x-correlation-id'],
           error.response?.headers?.['retry-after'],
+          t,
         ),
       );
     },
@@ -120,4 +126,8 @@ export const configureSessionAccess = (access: SessionAccessPort) => {
   configuredSessionAccess.onAuthenticationLost = access.onAuthenticationLost;
 };
 
-export const api = createHttpClient(configuredSessionAccess);
+export const api = createHttpClient(
+  configuredSessionAccess,
+  undefined,
+  translate,
+);

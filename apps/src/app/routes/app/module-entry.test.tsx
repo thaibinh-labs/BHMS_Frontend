@@ -1,6 +1,6 @@
 import { createMemoryRouter, RouterProvider } from 'react-router';
 
-import { appRouteCatalog, canViewAppRoute } from '@/app/route-catalog';
+import { getAppRoutes, canViewAppRoute } from '@/app/route-catalog';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import { createFixtureSessionPort } from '@/lib/session/fixture-session-port';
 import { SessionProvider } from '@/lib/session/session-provider';
@@ -9,7 +9,7 @@ import { view as render, screen } from '@/testing/test-utils';
 import ModuleEntryRoute, { AppRouteGuard } from './module-entry';
 
 test('renders unavailable and forbidden routes as intentional states', () => {
-  const route = appRouteCatalog[0];
+  const route = getAppRoutes()[0];
   const { rerender } = render(<AppRouteGuard route={route} />);
 
   expect(screen.getByText('Chưa sẵn sàng')).toBeInTheDocument();
@@ -21,7 +21,7 @@ test('renders unavailable and forbidden routes as intentional states', () => {
   );
 });
 
-test.each(appRouteCatalog)(
+test.each(getAppRoutes())(
   'staff direct route $href follows the navigation policy',
   async (route) => {
     const actor = fixtureActors.Manager;
@@ -63,7 +63,7 @@ test.each(appRouteCatalog)(
 );
 
 test('placeholder access is limited to active accounts and does not release features', () => {
-  const route = appRouteCatalog[0];
+  const route = getAppRoutes()[0];
   expect(canViewAppRoute(null, route)).toBe(false);
   expect(
     canViewAppRoute({ ...fixtureActors.Manager, isActive: false }, route),
@@ -77,7 +77,7 @@ test('placeholder access is limited to active accounts and does not release feat
 });
 
 test('global administration requires a global capability rather than the global Property flag', () => {
-  const route = appRouteCatalog.find((candidate) => candidate.id === 'users')!;
+  const route = getAppRoutes().find((candidate) => candidate.id === 'users')!;
   expect(canViewAppRoute(fixtureActors.Owner, route)).toBe(true);
   expect(
     canViewAppRoute(

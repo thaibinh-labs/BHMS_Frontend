@@ -2,6 +2,7 @@ import { expect, test } from './mock-test';
 
 const propertyId = '10000000-0000-4000-8000-000000000001';
 const buildingId = '30000000-0000-4000-8000-000000000001';
+
 const cases = [
   { noun: 'khu trọ', path: '/app/properties' },
   {
@@ -64,7 +65,7 @@ for (const width of [375, 768, 1440]) {
             .getByRole('button', { name: 'Hủy', exact: true })
             .click();
         if (dismissal === 'close')
-          await dialog.getByRole('button', { name: 'Close dialog' }).click();
+          await dialog.getByRole('button', { name: 'Đóng hộp thoại' }).click();
         if (dismissal === 'escape') await page.keyboard.press('Escape');
         if (dismissal === 'outside') await page.mouse.click(4, 4);
         await expect(dialog).toBeHidden();
@@ -181,7 +182,7 @@ for (const width of [375, 768, 1440]) {
             .getByRole('button', { name: 'Hủy', exact: true })
             .click();
         if (dismissal === 'close')
-          await dialog.getByRole('button', { name: 'Close dialog' }).click();
+          await dialog.getByRole('button', { name: 'Đóng hộp thoại' }).click();
         if (dismissal === 'escape') await page.keyboard.press('Escape');
         if (dismissal === 'outside') await page.mouse.click(4, 4);
         await expect(dialog).toBeHidden();
@@ -217,7 +218,7 @@ for (const width of [375, 768, 1440]) {
             .click();
         if (dismissal === 'close')
           await dialog
-            .getByRole('button', { name: 'Close dialog', exact: true })
+            .getByRole('button', { name: 'Đóng hộp thoại', exact: true })
             .click();
         if (dismissal === 'escape') await page.keyboard.press('Escape');
         if (dismissal === 'outside') await page.mouse.click(4, 4);

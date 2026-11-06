@@ -13,6 +13,7 @@ import {
   SELECT_EMPTY_VALUE,
 } from '@/components/ui/select';
 import { uuidSchema } from '@/lib/api-contracts';
+import { useTranslate } from '@/lib/i18n/instance';
 import { accessKeys } from '@/lib/query-keys';
 
 import { accessApi } from '../api/access';
@@ -36,19 +37,25 @@ export const AssignmentEditor = ({
   metadata: Capability[];
   onRemove: () => void;
 }) => {
+  const t = useTranslate();
   const { actor } = useAccessScope();
+
   const assignment = form.watch(`assignments.${index}`);
+
   const roles = useQuery({
     queryKey: accessKeys.roles(actor, assignment.propertyId),
     queryFn: ({ signal }) => accessApi.roles(assignment.propertyId, signal),
     enabled: uuidSchema.safeParse(assignment.propertyId).success,
   });
+
   const role = roles.data?.find((item) => item.id === assignment.roleId);
+
   const setRole = (roleId: string) =>
     form.setValue(`assignments.${index}.roleId`, roleId, {
       shouldDirty: true,
       shouldValidate: true,
     });
+
   const fieldError = form.formState.errors.assignments?.[index];
 
   return (
@@ -57,7 +64,8 @@ export const AssignmentEditor = ({
       className="relative min-w-0 rounded-card border p-card"
     >
       <legend className="max-w-full px-1 text-sm font-medium [overflow-wrap:anywhere]">
-        Khu trọ {index + 1}
+        {t('common:property') + ' '}
+        {index + 1}
       </legend>
       <div className="absolute right-4 top-0">
         <Button
@@ -65,7 +73,7 @@ export const AssignmentEditor = ({
           size="icon"
           variant="ghost"
           className="group text-destructive hover:bg-transparent hover:text-destructive active:text-destructive"
-          aria-label={`Gỡ khu trọ ${index + 1}`}
+          aria-label={t('common:removePropertyValue', { v0: index + 1 })}
           disabled={disabled}
           onClick={onRemove}
         >
@@ -80,7 +88,7 @@ export const AssignmentEditor = ({
             htmlFor={`field-assignments.${index}.propertyId`}
             className="block text-sm"
           >
-            Khu trọ
+            {t('common:property')}
           </label>
           <PropertyPicker
             id={`field-assignments.${index}.propertyId`}
@@ -106,7 +114,7 @@ export const AssignmentEditor = ({
             htmlFor={`field-assignments.${index}.roleId`}
             className="block text-sm"
           >
-            Vai trò
+            {t('common:role')}
           </label>
           <Select
             value={assignment.roleId || SELECT_EMPTY_VALUE}
@@ -121,10 +129,12 @@ export const AssignmentEditor = ({
               aria-describedby={`assignment-role-error-${index}`}
               aria-invalid={Boolean(fieldError?.roleId)}
             >
-              <SelectValue placeholder="Chọn vai trò" />
+              <SelectValue placeholder={t('common:selectRole')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={SELECT_EMPTY_VALUE}>Chọn vai trò</SelectItem>
+              <SelectItem value={SELECT_EMPTY_VALUE}>
+                {t('common:selectRole')}
+              </SelectItem>
               {roles.data
                 ?.filter(
                   (item) =>
@@ -144,13 +154,13 @@ export const AssignmentEditor = ({
           </Select>
           {roles.isError && (
             <p role="alert">
-              Không thể tải vai trò.{' '}
+              {t('access:couldNotLoadRoles')}{' '}
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => void roles.refetch()}
               >
-                Thử lại
+                {t('common:tryAgain')}
               </Button>
             </p>
           )}

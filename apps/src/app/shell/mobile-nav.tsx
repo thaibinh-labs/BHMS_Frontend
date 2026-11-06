@@ -13,17 +13,22 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
+import { useTranslate } from '@/lib/i18n/instance';
 
 export const MobileNav = () => {
+  const t = useTranslate();
+
   const [open, setOpen] = React.useState(false);
+
   const location = useLocation();
+
   React.useEffect(() => setOpen(false), [location.pathname]);
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button
-          aria-label="Mở điều hướng"
+          aria-label={t('app:openNavigation')}
           className="lg:hidden"
           size="icon"
           variant="ghost"
@@ -36,9 +41,11 @@ export const MobileNav = () => {
         className="w-72 max-w-[85vw] bg-sidebar p-0 text-sidebar-foreground"
       >
         <SheetHeader className="border-b border-sidebar-border/20 p-4">
-          <SheetTitle className="sr-only">Điều hướng ứng dụng</SheetTitle>
+          <SheetTitle className="sr-only">
+            {t('app:applicationNavigation')}
+          </SheetTitle>
           <SheetDescription className="sr-only">
-            Chọn phân hệ để tiếp tục.
+            {t('app:selectAModuleToContinue')}
           </SheetDescription>
           <SidebarBrand compact />
         </SheetHeader>

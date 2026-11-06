@@ -1,5 +1,7 @@
 import { act, fireEvent, within } from '@testing-library/react';
+import { I18nextProvider } from 'react-i18next';
 
+import { createAppI18n } from '@/lib/i18n/instance';
 import { screen, userEvent, view } from '@/testing/test-utils';
 
 import { AuditResourceIdentity } from './audit-resource-identity';
@@ -82,6 +84,7 @@ test('resource removal is separate from inspecting or editing its identity', asy
 
 test('copy feedback resets after two seconds and repeated copies restart its lifetime', async () => {
   userEvent.setup();
+
   vi.useFakeTimers();
 
   try {
@@ -122,4 +125,36 @@ test('copy feedback resets after two seconds and repeated copies restart its lif
   } finally {
     vi.useRealTimers();
   }
+});
+
+test('language switching preserves the copy outcome and its lifetime without copying again', async () => {
+  const user = userEvent.setup();
+  const copy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+  const i18n = createAppI18n('vi');
+  view(
+    <I18nextProvider i18n={i18n}>
+      <AuditResourceIdentity
+        selection={selection}
+        typeLabel="Building"
+        onEdit={vi.fn()}
+      />
+    </I18nextProvider>,
+  );
+  await user.click(
+    screen.getByRole('button', { name: 'Sao chép ID tài nguyên' }),
+  );
+  expect(
+    screen.getByRole('status', { name: 'Trạng thái sao chép ID' }),
+  ).toHaveTextContent('Đã sao chép ID tài nguyên.');
+  await act(async () => {
+    await i18n.changeLanguage('en');
+  });
+  expect(
+    screen.getByRole('status', { name: 'ID copy status' }),
+  ).toHaveTextContent('Resource ID copied.');
+  expect(
+    screen.getByRole('button', { name: 'Copy resource ID' }),
+  ).toHaveFocus();
+  expect(copy).toHaveBeenCalledTimes(1);
+  expect(copy).toHaveBeenCalledWith(selection.id);
 });

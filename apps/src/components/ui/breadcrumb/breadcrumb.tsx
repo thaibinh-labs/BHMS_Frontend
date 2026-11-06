@@ -2,12 +2,18 @@ import { Slot } from '@radix-ui/react-slot';
 import { ChevronRight } from 'lucide-react';
 import * as React from 'react';
 
+import { useTranslate } from '@/lib/i18n/instance';
 import { cn } from '@/utils/cn';
 
 const Breadcrumb = React.forwardRef<
   HTMLElement,
   React.ComponentPropsWithoutRef<'nav'> & { separator?: React.ReactNode }
->(({ ...props }, ref) => <nav ref={ref} aria-label="Breadcrumb" {...props} />);
+>(({ ...props }, ref) => {
+  const t = useTranslate();
+
+  return <nav ref={ref} aria-label={t('common:breadcrumb')} {...props} />;
+});
+
 Breadcrumb.displayName = 'Breadcrumb';
 
 const BreadcrumbList = React.forwardRef<
@@ -23,6 +29,7 @@ const BreadcrumbList = React.forwardRef<
     {...props}
   />
 ));
+
 BreadcrumbList.displayName = 'BreadcrumbList';
 
 const BreadcrumbItem = React.forwardRef<
@@ -35,6 +42,7 @@ const BreadcrumbItem = React.forwardRef<
     {...props}
   />
 ));
+
 BreadcrumbItem.displayName = 'BreadcrumbItem';
 
 const BreadcrumbLink = React.forwardRef<
@@ -54,6 +62,7 @@ const BreadcrumbLink = React.forwardRef<
     />
   );
 });
+
 BreadcrumbLink.displayName = 'BreadcrumbLink';
 
 const BreadcrumbPage = React.forwardRef<
@@ -69,6 +78,7 @@ const BreadcrumbPage = React.forwardRef<
     {...props}
   />
 ));
+
 BreadcrumbPage.displayName = 'BreadcrumbPage';
 
 const BreadcrumbSeparator = ({
@@ -85,22 +95,28 @@ const BreadcrumbSeparator = ({
     {children ?? <ChevronRight />}
   </li>
 );
+
 BreadcrumbSeparator.displayName = 'BreadcrumbSeparator';
 
 const BreadcrumbEllipsis = ({
   className,
   ...props
-}: React.ComponentProps<'span'>) => (
-  <span
-    role="presentation"
-    aria-hidden="true"
-    className={cn('flex size-9 items-center justify-center', className)}
-    {...props}
-  >
-    <span>…</span>
-    <span className="sr-only">More</span>
-  </span>
-);
+}: React.ComponentProps<'span'>) => {
+  const t = useTranslate();
+
+  return (
+    <span
+      role="presentation"
+      aria-hidden="true"
+      className={cn('flex size-9 items-center justify-center', className)}
+      {...props}
+    >
+      <span>…</span>
+      <span className="sr-only">{t('common:more')}</span>
+    </span>
+  );
+};
+
 BreadcrumbEllipsis.displayName = 'BreadcrumbEllipsis';
 
 export {

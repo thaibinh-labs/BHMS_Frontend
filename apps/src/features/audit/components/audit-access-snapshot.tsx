@@ -12,19 +12,23 @@ import {
   localCapabilityMetadata,
   permissionModuleLabel,
 } from '@/features/access/permission-presentation';
+import { translate, useTranslate } from '@/lib/i18n/instance';
+import type { Translate } from '@/lib/i18n/resources';
 
 import type { AuditDetail } from '../api/audit-contracts';
 
 const metadataFor = (key: string) =>
   localCapabilityMetadata.find((item) => item.key === key);
 
-const labelFor = (key: string) => {
+const labelFor = (key: string, t: Translate = translate) => {
   const metadata = metadataFor(key);
 
-  return metadata ? capabilityLabel(metadata) : key;
+  return metadata ? capabilityLabel(metadata, t) : key;
 };
 
 export const AuditAccessSnapshot = ({ detail }: { detail: AuditDetail }) => {
+  const t = useTranslate();
+
   const snapshot = detail.actorAccessSnapshot;
   const modules = [
     ...new Set(snapshot.capabilities.map((key) => metadataFor(key)?.module)),
@@ -37,61 +41,70 @@ export const AuditAccessSnapshot = ({ detail }: { detail: AuditDetail }) => {
       <Sheet key={detail.event.id}>
         <SheetTrigger asChild>
           <Button variant="link" size="sm" className="h-auto min-h-11 px-0">
-            Chi tiết quyền
+            {t('audit:permissionDetails')}
           </Button>
         </SheetTrigger>
         <SheetContent
-          closeLabel="Đóng"
+          closeLabel={t('audit:close')}
           className="flex w-full flex-col gap-0 p-0 sm:max-w-[35rem]"
         >
           <SheetHeader className="shrink-0 border-b p-card pr-14">
-            <SheetTitle>Quyền tác nhân tại thời điểm sự kiện</SheetTitle>
+            <SheetTitle>{t('audit:actorPermissionsAtEventTime')}</SheetTitle>
             <SheetDescription>
-              Thông tin lịch sử, không dùng để xác định quyền hiện tại.
+              {t(
+                'audit:historicalInformationDoNotUseItToDetermineCurrentPermissions',
+              )}
             </SheetDescription>
           </SheetHeader>
           {/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- Keyboard users must be able to focus and scroll the evidence region. */}
           <div
             role="region"
-            aria-label="Nội dung quyền đã ghi nhận"
+            aria-label={t('audit:recordedPermissionData')}
             tabIndex={0}
             className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
             {snapshot.isRedacted && (
               <p className="mb-4 text-sm">
-                Một phần thông tin quyền đã được ẩn.
+                {t('audit:somePermissionInformationIsHidden')}
               </p>
             )}
             <dl className="divide-y rounded-control border px-4 text-sm">
               <div className="grid min-w-0 gap-1 py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4">
-                <dt className="text-muted-foreground">Quyền yêu cầu</dt>
+                <dt className="text-muted-foreground">
+                  {t('audit:requiredCapability')}
+                </dt>
                 <dd className="min-w-0 font-semibold [overflow-wrap:anywhere]">
                   {requiredModule &&
-                    `${permissionModuleLabel(requiredModule)} · `}
-                  {required === null ? 'Không ghi nhận' : labelFor(required)}
+                    `${permissionModuleLabel(requiredModule, t)} · `}
+                  {required === null
+                    ? t('audit:notRecorded')
+                    : labelFor(required, t)}
                 </dd>
               </div>
               <div className="grid min-w-0 gap-1 py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4">
-                <dt className="text-muted-foreground">Vai trò</dt>
+                <dt className="text-muted-foreground">{t('common:role')}</dt>
                 <dd className="min-w-0">
                   {snapshot.roles.length ? (
                     <ul className="flex flex-wrap gap-x-3 gap-y-1">
                       {snapshot.roles.map((role) => (
                         <li key={role.id} className="[overflow-wrap:anywhere]">
-                          {role.name || 'Tên vai trò được ẩn'}
+                          {role.name || t('audit:roleNameHidden')}
                         </li>
                       ))}
                     </ul>
                   ) : snapshot.isRedacted ? (
-                    'Không có vai trò được phép hiển thị.'
+                    t('audit:noRolesMayBeDisplayed')
                   ) : (
-                    'Không ghi nhận vai trò.'
+                    t('audit:noRolesRecorded')
                   )}
                 </dd>
               </div>
             </dl>
-            <section aria-label="Quyền đã ghi nhận" className="mt-6 space-y-3">
-              <h3 className="text-section-title">Quyền</h3>
+            <section
+              aria-label={t('audit:recordedCapabilities')}
+              className="mt-6 space-y-3"
+            >
+              <h3 className="text-section-title">{t('common:capabilities')}</h3>
               {modules.length ? (
                 <dl className="divide-y border-t text-sm">
                   {modules.map((module) => (
@@ -106,7 +119,9 @@ export const AuditAccessSnapshot = ({ detail }: { detail: AuditDetail }) => {
                             : 'sr-only'
                         }
                       >
-                        {module ? permissionModuleLabel(module) : 'Quyền'}
+                        {module
+                          ? permissionModuleLabel(module, t)
+                          : t('common:capabilities')}
                       </dt>
                       <dd className="min-w-0">
                         <ul className="flex flex-wrap gap-2">
@@ -123,7 +138,7 @@ export const AuditAccessSnapshot = ({ detail }: { detail: AuditDetail }) => {
                                     : 'max-w-full rounded-control border bg-secondary/50 px-2 py-1 [overflow-wrap:anywhere]'
                                 }
                               >
-                                {labelFor(key)}
+                                {labelFor(key, t)}
                               </li>
                             ))}
                         </ul>
@@ -134,8 +149,8 @@ export const AuditAccessSnapshot = ({ detail }: { detail: AuditDetail }) => {
               ) : (
                 <p className="text-sm">
                   {snapshot.isRedacted
-                    ? 'Không có quyền được phép hiển thị.'
-                    : 'Không ghi nhận quyền.'}
+                    ? t('audit:noCapabilitiesMayBeDisplayed')
+                    : t('audit:noCapabilitiesRecorded')}
                 </p>
               )}
             </section>
@@ -145,7 +160,7 @@ export const AuditAccessSnapshot = ({ detail }: { detail: AuditDetail }) => {
       </Sheet>
       {snapshot.isRedacted && (
         <p className="text-xs font-normal text-muted-foreground">
-          Một phần thông tin quyền đã được ẩn.
+          {t('audit:somePermissionInformationIsHidden')}
         </p>
       )}
     </div>

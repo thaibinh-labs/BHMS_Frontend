@@ -1,0 +1,12 @@
+{
+  "required": "Thông tin này là bắt buộc.",
+  "invalid": "Giá trị không hợp lệ.",
+  "minimum": "Giá trị phải lớn hơn hoặc bằng {{minimum}}.",
+  "maximum": "Giá trị phải nhỏ hơn hoặc bằng {{maximum}}.",
+  "textMinimum": "Nhập ít nhất {{minimum}} ký tự.",
+  "textMaximum": "Nhập tối đa {{maximum}} ký tự.",
+  "email": "Nhập địa chỉ email hợp lệ.",
+  "integer": "Nhập số nguyên hợp lệ.",
+  "format": "Nhập đúng định dạng.",
+  "selection": "Chọn giá trị hợp lệ."
+}

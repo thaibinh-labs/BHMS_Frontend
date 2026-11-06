@@ -21,6 +21,7 @@ import {
   restoreHierarchyFocus,
 } from '@/features/properties/shared/components/hierarchy-form-dialog';
 import { useRoomLocations } from '@/features/properties/shared/hooks/use-room-locations';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
@@ -29,9 +30,15 @@ export const RoomWorkspace = ({
   scope,
   canCreate = true,
 }: {
-  scope: Exclude<RoomListScope, { kind: 'independent' }>;
+  scope: Exclude<
+    RoomListScope,
+    {
+      kind: 'independent';
+    }
+  >;
   canCreate?: boolean;
 }) => {
+  const t = useTranslate();
   const context = usePropertyContext();
   const { actor } = useSession();
   const location = useLocation();
@@ -41,27 +48,33 @@ export const RoomWorkspace = ({
     filters.input.buildingId ?? '',
     { floorId: filters.input.floorId },
   );
+
   const [creating, setCreating] = React.useState(false);
   const opener = React.useRef<HTMLElement | null>(null);
+
   const query = useQuery({
     queryKey: hierarchyKeys.rooms(actor, scope.propertyId, filters.input),
     queryFn: ({ signal }) =>
       roomsApi.list(scope.propertyId, filters.input, signal),
     enabled: context.can('property.read') && filters.valid,
   });
+
   const title =
     scope.kind === 'property'
-      ? 'Phòng trong khu trọ'
+      ? t('properties:roomsInProperty')
       : scope.kind === 'building'
-        ? 'Phòng trong tòa nhà'
-        : 'Phòng trên tầng';
+        ? t('properties:roomsInBuilding')
+        : t('properties:roomsOnFloor');
   const returnTo = location.pathname + location.search;
   const page = filters.input.page ?? 1;
   const pageSize = filters.input.pageSize ?? 20;
+
   const preview = useRoomPreview(filters.previewParams);
+
   React.useEffect(() => {
     if (preview.present) setCreating(false);
   }, [preview.present]);
+
   const position = useRoomPosition(
     filters.valid &&
       Boolean(query.data) &&
@@ -69,6 +82,7 @@ export const RoomWorkspace = ({
       !query.isFetching &&
       !preview.present,
   );
+
   const branchReady =
     (!filters.input.buildingId ||
       (Boolean(locations.building.data) &&
@@ -90,13 +104,20 @@ export const RoomWorkspace = ({
           context.property?.status === 'active'
             ? [
                 {
-                  ...hierarchyCreateAction('create-room', 'Tạo phòng', () => {
-                    opener.current = document.activeElement as HTMLElement;
-                    setCreating(true);
-                  }),
+                  ...hierarchyCreateAction(
+                    'create-room',
+                    t('common:createRoom'),
+                    () => {
+                      opener.current = document.activeElement as HTMLElement;
+                      setCreating(true);
+                    },
+                    t,
+                  ),
                   disabledReason:
                     !filters.valid || !branchReady
-                      ? 'Vị trí đã chọn phải hợp lệ và đang hoạt động để tạo phòng.'
+                      ? t(
+                          'properties:theSelectedLocationMustBeValidAndActiveToCreate',
+                        )
                       : undefined,
                 },
               ]
@@ -129,7 +150,7 @@ export const RoomWorkspace = ({
           }
         >
           <h3 tabIndex={-1} data-room-results-heading className="sr-only">
-            Kết quả phòng
+            {t('properties:roomResults')}
           </h3>
           {((locations.building.isError && filters.input.buildingId) ||
             (locations.floor.isError &&
@@ -137,8 +158,9 @@ export const RoomWorkspace = ({
               filters.input.buildingId)) && (
             <div role="status" className="text-sm">
               <p>
-                Không tải được thông tin vị trí. Danh sách vẫn dùng vị trí đã
-                chọn.
+                {t(
+                  'properties:couldNotLoadLocationInformationTheListStillUsesThe',
+                )}
               </p>
               <Button
                 variant="secondary"
@@ -147,7 +169,7 @@ export const RoomWorkspace = ({
                   if (filters.input.floorId) void locations.floor.refetch();
                 }}
               >
-                Tải lại vị trí
+                {t('properties:reloadLocation')}
               </Button>
             </div>
           )}
@@ -156,15 +178,18 @@ export const RoomWorkspace = ({
             query.data &&
             !query.isError && (
               <p role="status" className="text-sm">
-                {query.data.totalCount} phòng phù hợp
+                {query.data.totalCount}
+                {' ' + t('properties:matchingRooms')}
               </p>
             )}
           {!context.can('property.read') && context.status === 'ready' ? (
             <ForbiddenState />
           ) : !filters.valid ? (
             <EmptyState
-              title="Bộ lọc phòng không hợp lệ"
-              description="Xóa bộ lọc phòng để tiếp tục trong phạm vi hiện tại."
+              title={t('properties:invalidRoomFilters')}
+              description={t(
+                'properties:clearRoomFiltersToContinueInTheCurrentScope',
+              )}
             />
           ) : (
             <QueryState
@@ -178,7 +203,7 @@ export const RoomWorkspace = ({
           )}
           {query.isFetching && !query.isPending && (
             <p role="status" className="text-sm text-muted-foreground">
-              Đang cập nhật danh sách phòng…
+              {t('properties:updatingRoomList')}
             </p>
           )}
           {context.can('property.read') &&
@@ -199,12 +224,14 @@ export const RoomWorkspace = ({
               <EmptyState
                 title={
                   page > 1
-                    ? 'Trang không có phòng'
+                    ? t('properties:noRoomsOnThisPage')
                     : filters.active
-                      ? 'Không tìm thấy phòng'
-                      : 'Chưa có phòng'
+                      ? t('properties:noMatchingRooms')
+                      : t('properties:noRoomsYet')
                 }
-                description="Chỉ hiển thị phòng trong phạm vi hiện tại. Thử thay đổi bộ lọc hoặc tạo phòng khi được phép."
+                description={t(
+                  'properties:onlyRoomsInTheCurrentScopeAreDisplayedAdjustFilters',
+                )}
               />
             ))}
           {filters.valid &&
@@ -215,7 +242,7 @@ export const RoomWorkspace = ({
                 variant="secondary"
                 onClick={() => filters.update('page', '1')}
               >
-                Về trang đầu
+                {t('common:goToFirstPage')}
               </Button>
             )}
         </PageContent>

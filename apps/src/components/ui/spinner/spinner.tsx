@@ -1,3 +1,4 @@
+import { useTranslate } from '@/lib/i18n/instance';
 import { cn } from '@/utils/cn';
 
 const sizes = {
@@ -23,8 +24,12 @@ export const Spinner = ({
   size = 'md',
   variant = 'primary',
   className = '',
-  label = 'Loading',
+  label: providedLabel,
 }: SpinnerProps) => {
+  const t = useTranslate();
+
+  const label = providedLabel ?? t('app:loading');
+
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"

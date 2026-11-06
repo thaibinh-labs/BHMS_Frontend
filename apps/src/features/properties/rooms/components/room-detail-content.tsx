@@ -14,6 +14,8 @@ import {
   HierarchyDetailSection,
   HierarchyFact,
 } from '@/features/properties/shared/components/hierarchy-detail-presentation';
+import { formatArea } from '@/lib/i18n/format';
+import { useTranslate, useLanguage } from '@/lib/i18n/instance';
 
 export const RoomDetailContent = ({
   item,
@@ -22,22 +24,29 @@ export const RoomDetailContent = ({
   item: RoomRead;
   returnTo?: string;
 }) => {
+  const t = useTranslate();
+  const language = useLanguage();
+
   const propertyId = item.propertyId;
 
   return (
     <div className="space-y-section">
-      <HierarchyDetailSection title="Thông tin phòng">
+      <HierarchyDetailSection title={t('properties:roomInformation')}>
         <dl className="divide-y">
-          <HierarchyFact label="Mã phòng">{item.code}</HierarchyFact>
-          <HierarchyFact label="Loại phòng">{item.typeLabel}</HierarchyFact>
-          <HierarchyFact label="Vị trí">
+          <HierarchyFact label={t('properties:roomCode')}>
+            {item.code}
+          </HierarchyFact>
+          <HierarchyFact label={t('common:roomType')}>
+            {item.typeLabel}
+          </HierarchyFact>
+          <HierarchyFact label={t('properties:location')}>
             {item.buildingId ? (
               <>
                 <Link
                   className={`inline-flex min-h-touch max-w-full items-center text-primary ${standaloneLinkDecoration}`}
                   to={buildingHref(propertyId, item.buildingId, returnTo)}
                 >
-                  {item.buildingName ?? 'Tòa nhà'}
+                  {item.buildingName ?? t('common:building')}
                 </Link>
                 {item.floorId && (
                   <>
@@ -52,31 +61,37 @@ export const RoomDetailContent = ({
                         returnTo,
                       )}
                     >
-                      {item.floorName ?? 'Tầng'}
+                      {item.floorName ?? t('common:floor')}
                     </Link>
                   </>
                 )}
               </>
             ) : (
-              'Trực thuộc khu trọ'
+              t('properties:directlyUnderProperty')
             )}
           </HierarchyFact>
-          <HierarchyFact label="Diện tích">
-            {item.area ? `${item.area} m²` : 'Chưa thiết lập'}
+          <HierarchyFact label={t('common:area')}>
+            {item.area
+              ? `${formatArea(item.area, language)} m²`
+              : t('properties:notConfigured')}
           </HierarchyFact>
-          <HierarchyFact label="Giá thuê">
-            {roomMoney(item.currentRentalAmount)}
+          <HierarchyFact label={t('properties:rent')}>
+            {roomMoney(item.currentRentalAmount, language)}
           </HierarchyFact>
-          <HierarchyFact label="Sức chứa">{item.capacity}</HierarchyFact>
-          <HierarchyFact label="Người ở">
-            {item.currentOccupantCount ?? 'Chưa có dữ liệu'}
+          <HierarchyFact label={t('common:capacity')}>
+            {item.capacity}
           </HierarchyFact>
-          <HierarchyFact label="Trạng thái">
+          <HierarchyFact label={t('properties:residents')}>
+            {item.currentOccupantCount ?? t('common:noDataYet')}
+          </HierarchyFact>
+          <HierarchyFact label={t('common:status')}>
             <RoomStatus status={item.status} />
           </HierarchyFact>
         </dl>
       </HierarchyDetailSection>
-      <p>Thông tin người ở, hợp đồng và đồng hồ chưa được kết nối.</p>
+      <p>
+        {t('properties:residentContractAndMeterInformationIsNotConnectedYet')}
+      </p>
     </div>
   );
 };

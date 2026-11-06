@@ -1,6 +1,8 @@
 import { isCancel } from 'axios';
 
 import { toApiError, type ApiError } from '@/lib/api-error';
+import { translate } from '@/lib/i18n/instance';
+import type { Translate } from '@/lib/i18n/resources';
 
 import {
   useNotifications,
@@ -13,56 +15,63 @@ export type ErrorNotification = {
   message: string;
 };
 
-export const validationErrorNotification: ErrorNotification = {
+export const validationErrorNotification = (
+  t: Translate = translate,
+): ErrorNotification => ({
   type: 'error',
-  title: 'Thông tin chưa hợp lệ',
-  message: 'Kiểm tra các trường được đánh dấu rồi thử lại.',
-};
+  title: t('common:invalidInformation'),
+  message: t('common:checkTheMarkedFieldsAndRetry'),
+});
 
-export const describeApiError = (error: ApiError): ErrorNotification => {
+export const describeApiError = (
+  error: ApiError,
+  t: Translate = translate,
+): ErrorNotification => {
   const copy: Record<ApiError['kind'], Omit<ErrorNotification, 'type'>> = {
     validation: {
-      title: 'Thông tin chưa hợp lệ',
-      message: 'Kiểm tra các trường được đánh dấu rồi thử lại.',
+      title: t('common:invalidInformation'),
+      message: t('common:checkTheMarkedFieldsAndRetry'),
     },
     'authentication-required': {
-      title: 'Phiên đăng nhập cần được xác thực',
-      message: 'Đăng nhập lại để tiếp tục thao tác.',
+      title: t('common:sessionAuthenticationRequired'),
+      message: t('common:signInAgainToContinue'),
     },
     forbidden: {
-      title: 'Không có quyền thực hiện',
-      message: 'Tài khoản hiện tại không có quyền cho thao tác này.',
+      title: t('common:actionNotPermitted'),
+      message: t('common:yourAccountDoesNotHavePermissionForThisAction'),
     },
     'not-found': {
-      title: 'Không tìm thấy dữ liệu',
-      message: 'Dữ liệu không tồn tại hoặc không còn trong phạm vi truy cập.',
+      title: t('common:dataNotFound'),
+      message: t('common:theDataDoesNotExistOrIsOutsideYourAccess'),
     },
     'duplicate-or-lifecycle-conflict': {
-      title: 'Không thể hoàn tất thay đổi',
-      message: 'Kiểm tra dữ liệu và trạng thái hiện tại trước khi tiếp tục.',
+      title: t('common:couldNotCompleteChange'),
+      message: t('common:checkTheDataAndCurrentStatusBeforeContinuing'),
     },
     'duplicate-conflict': {
-      title: 'Thông tin đã tồn tại',
-      message: 'Hãy kiểm tra và cập nhật thông tin trước khi thử lại.',
+      title: t('common:informationAlreadyExists'),
+      message: t('common:reviewAndUpdateTheInformationBeforeRetrying'),
     },
     'lifecycle-conflict': {
-      title: 'Trạng thái không cho phép thao tác',
-      message: 'Kiểm tra trạng thái hiện tại trước khi tiếp tục.',
+      title: t('common:currentStatusPreventsThisAction'),
+      message: t('common:checkTheCurrentStatusBeforeContinuing'),
     },
     'concurrency-conflict': {
-      title: 'Dữ liệu đã thay đổi',
-      message: 'Tải lại dữ liệu để xem phiên bản mới nhất trước khi tiếp tục.',
+      title: t('common:dataHasChanged'),
+      message: t('common:reloadTheDataToSeeTheLatestVersionBeforeContinuing'),
     },
     'rate-limited': {
-      title: 'Bạn thao tác quá nhanh',
+      title: t('common:tooManyRequests'),
       message:
         error.retryAfterSeconds !== undefined
-          ? `Hãy chờ ${error.retryAfterSeconds} giây trước khi thử lại.`
-          : 'Hãy chờ một lúc trước khi thử lại.',
+          ? t('common:waitValueSecondsBeforeRetrying', {
+              v0: error.retryAfterSeconds,
+            })
+          : t('common:waitAMomentBeforeRetrying'),
     },
     unexpected: {
-      title: 'Không thể hoàn tất yêu cầu',
-      message: 'Hệ thống chưa thể xử lý yêu cầu. Hãy thử lại sau.',
+      title: t('common:couldNotCompleteRequest'),
+      message: t('common:theRequestCouldNotBeProcessedTryAgainLater'),
     },
   };
   const { title, message } = copy[error.kind] ?? copy.unexpected;
@@ -79,21 +88,25 @@ export type FeedbackContext = Pick<NotificationInput, 'actorId' | 'resource'>;
 export const notify = (notification: NotificationInput) =>
   useNotifications.getState().addNotification(notification);
 
-export const normalizeFeedbackError = (error: unknown): ApiError => {
+export const normalizeFeedbackError = (
+  error: unknown,
+  t: Translate = translate,
+): ApiError => {
   if (error && typeof error === 'object' && 'kind' in error)
     return error as ApiError;
 
-  return toApiError(null, null);
+  return toApiError(null, null, undefined, undefined, t);
 };
 
 /** Report at the request/submit boundary, never as a rendering side effect. */
 export const notifyApiError = (
   error: unknown,
   context: FeedbackContext = {},
+  t: Translate = translate,
 ) => {
   if (isCancel(error)) return;
-  const normalized = normalizeFeedbackError(error);
-  const description = describeApiError(normalized);
+  const normalized = normalizeFeedbackError(error, t);
+  const description = describeApiError(normalized, t);
   // Field-level validation copy is allowed; raw ProblemDetails title/detail is not.
   const fields =
     normalized.kind === 'validation'
@@ -112,11 +125,12 @@ export const notifyApiError = (
 export const notifyInvalidSubmit = (
   messages: string[] = [],
   context: FeedbackContext = {},
+  t: Translate = translate,
 ) =>
   notify({
-    ...validationErrorNotification,
+    ...validationErrorNotification(t),
     message:
       [...new Set(messages)].slice(0, 3).join(' ') ||
-      validationErrorNotification.message,
+      validationErrorNotification(t).message,
     ...context,
   });

@@ -22,11 +22,13 @@ import {
   HierarchyFormFooter,
   hierarchyFormClass,
 } from '@/features/properties/shared/components/hierarchy-form-dialog';
+import { useTranslate } from '@/lib/i18n/instance';
 
 import { usePropertyCreateForm } from '../hooks/use-property-create-form';
 import { usePropertyDialog } from '../hooks/use-property-dialog';
 
 type Errors = Record<string, string>;
+
 const PropertyField = InputField;
 
 const PropertyFields = ({
@@ -39,49 +41,53 @@ const PropertyFields = ({
   setValues: React.Dispatch<React.SetStateAction<PropertyCreateInput>>;
   errors: Errors;
   create: boolean;
-}) => (
-  <div className="grid gap-4 sm:grid-cols-2">
-    <PropertyField
-      label="Mã khu trọ"
-      name="code"
-      value={values.code}
-      readOnly={!create}
-      maxLength={32}
-      onChange={(event) => setValues({ ...values, code: event.target.value })}
-      error={errors.code}
-    />
-    <PropertyField
-      label="Tên khu trọ"
-      name="name"
-      value={values.name}
-      maxLength={200}
-      onChange={(event) => setValues({ ...values, name: event.target.value })}
-      error={errors.name}
-    />
-    <PropertyField
-      label="Địa chỉ"
-      name="address"
-      fullWidth
-      value={values.address ?? ''}
-      maxLength={500}
-      onChange={(event) =>
-        setValues({ ...values, address: event.target.value })
-      }
-      error={errors.address}
-    />
-    <PropertyField
-      label="Mô tả"
-      name="description"
-      fullWidth
-      value={values.description ?? ''}
-      maxLength={2000}
-      onChange={(event) =>
-        setValues({ ...values, description: event.target.value })
-      }
-      error={errors.description}
-    />
-  </div>
-);
+}) => {
+  const t = useTranslate();
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <PropertyField
+        label={t('properties:propertyCode')}
+        name="code"
+        value={values.code}
+        readOnly={!create}
+        maxLength={32}
+        onChange={(event) => setValues({ ...values, code: event.target.value })}
+        error={errors.code}
+      />
+      <PropertyField
+        label={t('properties:propertyName')}
+        name="name"
+        value={values.name}
+        maxLength={200}
+        onChange={(event) => setValues({ ...values, name: event.target.value })}
+        error={errors.name}
+      />
+      <PropertyField
+        label={t('common:address')}
+        name="address"
+        fullWidth
+        value={values.address ?? ''}
+        maxLength={500}
+        onChange={(event) =>
+          setValues({ ...values, address: event.target.value })
+        }
+        error={errors.address}
+      />
+      <PropertyField
+        label={t('common:description')}
+        name="description"
+        fullWidth
+        value={values.description ?? ''}
+        maxLength={2000}
+        onChange={(event) =>
+          setValues({ ...values, description: event.target.value })
+        }
+        error={errors.description}
+      />
+    </div>
+  );
+};
 
 export const PropertyCreate = () => <PropertyCreateForm />;
 
@@ -97,6 +103,7 @@ const PropertyCreateForm = ({
   close?: () => void;
   restoreFocus?: () => void;
 }) => {
+  const t = useTranslate();
   const {
     navigate,
     guard,
@@ -110,20 +117,23 @@ const PropertyCreateForm = ({
     back,
     submit,
   } = usePropertyCreateForm(close);
+
   if (!close && !permitted && !changes.changed && !created)
     return (
       <PageShell
         breadcrumbCollapse="leading"
-        title="Tạo khu trọ"
+        title={t('common:createProperty')}
         contentWidth="narrow"
-        actions={[backToListAction(back)]}
+        actions={[backToListAction(back, t)]}
       >
-        <ForbiddenState description="Không có quyền tạo khu trọ." />
+        <ForbiddenState
+          description={t('properties:youDoNotHavePermissionToCreateProperties')}
+        />
       </PageShell>
     );
   const form = (
     <form
-      aria-label="Tạo khu trọ"
+      aria-label={t('common:createProperty')}
       noValidate
       className={hierarchyFormClass(Boolean(close))}
       onSubmit={submit}
@@ -143,10 +153,10 @@ const PropertyCreateForm = ({
           pending={busy}
           disabledReason={
             command.blocked || created || !permitted
-              ? 'Cần kiểm tra lại dữ liệu trước khi tiếp tục.'
+              ? t('properties:recheckDataBeforeContinuing')
               : undefined
           }
-          submitLabel="Tạo khu trọ"
+          submitLabel={t('common:createProperty')}
           submitIcon={<Plus aria-hidden="true" className="size-4" />}
           onCancel={() => {
             if (busy) return;
@@ -161,7 +171,7 @@ const PropertyCreateForm = ({
   if (close)
     return (
       <HierarchyFormDialog
-        title="Tạo khu trọ"
+        title={t('common:createProperty')}
         busy={busy}
         close={close}
         restoreFocus={restoreFocus}
@@ -173,15 +183,15 @@ const PropertyCreateForm = ({
   return (
     <PageShell
       breadcrumbCollapse="leading"
-      title="Tạo khu trọ"
+      title={t('common:createProperty')}
       contentWidth="narrow"
       headingPresentation="compact"
       breadcrumbs={[
         { label: 'BHMS', href: '/app' },
-        { label: 'Khu trọ và phòng', href: back },
-        { label: 'Tạo khu trọ' },
+        { label: t('common:propertiesAndRooms'), href: back },
+        { label: t('common:createProperty') },
       ]}
-      actions={[backToListAction(back)]}
+      actions={[backToListAction(back, t)]}
     >
       {form}
     </PageShell>
@@ -201,6 +211,7 @@ export const PropertyDialog = ({
   committed: (next: Property) => void;
   restoreFocus: () => void;
 }) => {
+  const t = useTranslate();
   const {
     values,
     setValues,
@@ -249,12 +260,12 @@ export const PropertyDialog = ({
             ) : (
               <>
                 <p className="text-sm">
-                  Ngưng hoạt động yêu cầu các phòng trực thuộc đã ngưng hoạt
-                  động và không còn tòa nhà hoặc tầng đang hoạt động. Xử lý từng
-                  cấp từ phòng trở lên.
+                  {t(
+                    'properties:deactivationRequiresAllRoomsToBeInactiveWithNoActive',
+                  )}
                 </p>
                 <PropertyField
-                  label="Lý do"
+                  label={t('common:reason')}
                   name="reason"
                   reserveErrorSpace={false}
                   maxLength={500}
@@ -280,7 +291,7 @@ export const PropertyDialog = ({
                           : undefined
                       }
                     />
-                    Tôi xác nhận thao tác với khu trọ này.
+                    {t('properties:iConfirmThisActionOnThisProperty')}
                   </label>
                   {command.errors.confirmation && (
                     <FieldError
@@ -299,10 +310,12 @@ export const PropertyDialog = ({
             unchanged={mode === 'edit' && !changes.changed}
             disabledReason={
               command.blocked || stale || !permitted
-                ? 'Cần tải lại dữ liệu và quyền thực hiện.'
+                ? t('properties:reloadDataAndPermissions')
                 : undefined
             }
-            submitLabel={mode === 'edit' ? 'Lưu thay đổi' : 'Xác nhận'}
+            submitLabel={
+              mode === 'edit' ? t('common:saveChanges') : t('common:confirm')
+            }
             submitIcon={
               mode === 'edit' ? (
                 <Save aria-hidden="true" className="size-4" />

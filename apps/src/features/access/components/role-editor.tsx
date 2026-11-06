@@ -11,6 +11,7 @@ import { Switch } from '@/components/ui/form/switch';
 import { auditEntry } from '@/config/audit-entry';
 import { uuidSchema } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
+import { useTranslate } from '@/lib/i18n/instance';
 
 import { accessApi } from '../api/access';
 import type { AccessRole } from '../api/access-contracts';
@@ -28,6 +29,7 @@ import { AccessPage } from './access-page';
 import { RolePermissionMatrix } from './role-permission-matrix';
 
 const RoleForm = ({ initial }: { initial: AccessRole | null }) => {
+  const t = useTranslate();
   const {
     scope,
     navigate,
@@ -51,7 +53,7 @@ const RoleForm = ({ initial }: { initial: AccessRole | null }) => {
 
   return (
     <form
-      aria-label="Chỉnh sửa vai trò"
+      aria-label={t('access:editRole')}
       onSubmit={(event) => {
         if (disabled || (initial && !changes.changed)) {
           event.preventDefault();
@@ -66,7 +68,7 @@ const RoleForm = ({ initial }: { initial: AccessRole | null }) => {
       <div className="flex min-w-0 flex-wrap items-end gap-form">
         <div className="grid min-w-0 flex-1 gap-2">
           <InputField
-            label="Tên vai trò"
+            label={t('access:roleName')}
             className="min-w-0 max-w-md"
             maxLength={128}
             readOnly={Boolean(initial)}
@@ -80,11 +82,11 @@ const RoleForm = ({ initial }: { initial: AccessRole | null }) => {
           className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-3 has-[:disabled]:cursor-not-allowed"
         >
           <span id="role-active-description" className="text-sm font-medium">
-            Trạng thái
+            {t('common:status')}
           </span>
           <Switch
             id="role-active"
-            aria-label="Vai trò hoạt động"
+            aria-label={t('access:activeRole')}
             aria-describedby="role-active-description"
             checked={values.isActive}
             disabled={disabled || Boolean(initial?.isProtected)}
@@ -123,27 +125,25 @@ const RoleForm = ({ initial }: { initial: AccessRole | null }) => {
             );
           }}
         >
-          Mở vai trò đã tạo
+          {t('access:openCreatedRole')}
         </Button>
       )}
       <UnknownPermissions keys={unknown} />
       {!editable && !initial?.isProtected && (
         <p className="text-sm">
-          Vai trò này chỉ được xem trong phạm vi hiện tại. Vai trò dùng chung
-          được sửa tại phạm vi toàn hệ thống.
+          {t('access:thisRoleIsReadOnlyInTheCurrentScopeShared')}
         </p>
       )}
       {initial?.isProtected && (
         <p className="text-sm text-muted-foreground">
-          Vai trò Owner được bảo vệ chỉ được xem. Quyền bị gỡ khỏi mọi Owner
-          hiện chưa có API khôi phục an toàn.
+          {t('access:theProtectedOwnerRoleIsReadOnlyThereIsCurrently')}
         </p>
       )}
       <div
         id="field-capabilities"
         tabIndex={-1}
         role="group"
-        aria-label="Quyền của vai trò"
+        aria-label={t('access:rolePermissions')}
         aria-describedby="role-capabilities-error"
       >
         <RolePermissionMatrix
@@ -168,37 +168,42 @@ const RoleForm = ({ initial }: { initial: AccessRole | null }) => {
       />
       {initial && changes.changed && (
         <section
-          aria-label="Ảnh hưởng thay đổi vai trò"
+          aria-label={t('access:impactOfRoleChanges')}
           className="space-y-2 rounded-card border p-3 text-sm"
         >
-          <h2 className="font-medium">Ảnh hưởng thay đổi</h2>
+          <h2 className="font-medium">{t('access:changeImpact')}</h2>
           <p>
             {initial.propertyId
-              ? 'Áp dụng cho thành viên dùng vai trò tại khu trọ này.'
-              : 'Áp dụng cho người dùng vai trò dùng chung trên các khu trọ.'}
+              ? t('access:appliesToMembersUsingTheRoleAtThisProperty')
+              : t('access:appliesToUsersOfThisSharedRoleAcrossProperties')}
           </p>
           <p>
-            Thêm:{' '}
+            {t('access:add')}{' '}
             {values.capabilities
               .filter((key) => !changes.baseline.capabilities.includes(key))
-              .join(', ') || 'Không có'}
+              .join(', ') || t('access:none')}
           </p>
           <p>
-            Gỡ:{' '}
+            {t('access:remove')}{' '}
             {changes.baseline.capabilities
               .filter((key) => !values.capabilities.includes(key))
-              .join(', ') || 'Không có'}
+              .join(', ') || t('access:none')}
           </p>
           {values.isActive !== changes.baseline.isActive && (
             <p>
               {values.isActive
-                ? 'Kích hoạt lại định nghĩa vai trò; không khôi phục thành viên hoặc quyền bổ sung đã gỡ.'
-                : 'Ngưng hoạt động sẽ gỡ thành viên và quyền bổ sung liên quan.'}
+                ? t(
+                    'access:reactivateTheRoleDefinitionRemovedMembershipsAndExtraCapabilitiesAre',
+                  )
+                : t(
+                    'access:deactivationRemovesRelatedMembershipsAndExtraCapabilities',
+                  )}
             </p>
           )}
           <p>
-            Số người bị ảnh hưởng và điều kiện giữ quyền đọc được kiểm tra khi
-            lưu; API chưa cung cấp bản xem trước.
+            {t(
+              'access:affectedUserCountsAndReadAccessRequirementsAreCheckedWhen',
+            )}
           </p>
         </section>
       )}
@@ -207,7 +212,9 @@ const RoleForm = ({ initial }: { initial: AccessRole | null }) => {
           placement="sticky"
           pending={mutation.isPending}
           unchanged={Boolean(initial && !changes.changed)}
-          submitLabel={initial ? 'Lưu thay đổi' : 'Tạo vai trò'}
+          submitLabel={
+            initial ? t('common:saveChanges') : t('common:createRole')
+          }
           submitIcon={
             initial ? (
               <Save aria-hidden="true" className="size-4" />
@@ -217,7 +224,7 @@ const RoleForm = ({ initial }: { initial: AccessRole | null }) => {
           }
           disabledReason={
             disabled
-              ? 'Vai trò chỉ được xem hoặc cần khôi phục quyền và dữ liệu trước khi lưu.'
+              ? t('access:thisRoleIsReadOnlyOrPermissionsAndDataMust')
               : undefined
           }
           onCancel={cancel}
@@ -226,8 +233,10 @@ const RoleForm = ({ initial }: { initial: AccessRole | null }) => {
       <ConfirmChange
         open={Boolean(confirmation)}
         busy={mutation.isPending}
-        title={`Ngưng hoạt động vai trò ${changes.baseline.name}?`}
-        description="Ngưng hoạt động sẽ gỡ các thành viên đang dùng vai trò này cùng toàn bộ quyền bổ sung liên quan. Kích hoạt lại vai trò không khôi phục các phân quyền đã gỡ."
+        title={t('access:deactivateRoleValue', { v0: changes.baseline.name })}
+        description={t(
+          'access:deactivationRemovesMembersUsingThisRoleAndAllRelatedExtra',
+        )}
         onCancel={() => setConfirmation(null)}
         onConfirm={() => {
           if (confirmation && !disabled) mutation.mutate(confirmation);
@@ -238,19 +247,23 @@ const RoleForm = ({ initial }: { initial: AccessRole | null }) => {
 };
 
 export const RoleEditor = () => {
+  const t = useTranslate();
   const { roleId = '' } = useParams();
   const scope = useAccessScope();
   const location = useLocation();
+
   const create = roleId === 'new';
   const allowed = create
     ? Boolean(scope.propertyId && scope.canRoles)
     : uuidSchema.safeParse(roleId).success &&
       (scope.global ? scope.canRoles : scope.canRoles || scope.canUsers);
+
   const query = useQuery({
     queryKey: scope.keys.roles(),
     queryFn: ({ signal }) => accessApi.roles(scope.propertyId, signal),
     enabled: scope.ready && allowed && !create,
   });
+
   const role =
     allowed &&
     ![403, 404].includes((query.error as ApiError | null)?.status ?? 0)
@@ -259,7 +272,11 @@ export const RoleEditor = () => {
 
   return (
     <AccessPage
-      title={create ? 'Tạo vai trò' : role?.name ?? 'Thông tin vai trò'}
+      title={
+        create
+          ? t('common:createRole')
+          : role?.name ?? t('access:roleInformation')
+      }
       back
       showScope={false}
       actions={
@@ -275,8 +292,8 @@ export const RoleEditor = () => {
               {
                 id: 'role-history',
                 kind: 'link',
-                label: 'Lịch sử vai trò',
-                shortLabel: 'Lịch sử',
+                label: t('access:roleHistory'),
+                shortLabel: t('common:history'),
                 icon: <History aria-hidden="true" />,
                 to: auditEntry(
                   role.propertyId,

@@ -41,7 +41,7 @@ test('backend pair validation maps to an actionable Floor error', () => {
     roomFieldErrors({
       FloorId: ['Select both a Building and Floor, or neither.'],
     }),
-  ).toEqual({ floorId: 'Chọn đầy đủ tòa nhà và tầng, hoặc để trống cả hai.' });
+  ).toEqual({ floorId: 'Select both a Building and Floor, or neither.' });
 });
 
 test('backend independent filter conflict keeps its filter identity', () => {
@@ -52,7 +52,8 @@ test('backend independent filter conflict keeps its filter identity', () => {
       ],
     }),
   ).toEqual({
-    independentOnly: 'Không thể lọc phòng độc lập cùng tòa nhà hoặc tầng.',
+    independentOnly:
+      'Independent Rooms cannot be filtered by Building or Floor.',
   });
 });
 
@@ -63,7 +64,7 @@ test('empty-ID errors keep their corresponding field instead of becoming pair er
       FloorId: ['must not be empty'],
     }),
   ).toEqual({
-    buildingId: 'Tòa nhà là bắt buộc.',
-    floorId: 'Tầng là bắt buộc.',
+    buildingId: 'must not be empty',
+    floorId: 'must not be empty',
   });
 });

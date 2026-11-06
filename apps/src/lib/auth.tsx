@@ -3,18 +3,20 @@ import { Navigate, useLocation } from 'react-router';
 import { RecoveryLayout } from '@/components/layouts/recovery-layout';
 import { Spinner } from '@/components/ui/spinner';
 import { paths } from '@/config/paths';
+import { useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
 
 export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
+  const t = useTranslate();
   const location = useLocation();
   const { actor, status, sessionEndReason } = useSession();
 
   if (status === 'loading') {
     return (
-      <RecoveryLayout title="Đang xác thực phiên đăng nhập…">
+      <RecoveryLayout title={t('common:verifyingYourSession')}>
         <div
           role="status"
-          aria-label="Đang xác thực phiên đăng nhập…"
+          aria-label={t('common:verifyingYourSession')}
           aria-busy="true"
         >
           <Spinner size="lg" />

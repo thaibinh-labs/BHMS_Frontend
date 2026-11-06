@@ -19,14 +19,19 @@ import {
   RoomDetail,
   RoomList,
 } from '@/features/properties/rooms/components/room-pages';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 
 const PropertiesRoute = () => {
+  const t = useTranslate();
   const location = useLocation();
+
   const route = propertyRouteContext(location.pathname, location.search);
+
   const context = usePropertyContext();
   const { actor } = useSession();
+
   const denied = route.kind === 'invalid';
   if (!denied && route.kind === 'directory')
     return <PropertyList key={actor?.id} />;
@@ -83,14 +88,16 @@ const PropertiesRoute = () => {
 
   return (
     <PageShell
-      title="Quản lý khu trọ"
+      title={t('common:manageProperties')}
       breadcrumbs={[
         { label: 'BHMS', href: '/app' },
-        { label: 'Khu trọ và phòng' },
+        { label: t('common:propertiesAndRooms') },
       ]}
     >
       {denied ? (
-        <ForbiddenState description="Phạm vi hoặc quyền thực hiện không hợp lệ." />
+        <ForbiddenState
+          description={t('app:theScopeOrRequiredPermissionIsInvalid')}
+        />
       ) : route.kind === 'selected' && context.status !== 'ready' ? (
         <QueryState
           pending={context.status === 'loading'}
@@ -98,7 +105,9 @@ const PropertiesRoute = () => {
           retry={() => void context.revalidate().catch(() => undefined)}
         />
       ) : (
-        <UnavailableState description="Trang quản lý đang được chuẩn bị. Chưa có thao tác ghi dữ liệu tại trang này." />
+        <UnavailableState
+          description={t('app:thisManagementPageIsBeingPreparedNoDataCanBe')}
+        />
       )}
     </PageShell>
   );

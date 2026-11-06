@@ -12,6 +12,7 @@ import { useNavigate } from 'react-router';
 import { MobileNav } from '@/app/shell/mobile-nav';
 import { SidebarBrand } from '@/app/shell/sidebar-brand';
 import { SidebarNav } from '@/app/shell/sidebar-nav';
+import { LanguageSelector } from '@/components/language-selector';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -27,6 +28,7 @@ import { Input } from '@/components/ui/input';
 import { notify } from '@/components/ui/notifications';
 import { env } from '@/config/env';
 import { paths } from '@/config/paths';
+import { useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 import { cn } from '@/utils/cn';
@@ -42,12 +44,15 @@ export const AppShell = ({
   onChangePassword?: () => void;
   accountTriggerRef?: React.Ref<HTMLButtonElement>;
 }) => {
+  const t = useTranslate();
   const { actor, signOut } = useSession();
   const guard = useOptionalUnsavedChanges();
   const navigate = useNavigate();
+
   const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(false);
   const [isSigningOut, setIsSigningOut] = React.useState(false);
-  const actorInitials = (actor?.displayName ?? 'Tài khoản')
+
+  const actorInitials = (actor?.displayName ?? t('common:account'))
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
@@ -64,10 +69,9 @@ export const AppShell = ({
     } catch {
       notify({
         type: 'warning',
-        title: 'Đã đăng xuất trên thiết bị này.',
+        title: t('app:signedOutOnThisDevice'),
         resource: 'auth:logout',
-        message:
-          'Không thể xác nhận đăng xuất với máy chủ. Hãy đăng nhập lại nếu cần tiếp tục.',
+        message: t('app:couldNotConfirmSignOutWithTheServerSignIn'),
       });
       navigate(paths.auth.login.getHref(), { replace: true });
     } finally {
@@ -81,10 +85,10 @@ export const AppShell = ({
         className="sr-only fixed left-4 top-4 z-[60] rounded-control bg-primary px-3 py-2 text-sm font-medium text-primary-foreground shadow-lg focus:not-sr-only focus:outline-none focus:ring-2 focus:ring-ring"
         href="#main-content"
       >
-        Bỏ qua đến nội dung chính
+        {t('app:skipToMainContent')}
       </a>
       <aside
-        aria-label="Điều hướng ứng dụng"
+        aria-label={t('app:applicationNavigation')}
         className={cn(
           'sticky top-0 hidden h-dvh shrink-0 flex-col overflow-hidden border-r border-sidebar-border/20 bg-sidebar text-sidebar-foreground transition-[width] duration-standard ease-standard will-change-[width] lg:flex',
           isSidebarCollapsed ? 'w-sidebar-collapsed' : 'w-sidebar',
@@ -99,18 +103,19 @@ export const AppShell = ({
       <div className="flex min-w-0 flex-1 flex-col bg-background">
         <header className="sticky top-0 z-shell flex h-header shrink-0 items-center gap-2 border-b border-border bg-background px-content sm:gap-3 lg:pl-2">
           <MobileNav />
+          <LanguageSelector />
           <Button
             aria-label={
               isSidebarCollapsed
-                ? 'Mở rộng thanh điều hướng'
-                : 'Thu gọn thanh điều hướng'
+                ? t('app:expandNavigation')
+                : t('app:collapseNavigation')
             }
             className="hidden shrink-0 lg:-ml-2 lg:inline-flex"
             onClick={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
             title={
               isSidebarCollapsed
-                ? 'Mở rộng thanh điều hướng'
-                : 'Thu gọn thanh điều hướng'
+                ? t('app:expandNavigation')
+                : t('app:collapseNavigation')
             }
             type="button"
             variant="ghost"
@@ -132,7 +137,7 @@ export const AppShell = ({
               variant="warning"
             >
               <span className="sm:hidden">Demo</span>
-              <span className="hidden sm:inline">Dữ liệu mô phỏng</span>
+              <span className="hidden sm:inline">{t('app:simulatedData')}</span>
             </Badge>
           )}
           <div className="relative hidden min-w-0 max-w-xs flex-1 xl:block">
@@ -141,11 +146,11 @@ export const AppShell = ({
               className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
             />
             <Input
-              aria-label="Tìm kiếm (bản demo, chưa khả dụng)"
+              aria-label={t('app:searchDemoUnavailable')}
               className="pl-9"
               disabled
-              placeholder="Tìm kiếm (demo)"
-              title="Tìm kiếm hiện chưa khả dụng"
+              placeholder={t('app:searchDemo')}
+              title={t('app:searchIsCurrentlyUnavailable')}
               type="search"
             />
           </div>
@@ -153,18 +158,18 @@ export const AppShell = ({
             <Button
               disabled
               variant="outline"
-              aria-label="Phạm vi khu trọ"
+              aria-label={t('app:propertyScope')}
               className="min-w-0 flex-1 [&>span]:truncate"
             >
-              <span className="truncate">Phạm vi khu trọ</span>
+              <span className="truncate">{t('app:propertyScope')}</span>
             </Button>
           )}
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
             <div className="hidden items-center gap-1 sm:flex">
               <Button
-                aria-label="Thông báo (bản demo, chưa khả dụng)"
+                aria-label={t('app:notificationsDemoUnavailable')}
                 disabled
-                title="Thông báo hiện chưa khả dụng"
+                title={t('app:notificationsAreCurrentlyUnavailable')}
                 type="button"
                 variant="ghost"
                 size="icon"
@@ -179,7 +184,9 @@ export const AppShell = ({
               <DropdownMenuTrigger asChild>
                 <Button
                   ref={accountTriggerRef}
-                  aria-label={`Tài khoản: ${actor?.displayName ?? 'Tài khoản'}`}
+                  aria-label={t('app:accountValue', {
+                    v0: actor?.displayName ?? t('common:account'),
+                  })}
                   className="min-w-0 max-w-48 md:max-w-56 [&>span]:flex [&>span]:min-w-0 [&>span]:items-center [&>span]:gap-2"
                   variant="ghost"
                 >
@@ -187,14 +194,14 @@ export const AppShell = ({
                     <AvatarFallback>{actorInitials}</AvatarFallback>
                   </Avatar>
                   <span className="hidden truncate md:inline">
-                    {actor?.displayName ?? 'Tài khoản'}
+                    {actor?.displayName ?? t('common:account')}
                   </span>
                   <ChevronDown className="hidden size-4 shrink-0 md:block" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-64 p-2 sm:w-72">
                 <DropdownMenuLabel className="p-3 [overflow-wrap:anywhere]">
-                  {actor?.displayName ?? 'Chưa đăng nhập'}
+                  {actor?.displayName ?? t('app:notSignedIn')}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 {actor?.isActive && onChangePassword && (
@@ -205,7 +212,7 @@ export const AppShell = ({
                       window.setTimeout(onChangePassword, 0);
                     }}
                   >
-                    Đổi mật khẩu
+                    {t('common:changePassword')}
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem
@@ -217,7 +224,7 @@ export const AppShell = ({
                   }}
                 >
                   <LogOut className="mr-2 size-4" />
-                  {isSigningOut ? 'Đang đăng xuất…' : 'Đăng xuất'}
+                  {isSigningOut ? t('app:signingOut') : t('app:signOut')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

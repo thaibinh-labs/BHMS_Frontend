@@ -18,6 +18,7 @@ import { roomHref } from '@/features/properties/navigation/property-links';
 import { RoomDetailContent } from '@/features/properties/rooms/components/room-detail-content';
 import { RoomForm } from '@/features/properties/rooms/components/room-form';
 import { useRoomEditorEntry } from '@/features/properties/rooms/hooks/use-room-editor-entry';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
@@ -37,24 +38,34 @@ export const RoomPreviewDrawer = ({
   background: string;
   restoreFocus: () => void;
 }) => {
+  const t = useTranslate();
   const { actor } = useSession();
   const context = usePropertyContext();
   const location = useLocation();
+
   const configurationReturn = new URLSearchParams(location.search);
   configurationReturn.delete('returnTo');
+
   const entry = useRoomEditorEntry(propertyId, id ?? '');
+
   const [busy, setBusy] = React.useState(false);
   const [creatingFloor, setCreatingFloor] = React.useState(false);
+
   const read = context.can('property.read');
+
   const query = useQuery({
     queryKey: hierarchyKeys.room(actor, propertyId, id ?? ''),
     queryFn: ({ signal }) => roomsApi.detail(propertyId, id!, signal),
     enabled: read && valid && Boolean(id),
   });
+
   const item = read && !query.isError ? query.data : undefined;
+
   const heading = React.useRef<HTMLHeadingElement>(null);
+
   const editing = Boolean(entry.editor);
   const editor = entry.editor;
+
   React.useEffect(() => {
     if (!editing) heading.current?.focus({ preventScroll: true });
   }, [editing]);
@@ -75,7 +86,7 @@ export const RoomPreviewDrawer = ({
       }}
     >
       <SheetContent
-        closeLabel="Đóng xem nhanh phòng"
+        closeLabel={t('properties:closeRoomPreview')}
         closeDisabled={busy}
         className="flex h-dvh w-full min-w-0 flex-col gap-0 overflow-hidden pb-[env(safe-area-inset-bottom)] sm:max-w-xl"
         onEscapeKeyDown={(event) => {
@@ -98,25 +109,25 @@ export const RoomPreviewDrawer = ({
             className="[overflow-wrap:anywhere]"
           >
             {creatingFloor
-              ? 'Tạo tầng'
+              ? t('common:createFloor')
               : editing
                 ? editor?.mode === 'edit'
-                  ? 'Chỉnh sửa phòng'
-                  : 'Thay đổi trạng thái phòng'
-                : 'Xem nhanh phòng'}
+                  ? t('properties:editRoom')
+                  : t('properties:changeRoomStatus')
+                : t('properties:roomPreview')}
             {item && !creatingFloor ? ` ${item.code}` : ''}
           </SheetTitle>
           <SheetDescription>
             {creatingFloor
-              ? 'Bản nháp phòng được giữ khi tạo tầng.'
-              : 'Danh sách phòng vẫn giữ phạm vi và bộ lọc hiện tại.'}
+              ? t('properties:yourRoomDraftIsPreservedWhileCreatingAFloor')
+              : t('properties:theRoomListKeepsItsCurrentScopeAndFilters')}
           </SheetDescription>
         </SheetHeader>
         {!valid ? (
           <div className="overflow-y-auto">
-            <EmptyState title="Trạng thái xem nhanh phòng không hợp lệ" />
+            <EmptyState title={t('properties:invalidRoomPreviewStatus')} />
             <Button variant="secondary" onClick={close}>
-              Xóa trạng thái xem nhanh
+              {t('properties:clearPreviewStatus')}
             </Button>
           </div>
         ) : !read && context.status === 'ready' ? (
@@ -143,7 +154,7 @@ export const RoomPreviewDrawer = ({
                             disabled={entry.opening || context.isValidating}
                             onClick={() => void entry.open('edit')}
                           >
-                            Chỉnh sửa phòng
+                            {t('properties:editRoom')}
                           </Button>
                           {['available', 'inactive'].includes(item.status) && (
                             <Button
@@ -152,8 +163,8 @@ export const RoomPreviewDrawer = ({
                               onClick={() => void entry.open('lifecycle')}
                             >
                               {item.status === 'available'
-                                ? 'Ngưng hoạt động'
-                                : 'Kích hoạt lại'}
+                                ? t('common:inactive')
+                                : t('common:reactivate')}
                             </Button>
                           )}
                         </>
@@ -162,7 +173,7 @@ export const RoomPreviewDrawer = ({
                         className={`inline-flex min-h-11 items-center text-primary ${standaloneLinkDecoration}`}
                         to={roomHref(propertyId, item.id, background)}
                       >
-                        Mở trang chi tiết
+                        {t('properties:openDetailsPage')}
                       </Link>
                       {context.can('audit.read') && (
                         <Link
@@ -174,7 +185,7 @@ export const RoomPreviewDrawer = ({
                             location.pathname + location.search,
                           )}
                         >
-                          Lịch sử thao tác
+                          {t('common:activityHistory')}
                         </Link>
                       )}
                     </div>

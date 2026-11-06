@@ -1,3 +1,6 @@
+import { translate } from '@/lib/i18n/instance';
+import type { Translate } from '@/lib/i18n/resources';
+
 export type ApiErrorKind =
   | 'validation'
   | 'authentication-required'
@@ -9,7 +12,6 @@ export type ApiErrorKind =
   | 'concurrency-conflict'
   | 'rate-limited'
   | 'unexpected';
-
 export type ApiError = {
   kind: ApiErrorKind;
   status: number | null;
@@ -21,7 +23,6 @@ export type ApiError = {
   currentVersion?: string;
   retryAfterSeconds?: number;
 };
-
 type ProblemDetails = {
   title?: string;
   detail?: string;
@@ -70,6 +71,7 @@ export const toApiError = (
   body: unknown,
   correlationId?: string,
   retryAfter?: string,
+  t: Translate = translate,
 ): ApiError => {
   const problem = (
     body && typeof body === 'object' ? body : {}
@@ -78,7 +80,7 @@ export const toApiError = (
   return {
     kind: status === null ? 'unexpected' : kindForStatus(status, problem),
     status,
-    title: problem.title ?? 'Không thể hoàn tất yêu cầu',
+    title: problem.title ?? t('common:couldNotCompleteRequest'),
     detail: problem.detail,
     fieldErrors: problem.errors ?? {},
     correlationId: correlationId ?? problem.traceId,

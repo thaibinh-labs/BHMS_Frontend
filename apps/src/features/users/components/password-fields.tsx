@@ -1,23 +1,26 @@
 import { PasswordField } from '@/components/ui/form/password-field';
+import { translate, useTranslate } from '@/lib/i18n/instance';
+import type { Translate } from '@/lib/i18n/resources';
 
 import type { FormErrors } from './user-form';
 
-const variants = {
-  initial: {
-    passwordLabel: 'Mật khẩu ban đầu',
-    passwordName: 'credentials.initialPassword',
-    confirmationLabel: 'Xác nhận mật khẩu',
-    confirmationName: 'confirmation',
-    required: true,
-  },
-  new: {
-    passwordLabel: 'Mật khẩu mới',
-    passwordName: 'newPassword',
-    confirmationLabel: 'Xác nhận mật khẩu mới',
-    confirmationName: 'confirmation',
-    required: false,
-  },
-} as const;
+const variants = (t: Translate = translate) =>
+  ({
+    initial: {
+      passwordLabel: t('users:initialPassword'),
+      passwordName: 'credentials.initialPassword',
+      confirmationLabel: t('users:confirmPassword'),
+      confirmationName: 'confirmation',
+      required: true,
+    },
+    new: {
+      passwordLabel: t('users:newPassword'),
+      passwordName: 'newPassword',
+      confirmationLabel: t('users:confirmNewPassword'),
+      confirmationName: 'confirmation',
+      required: false,
+    },
+  }) as const;
 
 /** Creation and password commands share presentation while retaining their own policy. */
 export const PasswordFields = ({
@@ -28,14 +31,16 @@ export const PasswordFields = ({
   onPasswordChange,
   onConfirmationChange,
 }: {
-  variant?: keyof typeof variants;
+  variant?: keyof ReturnType<typeof variants>;
   password: string;
   confirmation: string;
   errors: FormErrors;
   onPasswordChange: (value: string) => void;
   onConfirmationChange: (value: string) => void;
 }) => {
-  const fields = variants[variant];
+  const t = useTranslate();
+
+  const fields = variants(t)[variant];
 
   return (
     <>

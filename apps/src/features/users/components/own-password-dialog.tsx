@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { PasswordField } from '@/components/ui/form/password-field';
 import { notify, notifyApiError } from '@/components/ui/notifications';
+import { useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
@@ -26,15 +27,19 @@ export const OwnPasswordDialog = ({
   close: () => void;
   restoreFocus?: () => void;
 }) => {
+  const t = useTranslate();
   const { actor, revalidateActor, endLocalSession } = useSession();
   const command = useUserCommand('users:own-password');
+
   const [version, setVersion] = React.useState<string | null>(null);
   const [current, setCurrent] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [confirmation, setConfirmation] = React.useState('');
   const [loading, setLoading] = React.useState(true);
   const [loadFailed, setLoadFailed] = React.useState(false);
+
   const client = useQueryClient();
+
   const navigate = useNavigate();
   const guard = useOptionalUnsavedChanges();
   useDirtyForm(Boolean(current || password || confirmation), command.busy);
@@ -63,10 +68,14 @@ export const OwnPasswordDialog = ({
     } catch (cause) {
       setVersion(null);
       setLoadFailed(true);
-      notifyApiError(cause, {
-        actorId: actor?.id,
-        resource: 'users:own-password',
-      });
+      notifyApiError(
+        cause,
+        {
+          actorId: actor?.id,
+          resource: 'users:own-password',
+        },
+        t,
+      );
     } finally {
       setLoading(false);
     }
@@ -79,8 +88,8 @@ export const OwnPasswordDialog = ({
 
   return (
     <FormDialog
-      title="Đổi mật khẩu"
-      description="Bạn cần đăng nhập lại sau khi đổi mật khẩu."
+      title={t('common:changePassword')}
+      description={t('users:youMustSignInAgainAfterChangingYourPassword')}
       busy={command.busy}
       close={requestClose}
       restoreFocus={restoreFocus}
@@ -95,7 +104,7 @@ export const OwnPasswordDialog = ({
 
           if (password !== confirmation) {
             command.setErrors({
-              confirmation: 'Mật khẩu xác nhận không khớp.',
+              confirmation: t('users:passwordConfirmationDoesNotMatch'),
             });
 
             return;
@@ -109,6 +118,7 @@ export const OwnPasswordDialog = ({
               newPassword: password,
             },
             command.setErrors,
+            t,
           );
           if (!input) return;
           const result = await command.run(
@@ -127,7 +137,7 @@ export const OwnPasswordDialog = ({
               // Session-independent feedback survives mandatory local session cleanup.
               notify({
                 type: 'success',
-                title: 'Đã đổi mật khẩu. Vui lòng đăng nhập lại.',
+                title: t('users:passwordChangedSignInAgain'),
                 resource: 'users:own-password',
               });
               navigate('/login?passwordChanged=1', { replace: true });
@@ -139,11 +149,11 @@ export const OwnPasswordDialog = ({
         }}
       >
         <FormDialogBody>
-          {loading && <p role="status">Đang xác thực tài khoản…</p>}
+          {loading && <p role="status">{t('users:verifyingAccount')}</p>}
 
           {loadFailed && (
             <Button type="button" variant="outline" onClick={() => void load()}>
-              Thử lại
+              {t('common:tryAgain')}
             </Button>
           )}
           <fieldset
@@ -151,7 +161,7 @@ export const OwnPasswordDialog = ({
             disabled={loading || !version || command.busy || command.blocked}
           >
             <PasswordField
-              label="Mật khẩu hiện tại"
+              label={t('users:currentPassword')}
               name="currentPassword"
               error={command.errors.currentPassword}
               autoComplete="current-password"
@@ -174,7 +184,7 @@ export const OwnPasswordDialog = ({
             disabled={command.busy}
             onClick={requestClose}
           >
-            Hủy
+            {t('common:cancel')}
           </Button>
           <Button
             type="submit"
@@ -183,7 +193,7 @@ export const OwnPasswordDialog = ({
             isLoading={command.busy}
             disabled={loading || !version || command.busy || command.blocked}
           >
-            Xác nhận đổi mật khẩu
+            {t('users:confirmPasswordChange')}
           </Button>
         </FormDialogFooter>
       </form>

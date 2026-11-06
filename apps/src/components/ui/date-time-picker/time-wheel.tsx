@@ -31,7 +31,7 @@ export const TimeWheel = React.forwardRef<
 
   return (
     <WheelPicker
-      label={label === 'Phút' ? 'Phút' : 'Giờ'}
+      label={label}
       ariaLabel={label}
       value={value}
       options={options}
@@ -43,4 +43,5 @@ export const TimeWheel = React.forwardRef<
     />
   );
 });
+
 TimeWheel.displayName = 'TimeWheel';

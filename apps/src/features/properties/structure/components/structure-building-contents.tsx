@@ -8,6 +8,7 @@ import { floorHref } from '@/features/properties/navigation/property-links';
 import { WorkspaceRoomLink } from '@/features/properties/shared/components/scope-workspace-links';
 import { StructureFloorSelector } from '@/features/properties/structure/components/structure-floor-selector';
 import { StructureRoomSection } from '@/features/properties/structure/components/structure-room-section';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 
 import { useStructureBranch } from '../hooks/use-structure-branch';
@@ -24,10 +25,12 @@ export const StructureBuildingContents = ({
   create: (value: Create) => void;
   ready: (value: boolean) => void;
 }) => {
+  const t = useTranslate();
   const context = usePropertyContext();
   const location = useLocation();
   const { input, floorId, filters, floors, floor, active, roomReady } =
     useStructureBranch(building, search, ready);
+
   const createFloor = context.can('property.manage') ? (
     <Button
       variant="ghost"
@@ -36,7 +39,7 @@ export const StructureBuildingContents = ({
       onClick={() => create({ kind: 'floor', buildingId: building.id })}
     >
       <Plus aria-hidden="true" className="size-4" />
-      Thêm tầng
+      {t('properties:addFloor')}
     </Button>
   ) : undefined;
   const panel = floorId ? (
@@ -51,7 +54,7 @@ export const StructureBuildingContents = ({
           variant="ghost"
           onClick={() => search.selectFloor('', building.id)}
         >
-          Xóa lựa chọn tầng
+          {t('properties:clearFloorSelection')}
         </Button>
       )}
       {floor.data && !floor.isError && !floors.blocked && (
@@ -95,7 +98,9 @@ export const StructureBuildingContents = ({
           <Button asChild variant="link" className="min-h-11 px-1">
             <Link
               data-structure-focus={`floor-${floorId}`}
-              aria-label={`Chi tiết tầng ${floor.data.code}`}
+              aria-label={t('properties:floorDetailsValue', {
+                v0: floor.data.code,
+              })}
               to={floorHref(
                 building.propertyId,
                 building.id,
@@ -103,7 +108,7 @@ export const StructureBuildingContents = ({
                 location.pathname + location.search,
               )}
             >
-              Chi tiết tầng
+              {t('common:floorDetails')}
             </Link>
           </Button>
         )}
@@ -115,13 +120,13 @@ export const StructureBuildingContents = ({
               buildingId: building.id,
               floorId,
             }}
-            label="Xem phòng"
+            label={t('properties:viewRooms')}
           />
         )}
       </StructureFloorSelector>
       {!active && context.can('property.manage') && (
         <p className="text-sm text-muted-foreground">
-          Khu trọ và tòa nhà phải đang hoạt động để thêm tầng.
+          {t('properties:thePropertyAndBuildingMustBeActiveToAddA')}
         </p>
       )}
     </div>

@@ -17,53 +17,67 @@ import {
 } from '@/features/properties/shared/components/hierarchy-form-dialog';
 import { PropertyStatus } from '@/features/properties/shared/components/property-status';
 import { useHierarchyFilters } from '@/features/properties/shared/hooks/use-hierarchy-filters';
+import { useTranslate } from '@/lib/i18n/instance';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 export const PropertyList = () => {
+  const t = useTranslate();
   const { actor } = useSession();
+
   const [creating, setCreating] = React.useState(false);
   const opener = React.useRef<HTMLElement | null>(null);
+
   const location = useLocation();
   const filters = useHierarchyFilters();
+
   const query = useQuery({
     queryKey: hierarchyKeys.properties(actor, filters.input),
     queryFn: ({ signal }) => getProperties(filters.input, signal),
     enabled: Boolean(actor && filters.valid),
   });
+
   const create = Boolean(
     actor?.hasGlobalPropertyAccess &&
       actor.globalCapabilities.includes('property.create'),
   );
   const returnTo = `${location.pathname}${location.search}`;
+
   const getPropertyHref = (item: Property) => propertyHref(item.id, returnTo);
 
   return (
     <PageShell
       breadcrumbCollapse="leading"
-      title="Khu trọ và phòng"
+      title={t('common:propertiesAndRooms')}
       breadcrumbs={[
         { label: 'BHMS', href: '/app' },
-        { label: 'Khu trọ và phòng' },
+        { label: t('common:propertiesAndRooms') },
       ]}
       actions={
         create
           ? [
-              hierarchyCreateAction('create-property', 'Tạo khu trọ', () => {
-                opener.current = document.activeElement as HTMLElement;
-                setCreating(true);
-              }),
+              hierarchyCreateAction(
+                'create-property',
+                t('common:createProperty'),
+                () => {
+                  opener.current = document.activeElement as HTMLElement;
+                  setCreating(true);
+                },
+                t,
+              ),
             ]
           : []
       }
     >
       <PageContent
-        toolbar={<HierarchyFilters filters={filters} label="khu trọ" />}
+        toolbar={
+          <HierarchyFilters filters={filters} label={t('common:property2')} />
+        }
       >
         {!filters.valid ? (
           <EmptyState
-            title="Bộ lọc không hợp lệ"
-            description="Xóa bộ lọc để trở về danh sách khu trọ."
+            title={t('properties:invalidFilters')}
+            description={t('properties:clearFiltersToReturnToThePropertyList')}
           />
         ) : (
           <QueryState
@@ -73,26 +87,29 @@ export const PropertyList = () => {
           />
         )}
         {query.isFetching && !query.isPending && (
-          <p role="status">Đang cập nhật danh sách…</p>
+          <p role="status">{t('common:updatingList')}</p>
         )}
         {filters.valid &&
           query.data &&
           !query.isError &&
           (query.data.items.length ? (
             <DataTable<Property>
-              label="Danh sách khu trọ"
+              label={t('properties:propertyList')}
               data={query.data.items}
               getRowId={(item) => item.id}
               rowActions={(item) => (
                 <HierarchyDetailLink
                   to={getPropertyHref(item)}
-                  label={`khu trọ ${item.code} · ${item.name}`}
+                  label={t('properties:propertyValueValue', {
+                    v0: item.code,
+                    v1: item.name,
+                  })}
                 />
               )}
               columns={[
                 {
                   id: 'name',
-                  header: 'Khu trọ',
+                  header: t('common:property'),
                   cell: (item) => (
                     <TablePrimaryLink href={getPropertyHref(item)}>
                       <span className="font-medium">
@@ -103,15 +120,15 @@ export const PropertyList = () => {
                 },
                 {
                   id: 'status',
-                  header: 'Trạng thái',
+                  header: t('common:status'),
                   cell: (item) => <PropertyStatus status={item.status} />,
                 },
                 {
                   id: 'address',
-                  header: 'Địa chỉ',
+                  header: t('common:address'),
                   cell: (item) => (
                     <span className="break-words">
-                      {item.address ?? 'Chưa có địa chỉ'}
+                      {item.address ?? t('properties:noAddress')}
                     </span>
                   ),
                 },
@@ -131,15 +148,17 @@ export const PropertyList = () => {
             <EmptyState
               title={
                 filters.input.page > 1
-                  ? 'Trang không có dữ liệu'
+                  ? t('common:noDataOnThisPage')
                   : filters.input.search || filters.input.status
-                    ? 'Không tìm thấy khu trọ'
-                    : 'Chưa có khu trọ'
+                    ? t('properties:noMatchingProperties')
+                    : t('common:noPropertiesYet')
               }
               description={
                 filters.input.page > 1
-                  ? 'Về trang đầu hoặc xóa bộ lọc để tiếp tục.'
-                  : 'Chỉ hiển thị khu trọ trong phạm vi bạn được truy cập.'
+                  ? t('properties:goToTheFirstPageOrClearFiltersToContinue')
+                  : t(
+                      'properties:onlyPropertiesWithinYourAccessScopeAreDisplayed',
+                    )
               }
             />
           ))}

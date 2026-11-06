@@ -13,6 +13,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useTranslate } from '@/lib/i18n/instance';
 
 import {
   type AuditResourceSelection,
@@ -30,27 +31,42 @@ export const AuditResourceIdentity = ({
   onEdit: () => void;
   onRemove?: () => void;
 }) => {
+  const t = useTranslate();
+
   const [open, setOpen] = React.useState(false);
-  const [copyStatus, setCopyStatus] = React.useState('');
+  const [copyStatus, setCopyStatus] = React.useState<
+    'idle' | 'copied' | 'failed'
+  >('idle');
+
+  const copyMessage =
+    copyStatus === 'copied'
+      ? t('audit:resourceIDCopied')
+      : copyStatus === 'failed'
+        ? t('audit:couldNotCopyIDTryAgain')
+        : '';
+
   const [copyAttempt, setCopyAttempt] = React.useState(0);
   const [identityHelpOpen, setIdentityHelpOpen] = React.useState(false);
+
   React.useEffect(() => {
     if (!copyAttempt) return;
-    const timer = setTimeout(() => setCopyStatus(''), 2_000);
+    const timer = setTimeout(() => setCopyStatus('idle'), 2000);
 
     return () => clearTimeout(timer);
   }, [copyAttempt]);
+
   const editOnClose = React.useRef(false);
   const titleId = React.useId();
+
   const display =
     selection.currentLabel ?? `ID ${shortAuditResourceId(selection.id)}`;
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(selection.id);
-      setCopyStatus('Đã sao chép ID tài nguyên.');
+      setCopyStatus('copied');
     } catch {
-      setCopyStatus('Không thể sao chép ID. Vui lòng thử lại.');
+      setCopyStatus('failed');
     } finally {
       setCopyAttempt((value) => value + 1);
     }
@@ -65,11 +81,11 @@ export const AuditResourceIdentity = ({
             variant="ghost"
             size="icon"
             className="group shrink-0 text-primary hover:bg-transparent"
-            aria-label="Sao chép ID tài nguyên"
+            aria-label={t('audit:copyResourceID')}
             onClick={() => void copy()}
           >
             <IconHoverUnderline>
-              {copyStatus.startsWith('Đã') ? (
+              {copyStatus === 'copied' ? (
                 <Check
                   aria-hidden="true"
                   className="size-4 text-success motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95"
@@ -84,7 +100,7 @@ export const AuditResourceIdentity = ({
           </Button>
         </TooltipTrigger>
         <TooltipContent>
-          {copyStatus || 'Sao chép ID tài nguyên'}
+          {copyMessage || t('audit:copyResourceID')}
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>
@@ -92,20 +108,19 @@ export const AuditResourceIdentity = ({
   const status = (
     <p
       role="status"
-      aria-label="Trạng thái sao chép ID"
+      aria-label={t('audit:iDCopyStatus')}
       className="text-xs text-muted-foreground"
     >
-      {copyStatus}
+      {copyMessage}
     </p>
   );
-
   if (!onRemove)
     return (
       <div className="grid min-w-0 content-start gap-2 text-sm">
-        <span className="font-medium">Tài nguyên</span>
+        <span className="font-medium">{t('audit:resource')}</span>
         <div
           role="group"
-          aria-label="Tài nguyên đã chọn"
+          aria-label={t('audit:selectedResource')}
           className="flex h-11 min-w-0 items-center gap-1"
         >
           <TooltipProvider delayDuration={250}>
@@ -121,7 +136,9 @@ export const AuditResourceIdentity = ({
               </TooltipTrigger>
               <TooltipContent>
                 {selection.currentLabel
-                  ? `${selection.currentLabel} · Tên hiện tại khi tra cứu`
+                  ? t('audit:valueCurrentNameAtLookup', {
+                      v0: selection.currentLabel,
+                    })
                   : typeLabel}
               </TooltipContent>
             </Tooltip>
@@ -138,7 +155,7 @@ export const AuditResourceIdentity = ({
                   variant="ghost"
                   size="icon"
                   className="group shrink-0 text-primary hover:bg-transparent"
-                  aria-label="Chỉnh sửa ID"
+                  aria-label={t('audit:editID')}
                   onClick={onEdit}
                 >
                   <IconHoverUnderline>
@@ -146,16 +163,16 @@ export const AuditResourceIdentity = ({
                   </IconHoverUnderline>
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>Chỉnh sửa ID</TooltipContent>
+              <TooltipContent>{t('audit:editID')}</TooltipContent>
             </Tooltip>
           </TooltipProvider>
         </div>
         <p
           role="status"
-          aria-label="Trạng thái sao chép ID"
+          aria-label={t('audit:iDCopyStatus')}
           className="sr-only"
         >
-          {copyStatus}
+          {copyMessage}
         </p>
       </div>
     );
@@ -168,7 +185,10 @@ export const AuditResourceIdentity = ({
             type="button"
             variant="ghost"
             className="h-auto min-h-11 min-w-0 max-w-full px-2 py-1 text-xs sm:min-h-8"
-            aria-label={`Thông tin tài nguyên: ${typeLabel}: ${display}`}
+            aria-label={t('audit:resourceInformationValueValue', {
+              v0: typeLabel,
+              v1: display,
+            })}
           >
             <span className="min-w-0 truncate">
               {typeLabel}: {display}
@@ -189,16 +209,19 @@ export const AuditResourceIdentity = ({
           }}
         >
           <p id={titleId} className="break-words text-sm font-medium">
-            {typeLabel}: {selection.currentLabel ?? 'Thông tin tài nguyên'}
+            {typeLabel}:{' '}
+            {selection.currentLabel ?? t('audit:resourceInformation')}
           </p>
           {selection.currentLabel && (
             <p className="text-xs text-muted-foreground">
-              Tên hiện tại khi tra cứu; không phải tên tại thời điểm sự kiện.
+              {t('audit:currentNameAtLookupNotTheNameAtEventTime')}
             </p>
           )}
           <div className="flex min-w-0 items-start gap-1">
             <div className="min-w-0 flex-1 text-sm">
-              <span className="text-muted-foreground">ID tài nguyên</span>
+              <span className="text-muted-foreground">
+                {t('audit:resourceID')}
+              </span>
               <code className="mt-1 block break-all text-xs">
                 {selection.id}
               </code>
@@ -216,7 +239,7 @@ export const AuditResourceIdentity = ({
               setOpen(false);
             }}
           >
-            Chỉnh sửa ID
+            {t('audit:editID')}
           </Button>
         </PopoverContent>
       </Popover>
@@ -224,7 +247,7 @@ export const AuditResourceIdentity = ({
         type="button"
         variant="ghost"
         className="h-auto min-h-11 min-w-11 shrink-0 px-2 py-1 text-xs sm:min-h-8 sm:min-w-8"
-        aria-label="Xóa ID tài nguyên"
+        aria-label={t('audit:clearResourceID')}
         data-audit-chip="resourceId"
         onClick={onRemove}
       >

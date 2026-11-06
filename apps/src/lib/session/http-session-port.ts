@@ -5,6 +5,7 @@ import {
   type RequestOptions,
 } from '@/lib/api-client';
 import { apiRoutes } from '@/lib/api-routes';
+import { translate } from '@/lib/i18n/instance';
 
 import {
   parseCurrentActor,
@@ -18,14 +19,13 @@ export type SessionHttpClient = {
   post<T>(url: string, body?: unknown, options?: RequestOptions): Promise<T>;
 };
 
-const anonymousApi = createHttpClient();
+const anonymousApi = createHttpClient(undefined, undefined, translate);
 
 const createTokenRefresher = (client: SessionHttpClient) => {
   let refreshInFlight: Promise<string | null> | null = null;
 
   return () => {
     if (refreshInFlight) return refreshInFlight;
-
     const tokens = tokenStore.read();
     if (!tokens) return Promise.resolve(null);
     // Local password-change cleanup must win over an already pending refresh.
@@ -33,7 +33,6 @@ const createTokenRefresher = (client: SessionHttpClient) => {
     const unsubscribe = tokenStore.subscribe(() => {
       sessionChanged = true;
     });
-
     refreshInFlight = client
       .post<unknown>(apiRoutes.session.refresh, {
         refreshToken: tokens.refreshToken,
@@ -83,7 +82,14 @@ export const createHttpSessionPort = (
     try {
       response = await client.get<unknown>(apiRoutes.session.currentUser);
     } catch (error) {
-      if ((error as { status?: number }).status === 401) tokenStore.clear();
+      if (
+        (
+          error as {
+            status?: number;
+          }
+        ).status === 401
+      )
+        tokenStore.clear();
       throw error;
     }
 

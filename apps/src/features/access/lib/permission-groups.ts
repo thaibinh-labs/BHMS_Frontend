@@ -1,3 +1,6 @@
+import { translate } from '@/lib/i18n/instance';
+import type { Translate } from '@/lib/i18n/resources';
+
 import type { Capability } from '../api/access-contracts';
 
 import {
@@ -21,10 +24,14 @@ export const permissionGroups = (metadata: readonly Capability[]) => {
   ];
 };
 
-export const permissionGroupLabel = (group: string) =>
-  permissionGroupLabels[group] ?? moduleLabels[group] ?? group;
-export const permissionModuleLabel = (module: string) =>
-  moduleLabels[module] ?? module;
+export const permissionGroupLabel = (group: string, t: Translate = translate) =>
+  permissionGroupLabels(t)[group] ?? moduleLabels(t)[group] ?? group;
+
+export const permissionModuleLabel = (
+  module: string,
+  t: Translate = translate,
+) => moduleLabels(t)[module] ?? module;
+
 export const permissionsInGroup = (
   metadata: readonly Capability[],
   group: string,

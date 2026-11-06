@@ -41,10 +41,8 @@ test('rejects empty credentials before calling the session port', async () => {
 
   await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
 
-  expect(
-    await screen.findByText('Nhập địa chỉ email hợp lệ.'),
-  ).toBeInTheDocument();
-  expect(screen.getByText('Nhập mật khẩu.')).toBeInTheDocument();
+  expect(await screen.findByText('Nhập đúng định dạng.')).toBeInTheDocument();
+  expect(screen.getByText('Thông tin này là bắt buộc.')).toBeInTheDocument();
   expect(port.signIn).not.toHaveBeenCalled();
   expect(screen.getByLabelText('Email')).toHaveFocus();
 });

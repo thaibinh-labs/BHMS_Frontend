@@ -37,3 +37,12 @@ in the feature, with shared feedback mechanics in the UI/infrastructure layer.
 See [API coordination](api-layer.md), [state ownership](state-management.md),
 and the [testing guide](../development/testing.md). Backend and specification
 contracts remain authoritative for error codes and business outcomes.
+
+## Localized presentation
+
+Frontend copy follows the selected UI language. Server field errors retain their
+response-language wording; client validation uses structured issues/message references.
+Do not interpret message sentences to infer meaning. Generic guidance still uses stable
+kind/code and never arbitrary Problem Details text. Language changes preserve drafts,
+server errors and existing notifications, and do not replay requests. See
+[frontend localization](frontend-localization.md).

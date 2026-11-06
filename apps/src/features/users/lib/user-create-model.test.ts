@@ -1,3 +1,5 @@
+import { messageText, type MessageMap } from '@/lib/i18n/controlled-errors';
+import { translate } from '@/lib/i18n/instance';
 import {
   fixtureIds,
   mockRoles,
@@ -5,16 +7,34 @@ import {
 } from '@/testing/mocks/access-fixtures';
 
 import {
-  accessErrors,
-  accountErrors,
+  accessErrors as accessErrorsDescriptors,
+  accountErrors as accountErrorsDescriptors,
   assignmentField,
   createErrorFields,
-  reasonErrors,
+  reasonErrors as reasonErrorsDescriptors,
   resolveAssignment,
   type DraftAssignment,
 } from './user-create-model';
 
+const renderErrors = (errors: MessageMap) =>
+  Object.fromEntries(
+    Object.entries(errors).map(([field, value]) => [
+      field,
+      messageText(value, translate),
+    ]),
+  );
+
+const accountErrors = (...args: Parameters<typeof accountErrorsDescriptors>) =>
+  renderErrors(accountErrorsDescriptors(...args));
+
+const reasonErrors = (...args: Parameters<typeof reasonErrorsDescriptors>) =>
+  renderErrors(reasonErrorsDescriptors(...args));
+
+const accessErrors = (...args: Parameters<typeof accessErrorsDescriptors>) =>
+  renderErrors(accessErrorsDescriptors(...args));
+
 beforeEach(resetAccessFixtures);
+
 const row = (): DraftAssignment => ({
   draftId: 'draft-a',
   propertyId: fixtureIds.propertyA,
@@ -73,7 +93,7 @@ test('effective access deduplicates grants while retaining explicit overlap sepa
     extraCapabilities: ['property.read', 'invoice.read'],
   };
   const state = resolveAssignment(draft, mockRoles, false, false);
-  expect(state.problem).toBeUndefined();
+  expect(messageText(state.problem, translate)).toBeUndefined();
   expect(state.additional).toEqual(['invoice.read', 'property.read']);
   expect(state.effective).toEqual([
     'invoice.read',
@@ -96,13 +116,15 @@ test('role drift and missing property-read prevent readiness before final submis
   );
   expect(resolveAssignment(draft, changed, false, false)).toMatchObject({
     changed: true,
-    problem: expect.stringContaining('đã thay đổi'),
+    problem: {
+      key: 'users:theRoleHasChangedReviewAndConfirmTheNewPermissions',
+    },
   });
   const noRead = { ...draft.role!, capabilities: ['invoice.read'] };
   expect(
     resolveAssignment({ ...draft, role: noRead }, [noRead], false, false)
-      .problem,
-  ).toContain('quyền xem khu trọ');
+      .problem?.key,
+  ).toBe('users:propertyReadAccessIsRequiredChooseAnotherRoleOrAdd');
 });
 
 test('access validation rejects duplicates and pending/error reads, while Owner excludes inactive drafts', () => {

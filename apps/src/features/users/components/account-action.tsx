@@ -9,6 +9,7 @@ import {
   confirmationLabelClassName,
   confirmationFooterClassName,
 } from '@/components/ui/dialog';
+import { useTranslate } from '@/lib/i18n/instance';
 import { useDirtyForm } from '@/lib/unsaved-changes';
 
 import {
@@ -42,25 +43,29 @@ export const AccountAction = ({
   siblingBusy: boolean;
   restoreFocus?: () => void;
 }) => {
+  const t = useTranslate();
   const command = useUserCommand(`users:${account.id}:${action}`);
+
   React.useEffect(() => {
     onBusyChange?.(command.busy);
 
     return () => onBusyChange?.(false);
   }, [command.busy, onBusyChange]);
+
   const [reason, setReason] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [confirmation, setConfirmation] = React.useState('');
   const [confirmed, setConfirmed] = React.useState(false);
   const [snapshot] = React.useState(account);
+
   const stale = snapshot.accessVersion !== targetRevision;
   const blocked = command.blocked || stale || siblingBusy;
   const title =
     action === 'password'
-      ? 'Đặt lại mật khẩu'
+      ? t('users:resetPassword')
       : snapshot.isActive
-        ? 'Ngưng tài khoản'
-        : 'Kích hoạt lại';
+        ? t('users:deactivateAccount')
+        : t('common:reactivate');
 
   const clearSecrets = () => {
     setPassword('');
@@ -86,10 +91,16 @@ export const AccountAction = ({
       title={title}
       description={
         action === 'password'
-          ? `${snapshot.displayName}. Người dùng cần đăng nhập lại sau khi đặt lại mật khẩu.`
+          ? t('users:valueTheUserMustSignInAgainAfterThePassword', {
+              v0: snapshot.displayName,
+            })
           : snapshot.isActive
-            ? `${snapshot.displayName} sẽ không thể đăng nhập khi tài khoản bị ngưng.`
-            : `${snapshot.displayName}. Tài khoản cần có quyền truy cập hợp lệ để đăng nhập.`
+            ? t('users:valueWillNotBeAbleToSignInWhileThe', {
+                v0: snapshot.displayName,
+              })
+            : t('users:valueTheAccountNeedsValidAccessToSignIn', {
+                v0: snapshot.displayName,
+              })
       }
       open={active}
       busy={command.busy}
@@ -106,7 +117,7 @@ export const AccountAction = ({
 
           if (action === 'password' && password !== confirmation) {
             command.setErrors({
-              confirmation: 'Mật khẩu xác nhận không khớp.',
+              confirmation: t('users:passwordConfirmationDoesNotMatch'),
             });
 
             return;
@@ -120,6 +131,7 @@ export const AccountAction = ({
               newPassword: password,
             },
             command.setErrors,
+            t,
           );
           if (!input) return;
           const result = await command.run(() =>
@@ -138,7 +150,9 @@ export const AccountAction = ({
       >
         <FormDialogBody>
           {siblingBusy && (
-            <p role="status">Chờ thao tác khác hoàn tất trước khi tiếp tục.</p>
+            <p role="status">
+              {t('users:waitForTheOtherActionToFinishBeforeContinuing')}
+            </p>
           )}
 
           <fieldset
@@ -155,7 +169,7 @@ export const AccountAction = ({
               />
             )}
             <UserField
-              label="Lý do"
+              label={t('common:reason')}
               name="reason"
               reserveErrorSpace={false}
               errors={command.errors}
@@ -169,7 +183,9 @@ export const AccountAction = ({
                 checked={confirmed}
                 onChange={(event) => setConfirmed(event.target.checked)}
               />
-              Tôi xác nhận {title.toLocaleLowerCase('vi-VN')} cho tài khoản này.
+              {t('users:iConfirm') + ' '}
+              {title.toLocaleLowerCase('vi-VN')}
+              {' ' + t('users:forThisAccount')}
             </label>
           </fieldset>
         </FormDialogBody>
@@ -180,7 +196,7 @@ export const AccountAction = ({
             disabled={command.busy}
             onClick={requestClose}
           >
-            Hủy
+            {t('common:cancel')}
           </Button>
           <Button
             type="submit"
@@ -202,7 +218,7 @@ export const AccountAction = ({
             isLoading={command.busy}
             disabled={!confirmed || command.busy || blocked}
           >
-            {`Xác nhận ${title.toLocaleLowerCase('vi-VN')}`}
+            {t('users:confirmValue', { v0: title.toLocaleLowerCase('vi-VN') })}
           </Button>
         </FormDialogFooter>
       </form>

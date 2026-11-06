@@ -5,6 +5,7 @@ import { getFloors } from '@/features/properties/api/floor-queries';
 import type { RoomListInput } from '@/features/properties/api/room-contracts';
 import { roomsApi } from '@/features/properties/api/room-queries';
 import type { HierarchyListInput } from '@/lib/api-contracts';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
@@ -25,17 +26,25 @@ export const structureWindow = (input: {
   pageSize: 20,
 });
 
-const useStructurePages = <T extends { id: string }>(
+const useStructurePages = <
+  T extends {
+    id: string;
+  },
+>(
   queryKey: readonly unknown[],
   initialPage: number,
   read: (page: number, signal: AbortSignal) => Promise<Page<T>>,
   enabled: boolean,
 ) => {
+  const t = useTranslate();
+
   const client = useQueryClient();
+
   const valid =
     Number.isSafeInteger(initialPage) &&
     initialPage >= 1 &&
     initialPage <= 2147483647;
+
   const query = useInfiniteQuery({
     queryKey,
     initialPageParam: initialPage,
@@ -51,7 +60,12 @@ const useStructurePages = <T extends { id: string }>(
     enabled: enabled && valid,
     meta: { feedback: 'silent' },
   });
-  const status = (query.error as { status?: number } | null)?.status;
+
+  const status = (
+    query.error as {
+      status?: number;
+    } | null
+  )?.status;
   const direction =
     client.getQueryState(queryKey)?.fetchMeta?.fetchMore?.direction;
   const blocked = [401, 403, 404].includes(status ?? 0);
@@ -70,7 +84,7 @@ const useStructurePages = <T extends { id: string }>(
     : {
         kind: 'validation',
         status: 400,
-        title: 'Vị trí tải dữ liệu không hợp lệ.',
+        title: t('properties:invalidDataLoadingLocation'),
         fieldErrors: {},
       };
 
@@ -90,6 +104,7 @@ const useStructurePages = <T extends { id: string }>(
 export const useStructureRooms = (propertyId: string, input: RoomListInput) => {
   const { actor } = useSession();
   const context = usePropertyContext();
+
   const window = structureWindow(input);
   const scoped = { ...input, ...window };
 
@@ -107,6 +122,7 @@ export const useStructureBuildings = (
   enabled: boolean,
 ) => {
   const { actor } = useSession();
+
   const scoped = { ...input, ...structureWindow(input) };
 
   return useStructurePages(
@@ -124,6 +140,7 @@ export const useStructureFloors = (
   enabled: boolean,
 ) => {
   const { actor } = useSession();
+
   const scoped = { ...input, ...structureWindow(input) };
 
   return useStructurePages(

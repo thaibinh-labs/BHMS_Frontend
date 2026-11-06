@@ -5,6 +5,7 @@ import {
   notifyApiError,
 } from '@/components/ui/notifications';
 import type { ApiError } from '@/lib/api-error';
+import { useTranslate } from '@/lib/i18n/instance';
 import type { CurrentActor } from '@/lib/session/session-contract';
 
 import { useAccessScope } from './use-access-scope';
@@ -14,11 +15,20 @@ export const useEditorAuthority = (
   capability: string,
   enabled = true,
 ) => {
+  const t = useTranslate();
+
+  const currentTranslate = React.useRef(t);
+
+  currentTranslate.current = t;
+
   const scope = useAccessScope();
+
   const [checked, setChecked] = React.useState(false);
   const [error, setError] = React.useState<ApiError | null>(null);
   const latest = React.useRef(scope);
+
   latest.current = scope;
+
   const verify = React.useCallback(async () => {
     const currentScope = latest.current;
 
@@ -26,7 +36,7 @@ export const useEditorAuthority = (
       throw {
         kind: 'forbidden',
         status: 403,
-        title: 'Không có quyền thực hiện',
+        title: currentTranslate.current('common:actionNotPermitted'),
         fieldErrors: {},
       } satisfies ApiError;
     };
@@ -79,6 +89,7 @@ export const useEditorAuthority = (
       access,
     };
   }, [capability]);
+
   React.useEffect(() => {
     let active = true;
     setChecked(false);
@@ -90,11 +101,15 @@ export const useEditorAuthority = (
       })
       .catch((cause) => {
         if (active) {
-          setError(normalizeFeedbackError(cause));
-          notifyApiError(cause, {
-            actorId: scope.actor?.id,
-            resource: `authority:${target}:${scope.propertyId ?? 'global'}`,
-          });
+          setError(normalizeFeedbackError(cause, currentTranslate.current));
+          notifyApiError(
+            cause,
+            {
+              actorId: scope.actor?.id,
+              resource: `authority:${target}:${scope.propertyId ?? 'global'}`,
+            },
+            currentTranslate.current,
+          );
         }
       });
 
@@ -121,11 +136,15 @@ export const useEditorAuthority = (
 
       return true;
     } catch (cause) {
-      setError(normalizeFeedbackError(cause));
-      notifyApiError(cause, {
-        actorId: scope.actor?.id,
-        resource: `authority:${target}:${scope.propertyId ?? 'global'}`,
-      });
+      setError(normalizeFeedbackError(cause, t));
+      notifyApiError(
+        cause,
+        {
+          actorId: scope.actor?.id,
+          resource: `authority:${target}:${scope.propertyId ?? 'global'}`,
+        },
+        t,
+      );
 
       return false;
     }
