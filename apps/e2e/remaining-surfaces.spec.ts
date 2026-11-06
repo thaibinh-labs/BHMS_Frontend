@@ -115,14 +115,12 @@ test('Audit reads authorized global and Property history and denies ungranted st
   });
   await signIn(page, '/app/audit?scope=all');
   await semantics(page, 'Nhật ký');
-  await expect(page.getByLabel('Phạm vi nhật ký')).toHaveText(
-    'Quản trị toàn hệ thống',
-  );
   const picker = page.getByRole('combobox', { name: /Phạm vi khu trọ:/ });
+  await expect(picker).toContainText('Tất cả khu trọ');
   await picker.click();
   await page.getByRole('option', { name: /Khu trọ An Bình/ }).click();
   await expect(page).toHaveURL(new RegExp(`propertyId=${P}`));
-  await expect(page.getByLabel('Phạm vi nhật ký')).toContainText('An Bình');
+  await expect(picker).toContainText('An Bình');
   await expect(
     page.getByRole('table', { name: 'Lịch sử thao tác' }),
   ).toBeVisible();
@@ -246,7 +244,7 @@ test('own password locks dismissal while pending, clears secrets after failure, 
   );
 });
 
-test('lifecycle confirmation is a draft; pending action keeps its label and blocks close', async ({
+test('lifecycle cancel clears the draft; pending action keeps its label and blocks close', async ({
   page,
 }) => {
   await signIn(page, `/app/users/${target}?scope=all`);
@@ -256,17 +254,17 @@ test('lifecycle confirmation is a draft; pending action keeps its label and bloc
   });
   await trigger.click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText(target);
+  await expect(dialog).toContainText('Quản lý khu trọ');
   await page.getByRole('checkbox', { name: /Tôi xác nhận/ }).check();
   await page.getByRole('button', { name: 'Hủy', exact: true }).click();
-  await expect(page.getByRole('alertdialog')).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: 'Ở lại', exact: true }),
-  ).toBeFocused();
-  await page.keyboard.press('Enter');
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await trigger.click();
   await expect(
     page.getByRole('checkbox', { name: /Tôi xác nhận/ }),
-  ).toBeChecked();
+  ).not.toBeChecked();
+  await page.getByRole('checkbox', { name: /Tôi xác nhận/ }).check();
   await page
     .getByLabel('Lý do', { exact: true })
     .fill('Synthetic lifecycle verification');
@@ -287,7 +285,6 @@ test('lifecycle confirmation is a draft; pending action keeps its label and bloc
     page.getByRole('button', { name: 'Tải lại dữ liệu' }),
   ).toHaveCount(0);
   await page.getByRole('button', { name: 'Hủy', exact: true }).click();
-  await page.getByRole('button', { name: 'Bỏ thay đổi', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
 });
