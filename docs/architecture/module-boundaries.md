@@ -127,6 +127,12 @@ actor-wide refresh. Old actor/revision reads are cancelled/removed; revisions ar
 opaque, not parsed strings. `PropertyContext.revalidateAuthority()` returns one
 fresh actor/access pair and rejects obsolete scope/revision results. See the [API guide](api-layer.md).
 
+New modules own their key factories and refresh policies in
+`features/<name>/api/<name>-keys.ts`, built on `actorQueryKey` and `actorRefreshPolicy`.
+Their writes use a feature-local `use-<name>-command` modeled on `usePropertyCommand`:
+`useOperationFeedback`, a fresh authority check before each write, and all-settled
+refresh. Existing Access mutations and shared factories are not migrated for consistency alone.
+
 ## New-module checklist
 
 - [ ] Identify released routes, schemas, capabilities, scope, and evidence; record
