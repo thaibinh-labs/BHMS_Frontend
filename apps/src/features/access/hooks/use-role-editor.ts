@@ -45,6 +45,7 @@ const schema = z.object({
   capabilities: z.array(z.string()),
 });
 type RoleFormInput = z.infer<typeof schema>;
+
 export const useRoleEditor = ({ initial }: { initial: AccessRole | null }) => {
   const scope = useAccessScope();
   const client = useQueryClient();
@@ -118,6 +119,7 @@ export const useRoleEditor = ({ initial }: { initial: AccessRole | null }) => {
           isActive: input.isActive,
           capabilities: input.capabilities,
         });
+
       return accessApi.createRole(scope.propertyId!, {
         name: input.name,
         capabilities: input.capabilities,
@@ -133,6 +135,7 @@ export const useRoleEditor = ({ initial }: { initial: AccessRole | null }) => {
       changes.acceptCommitted(result);
       if (!initial) setCreated(result);
       const refreshed = await feedback.afterSave();
+
       if (!initial && refreshed) {
         const listSearch =
           accessListHref(location.search, scope.context.contextSearch).split(
@@ -176,9 +179,11 @@ export const useRoleEditor = ({ initial }: { initial: AccessRole | null }) => {
       if (!accessRecoveryRequired(feedback.error?.kind))
         feedback.setError(null);
     };
+
     if (changes.changed && guard) guard.requestAction(discard);
     else discard();
   };
+
   const unknown = unknownCapabilities(
     initial?.capabilities ?? [],
     metadata.metadata,
@@ -225,6 +230,7 @@ export const useRoleEditor = ({ initial }: { initial: AccessRole | null }) => {
           ))
           ? 'Không thể thay đổi quyền hiệu lực của chính bạn qua vai trò này.'
           : null);
+
       if (problem) {
         form.setError('capabilities', { type: 'validate', message: problem });
         reportInvalidForm(
@@ -234,8 +240,10 @@ export const useRoleEditor = ({ initial }: { initial: AccessRole | null }) => {
           },
           { inlineOnly: true },
         );
+
         return;
       }
+
       if (changes.baseline.isActive && initial && !input.isActive)
         setConfirmation(input);
       else mutation.mutate(input);
@@ -245,6 +253,7 @@ export const useRoleEditor = ({ initial }: { initial: AccessRole | null }) => {
   const allowedMetadata = metadata.metadata.filter(
     (item) => initial?.isProtected || item.propertyEligible,
   );
+
   return {
     scope,
     navigate,

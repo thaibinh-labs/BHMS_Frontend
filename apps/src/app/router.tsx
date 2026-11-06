@@ -22,15 +22,16 @@ type LazyRouteModule = {
   RouteObject,
   'ErrorBoundary' | 'errorElement' | 'handle' | 'shouldRevalidate'
 >;
-
 type RouteModuleLoader = () => Promise<LazyRouteModule>;
 
 const loadModuleEntry: RouteModuleLoader = () =>
   import('./routes/app/module-entry');
+
 type AppRouteModule = {
   page: RouteModuleLoader;
   layout?: RouteModuleLoader;
 };
+
 const appRouteModules: Record<AppRouteMetadata['id'], AppRouteModule> = {
   dashboard: { page: loadModuleEntry },
   'property-room': { page: () => import('./routes/app/properties') },
@@ -48,6 +49,7 @@ const appRouteModules: Record<AppRouteMetadata['id'], AppRouteModule> = {
 
 const convert = (queryClient: QueryClient) => (module: LazyRouteModule) => {
   const { clientLoader, clientAction, default: Component, ...rest } = module;
+
   return {
     ...rest,
     loader: clientLoader?.(queryClient),
@@ -87,6 +89,7 @@ export const createAppRoutes = (queryClient: QueryClient): RouteObject[] => [
           handle: { routeId, page },
           lazy: () => loadPage().then(convert(queryClient)),
         }));
+
       return loadLayout
         ? [
             {
@@ -109,6 +112,7 @@ export const createAppRouter = (queryClient: QueryClient) =>
 
 export const AppRouter = () => {
   const queryClient = useQueryClient();
+
   const router = useMemo(() => createAppRouter(queryClient), [queryClient]);
 
   return <RouterProvider router={router} />;

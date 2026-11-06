@@ -19,6 +19,7 @@ const titleText = 'Modal Title';
 
 const TestDialog = () => {
   const { close, open, isOpen } = useDisclosure();
+
   const cancelButtonRef = React.useRef(null);
 
   return (

@@ -22,6 +22,7 @@ test('workspace Audit returns retain validated state and reject unsafe or malfor
     expect(auditReturnTo(value, propertyId)).toBeUndefined();
   expect(auditReturnTo(target, eventId)).toBeUndefined();
 });
+
 test('recent exact-resource intent supplies paired dates instead of requesting all history', () => {
   const location = {
     propertyId,
@@ -41,6 +42,7 @@ test('recent exact-resource intent supplies paired dates instead of requesting a
       .fromUtc,
   ).toBeUndefined();
 });
+
 test('round-trips an exact-resource history link and event with a safe contextual return', () => {
   const location = {
     propertyId,
@@ -59,6 +61,7 @@ test('round-trips an exact-resource history link and event with a safe contextua
   expect(href).not.toContain('eventId=');
   expect(href).not.toContain('cursor');
 });
+
 test('global links preserve exact workflow references without changing case', () => {
   const href = auditHref({
     propertyId: null,
@@ -70,6 +73,7 @@ test('global links preserve exact workflow references without changing case', ()
     filters: { workflowReference: 'workflow&one' },
   });
 });
+
 test.each([
   `?propertyId=${propertyId}&scope=all`,
   '?scope=other',
@@ -86,6 +90,7 @@ test.each([
 ])('rejects invalid or ambiguous URL %s', (search) =>
   expect(() => parseAuditLocation(search)).toThrow(),
 );
+
 test.each([
   '//evil.test/app/users/a',
   '/\\evil.test/path',
@@ -97,6 +102,7 @@ test.each([
 ])('discards unsafe return destination %s', (value) =>
   expect(auditReturnTo(value, propertyId)).toBeUndefined(),
 );
+
 test('return links and builder reject contradictory scope instead of repairing it', () => {
   expect(() =>
     auditHref({ propertyId: '', filters: {}, range: 'recent' }),

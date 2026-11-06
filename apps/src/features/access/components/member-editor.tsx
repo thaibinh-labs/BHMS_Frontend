@@ -59,6 +59,7 @@ const schema = z.object({
   roleId: uuidSchema.nullable(),
   extraCapabilities: z.array(z.string()),
 });
+
 const MemberForm = ({
   initial,
   roles,
@@ -107,6 +108,7 @@ const MemberForm = ({
   const mutation = useMutation({
     mutationFn: async (input: MemberAccessWrite) => {
       const fresh = await authority.verify();
+
       if (input.roleId) {
         const problem = membershipProblem(
           roles.find((candidate) => candidate.id === input.roleId),
@@ -122,6 +124,7 @@ const MemberForm = ({
             fieldErrors: { roleId: [problem] },
           } as ApiError;
       }
+
       return accessApi.writeMember(scope.propertyId!, userId, input);
     },
     onSuccess: async (result) => {
@@ -136,6 +139,7 @@ const MemberForm = ({
           refetchType: 'none',
         });
       const refreshed = await feedback.afterSave();
+
       if (removed.current && refreshed) {
         const go = () =>
           navigate(
@@ -165,9 +169,11 @@ const MemberForm = ({
       if (!accessRecoveryRequired(feedback.error?.kind))
         feedback.setError(null);
     };
+
     if (changes.changed && guard) guard.requestAction(discard);
     else discard();
   };
+
   const disabled =
     unknown.length > 0 ||
     removed.current ||
@@ -183,6 +189,7 @@ const MemberForm = ({
     (input) => {
       if (disabled || !changes.changed) return;
       feedback.setError(null);
+
       if (input.roleId === null) {
         form.setError('roleId', {
           message: 'Chọn vai trò đang hoạt động trong khu trọ.',
@@ -197,12 +204,15 @@ const MemberForm = ({
           },
           { inlineOnly: true },
         );
+
         return;
       }
+
       const grantsProblem = capabilityProblem(
         input.extraCapabilities,
         metadata.metadata,
       );
+
       if (grantsProblem) {
         form.setError('extraCapabilities', { message: grantsProblem });
         reportInvalidForm(
@@ -212,8 +222,10 @@ const MemberForm = ({
           },
           { inlineOnly: true },
         );
+
         return;
       }
+
       const problem =
         role && !canAssignRole(role, scope.propertyId!)
           ? 'Chọn vai trò đang hoạt động trong khu trọ.'
@@ -223,6 +235,7 @@ const MemberForm = ({
               scope.context.access?.effectiveCapabilities ?? [],
               Boolean(scope.actor?.hasGlobalPropertyAccess),
             );
+
       if (problem) {
         form.setError('roleId', { message: problem });
         reportInvalidForm(
@@ -232,12 +245,15 @@ const MemberForm = ({
           },
           { inlineOnly: true },
         );
+
         return;
       }
+
       mutation.mutate(input);
     },
     { inlineOnly: true },
   );
+
   return (
     <AccessPage
       title="Phân quyền thành viên"
@@ -272,8 +288,10 @@ const MemberForm = ({
         onSubmit={(event) => {
           if (disabled || !changes.changed) {
             event.preventDefault();
+
             return;
           }
+
           void submit(event);
         }}
         className="min-w-0 space-y-4"
@@ -406,6 +424,7 @@ const MemberForm = ({
     </AccessPage>
   );
 };
+
 export const MemberEditor = () => {
   const { userId = '' } = useParams();
   const scope = useAccessScope();
@@ -425,6 +444,7 @@ export const MemberEditor = () => {
     queryFn: ({ signal }) => accessApi.roles(scope.propertyId!, signal),
     enabled,
   });
+
   if (
     enabled &&
     member.data &&
@@ -440,6 +460,7 @@ export const MemberEditor = () => {
       />
     );
   }
+
   return (
     <AccessPage title="Phân quyền thành viên" back>
       {!enabled ? (

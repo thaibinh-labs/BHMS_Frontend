@@ -1,10 +1,12 @@
 import * as React from 'react';
 
 import { cn } from '@/utils/cn';
+
 export type SeparatorProps = React.HTMLAttributes<HTMLDivElement> & {
   orientation?: 'horizontal' | 'vertical';
   decorative?: boolean;
 };
+
 const Separator = React.forwardRef<HTMLDivElement, SeparatorProps>(
   (
     { className, orientation = 'horizontal', decorative = true, ...props },
@@ -23,5 +25,6 @@ const Separator = React.forwardRef<HTMLDivElement, SeparatorProps>(
     />
   ),
 );
+
 Separator.displayName = 'Separator';
 export { Separator };

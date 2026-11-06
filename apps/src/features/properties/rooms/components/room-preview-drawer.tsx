@@ -58,6 +58,7 @@ export const RoomPreviewDrawer = ({
   React.useEffect(() => {
     if (!editing) heading.current?.focus({ preventScroll: true });
   }, [editing]);
+
   return (
     <Sheet
       open

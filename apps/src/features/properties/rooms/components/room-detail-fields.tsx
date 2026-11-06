@@ -12,6 +12,7 @@ import {
   RoomChoice,
   RoomLocationFields,
 } from '@/features/properties/shared/components/room-controls';
+
 export const RoomDetailFields = ({
   props,
   controller,
@@ -54,6 +55,7 @@ export const RoomDetailFields = ({
       onChange={(event) => setValues({ ...values, [name]: event.target.value })}
     />
   );
+
   return (
     <>
       {input('code', 'Mã phòng', mode !== 'create')}

@@ -38,6 +38,7 @@ export const DataTablePagination = ({
   const goToPage =
     (page: number) => (event: React.MouseEvent<HTMLAnchorElement>) => {
       event.preventDefault();
+
       if (page !== currentPage && page >= 1 && page <= totalPages) {
         onPageChange?.(page);
       }

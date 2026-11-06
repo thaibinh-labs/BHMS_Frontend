@@ -2,6 +2,7 @@ export const usersListHref = (search: string) => {
   const fallback = '/app/users?scope=all';
   const value = new URLSearchParams(search).get('returnTo');
   if (!value) return fallback;
+
   try {
     const url = new URL(value, 'https://bhms.local');
     if (
@@ -14,6 +15,7 @@ export const usersListHref = (search: string) => {
       )
     )
       return fallback;
+
     return `${url.pathname}${url.search}`;
   } catch {
     return fallback;
@@ -25,6 +27,7 @@ export const userDetailHref = (id: string, listSearch: string) => {
     scope: 'all',
     returnTo: `/app/users?${listSearch}`,
   });
+
   return `/app/users/${id}?${params}`;
 };
 
@@ -32,6 +35,7 @@ export const userDetailHref = (id: string, listSearch: string) => {
 export const userWorkspaceReturnHref = (search: string) => {
   const value = new URLSearchParams(search).get('returnTo');
   if (!value) return usersListHref(search);
+
   try {
     const url = new URL(value, 'https://bhms.local');
     const allowed =
@@ -49,6 +53,7 @@ export const userWorkspaceReturnHref = (search: string) => {
       [...url.searchParams.keys()].some((key) => !allowed.includes(key))
     )
       return '/app/users?scope=all';
+
     return `${url.pathname}${url.search}`;
   } catch {
     return '/app/users?scope=all';
@@ -56,6 +61,7 @@ export const userWorkspaceReturnHref = (search: string) => {
 };
 
 type Location = { pathname: string; search: string; hash: string };
+
 export const isUserTabNavigation = (current: Location, next: Location) => {
   if (
     !/^\/app\/users\/[0-9a-f-]{36}\/?$/i.test(current.pathname) ||
@@ -65,7 +71,9 @@ export const isUserTabNavigation = (current: Location, next: Location) => {
     return false;
   const before = new URLSearchParams(current.search);
   const after = new URLSearchParams(next.search);
+
   const tab = (params: URLSearchParams) => params.get('tab') ?? 'account';
+
   if (
     before.getAll('tab').length > 1 ||
     after.getAll('tab').length > 1 ||
@@ -82,5 +90,6 @@ export const isUserTabNavigation = (current: Location, next: Location) => {
   after.delete('tab');
   before.sort();
   after.sort();
+
   return before.toString() === after.toString();
 };

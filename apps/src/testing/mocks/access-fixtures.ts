@@ -21,22 +21,28 @@ export const fixtureIds = {
   cashierRole: '20000000-0000-4000-8000-000000000003',
   localRole: '20000000-0000-4000-8000-000000000004',
 };
+
 const allKeys = localCapabilityMetadata.map((item) => item.key);
+
 export const operationalKeys = localCapabilityMetadata
   .filter((item) => item.propertyEligible)
   .map((item) => item.key);
+
 export let mockProperties: Property[] = [];
 export let mockBuildings: Building[] = [];
 export let mockFloors: Floor[] = [];
 export let mockRooms: RoomMutationResult[] = [];
 export let mockRoles: AccessRole[] = [];
 export let mockAccess: Record<string, UserAccess> = {};
+
 type AccountProfile = Omit<
   UserAccount,
   'accessVersion' | 'assignments' | 'isGlobalOwner'
 >;
+
 /** Profiles contain no password or credential state. Access documents remain authoritative. */
 export let mockAccounts: Record<string, AccountProfile> = {};
+
 export const resetAccessFixtures = () => {
   mockRooms = [];
   mockBuildings = [
@@ -163,10 +169,13 @@ export const resetAccessFixtures = () => {
     ]),
   );
 };
+
 resetAccessFixtures();
+
 export const fixtureActor = (name: FixtureRole) => {
   const actor = fixtureActors[name];
   const access = mockAccess[actor.id];
+
   return {
     ...actor,
     ...mockAccounts[actor.id],
@@ -181,6 +190,7 @@ export const fixtureActor = (name: FixtureRole) => {
 export const readMockAccount = (id: string): UserAccount | null => {
   const profile = mockAccounts[id];
   const access = mockAccess[id];
+
   return profile && access
     ? {
         ...profile,
@@ -201,6 +211,7 @@ export const hasReadableMockAccess = (id: string) =>
       )?.effectiveCapabilities.includes('property.read'),
     ),
   );
+
 export const mockPropertyAccess = (
   userId: string,
   propertyId: string,
@@ -209,8 +220,10 @@ export const mockPropertyAccess = (
     return null;
   const access = mockAccess[userId];
   if (!access) return null;
+
   if (access.isGlobalOwner) {
     const role = mockRoles.find((item) => item.isProtected)!;
+
     return {
       propertyId,
       roleId: role.id,
@@ -222,6 +235,7 @@ export const mockPropertyAccess = (
       hasGlobalAccess: true,
     };
   }
+
   const assignment = access.assignments.find(
     (item) => item.propertyId === propertyId,
   );
@@ -233,6 +247,7 @@ export const mockPropertyAccess = (
       (item.propertyId === null || item.propertyId === propertyId),
   );
   if (!assignment || !role) return null;
+
   return {
     propertyId,
     roleId: role.id,

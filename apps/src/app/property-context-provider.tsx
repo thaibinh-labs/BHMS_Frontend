@@ -103,16 +103,19 @@ export const PropertyContextProvider = ({
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
+
         if (
           !(management.kind === 'selected' && management.target === 'room-list')
         ) {
           next.delete('buildingId');
           next.delete('floorId');
         }
+
         next.delete('scope');
         next.delete('propertyId');
         if (management.kind === 'selected')
           next.set('propertyId', management.propertyId);
+
         return next;
       },
       { replace: true },
@@ -126,6 +129,7 @@ export const PropertyContextProvider = ({
         const next = new URLSearchParams(current);
         next.delete('propertyId');
         next.set('scope', 'all');
+
         return next;
       },
       { replace: true },
@@ -139,27 +143,35 @@ export const PropertyContextProvider = ({
       !actor
     )
       return;
+
     if (actor.hasGlobalPropertyAccess) {
       setParams(
         (current) => {
           const next = new URLSearchParams(current);
           next.set('scope', 'all');
+
           return next;
         },
         { replace: true },
       );
+
       return;
     }
+
     if (!discovery.data) return;
     let cancelled = false;
+
     const restoreSelection = async () => {
       let remembered: string | null = null;
+
       try {
         remembered = sessionStorage.getItem(storageKey!);
       } catch {
         /* Storage is optional. */
       }
+
       let restored = discovery.data.items[0]?.id;
+
       if (uuidSchema.safeParse(remembered).success) {
         try {
           await Promise.all([
@@ -181,18 +193,22 @@ export const PropertyContextProvider = ({
           /* A revoked remembered choice falls back to server discovery. */
         }
       }
+
       if (cancelled || !restored) return;
       setParams(
         (current) => {
           if (current.has('propertyId') || current.has('scope')) return current;
           const next = new URLSearchParams(current);
           next.set('propertyId', restored!);
+
           return next;
         },
         { replace: true },
       );
     };
+
     void restoreSelection();
+
     return () => {
       cancelled = true;
     };
@@ -208,6 +224,7 @@ export const PropertyContextProvider = ({
   ]);
   React.useEffect(() => {
     if (!storageKey || !id || !property.data || !access.data) return;
+
     try {
       sessionStorage.setItem(storageKey, id);
     } catch {
@@ -273,6 +290,7 @@ export const PropertyContextProvider = ({
       ? '?scope=all'
       : '';
   let navigationSearch = contextSearch;
+
   if ((globalUsers || detached) && storageKey) {
     try {
       const remembered = sessionStorage.getItem(storageKey);
@@ -282,21 +300,26 @@ export const PropertyContextProvider = ({
       /* Remembered scope is optional and validated on the destination route. */
     }
   }
+
   const switchTo = (nextId: string | null) => {
     if (
       (!nextId && !actor?.hasGlobalPropertyAccess) ||
       (nextId && !uuidSchema.safeParse(nextId).success)
     )
       return;
+
     const apply = () => {
       navigate(propertyScopeSwitchHref(location, nextId));
     };
+
     if (guard) guard.requestAction(apply);
     else apply();
   };
+
   const liveScope = React.useRef({ actor, id, kind: selection.kind });
   liveScope.current = { actor, id, kind: selection.kind };
   const authorityRequests = React.useRef(0);
+
   const revalidateAuthority = async ({
     errorScope = 'context',
   }: AuthorityRevalidationOptions = {}) => {
@@ -305,11 +328,14 @@ export const PropertyContextProvider = ({
       liveScope.current.actor?.id === captured.actor?.id &&
       liveScope.current.id === captured.id &&
       liveScope.current.kind === captured.kind;
+
     const reject = () => {
       throw new Error('Session or Property authority changed.');
     };
+
     authorityRequests.current += 1;
     setValidating(true);
+
     try {
       const current = await revalidateActor();
       if (
@@ -319,10 +345,13 @@ export const PropertyContextProvider = ({
         !unchanged()
       )
         return reject();
+
       if (!captured.id) {
         setRevalidationError(null);
+
         return { actor: current, access: null };
       }
+
       // A command authority failure belongs to its editor, not the observed
       // context query: keep mounted drafts and adopt only validated authority.
       const fresh = await getPropertyAccess(captured.id);
@@ -335,6 +364,7 @@ export const PropertyContextProvider = ({
         return reject();
       client.setQueryData(hierarchyKeys.access(current, captured.id), fresh);
       setRevalidationError(null);
+
       return { actor: current, access: fresh };
     } catch (cause) {
       if (errorScope === 'context' && unchanged())
@@ -348,8 +378,10 @@ export const PropertyContextProvider = ({
       setValidating(authorityRequests.current > 0);
     }
   };
+
   const revalidate = async (): Promise<PropertyContextAccess | null> =>
     (await revalidateAuthority()).access;
+
   return (
     <PropertyContext.Provider
       value={{

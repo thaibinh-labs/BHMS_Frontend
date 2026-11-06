@@ -6,9 +6,11 @@ const signIn = async (page: Page, path: string, account = 'owner') => {
   await page.getByLabel('Mật khẩu', { exact: true }).fill('demo');
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
 };
+
 const navigation = async (page: Page) => {
   const menu = page.getByRole('button', { name: 'Mở điều hướng' });
   if (await menu.isVisible()) await menu.click();
+
   return page.getByRole('navigation', { name: 'Điều hướng chính' });
 };
 
@@ -66,6 +68,7 @@ for (const width of [375, 768, 1440]) {
       path: testInfo.outputPath(`users-${width}.png`),
       fullPage: true,
     });
+
     // Match the existing role-editor check: browser zoom reduces the CSS viewport;
     // CSS zoom does not update responsive media queries and is not equivalent.
     if (width === 1440) {
@@ -80,6 +83,7 @@ for (const width of [375, 768, 1440]) {
         fullPage: true,
       });
     }
+
     await expect(
       page.getByRole('heading', { name: 'Người dùng', exact: true }),
     ).toBeVisible();

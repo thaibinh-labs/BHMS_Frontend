@@ -163,6 +163,7 @@ export const appRouteCatalog: readonly AppRouteMetadata[] = [
 export const getAppRoute = (id: AppRouteMetadata['id']) => {
   const route = appRouteCatalog.find((candidate) => candidate.id === id);
   if (!route) throw new Error(`Unknown application route: ${id}`);
+
   return route;
 };
 
@@ -177,18 +178,22 @@ export const canViewAppRoute = (
 ) => {
   if (!actor?.isActive) return false;
   if (route.authorization === 'collection') return true;
+
   if (
     route.authorization === 'placeholder' &&
     route.availability === 'unavailable'
   ) {
     return true;
   }
+
   if (route.authorization === 'global') {
     return (
       actor.hasGlobalPropertyAccess && canAny(actor, route.requiredCapabilities)
     );
   }
+
   if (context) return route.requiredCapabilities.some(context.can);
+
   return (
     actor.hasGlobalPropertyAccess && canAny(actor, route.requiredCapabilities)
   );

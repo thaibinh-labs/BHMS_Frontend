@@ -8,6 +8,7 @@ import {
 } from './audit-search';
 
 const id = '10000000-0000-4000-8000-000000000001';
+
 test('normalizes exact codes without restricting historical codes or changing case', () => {
   const filters = normalizeAuditFilters({
     action: ' Old.Action ',
@@ -25,6 +26,7 @@ test('normalizes exact codes without restricting historical codes or changing ca
     ResourceId: id,
   });
 });
+
 test.each([
   { propertyId: '00000000-0000-0000-0000-000000000000' },
   { resourceId: id },
@@ -42,6 +44,7 @@ test.each([
 ])('rejects invalid request %#', (input) =>
   expect(auditFiltersSchema.safeParse(input).success).toBe(false),
 );
+
 test('supports unrestricted older paired ranges and independent actor limits', () => {
   expect(
     auditFiltersSchema.safeParse({
@@ -54,6 +57,7 @@ test('supports unrestricted older paired ranges and independent actor limits', (
     auditActorFiltersSchema.safeParse({ search: 'a'.repeat(101) }).success,
   ).toBe(false);
 });
+
 test('continuations are cursor-only and preserve opaque bytes for the serializer', () => {
   const cursor = 'private+/=%2F';
   expect(
@@ -68,6 +72,7 @@ test('continuations are cursor-only and preserve opaque bytes for the serializer
     auditEventRequestSchema.safeParse({ cursor: 'a'.repeat(8193) }).success,
   ).toBe(false);
 });
+
 test('maps Problem Details field casing without changing unknown/root errors', () => {
   expect(
     auditFieldErrors({

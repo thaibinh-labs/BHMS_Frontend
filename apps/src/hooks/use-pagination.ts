@@ -41,12 +41,14 @@ export const usePagination = ({
             normalizedTotalPages,
           ];
     const items: PaginationItem[] = [];
+
     for (const page of pages) {
       const previous = items[items.length - 1];
       if (typeof previous === 'number' && page - previous > 1)
         items.push('ellipsis');
       items.push(page);
     }
+
     return {
       items,
       currentPage: normalizedCurrentPage,

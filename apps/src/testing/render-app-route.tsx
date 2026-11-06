@@ -9,14 +9,19 @@ import { render, waitFor } from './test-utils';
 /** Exercises production lazy routes with the same QueryClient as AppProviders. */
 export const renderAppRoute = async (path: string) => {
   let router!: ReturnType<typeof createMemoryRouter>;
+
   const RouteHost = () => {
     const client = useQueryClient();
+
     const [instance] = useState(() =>
       createMemoryRouter(createAppRoutes(client), { initialEntries: [path] }),
     );
+
     router = instance;
+
     return <RouterProvider router={instance} />;
   };
+
   const view = render(<RouteHost />);
   await waitFor(
     () => {
@@ -25,5 +30,6 @@ export const renderAppRoute = async (path: string) => {
     },
     { timeout: 10000 },
   );
+
   return { ...view, router };
 };

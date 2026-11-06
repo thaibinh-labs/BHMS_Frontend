@@ -2,8 +2,10 @@ const apiV1 = '/api/v1';
 const users = `${apiV1}/users`;
 const properties = `${apiV1}/properties`;
 const roles = `${apiV1}/roles`;
+
 const buildings = (propertyId: string) =>
   `${properties}/${propertyId}/buildings`;
+
 const floors = (propertyId: string, buildingId: string) =>
   `${buildings(propertyId)}/${buildingId}/floors`;
 

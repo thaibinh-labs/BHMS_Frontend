@@ -79,6 +79,7 @@ export const RoomWorkspace = ({
         Boolean(locations.floor.data) &&
         !locations.floor.isError &&
         locations.floor.data?.status === 'active'));
+
   return (
     <div ref={position.root} className="min-w-0 space-y-4">
       <HierarchyDetailSection

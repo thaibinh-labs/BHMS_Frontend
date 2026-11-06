@@ -52,6 +52,7 @@ export const SessionProvider = ({
 
   const restore = React.useCallback(async () => {
     const requestGeneration = generation.current;
+
     try {
       const restoredActor = await port.restore();
       if (generation.current !== requestGeneration) return;
@@ -70,6 +71,7 @@ export const SessionProvider = ({
 
   React.useEffect(() => {
     if (port !== defaultSessionPort) return undefined;
+
     return tokenStore.subscribe(() => {
       if (!tokenStore.read()) {
         generation.current += 1;
@@ -96,23 +98,27 @@ export const SessionProvider = ({
       signIn: async (input) => {
         setSessionEndReason(null);
         const requestGeneration = ++generation.current;
+
         try {
           const signedInActor = await port.signIn(input);
           if (generation.current !== requestGeneration)
             throw new Error('Session changed.');
           setActor(signedInActor);
           setStatus('authenticated');
+
           return signedInActor;
         } catch (error) {
           if (generation.current === requestGeneration) {
             setActor(null);
             setStatus('anonymous');
           }
+
           throw error;
         }
       },
       refresh: async () => {
         const requestGeneration = generation.current;
+
         try {
           const refreshedActor = await port.refresh();
           if (generation.current !== requestGeneration) return;
@@ -127,11 +133,13 @@ export const SessionProvider = ({
       },
       revalidateActor: async () => {
         const requestGeneration = generation.current;
+
         try {
           const current = await port.getCurrentActor();
           if (generation.current !== requestGeneration) return null;
           setActor(current);
           setStatus(current ? 'authenticated' : 'anonymous');
+
           return current;
         } catch (error) {
           if (
@@ -141,12 +149,14 @@ export const SessionProvider = ({
             setActor(null);
             setStatus('anonymous');
           }
+
           throw error;
         }
       },
       signOut: async () => {
         setSessionEndReason(null);
         generation.current += 1;
+
         try {
           await port.signOut();
         } finally {
@@ -165,7 +175,9 @@ export const SessionProvider = ({
 
 export const useSession = () => {
   const session = React.useContext(SessionContext);
+
   if (!session)
     throw new Error('useSession must be used within SessionProvider.');
+
   return session;
 };

@@ -9,13 +9,16 @@ export const applyRoomDraft = (
 ) => {
   const next = new URLSearchParams(params);
   let changed = false;
+
   for (const key of ['search', 'typeLabel'] as const) {
     const owned = roomFilterKeys[key];
     changed ||= (params.get(owned) ?? '') !== draft[key];
     if (draft[key]) next.set(owned, draft[key]);
     else next.delete(owned);
   }
+
   if (changed) next.delete('roomPage');
+
   return next;
 };
 
@@ -23,5 +26,6 @@ export const roomBackgroundSearch = (search: string) => {
   const params = new URLSearchParams(search);
   params.delete('roomPreviewId');
   params.sort();
+
   return params.toString();
 };

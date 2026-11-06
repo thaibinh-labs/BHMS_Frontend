@@ -18,9 +18,11 @@ import { useRoomEditorEntry } from '@/features/properties/rooms/hooks/use-room-e
 import { usePropertyContext } from '@/lib/property-context';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
+
 export const RoomList = ({ propertyId }: { propertyId: string }) => {
   const location = useLocation();
   const target = legacyRoomListHref(propertyId, location.search);
+
   return target ? (
     <Navigate replace to={target} />
   ) : (
@@ -35,6 +37,7 @@ export const RoomList = ({ propertyId }: { propertyId: string }) => {
     </PageShell>
   );
 };
+
 export const RoomDetail = ({
   propertyId,
   id,
@@ -58,6 +61,7 @@ export const RoomDetail = ({
     roomsHref(propertyId),
     propertyId,
   );
+
   return (
     <PageShell
       title={item ? `Phòng ${item.code}` : 'Chi tiết phòng'}

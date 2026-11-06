@@ -8,6 +8,7 @@ export type StatusTone =
   | 'information'
   | 'destructive'
   | 'outline';
+
 export const StatusBadge = ({
   label,
   tone = 'secondary',

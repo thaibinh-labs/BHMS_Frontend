@@ -64,6 +64,7 @@ export const PageActionBar = ({
     const element = root.current;
     const samples = measurements.current;
     if (!element || !samples) return;
+
     const measure = () => {
       const active =
         document.activeElement instanceof HTMLElement
@@ -84,6 +85,7 @@ export const PageActionBar = ({
         JSON.stringify(old) === JSON.stringify(next) ? old : next,
       );
     };
+
     measure();
     const observer =
       typeof ResizeObserver === 'undefined'
@@ -93,6 +95,7 @@ export const PageActionBar = ({
     for (const sample of Array.from(samples.children))
       observer?.observe(sample);
     window.addEventListener('resize', measure);
+
     return () => {
       observer?.disconnect();
       window.removeEventListener('resize', measure);
@@ -108,10 +111,12 @@ export const PageActionBar = ({
       relocatedFocus.current = target ?? trigger.current;
       (target ?? trigger.current)?.focus();
     }
+
     previousDirect.current = directKey;
   }, [directKey]);
 
   if (!visible.length) return null;
+
   return (
     <div
       ref={root}
@@ -159,6 +164,7 @@ export const PageActionBar = ({
             </span>
           </>
         );
+
         return (
           <div key={action.id} className="min-w-0 max-w-full">
             {action.kind === 'link' ? (
@@ -298,6 +304,7 @@ export const PageActionBar = ({
                       ? 'text-success focus:text-success'
                       : undefined,
               };
+
               return (
                 <Fragment key={action.id}>
                   {index > 0 &&

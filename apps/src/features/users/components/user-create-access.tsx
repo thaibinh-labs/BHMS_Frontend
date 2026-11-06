@@ -28,6 +28,7 @@ export const UserCreateAccess = ({
     row: DraftAssignment;
     index: number;
   }>();
+
   return (
     <PageSection title="Quyền truy cập">
       <fieldset className="grid gap-3 sm:grid-cols-2">

@@ -36,6 +36,7 @@ export const PasswordFields = ({
   onConfirmationChange: (value: string) => void;
 }) => {
   const fields = variants[variant];
+
   return (
     <>
       <PasswordField

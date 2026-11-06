@@ -15,6 +15,7 @@ import { screen, userEvent, waitFor } from '@/testing/test-utils';
 
 const P = fixtureIds.propertyA;
 const NativeRequest = globalThis.Request;
+
 beforeAll(() =>
   vi.stubGlobal(
     'Request',
@@ -25,18 +26,22 @@ beforeAll(() =>
     },
   ),
 );
+
 afterAll(() => vi.stubGlobal('Request', NativeRequest));
 let unmount: (() => void) | undefined;
+
 beforeEach(() => {
   resetAccessFixtures();
   resetMockSession();
   tokenStore.clear();
   sessionStorage.clear();
 });
+
 afterEach(() => {
   unmount?.();
   tokenStore.clear();
 });
+
 const mount = async (path = '/app/audit?scope=all', account = 'owner') => {
   await createHttpSessionPort().signIn({
     email: `${account}@local`,
@@ -45,6 +50,7 @@ const mount = async (path = '/app/audit?scope=all', account = 'owner') => {
   const view = await renderAppRoute(path);
   const { router } = view;
   unmount = view.unmount;
+
   return { router, user: userEvent.setup() };
 };
 
@@ -59,6 +65,7 @@ const action = async (
       name: 'Thêm thao tác trang',
     }),
   );
+
   return await screen.findByRole('menuitem', { name });
 };
 
@@ -175,6 +182,7 @@ test.each(['local', 'shared'])(
     expect(params.get('resourceId')).toBe(id);
     expect(params.get('range')).toBe('history');
     expect(params.get('propertyId')).toBe(kind === 'local' ? P : null);
+
     if (kind === 'local') {
       await user.keyboard('{Escape}');
       await user.click(

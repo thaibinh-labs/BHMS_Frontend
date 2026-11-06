@@ -83,6 +83,7 @@ test('resource removal is separate from inspecting or editing its identity', asy
 test('copy feedback resets after two seconds and repeated copies restart its lifetime', async () => {
   userEvent.setup();
   vi.useFakeTimers();
+
   try {
     const copy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
     view(

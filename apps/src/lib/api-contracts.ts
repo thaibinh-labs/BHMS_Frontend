@@ -24,6 +24,7 @@ export const parseContract = <Schema extends z.ZodTypeAny>(
   response: unknown,
 ): z.output<Schema> => {
   const result = schema.safeParse(response);
+
   if (!result.success) {
     // Do not attach the response: it may contain private account information.
     throw {
@@ -34,5 +35,6 @@ export const parseContract = <Schema extends z.ZodTypeAny>(
       fieldErrors: {},
     };
   }
+
   return result.data;
 };

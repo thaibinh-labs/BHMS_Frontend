@@ -37,6 +37,7 @@ export const ConfirmationDialog = ({
   isDone = false,
 }: ConfirmationDialogProps) => {
   const { close, open, isOpen } = useDisclosure();
+
   const cancelButtonRef = React.useRef(null);
   const descriptionId = React.useId();
 

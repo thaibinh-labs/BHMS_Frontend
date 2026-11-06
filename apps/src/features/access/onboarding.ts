@@ -5,6 +5,7 @@ export const getOnboardingRoles = accessApi.roles;
 export { PermissionPicker } from './components/access-common';
 export { PermissionDetails } from './components/permission-details';
 export { PropertyPicker } from './components/property-picker';
+
 export {
   capabilityLabel,
   localCapabilityMetadata,

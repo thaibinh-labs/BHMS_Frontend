@@ -22,29 +22,38 @@ export const auditReadPolicy = {
   retry: retryTransientRead,
   meta: { feedback: 'silent' as const },
 };
+
 export const auditAuthorityError = (error: unknown) =>
   [401, 403, 404].includes((error as ApiError | null)?.status ?? 0);
 
 export const useAuditHistory = (location: AuditLocation, enabled = true) => {
   const { actor } = useSession();
+
   const instance = React.useId();
   const [generation, setGeneration] = React.useState(0);
+
   const search = JSON.stringify([
     location.propertyId,
     location.range,
     location.filters,
   ]);
+
   const request = React.useMemo(() => {
     const [propertyId, range, filters] = JSON.parse(search);
+
     return {
       input: auditLocationFilters({ propertyId, range, filters }),
       generation,
     };
   }, [search, generation]);
+
   const input = request.input;
   const run = `${instance}:${request.generation}:${search}`;
+
   const [view, setView] = React.useState({ run, index: 0 });
+
   const index = view.run === run ? view.index : 0;
+
   const query = useInfiniteQuery({
     ...auditReadPolicy,
     enabled,
@@ -62,6 +71,7 @@ export const useAuditHistory = (location: AuditLocation, enabled = true) => {
     queryKey: auditKeys.filterOptions(actor, location.propertyId),
     queryFn: ({ signal }) => auditApi.filterOptions(signal),
   });
+
   const error = query.error as ApiError | null;
   const denied = auditAuthorityError(error)
     ? error
@@ -73,20 +83,26 @@ export const useAuditHistory = (location: AuditLocation, enabled = true) => {
     !denied && !invalidResponse ? query.data?.pages[index] : undefined;
   const cursorFailed =
     error?.status === 400 && Boolean(auditFieldErrors(error).cursor);
+
   const restart = () => {
     setGeneration((value) => value + 1);
     setView({ run: '', index: 0 });
   };
+
   const next = async () => {
     if (query.isFetching || cursorFailed) return;
+
     if (query.data?.pages[index + 1]) {
       setView({ run, index: index + 1 });
+
       return;
     }
+
     const result = await query.fetchNextPage({ cancelRefetch: false });
     if (!result.isError && result.data?.pages[index + 1])
       setView({ run, index: index + 1 });
   };
+
   return {
     query,
     metadata,

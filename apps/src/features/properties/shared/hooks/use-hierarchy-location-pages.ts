@@ -41,6 +41,7 @@ const useLocationPages = <T extends Building>(
     enabled,
   });
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+
   return {
     ...query,
     items: [...new Map(items.map((item) => [item.id, item])).values()],

@@ -47,6 +47,7 @@ const ActorSearch = ({
   const id = React.useId();
   React.useEffect(() => {
     const timer = setTimeout(() => setDebounced(text), 300);
+
     return () => clearTimeout(timer);
   }, [text]);
   const parsed = auditActorFiltersSchema.safeParse({
@@ -94,6 +95,7 @@ const ActorSearch = ({
       ? query.data?.pages.flatMap((page) => page.items) ?? []
       : [];
   const items = [...new Map(records.map((item) => [item.id, item])).values()];
+
   return (
     <div className="space-y-3">
       <InputField
@@ -179,6 +181,7 @@ const ActorSearch = ({
     </div>
   );
 };
+
 export const AuditActorPicker = ({
   propertyId,
   dates,
@@ -197,6 +200,7 @@ export const AuditActorPicker = ({
   disabled: boolean;
 }) => {
   const [open, setOpen] = React.useState(false);
+
   return (
     <div className="grid min-w-0 gap-2">
       <span id="audit-actor-label" className="text-sm font-medium">

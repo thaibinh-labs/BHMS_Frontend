@@ -3,17 +3,21 @@ import { expect, test, type Page } from './mock-test';
 test.use({ trace: 'off', video: 'off', screenshot: 'off' });
 const P = '10000000-0000-4000-8000-000000000001';
 const target = '00000000-0000-4000-8000-000000000002';
+
 const signIn = async (page: Page, path = '/app', account = 'owner') => {
   await page.goto(path);
   await page.getByLabel('Email', { exact: true }).fill(`${account}@local`);
   await page.getByLabel('Mật khẩu', { exact: true }).fill('demo');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
 };
+
 const nav = async (page: Page) => {
   const trigger = page.getByRole('button', { name: 'Mở điều hướng' });
   if (await trigger.isVisible()) await trigger.click();
+
   return page.getByRole('navigation', { name: 'Điều hướng chính' });
 };
+
 const semantics = async (page: Page, title: string) => {
   await expect(page).toHaveTitle(`${title} | BHMS`);
   await expect(page.getByRole('main')).toHaveCount(1);
@@ -25,6 +29,7 @@ const semantics = async (page: Page, title: string) => {
     ),
   ).toBe(true);
 };
+
 for (const width of [320, 768, 1440]) {
   test(`five unavailable modules retain page semantics and boundaries at ${width}px`, async ({
     page,
@@ -38,6 +43,7 @@ for (const width of [320, 768, 1440]) {
     });
     await signIn(page, '/app', 'cashier');
     await semantics(page, 'Tổng quan và báo cáo');
+
     for (const title of [
       'Người thuê và lưu trú',
       'Hợp đồng và tiền cọc',
@@ -58,6 +64,7 @@ for (const width of [320, 768, 1440]) {
       );
       await expect(page.getByRole('dialog')).toHaveCount(0);
     }
+
     for (const request of requests) {
       expect(
         /^POST \/api\/v1\/users\/(?:login|refresh)$|^GET \/api\/v1\/users\/me$|^GET \/api\/v1\/properties(?:\/[a-f\d-]+(?:\/access)?)?$/.test(
@@ -149,6 +156,7 @@ const pauseWrite = (page: Page, path: string) =>
       http.post(`*${path}`, async () => {
         window.dispatchEvent(new Event('remaining-surface-write'));
         await gate;
+
         return HttpResponse.json(
           { status: 500, code: 'unexpected_error' },
           { status: 500 },

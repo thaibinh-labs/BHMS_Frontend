@@ -27,6 +27,7 @@ import { apiRoutes as routes } from './api-routes';
 const user = '{userId}',
   property = '{propertyId}',
   role = '{roleId}';
+
 // A01-A13, U01-U07 and S01-S06: the public builders are checked against the frozen wire contract.
 const operations = [
   ['get', routes.users.collection, '200'],

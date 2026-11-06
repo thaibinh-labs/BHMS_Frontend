@@ -43,6 +43,7 @@ export const RoomScopeNavigation = ({
     expanded,
     context.can('property.read') && Boolean(expanded),
   );
+
   const scopeLink = (
     label: string,
     nextBuilding?: string,
@@ -58,6 +59,7 @@ export const RoomScopeNavigation = ({
     else params.delete('roomBuildingId');
     if (nextFloor) params.set('roomFloorId', nextFloor);
     else params.delete('roomFloorId');
+
     return (
       <Link
         className="flex min-h-11 min-w-0 items-center rounded-control px-2 text-sm text-primary [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-ring aria-[current=location]:bg-accent aria-[current=location]:font-semibold"
@@ -86,6 +88,7 @@ export const RoomScopeNavigation = ({
       </Link>
     );
   };
+
   const paging = (query: typeof buildings, label: string) => (
     <>
       <QueryState
@@ -113,6 +116,7 @@ export const RoomScopeNavigation = ({
       )}
     </>
   );
+
   return (
     <nav
       aria-label="Vị trí phòng"

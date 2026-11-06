@@ -22,6 +22,7 @@ export const parseCurrentActor = (response: unknown): CurrentActor => {
   const result = currentActorSchema.safeParse(response);
   if (!result.success) throw new Error('Invalid current user response.');
   if (!result.data.isActive) throw new Error('Inactive account.');
+
   return result.data;
 };
 

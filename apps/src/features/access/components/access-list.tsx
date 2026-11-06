@@ -56,6 +56,7 @@ export const AccessList = () => {
         if (value) next.set(name, value);
         else next.delete(name);
         if (name !== 'page') next.delete('page');
+
         return next;
       }),
     [setParams],
@@ -64,6 +65,7 @@ export const AccessList = () => {
   React.useEffect(() => {
     if (search === querySearch) return undefined;
     const timer = window.setTimeout(() => change('q', search), 250);
+
     return () => window.clearTimeout(timer);
   }, [change, querySearch, search]);
   const input = { search: querySearch, page, pageSize: 20 };
@@ -191,6 +193,7 @@ export const AccessList = () => {
       cell: (role: AccessRole) => role.capabilities.length,
     },
   ];
+
   return (
     <AccessPage
       width="fluid"

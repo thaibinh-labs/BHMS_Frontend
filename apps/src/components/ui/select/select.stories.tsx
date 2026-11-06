@@ -11,6 +11,7 @@ import {
 const meta: Meta = { title: 'UI/Select' };
 
 export default meta;
+
 type Story = StoryObj;
 
 export const FieldStates: Story = {

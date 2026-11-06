@@ -19,6 +19,7 @@ beforeEach(() => {
     window.clearTimeout(id),
   );
 });
+
 afterEach(() => vi.restoreAllMocks());
 
 const options = [
@@ -26,9 +27,11 @@ const options = [
   { value: 'b', label: 'Beta', disabled: true },
   { value: 'c', label: 'Charlie' },
 ];
+
 function Example({ infinite = false, disabled = false, error = '' }) {
   const [value, setValue] = useState('a');
   const selection = useRef<WheelPickerHandle<string>>(null);
+
   return (
     <>
       <WheelPickerWrapper>

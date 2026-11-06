@@ -11,6 +11,7 @@ const NotificationPreview = ({
 }: NotificationProps) => {
   const [instance, setInstance] = useState(0);
   const [visible, setVisible] = useState(true);
+
   return (
     <div className="flex max-w-sm flex-col items-start gap-3">
       <Button

@@ -56,6 +56,7 @@ export const accountErrors = (account: AccountDraft): FormErrors => {
     loginIdentifier: account.login,
     displayName: account.name,
   });
+
   if (!result.success)
     for (const issue of result.error.issues) {
       const key = `profile.${issue.path[0]}`;
@@ -72,12 +73,14 @@ export const accountErrors = (account: AccountDraft): FormErrors => {
                 ? 'Nhập email đăng nhập.'
                 : 'Nhập tên hiển thị.';
     }
+
   if (!account.password)
     errors['credentials.initialPassword'] = 'Nhập mật khẩu ban đầu.';
   if (!account.confirmation)
     errors.confirmation = 'Nhập lại mật khẩu để xác nhận.';
   else if (account.password !== account.confirmation)
     errors.confirmation = 'Mật khẩu xác nhận không khớp.';
+
   return errors;
 };
 
@@ -85,6 +88,7 @@ export const reasonErrors = (reason: string): FormErrors => {
   const result = createUserAccountSchema.shape.reason.safeParse(reason);
   if (result.success) return {};
   const issue = result.error.issues[0];
+
   return {
     reason:
       issue.code === 'too_big'
@@ -144,6 +148,7 @@ export const resolveAssignment = (
   )
     problem =
       'Có quyền không phù hợp với phạm vi khu trọ. Kiểm tra lại vai trò và quyền bổ sung.';
+
   return {
     row,
     currentRole,
@@ -170,6 +175,7 @@ export const accessErrors = (
     };
   const errors: FormErrors = {};
   const seen = new Set<string>();
+
   for (const state of assignments) {
     if (state.problem) errors[state.field] = state.problem;
     if (state.row.propertyId && seen.has(state.row.propertyId))
@@ -177,6 +183,7 @@ export const accessErrors = (
         'Khu trọ này đã được phân quyền ở dòng khác.';
     seen.add(state.row.propertyId);
   }
+
   return errors;
 };
 
@@ -188,9 +195,11 @@ export const createErrorFields = (
     Object.entries(fields).map(([path, messages]) => {
       const key = normalizeFieldPath(path);
       const indexed = /^(?:access\.)?assignments\.(\d+)\.(.+)$/.exec(key);
+
       if (indexed) {
         const row = assignments[Number(indexed[1])];
         const field = indexed[2];
+
         return [
           row && (field === 'propertyId' || field === 'roleId')
             ? assignmentField(row.draftId, field)
@@ -198,6 +207,7 @@ export const createErrorFields = (
           messages.join(' '),
         ];
       }
+
       const mapped = key.startsWith('assignments.')
         ? key
         : key === 'displayName'
@@ -209,6 +219,7 @@ export const createErrorFields = (
               : /access|role|property|capabilit/i.test(key)
                 ? 'access.assignments'
                 : key;
+
       return [mapped, messages.join(' ')];
     }),
   );

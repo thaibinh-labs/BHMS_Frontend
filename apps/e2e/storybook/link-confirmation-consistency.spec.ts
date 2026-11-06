@@ -15,6 +15,7 @@ test('link contexts retain discoverability, focus and disabled semantics', async
     page.getByRole('link', { name: 'Linked action', exact: true }),
     page.getByRole('link', { name: 'Table identity', exact: true }),
   ];
+
   for (const control of controls) {
     await page.mouse.move(0, 0);
     await expect(control).toHaveCSS('text-decoration-line', 'none');
@@ -31,6 +32,7 @@ test('link contexts retain discoverability, focus and disabled semantics', async
     expect(
       await control.evaluate((element) => {
         const style = getComputedStyle(element);
+
         return style.boxShadow !== 'none' || style.outlineStyle !== 'none';
       }),
     ).toBe(true);
@@ -40,6 +42,7 @@ test('link contexts retain discoverability, focus and disabled semantics', async
     await page.mouse.up();
     await control.evaluate((element) => (element as HTMLElement).blur());
   }
+
   const selective = page.getByRole('link', { name: /Selective identity/ });
   await selective.hover();
   await expect(selective).toHaveCSS('text-decoration-line', 'none');
@@ -62,11 +65,13 @@ test('link contexts retain discoverability, focus and disabled semantics', async
     'text-decoration-line',
     'none',
   );
+
   for (const name of ['Disabled action', 'Loading action']) {
     await expect(
       page.getByRole('button', { name, exact: true }),
     ).toBeDisabled();
   }
+
   for (const name of ['Disabled linked action', 'Loading linked action']) {
     const control = page.getByRole('link', { name, exact: true });
     await expect(control).toHaveAttribute('aria-disabled', 'true');
@@ -113,11 +118,13 @@ for (const width of [375, 768, 1440]) {
         (element) => element.scrollHeight > element.clientHeight,
       ),
     ).toBe(true);
+
     for (const button of await dialog.getByRole('button').all()) {
       const box = await button.boundingBox();
       expect(box!.height).toBeGreaterThanOrEqual(44);
       expect(box!.width).toBeGreaterThanOrEqual(44);
     }
+
     await cancel.scrollIntoViewIfNeeded();
     await expect(cancel).toBeInViewport({ ratio: 1 });
     await page.screenshot({

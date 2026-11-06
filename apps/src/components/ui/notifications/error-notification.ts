@@ -82,6 +82,7 @@ export const notify = (notification: NotificationInput) =>
 export const normalizeFeedbackError = (error: unknown): ApiError => {
   if (error && typeof error === 'object' && 'kind' in error)
     return error as ApiError;
+
   return toApiError(null, null);
 };
 

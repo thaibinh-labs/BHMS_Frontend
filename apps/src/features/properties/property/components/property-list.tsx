@@ -37,6 +37,7 @@ export const PropertyList = () => {
   );
   const returnTo = `${location.pathname}${location.search}`;
   const getPropertyHref = (item: Property) => propertyHref(item.id, returnTo);
+
   return (
     <PageShell
       breadcrumbCollapse="leading"

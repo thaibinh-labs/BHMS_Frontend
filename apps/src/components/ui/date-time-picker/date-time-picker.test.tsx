@@ -18,6 +18,7 @@ afterEach(() => vi.restoreAllMocks());
 
 const Example = () => {
   const [value, setValue] = useState('2024-02-28T16:45');
+
   return (
     <DateTimePicker
       label="Từ thời điểm"
@@ -115,6 +116,7 @@ test('month and year views browse without committing and allow direct leap-year 
 test('Today preserves time and Now uses the configured timezone across midnight', async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-10-22T18:15:00Z'));
+
   try {
     view(<Example />);
     const user = userEvent.setup();

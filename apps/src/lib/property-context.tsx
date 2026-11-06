@@ -51,13 +51,18 @@ export type PropertyContextValue = {
   navigationSearch?: string;
   isValidating: boolean;
 };
+
 export const PropertyContext = React.createContext<PropertyContextValue | null>(
   null,
 );
+
 export const useOptionalPropertyContext = () =>
   React.useContext(PropertyContext);
+
 export const usePropertyContext = () => {
   const context = useOptionalPropertyContext();
+
   if (!context) throw new Error('Property context is required.');
+
   return context;
 };

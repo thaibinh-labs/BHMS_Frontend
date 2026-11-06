@@ -20,6 +20,14 @@ module.exports = {
   ],
   extends: ['eslint:recommended'],
   plugins: ['check-file'],
+  rules: {
+    'padding-line-between-statements': [
+      'error',
+      { blankLine: 'always', prev: '*', next: 'return' },
+      { blankLine: 'always', prev: '*', next: 'block-like' },
+      { blankLine: 'always', prev: 'block-like', next: '*' },
+    ],
+  },
   overrides: [
     {
       files: ['src/**/*.ts', 'src/**/*.tsx'],
@@ -86,6 +94,7 @@ module.exports = {
           { basePath: __dirname, zones: architectureZones },
         ],
         'import/no-cycle': 'error',
+        'import/newline-after-import': ['error', { count: 1 }],
         // Working trees are used on Windows and Linux; line endings are not an
         // architectural concern and must not hide dependency-boundary failures.
         'linebreak-style': 'off',

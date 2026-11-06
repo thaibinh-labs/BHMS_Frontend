@@ -35,10 +35,12 @@ export const PropertySwitcher = () => {
     queryFn: async ({ signal }) => {
       const first = await getProperties({ page: 1, pageSize: 100 }, signal);
       const items = [...first.items];
+
       for (let page = 2; (page - 1) * 100 < first.totalCount; page++) {
         const next = await getProperties({ page, pageSize: 100 }, signal);
         items.push(...next.items);
       }
+
       return [...new Map(items.map((item) => [item.id, item])).values()];
     },
     enabled: Boolean(actor && context && !fixed && open),
@@ -51,15 +53,18 @@ export const PropertySwitcher = () => {
         : context?.status === 'empty'
           ? 'Chưa có khu trọ'
           : 'Chọn khu trọ';
+
   const choose = (id: string | null) => {
     context?.switchTo(id);
     setOpen(false);
   };
+
   if (fixed) {
     const fixedLabel =
       management.kind === 'directory'
         ? 'Khu trọ được truy cập'
         : 'Quản trị toàn hệ thống';
+
     return (
       <span
         aria-label={`Phạm vi: ${fixedLabel}`}
@@ -70,6 +75,7 @@ export const PropertySwitcher = () => {
       </span>
     );
   }
+
   const selected =
     context?.selection.kind === 'property'
       ? context.selection.propertyId
@@ -80,6 +86,7 @@ export const PropertySwitcher = () => {
     current && !items.some((item) => item.id === current.id)
       ? [current, ...items]
       : items;
+
   return (
     <div className="min-w-0 max-w-full flex-1 sm:max-w-64">
       <Select

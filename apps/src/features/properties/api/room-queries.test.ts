@@ -39,6 +39,7 @@ test('all Room adapters use scoped routes, exact amounts and expected payloads',
   server.use(
     http.get(`*${base}`, ({ request }) => {
       calls.push(new URL(request.url).searchParams.get('status') ?? '');
+
       return HttpResponse.json({
         items: [read],
         totalCount: 1,
@@ -49,6 +50,7 @@ test('all Room adapters use scoped routes, exact amounts and expected payloads',
     http.get(`*${base}/${id}`, () => HttpResponse.json(read)),
     http.post(`*${base}`, async ({ request }) => {
       calls.push(((await request.json()) as typeof item).currentRentalAmount);
+
       return HttpResponse.json(item, { status: 201 });
     }),
     http.put(`*${base}/${id}`, () => HttpResponse.json(item)),
@@ -114,6 +116,7 @@ test('serializes true and omits false using the same normalization as Room keys'
   server.use(
     http.get(`*${base}`, ({ request }) => {
       queries.push(Object.fromEntries(new URL(request.url).searchParams));
+
       return HttpResponse.json(page);
     }),
   );
@@ -148,6 +151,7 @@ test.each([
   { floorId: '' },
 ])('invalid list inputs never reach the transport: %j', async (input) => {
   const get = vi.spyOn(api, 'get');
+
   try {
     await expect(
       roomsApi.list(propertyId, input as RoomListInput),
@@ -165,6 +169,7 @@ test.each([
 ])('invalid writes never reach the transport: %j', async (location) => {
   const post = vi.spyOn(api, 'post');
   const put = vi.spyOn(api, 'put');
+
   try {
     await expect(
       roomsApi.create(propertyId, {
@@ -188,6 +193,7 @@ test('nil route identifiers cannot reach any Room transport', async () => {
   const get = vi.spyOn(api, 'get');
   const post = vi.spyOn(api, 'post');
   const put = vi.spyOn(api, 'put');
+
   try {
     await expect(roomsApi.list(nil, {})).rejects.toThrow();
     await expect(roomsApi.detail(propertyId, nil)).rejects.toThrow();

@@ -55,12 +55,15 @@ afterEach(() => {
 let capturedClient: QueryClient;
 let capturedAuthority: PropertyContextValue;
 let capturedCommand: ReturnType<typeof usePropertyCommand>;
+
 const Capture = () => {
   capturedAuthority = usePropertyContext();
   capturedCommand = usePropertyCommand({ authority: 'property-manage' });
   capturedClient = useQueryClient();
+
   return <PropertiesRoute />;
 };
+
 const mount = async (path: string, role = 'owner') => {
   await createHttpSessionPort().signIn({
     email: `${role}@local`,
@@ -77,6 +80,7 @@ const mount = async (path: string, role = 'owner') => {
     { initialEntries: [path] },
   );
   unmountCurrent = render(<RouterProvider router={router} />).unmount;
+
   return router;
 };
 
@@ -96,12 +100,15 @@ const seed = () =>
     status: 'active',
     version: 1,
   });
+
 const edit = async (kind: 'tòa nhà' | 'tầng') => {
   await userEvent.click(
     await screen.findByRole('button', { name: `Chỉnh sửa ${kind}` }),
   );
+
   return await screen.findByRole('dialog');
 };
+
 test.each(['buildings', 'floors'] as const)(
   '%s filters hide failed cached reads and detail links retain list context',
   async (kind) => {
@@ -186,6 +193,7 @@ test.each(['buildings', 'floors'] as const)(
     const detailLink = section.getByRole('link', {
       name: actionName,
     });
+
     if (kind === 'buildings') {
       expect(
         section.getByRole('button', { name: `${item.code} · ${item.name}` }),
@@ -198,6 +206,7 @@ test.each(['buildings', 'floors'] as const)(
           .getAttribute('href'),
       );
     }
+
     await userEvent.click(detailLink);
     await screen.findByRole('heading', {
       name: `${item.code} · ${item.name}`,
@@ -224,6 +233,7 @@ test('pending Building write blocks duplicate submit and dismissal until authori
         await gate;
         mockBuildings[0].name = 'Committed';
         mockBuildings[0].version++;
+
         return HttpResponse.json(mockBuildings[0]);
       },
     ),
@@ -313,6 +323,7 @@ test('committed Floor save with failed refetch shows one warning and never repea
         writes();
         Object.assign(mockFloors[0], await request.json(), { version: 2 });
         saved = true;
+
         return HttpResponse.json(mockFloors[0]);
       },
     ),
@@ -529,6 +540,7 @@ test('Floor invalid integer/range inputs produce Vietnamese errors without write
   const dialog = within(await screen.findByRole('dialog'));
   await userEvent.type(dialog.getByLabelText('Mã tầng'), 'INVALID');
   await userEvent.type(dialog.getByLabelText('Tên tầng'), 'Invalid order');
+
   for (const value of ['abc', '1.5', '-1', '2147483648']) {
     fireEvent.change(dialog.getByLabelText('Thứ tự hiển thị'), {
       target: { value },
@@ -538,6 +550,7 @@ test('Floor invalid integer/range inputs produce Vietnamese errors without write
     expect(dialog.getByText(/Thứ tự hiển thị phải/)).toBeInTheDocument();
     expect(writes).not.toHaveBeenCalled();
   }
+
   server.events.removeAllListeners();
 });
 
@@ -554,6 +567,7 @@ test.each(createCases)(
         writes();
         const values = (await request.json()) as Record<string, unknown>;
         await gate;
+
         return HttpResponse.json({
           id: crypto.randomUUID(),
           propertyId: p,
@@ -645,11 +659,14 @@ test('stable scoped authorization reads the actor once and invalid/no-op submits
   await mount(buildingPath());
   const dialog = within(await edit('tòa nhà'));
   const reads = vi.fn();
+
   const observe = ({ request }: { request: Request }) => {
     if (new URL(request.url).pathname === apiRoutes.session.currentUser)
       reads();
   };
+
   server.events.on('request:start', observe);
+
   try {
     fireEvent.submit(dialog.getByRole('form', { name: 'Chỉnh sửa tòa nhà' }));
     expect(reads).not.toHaveBeenCalled();
@@ -677,6 +694,7 @@ test('pending authority rejects a Property switch without adopting the old scope
     http.get(`*${apiRoutes.properties.access(p)}`, async () => {
       entered();
       await gate;
+
       return HttpResponse.json(mockPropertyAccess(fixtureActor('Owner').id, p));
     }),
   );

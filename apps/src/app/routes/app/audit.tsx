@@ -5,4 +5,5 @@ import { AuditWorkspace } from '@/features/audit/components/audit-workspace';
 
 const AuditRoute = () =>
   useParams().eventId ? <AuditEventDetail /> : <AuditWorkspace />;
+
 export default AuditRoute;

@@ -13,6 +13,7 @@ const currentIdentitySchema = z.object({
   code: z.string().nullable(),
   name: z.string().nullable(),
 });
+
 export const auditSummarySchema = z.object({
   id: auditIdSchema,
   occurredAtUtc: auditTimestampSchema,
@@ -35,6 +36,7 @@ export const auditSummarySchema = z.object({
   reasonCode: z.string().nullable(),
   workflowReference: z.string().nullable(),
 });
+
 export const auditChangeSchema = z
   .object({
     name: z.string(),
@@ -46,13 +48,16 @@ export const auditChangeSchema = z
     (value) =>
       !value.isRedacted || (value.before === null && value.after === null),
   );
+
 const auditReferenceSchema = z.object({
   type: z.string(),
   id: auditIdSchema,
   propertyId: auditIdSchema.nullable(),
   current: currentIdentitySchema.nullable(),
 });
+
 export type AuditReference = z.infer<typeof auditReferenceSchema>;
+
 export const auditDetailSchema = z
   .object({
     event: auditSummarySchema,
@@ -73,18 +78,22 @@ export const auditDetailSchema = z
   .refine(
     (value) => !value.isBusinessReasonRedacted || value.businessReason === null,
   );
+
 export const auditActorSchema = z.object({
   id: auditIdSchema,
   displayName: z.string(),
   isActive: z.boolean(),
 });
+
 const optionSchema = z.object({ code: z.string(), label: z.string() });
+
 export const auditFilterOptionsSchema = z.object({
   actions: z.array(optionSchema),
   resourceTypes: z.array(optionSchema),
   outcomes: z.array(optionSchema),
   actorKinds: z.array(optionSchema),
 });
+
 export const auditPageSchema = <T extends z.ZodTypeAny>(item: T) =>
   z
     .object({

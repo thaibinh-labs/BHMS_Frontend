@@ -27,10 +27,12 @@ export const useRoomEditorEntry = (propertyId: string, id: string) => {
     setEditor(undefined);
     setError(undefined);
     setOpening(false);
+
     return () => {
       generation.current += 1;
     };
   }, [identity]);
+
   const open = async (mode: 'edit' | 'lifecycle') => {
     if (opening) return;
     lastMode.current = mode;
@@ -38,6 +40,7 @@ export const useRoomEditorEntry = (propertyId: string, id: string) => {
     const expectedIdentity = identity;
     setOpening(true);
     setError(undefined);
+
     try {
       const access = await context.revalidateAuthority();
       if (
@@ -73,6 +76,7 @@ export const useRoomEditorEntry = (propertyId: string, id: string) => {
       if (attempt === generation.current) setOpening(false);
     }
   };
+
   return {
     editor: editor?.identity === identity ? editor : undefined,
     opening,

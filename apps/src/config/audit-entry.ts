@@ -18,6 +18,7 @@ const sourceHref = (source: string | undefined, propertyId: string | null) => {
   const url = new URL(source, 'https://bhms.local');
   const params = new URLSearchParams();
   const workspace = /^\/app\/properties\/[^/]+$/.test(url.pathname);
+
   for (const key of [
     'propertyId',
     'scope',
@@ -28,6 +29,7 @@ const sourceHref = (source: string | undefined, propertyId: string | null) => {
     if (values.length > 1) return undefined;
     if (values.length) params.set(key, values[0]);
   }
+
   return auditReturnTo(`${url.pathname}?${params}`, propertyId);
 };
 

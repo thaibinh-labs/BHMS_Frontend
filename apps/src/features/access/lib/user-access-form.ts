@@ -1,4 +1,5 @@
 import type { UserAccess, UserAccessWrite } from '../api/access-contracts';
+
 export type PanelProps = {
   active?: boolean;
   targetRevision?: string;
@@ -7,6 +8,7 @@ export type PanelProps = {
   onBusyChange?: (busy: boolean) => void;
   onCommitted?: (next: UserAccess) => void;
 };
+
 export const projectUserAccess = (value: UserAccessWrite) => ({
   isGlobalOwner: value.isGlobalOwner,
   assignments: value.isGlobalOwner

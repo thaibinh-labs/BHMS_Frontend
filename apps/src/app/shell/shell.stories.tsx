@@ -9,8 +9,11 @@ import { AppShell } from './app-shell';
 
 const meta: Meta = { title: 'Application/Shell' };
 export default meta;
+
 type Story = StoryObj;
+
 const storySession = createFixtureSessionPort(fixtureActors.Owner);
+
 export const ContextualShell: Story = {
   render: () => (
     <SessionProvider port={storySession}>

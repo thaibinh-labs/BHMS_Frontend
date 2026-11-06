@@ -8,9 +8,12 @@ const required = [
   'BHMS_E2E_BUILDING_ID',
   'BHMS_E2E_FLOOR_ID',
 ];
+
 const missing = required.filter((name) => !process.env[name]);
+
 const ready =
   missing.length === 0 && process.env.BHMS_E2E_DATASET === 'preprovisioned';
+
 const propertyId = process.env.BHMS_E2E_PROPERTY_ID ?? '';
 const buildingId = process.env.BHMS_E2E_BUILDING_ID ?? '';
 const floorId = process.env.BHMS_E2E_FLOOR_ID ?? '';
@@ -94,6 +97,7 @@ test.describe('Authenticated isolated Room location acceptance', () => {
         });
         const collection = `/api/v1/properties/${propertyId}/rooms`;
         const failures = [];
+
         for (const location of [
           { buildingId, floorId: null },
           { buildingId: null, floorId },
@@ -116,7 +120,9 @@ test.describe('Authenticated isolated Room location acceptance', () => {
             });
           }
         }
+
         let conflict;
+
         try {
           await api.get(collection, {
             params: { independentOnly: true, buildingId },
@@ -129,6 +135,7 @@ test.describe('Authenticated isolated Room location acceptance', () => {
             fields: Object.keys(fault.fieldErrors ?? {}),
           };
         }
+
         return {
           total: all.totalCount,
           independentCount: first.totalCount,
@@ -168,10 +175,12 @@ test.describe('Authenticated isolated Room location acceptance', () => {
     expect(result.second).toHaveLength(1);
     expect(result.second[0]).not.toBe(result.first[0].id);
     expect(result.floor).toEqual([{ buildingId, floorId }]);
+
     for (const failure of result.failures) {
       expect(failure.status).toBe(400);
       expect(failure.fields).toContain('FloorId');
     }
+
     expect(result.conflict.status).toBe(400);
     expect(result.conflict.fields).toContain('IndependentOnly');
   });
@@ -182,6 +191,7 @@ test.describe('Authenticated isolated Room location acceptance', () => {
     await signIn(page);
     const code = `LIVE-${Date.now().toString(36).toUpperCase()}`;
     let created: { id: string; version: number } | undefined;
+
     try {
       await page
         .getByRole('button', { name: 'Thêm phòng độc lập', exact: true })
@@ -242,6 +252,7 @@ test.describe('Authenticated isolated Room location acceptance', () => {
           const source = '/src/features/properties/api/room-queries.ts';
           const { roomsApi } = await import(source);
           const room = await roomsApi.detail(propertyId, id);
+
           try {
             await roomsApi.update(propertyId, id, {
               typeLabel: room.typeLabel,
@@ -252,9 +263,11 @@ test.describe('Authenticated isolated Room location acceptance', () => {
               floorId: null,
               version,
             });
+
             return { status: 200 };
           } catch (error) {
             const fault = error as { status: number; code: string };
+
             return { status: fault.status, code: fault.code };
           }
         },

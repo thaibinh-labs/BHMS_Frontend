@@ -14,6 +14,7 @@ import { useSession } from '@/lib/session/session-provider';
 import { useDirtyForm } from '@/lib/unsaved-changes';
 
 import { project } from './property-form-values';
+
 export const usePropertyDialog = ({
   initial,
   mode,
@@ -47,10 +48,12 @@ export const usePropertyDialog = ({
         )
       : context.can('property.manage');
   useDirtyForm(dirty, busy);
+
   const requestClose = () => {
     if (busy) return;
     close();
   };
+
   const title =
     mode === 'edit'
       ? 'Chỉnh sửa khu trọ'
@@ -69,12 +72,15 @@ export const usePropertyDialog = ({
         : { reason, version: snapshot.version },
     );
     if (!input) return;
+
     if (mode === 'lifecycle' && !confirmed) {
       command.setErrors({
         confirmation: 'Xác nhận thao tác trước khi tiếp tục.',
       });
+
       return;
     }
+
     const result = await command.run(() =>
       mode === 'edit'
         ? propertiesApi.update(snapshot.id, propertyUpdateSchema.parse(input))
@@ -95,6 +101,7 @@ export const usePropertyDialog = ({
     setConfirmed(false);
     if (await command.finish()) close();
   };
+
   return {
     values,
     setValues,

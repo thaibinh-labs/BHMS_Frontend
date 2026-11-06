@@ -67,6 +67,7 @@ const createClients = (response: unknown = actor) => {
     get: vi.fn(),
     post: vi.fn().mockResolvedValue(tokenResponse),
   };
+
   return {
     client,
     anonymousClient,
@@ -202,6 +203,7 @@ test('the default port and HTTP 401 retry share the same refresh request', async
     http.post('*/api/v1/users/refresh', async () => {
       refreshStarted();
       await refreshResponse;
+
       return HttpResponse.json({
         ...tokenResponse,
         accessToken: 'rotated-access',

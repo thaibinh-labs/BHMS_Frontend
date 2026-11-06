@@ -64,6 +64,7 @@ export const AccessWorkspace = () => {
   if (/\/access\/members\/[^/]+\/?$/.test(pathname)) return <MemberEditor />;
   if (/\/access\/roles\/[^/]+\/?$/.test(pathname)) return <RoleEditor />;
   if (/\/access\/?$/.test(pathname)) return <AccessList />;
+
   return (
     <AccessPage width="fluid">
       <MissingRecord />

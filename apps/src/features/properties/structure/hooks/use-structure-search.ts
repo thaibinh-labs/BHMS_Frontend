@@ -22,8 +22,11 @@ import {
 
 export const useStructureSearch = () => {
   const [params, setParams] = useSearchParams();
+
   const current = React.useRef(params);
+
   current.current = params;
+
   // Several open branches can finish loading in the same commit. Merge their
   // URL writes before navigating rather than overwriting a sibling's selection.
   const mutate = (
@@ -33,15 +36,20 @@ export const useStructureSearch = () => {
     current.current = update(current.current);
     setParams(current.current, { replace });
   };
+
   const parsed = parseStructureSearch(params);
   const canonical = params.toString() === parsed.params.toString();
   const canonicalSearch = parsed.params.toString();
+
   React.useEffect(() => {
     if (parsed.valid && !canonical)
       setParams(new URLSearchParams(canonicalSearch), { replace: true });
   }, [canonical, parsed.valid, canonicalSearch, setParams]);
+
   const selected = parsed.input.structureBuildingId ?? '';
+
   const buildings = useHierarchyFilters(structureBuildingFilterKeys);
+
   return {
     valid: parsed.valid && canonical,
     malformed: !parsed.valid,
@@ -58,6 +66,7 @@ export const useStructureSearch = () => {
           const next = createSearchParams(
             typeof update === 'function' ? update(projection) : update,
           );
+
           return writeStructureBranchParams(source, id, next);
         }, options?.replace)) as SetURLSearchParams,
     }),
@@ -86,6 +95,7 @@ export const useStructureSearch = () => {
               )!,
             false,
           );
+
         return result;
       }, automatic),
     page: (
@@ -95,6 +105,7 @@ export const useStructureSearch = () => {
       setParams((current) => {
         const next = new URLSearchParams(current);
         next.set(key, String(value));
+
         return next;
       }),
     recover: () =>
@@ -103,6 +114,7 @@ export const useStructureSearch = () => {
         [...structureFilterKeys, ...Object.keys(structureAliases)].forEach(
           (key) => next.delete(key),
         );
+
         return next;
       }),
   };

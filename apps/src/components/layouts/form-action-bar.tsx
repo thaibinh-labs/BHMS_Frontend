@@ -8,6 +8,7 @@ import { ActionReason } from './action-reason';
 import { useElementSize } from './use-element-size';
 
 const stickyBars = new Map<HTMLElement, number>();
+
 const updateScrollInset = () => {
   document.documentElement.style.setProperty(
     '--sticky-form-height',
@@ -51,11 +52,13 @@ export const FormActionBar = ({
     if (placement !== 'sticky' || !element) return;
     stickyBars.set(element, height);
     updateScrollInset();
+
     return () => {
       stickyBars.delete(element);
       updateScrollInset();
     };
   }, [placement, ref, height]);
+
   return (
     <div
       ref={ref}

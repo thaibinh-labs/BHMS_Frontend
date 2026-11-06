@@ -14,6 +14,7 @@ const UsersRoute = () => {
   const { userId } = useParams();
   const { actor } = useSession();
   const create = /^\/app\/users\/new\/?$/.test(useLocation().pathname);
+
   return (
     <AdministrationRoute routeId="users">
       {userId && !uuidSchema.safeParse(userId).success ? (
@@ -43,4 +44,5 @@ const UsersRoute = () => {
     </AdministrationRoute>
   );
 };
+
 export default UsersRoute;

@@ -19,6 +19,7 @@ export type SessionHttpClient = {
 };
 
 const anonymousApi = createHttpClient();
+
 const createTokenRefresher = (client: SessionHttpClient) => {
   let refreshInFlight: Promise<string | null> | null = null;
 
@@ -41,10 +42,12 @@ const createTokenRefresher = (client: SessionHttpClient) => {
         if (sessionChanged) return null;
         const refreshedTokens = normalizeBearerTokens(response);
         tokenStore.write(refreshedTokens);
+
         return refreshedTokens.accessToken;
       })
       .catch(() => {
         if (!sessionChanged) tokenStore.clear();
+
         return null;
       })
       .finally(() => {
@@ -76,12 +79,14 @@ export const createHttpSessionPort = (
 
   const loadCurrentActor = async () => {
     let response: unknown;
+
     try {
       response = await client.get<unknown>(apiRoutes.session.currentUser);
     } catch (error) {
       if ((error as { status?: number }).status === 401) tokenStore.clear();
       throw error;
     }
+
     try {
       return parseCurrentActor(response);
     } catch (error) {
@@ -93,6 +98,7 @@ export const createHttpSessionPort = (
   return {
     restore: async () => {
       if (!tokenStore.read()) return null;
+
       return loadCurrentActor();
     },
     getCurrentActor: loadCurrentActor,
@@ -103,6 +109,7 @@ export const createHttpSessionPort = (
           input,
         );
         tokenStore.write(normalizeBearerTokens(response));
+
         return await loadCurrentActor();
       } catch (error) {
         tokenStore.clear();
@@ -111,6 +118,7 @@ export const createHttpSessionPort = (
     },
     refresh: async () => {
       const token = await refreshToken();
+
       return token ? loadCurrentActor() : null;
     },
     signOut: async () => {

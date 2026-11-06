@@ -5,13 +5,17 @@ import { DataTable } from './data-table';
 import { OperationalFilters } from './operational-filters';
 import { StatusBadge } from './status-badge';
 import { TableDetailLink } from './table-detail-link';
+
 const rows = [
   { id: 'room-101', code: 'P-101', name: 'Phòng 101', status: 'Sẵn sàng' },
   { id: 'room-102', code: 'P-102', name: 'Phòng 102', status: 'Đang sử dụng' },
 ];
+
 const meta: Meta = { title: 'Data display/DataTable' };
 export default meta;
+
 type Story = StoryObj;
+
 export const OperationalList: Story = {
   render: () => (
     <div className="space-y-4 p-6">
@@ -50,6 +54,7 @@ export const OperationalList: Story = {
     </div>
   ),
 };
+
 export const DataStates: Story = {
   render: () => (
     <div className="grid gap-4 p-6">
@@ -64,6 +69,7 @@ export const DataStates: Story = {
 export const PaginationBoundaries: Story = {
   render: function PaginationExample() {
     const [page, setPage] = useState(1);
+
     return (
       <div className="p-6">
         <DataTable

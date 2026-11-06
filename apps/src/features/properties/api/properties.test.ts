@@ -34,6 +34,7 @@ test('wrong Property access never replaces a valid cached document or exposes th
   });
   const queryKey = hierarchyKeys.access(actor, propertyId);
   client.setQueryData(queryKey, access);
+
   try {
     await expect(
       client.fetchQuery({

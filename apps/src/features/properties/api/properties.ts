@@ -25,6 +25,7 @@ export const getProperties = async (
       signal,
     }),
   );
+
 export const getProperty = async (propertyId: string, signal?: AbortSignal) =>
   parseHierarchy(
     propertySchema,

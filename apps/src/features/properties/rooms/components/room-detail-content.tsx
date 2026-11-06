@@ -23,6 +23,7 @@ export const RoomDetailContent = ({
   returnTo?: string;
 }) => {
   const propertyId = item.propertyId;
+
   return (
     <div className="space-y-section">
       <HierarchyDetailSection title="Thông tin phòng">

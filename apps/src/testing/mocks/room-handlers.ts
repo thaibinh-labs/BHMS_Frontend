@@ -31,9 +31,11 @@ export const createRoomHandlers = (
   ): never => {
     throw { status, code, errors };
   };
+
   const execute = async (work: () => unknown | Promise<unknown>) => {
     try {
       const data = await work();
+
       return data instanceof HttpResponse
         ? data
         : HttpResponse.json(data as JsonBodyType);
@@ -43,6 +45,7 @@ export const createRoomHandlers = (
         code?: string;
         errors?: Record<string, string[]>;
       };
+
       return HttpResponse.json(
         {
           title: 'Không thể hoàn tất yêu cầu.',
@@ -53,6 +56,7 @@ export const createRoomHandlers = (
       );
     }
   };
+
   const authorize = (request: Request, propertyId: string, write: boolean) => {
     const role = authenticate(request);
     if (!role) return fail(401, 'authentication_required');
@@ -66,6 +70,7 @@ export const createRoomHandlers = (
     )
       return fail(403, 'forbidden');
   };
+
   const validate = <S extends z.ZodTypeAny>(
     schema: S,
     input: unknown,
@@ -86,11 +91,14 @@ export const createRoomHandlers = (
           ]),
         ),
       );
+
     return result.data;
   };
+
   const target = (propertyId: string, id: string) =>
     mockRooms.find((r) => r.propertyId === propertyId && r.id === id) ??
     fail(404, 'resource_not_found');
+
   const branch = (
     propertyId: string,
     buildingId: string | null,
@@ -117,10 +125,12 @@ export const createRoomHandlers = (
     )
       fail(409, 'lifecycle_conflict');
   };
+
   const enrich = (room: RoomMutationResult) => {
     const p = mockProperties.find((p) => p.id === room.propertyId)!;
     const b = mockBuildings.find((b) => b.id === room.buildingId);
     const f = mockFloors.find((f) => f.id === room.floorId);
+
     return {
       ...room,
       propertyCode: p.code,
@@ -132,6 +142,7 @@ export const createRoomHandlers = (
       currentOccupantCount: null,
     };
   };
+
   return [
     http.get(
       `*${apiRoutes.rooms.collection(':propertyId')}`,
@@ -142,6 +153,7 @@ export const createRoomHandlers = (
           const url = new URL(request.url);
           const raw = Object.fromEntries(url.searchParams);
           const booleans: Record<string, boolean> = {};
+
           for (const key of ['availableOnly', 'independentOnly']) {
             if (!url.searchParams.has(key)) continue;
             if (
@@ -151,6 +163,7 @@ export const createRoomHandlers = (
               fail(400, 'validation_failed');
             booleans[key] = raw[key].toLowerCase() === 'true';
           }
+
           const input = validate(roomListInputSchema, {
             ...raw,
             ...booleans,
@@ -183,6 +196,7 @@ export const createRoomHandlers = (
           );
           const page = input.page ?? 1;
           const pageSize = input.pageSize ?? 20;
+
           return {
             items: items
               .slice((page - 1) * pageSize, page * pageSize)
@@ -199,6 +213,7 @@ export const createRoomHandlers = (
         execute(() => {
           const p = String(params.propertyId);
           authorize(request, p, false);
+
           return enrich(target(p, String(params.roomId)));
         }),
     ),
@@ -225,6 +240,7 @@ export const createRoomHandlers = (
             version: 1,
           };
           mockRooms.push(room);
+
           return HttpResponse.json(room, { status: 201 });
         }),
     ),
@@ -239,6 +255,7 @@ export const createRoomHandlers = (
           if (room.version !== input.version) fail(409, 'concurrency_conflict');
           branch(p, input.buildingId, input.floorId);
           Object.assign(room, input, { version: room.version + 1 });
+
           return room;
         }),
     ),
@@ -262,6 +279,7 @@ export const createRoomHandlers = (
               branch(p, room.buildingId, room.floorId);
             room.status = action === 'deactivate' ? 'inactive' : 'available';
             room.version++;
+
             return room;
           }),
       ),

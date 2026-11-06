@@ -98,6 +98,7 @@ export const HierarchyFilters = ({
         )}
       </div>
     );
+
   return (
     <div
       role="group"

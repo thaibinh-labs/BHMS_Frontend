@@ -42,17 +42,23 @@ beforeAll(() =>
   ),
 );
 afterAll(() => vi.stubGlobal('Request', NativeRequest));
+
 const mount = async (path: string, account = 'owner') => {
   let client!: QueryClient;
   let context!: PropertyContextValue;
+
   const CaptureClient = () => {
     client = useQueryClient();
+
     return null;
   };
+
   const CaptureContext = () => {
     context = usePropertyContext();
+
     return null;
   };
+
   await createHttpSessionPort().signIn({
     email: `${account}@local`,
     password: 'demo',
@@ -86,8 +92,10 @@ const mount = async (path: string, account = 'owner') => {
       <RouterProvider router={router} />
     </>,
   ).unmount;
+
   return { router, user: userEvent.setup(), client, getContext: () => context };
 };
+
 beforeEach(() => {
   resetMockSession();
   resetAccessFixtures();
@@ -217,6 +225,7 @@ test('global replacement preserves every untouched assignment and loaded revisio
   server.use(
     http.put(`*/api/v1/users/${manager}/access`, async ({ request }) => {
       payload = await request.json();
+
       return HttpResponse.json({
         ...before,
         ...(payload as object),
@@ -301,6 +310,7 @@ test('role footer disables during save and accepts the successful baseline', asy
       async ({ request }) => {
         const input = (await request.json()) as { capabilities: string[] };
         await gate;
+
         return HttpResponse.json({
           ...mockRoles.find((role) => role.id === fixtureIds.localRole)!,
           capabilities: input.capabilities,
@@ -338,6 +348,7 @@ test('RoleEditor preserves the conflicted draft and blocks replay after notifica
   server.use(
     http.put(`*/api/v1/properties/${P}/roles/${fixtureIds.localRole}`, () => {
       writes += 1;
+
       return HttpResponse.json(
         { code: 'concurrency_conflict' },
         { status: 409 },
@@ -378,6 +389,7 @@ test('delegated member conflict preserves draft and never resubmits without reco
   server.use(
     http.put(`*/api/v1/properties/${P}/users/${manager}/access`, () => {
       writes += 1;
+
       return HttpResponse.json(
         { code: 'concurrency_conflict', title: 'Different server wording' },
         { status: 409 },
@@ -470,6 +482,7 @@ test('delegates create a local role without requesting the Owner capability cata
   server.use(
     http.get('*/api/v1/access/capabilities', () => {
       catalog++;
+
       return HttpResponse.json([], { status: 403 });
     }),
   );
@@ -509,6 +522,7 @@ test('protected Owner is entirely read-only and cannot submit a write', async ()
   server.use(
     http.put(`*/api/v1/roles/${fixtureIds.ownerRole}`, () => {
       writes++;
+
       return new HttpResponse(null, { status: 500 });
     }),
   );
@@ -529,6 +543,7 @@ test('late obsolete Property access cannot overwrite the current URL selection',
   server.use(
     http.get(`*/api/v1/properties/${P}/access`, async () => {
       await delay(200);
+
       return HttpResponse.json({
         propertyId: P,
         roleId: managerRole,
@@ -629,6 +644,7 @@ test('member editor rejects unreadable role assignments before a write', async (
   server.use(
     http.put(`*/api/v1/properties/${P}/users/${manager}/access`, () => {
       writes++;
+
       return new HttpResponse(null, { status: 500 });
     }),
   );
@@ -752,16 +768,19 @@ test.each(['role', 'member'] as const)(
     server.use(
       http.get('*/api/v1/users/me', () => {
         authorityReads.actor++;
+
         return HttpResponse.json(fixtureActors.Delegate);
       }),
       http.get(`*/api/v1/properties/${P}/access`, () => {
         authorityReads.access++;
+
         return HttpResponse.json(
           mockPropertyAccess(fixtureActors.Delegate.id, P),
         );
       }),
       http.put(`*${endpoint}`, () => {
         writes++;
+
         return new HttpResponse(null, { status: 500 });
       }),
     );
@@ -845,6 +864,7 @@ test.each(['role', 'member', 'user'] as const)(
     server.use(
       http.put('*/api/v1/*', () => {
         writes++;
+
         return new HttpResponse(null, { status: 500 });
       }),
     );
@@ -930,16 +950,19 @@ test('role API field validation uses one notification and an associated inline m
   server.use(
     http.get('*/api/v1/users/me', () => {
       reads.actor++;
+
       return HttpResponse.json(fixtureActors.Delegate);
     }),
     http.get(`*/api/v1/properties/${P}/access`, () => {
       reads.access++;
+
       return HttpResponse.json(
         mockPropertyAccess(fixtureActors.Delegate.id, P),
       );
     }),
     http.post(`*/api/v1/properties/${P}/roles`, () => {
       readsAtWrite = { ...reads };
+
       return HttpResponse.json(
         {
           title: 'Validation',
@@ -1010,6 +1033,7 @@ test('an initial authority rejection stays blocked until the editor is reopened'
   server.use(
     http.get(`*/api/v1/properties/${P}/access`, () => {
       reads++;
+
       return reads > 1 && deny
         ? HttpResponse.json({ code: 'forbidden' }, { status: 403 })
         : HttpResponse.json(mockPropertyAccess(fixtureActors.Delegate.id, P));
@@ -1061,6 +1085,7 @@ test.each(['property', 'revision'] as const)(
     server.use(
       http.get(`*/api/v1/properties/${P}/access`, () => {
         authorityReads++;
+
         return HttpResponse.json({
           ...mockPropertyAccess(fixtureActors.Delegate.id, P),
           ...(invalid === 'property'
@@ -1070,6 +1095,7 @@ test.each(['property', 'revision'] as const)(
       }),
       http.put(`*/api/v1/properties/${P}/roles/${fixtureIds.localRole}`, () => {
         writes++;
+
         return new HttpResponse(null, { status: 500 });
       }),
     );
@@ -1110,6 +1136,7 @@ test('a scoped authority read completed after a Property switch cannot update ei
     http.get(`*/api/v1/properties/${P}/access`, async () => {
       started();
       await response;
+
       return HttpResponse.json({
         ...mockPropertyAccess(fixtureActors.Owner.id, P),
         roleName: 'Obsolete authority response',
@@ -1153,20 +1180,24 @@ test('Owner toggles preserve all saved assignments and return to an unchanged fo
     name: 'Owner toàn hệ thống',
   });
   await waitFor(() => expect(owner).toBeEnabled());
+
   for (let round = 0; round < 2; round++) {
     await user.click(owner);
     expect(
       screen.queryByRole('group', { name: 'Khu trọ 1' }),
     ).not.toBeInTheDocument();
     await user.click(owner);
+
     for (const [index, assignment] of before.assignments.entries()) {
       const row = screen.getByRole('group', { name: `Khu trọ ${index + 1}` });
       expect(within(row).getByLabelText('Vai trò')).toHaveTextContent(
         mockRoles.find((role) => role.id === assignment.roleId)!.name,
       );
     }
+
     expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
   }
+
   expect(mockAccess[manager]).toEqual(before);
 });
 
@@ -1183,6 +1214,7 @@ test('Owner toggles preserve unsaved grants, added rows and removed properties',
   );
   await user.click(screen.getByRole('button', { name: 'Gỡ khu trọ 2' }));
   await user.click(screen.getByRole('button', { name: 'Thêm khu trọ' }));
+
   for (let round = 0; round < 2; round++) {
     await user.click(owner);
     await user.click(owner);
@@ -1197,6 +1229,7 @@ test('Owner toggles preserve unsaved grants, added rows and removed properties',
     );
     expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeEnabled();
   }
+
   expect(mockAccess[manager]).toEqual(before);
 });
 
@@ -1238,6 +1271,7 @@ test('property removal updates only the draft and one save confirmation controls
   server.use(
     http.put(`*/api/v1/users/${manager}/access`, async ({ request }) => {
       writes++;
+
       return HttpResponse.json({
         ...before,
         ...((await request.json()) as object),
@@ -1346,6 +1380,7 @@ test('role changes recalculate both sections and confirm once while save dismiss
       writes++;
       const payload = await request.json();
       await gate;
+
       return HttpResponse.json({
         ...mockAccess[manager],
         ...(payload as object),
@@ -1381,6 +1416,7 @@ test('failed Owner save retains assignments and Cancel restores the saved baseli
   server.use(
     http.put(`*/api/v1/users/${manager}/access`, async ({ request }) => {
       writes(await request.json());
+
       return HttpResponse.json(
         {
           title: 'Invalid change',

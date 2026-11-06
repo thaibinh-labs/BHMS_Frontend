@@ -22,7 +22,9 @@ const AppRoot = () => (
 const ConnectedShell = () => {
   const [passwordOpen, setPasswordOpen] = React.useState(false);
   const accountTriggerRef = React.useRef<HTMLButtonElement>(null);
+
   const { actor } = useSession();
+
   return (
     <AppShell
       propertySwitcher={<PropertySwitcher />}

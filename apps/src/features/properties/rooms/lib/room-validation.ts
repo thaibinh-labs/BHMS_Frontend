@@ -14,6 +14,7 @@ export const projectRoomNumbers = (value: {
   const rent = roomRentSchema.safeParse(value.currentRentalAmount.trim());
   const area = roomAreaSchema.safeParse(value.area.trim() || null);
   const capacity = integerSchema.safeParse(value.capacity.trim());
+
   return {
     currentRentalAmount: rent.success ? rent.data : value.currentRentalAmount,
     area: area.success
@@ -39,8 +40,10 @@ const names: Record<string, string> = {
   reason: 'Lý do',
   version: 'Phiên bản dữ liệu',
 };
+
 export const roomFieldName = (field: string) => {
   const key = normalizeFieldPath(field).split('.').pop()?.toLowerCase() ?? '';
+
   return (
     (
       {
@@ -53,6 +56,7 @@ export const roomFieldName = (field: string) => {
     )[key] ?? key
   );
 };
+
 export const roomFieldError = (field: string, message: string) => {
   if (field.toLowerCase() === 'independentonly')
     return 'Không thể lọc phòng độc lập cùng tòa nhà hoặc tầng.';
@@ -66,6 +70,7 @@ export const roomFieldError = (field: string, message: string) => {
     return `${name} đã được sử dụng trong khu trọ này.`;
   if (/required|must not be empty|bắt buộc/i.test(message))
     return `${name} là bắt buộc.`;
+
   return `${name} không hợp lệ. Vui lòng kiểm tra lại.`;
 };
 
@@ -76,10 +81,12 @@ export const roomFieldErrors = (
   const result = Object.fromEntries(
     Object.entries(errors).map(([field, messages]) => {
       const name = roomFieldName(field);
+
       return [name, roomFieldError(name, messages.join(' '))];
     }),
   );
   if (code === 'duplicate_resource')
     result.code = 'Mã phòng đã được sử dụng trong khu trọ này.';
+
   return result;
 };

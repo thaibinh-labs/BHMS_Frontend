@@ -72,6 +72,7 @@ export const AssignmentRow = ({
       role: undefined,
       extraCapabilities: [],
     });
+
   return (
     <section
       aria-labelledby={`${uniqueId}-title`}

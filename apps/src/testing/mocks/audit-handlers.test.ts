@@ -11,6 +11,7 @@ const owner: AuditMockReader = {
   hasGlobalAccess: true,
   propertyIds: [fixtureIds.propertyA, fixtureIds.propertyB],
 };
+
 const staff: AuditMockReader = {
   ...owner,
   id: 'audit-only-reader',
@@ -38,6 +39,7 @@ test('synthetic audit-only scope excludes global/Q and retains inactive historic
     auditApi.detail(auditFixtureDetails[0].event.id),
   ).rejects.toMatchObject({ status: 404 });
 });
+
 test('event cursors preserve effective dates and bind reader, revision, purpose, and current scope', async () => {
   let reader = { ...staff };
   server.use(...createAuditHandlers(() => reader));
@@ -70,6 +72,7 @@ test('event cursors preserve effective dates and bind reader, revision, purpose,
     auditApi.list({ cursor: first.nextCursor! }),
   ).rejects.toMatchObject({ status: 404 });
 });
+
 test('exact resources include older history and unknown historical codes are searchable', async () => {
   server.use(...createAuditHandlers(() => owner));
   const resource = await auditApi.list({
@@ -84,6 +87,7 @@ test('exact resources include older history and unknown historical codes are sea
   expect(unknown.items).toHaveLength(1);
   expect((await auditApi.list({ action: 'NeverRecorded' })).items).toEqual([]);
 });
+
 test('synthetic detail demonstrates redaction and stale/unauthenticated failures without payload fallback', async () => {
   server.use(...createAuditHandlers(() => staff));
   const detail = await auditApi.detail(auditFixtureDetails[1].event.id, {
@@ -117,6 +121,7 @@ test('synthetic masking clears neutral references together with hidden values', 
       current: { code: null, name: 'Must remain hidden' },
     },
   ];
+
   try {
     server.use(...createAuditHandlers(() => staff));
     const detail = await auditApi.detail(record.event.id, {

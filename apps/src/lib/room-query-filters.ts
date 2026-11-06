@@ -20,5 +20,6 @@ export const normalizeRoomQueryFilters = (
     filters.independentOnly === undefined
   )
     delete filters.independentOnly;
+
   return filters;
 };

@@ -24,6 +24,7 @@ const scopeAndDates = {
   fromUtc: auditTimestampSchema.optional(),
   toUtc: auditTimestampSchema.optional(),
 };
+
 const validateDates = (
   value: { fromUtc?: string; toUtc?: string },
   ctx: z.RefinementCtx,
@@ -140,6 +141,7 @@ export const auditFieldErrors = (error: Pick<ApiError, 'fieldErrors'>) =>
         fields.find((field) => field.toLowerCase() === leaf.toLowerCase()) ??
         key;
       result[field] = [...(result[field] ?? []), ...messages];
+
       return result;
     },
     {},

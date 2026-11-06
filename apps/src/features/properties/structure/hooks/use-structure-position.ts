@@ -6,13 +6,17 @@ import { useSession } from '@/lib/session/session-provider';
 
 type Saved = { top: number; focus?: string };
 type Cache = { owner: string; entries: Map<string, Saved> };
+
 const caches = new WeakMap<QueryClient, Cache>();
 
 export const useStructurePosition = (ready: boolean) => {
   const client = useQueryClient();
+
   const { actor } = useSession();
   const location = useLocation();
+
   const owner = `${actor?.id}:${actor?.accessVersion}`;
+
   if (!caches.has(client)) {
     const cache = { owner, entries: new Map<string, Saved>() };
     caches.set(client, cache);
@@ -31,18 +35,22 @@ export const useStructurePosition = (ready: boolean) => {
         cache.entries.clear();
     });
   }
+
   const cache = caches.get(client)!;
   const params = new URLSearchParams(location.search);
   params.sort();
   const key = `${location.pathname}?${params}`;
+
   const root = React.useRef<HTMLDivElement>(null);
   const restored = React.useRef<string>();
+
   React.useLayoutEffect(() => {
     if (cache.owner !== owner) {
       cache.owner = owner;
       cache.entries.clear();
     }
   }, [cache, owner]);
+
   const capture = React.useCallback(() => {
     if (
       !root.current ||
@@ -65,7 +73,9 @@ export const useStructurePosition = (ready: boolean) => {
     while (cache.entries.size > 20)
       cache.entries.delete(cache.entries.keys().next().value!);
   }, [cache, key, owner]);
+
   React.useLayoutEffect(() => () => capture(), [capture]);
+
   React.useLayoutEffect(() => {
     if (
       !ready ||
@@ -74,10 +84,13 @@ export const useStructurePosition = (ready: boolean) => {
     )
       return;
     const saved = cache.entries.get(key);
+
     if (!saved) {
       restored.current = key;
+
       return;
     }
+
     const frame = window.requestAnimationFrame(() => {
       restored.current = key;
       const target =
@@ -92,7 +105,9 @@ export const useStructurePosition = (ready: boolean) => {
       (document.scrollingElement ?? document.documentElement).scrollTop =
         saved.top;
     });
+
     return () => window.cancelAnimationFrame(frame);
   }, [cache, key, ready]);
+
   return { root, capture };
 };

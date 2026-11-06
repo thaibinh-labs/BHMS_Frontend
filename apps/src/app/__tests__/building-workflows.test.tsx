@@ -20,6 +20,7 @@ import { server } from '@/testing/mocks/server';
 import { render, screen, userEvent, waitFor } from '@/testing/test-utils';
 
 const NativeRequest = globalThis.Request;
+
 beforeAll(() =>
   vi.stubGlobal(
     'Request',
@@ -30,7 +31,9 @@ beforeAll(() =>
     },
   ),
 );
+
 afterAll(() => vi.stubGlobal('Request', NativeRequest));
+
 beforeEach(() => {
   useNotifications.setState(useNotifications.getInitialState(), true);
   resetMockSession();
@@ -38,11 +41,14 @@ beforeEach(() => {
   tokenStore.clear();
   sessionStorage.clear();
 });
+
 let unmountCurrent: (() => void) | undefined;
+
 afterEach(() => {
   unmountCurrent?.();
   tokenStore.clear();
 });
+
 const mount = async (path: string, role = 'owner') => {
   await createHttpSessionPort().signIn({
     email: `${role}@local`,
@@ -59,17 +65,22 @@ const mount = async (path: string, role = 'owner') => {
     { initialEntries: [path] },
   );
   unmountCurrent = render(<RouterProvider router={router} />).unmount;
+
   return router;
 };
 
 const p = fixtureIds.propertyA;
+
 const path = () =>
   `/app/properties/${p}/buildings/${mockBuildings[0].id}?propertyId=${p}`;
+
 const createPath = (id = p) =>
   `/app/properties/${id}/buildings/new?propertyId=${id}`;
+
 const openAction = async (name: string) => {
   await screen.findByRole('button', { name: 'Chỉnh sửa tòa nhà' });
   const direct = screen.queryByRole('button', { name });
+
   if (direct) await userEvent.click(direct);
   else {
     await userEvent.click(
@@ -78,6 +89,7 @@ const openAction = async (name: string) => {
     await userEvent.click(await screen.findByRole('menuitem', { name }));
   }
 };
+
 test('Building creation validates locally, preserves duplicate code and navigates after scoped success', async () => {
   const router = await mount(createPath(), 'manager');
   await userEvent.click(
@@ -109,6 +121,7 @@ test('Building creation validates locally, preserves duplicate code and navigate
     name: 'New building',
   });
 });
+
 test('Building code uniqueness is scoped to Property', async () => {
   const router = await mount(createPath(fixtureIds.propertyB));
   await userEvent.type(await screen.findByLabelText('Mã tòa nhà'), 'B1');
@@ -119,6 +132,7 @@ test('Building code uniqueness is scoped to Property', async () => {
   );
   expect(mockBuildings[1].propertyId).toBe(fixtureIds.propertyB);
 });
+
 test('inactive Property retains Building reads and blocks creation', async () => {
   mockProperties[0].status = 'inactive';
   await mount(createPath());
@@ -127,6 +141,7 @@ test('inactive Property retains Building reads and blocks creation', async () =>
   ).toBeDisabled();
   expect(mockBuildings).toHaveLength(1);
 });
+
 test('stale Building edit retains draft and immutable code without a recovery panel', async () => {
   await mount(path());
   await openAction('Chỉnh sửa tòa nhà');
@@ -159,6 +174,7 @@ test('stale Building edit retains draft and immutable code without a recovery pa
     expect(reopened.getByLabelText('Tên tòa nhà')).toHaveValue('Other editor'),
   );
 });
+
 test('active Floor blocks Building deactivation without cascading or losing reason', async () => {
   const building = mockBuildings[0];
   mockFloors.push({
@@ -182,6 +198,7 @@ test('active Floor blocks Building deactivation without cascading or losing reas
   expect(mockBuildings[0].status).toBe('active');
   expect(mockFloors[0].status).toBe('active');
 });
+
 test('cross-Property response identity is rejected before facts or commands render', async () => {
   server.use(
     http.get(
@@ -220,6 +237,7 @@ test('inactive Building can be edited and lifecycle transitions accept current v
     status: 'inactive',
     version: 2,
   });
+
   for (const name of ['Kích hoạt lại tòa nhà', 'Ngưng hoạt động tòa nhà']) {
     await openAction(name);
     const transition = within(await screen.findByRole('dialog'));
@@ -230,5 +248,6 @@ test('inactive Building can be edited and lifecycle transitions accept current v
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
   }
+
   expect(mockBuildings[0]).toMatchObject({ status: 'inactive', version: 4 });
 });

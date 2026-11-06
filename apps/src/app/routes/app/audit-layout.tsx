@@ -11,4 +11,5 @@ const AuditLayout = () => (
     </AuditInvestigationProvider>
   </AdministrationRoute>
 );
+
 export default AuditLayout;

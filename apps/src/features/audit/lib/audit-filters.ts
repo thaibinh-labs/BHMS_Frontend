@@ -36,6 +36,7 @@ export type AuditDraft = {
   workflowReference: string;
   limit: string;
 };
+
 export const auditActorDates = (draft: AuditDraft, now = new Date()) => {
   if (draft.period === 'custom')
     return {
@@ -47,8 +48,10 @@ export const auditActorDates = (draft: AuditDraft, now = new Date()) => {
       fromUtc: new Date(now.getTime() - 30 * 86400000).toISOString(),
       toUtc: now.toISOString(),
     };
+
   return {};
 };
+
 export const auditDraft = (location: AuditLocation): AuditDraft => ({
   period: location.range,
   from: localAuditDate(location.filters.fromUtc),
@@ -63,6 +66,7 @@ export const auditDraft = (location: AuditLocation): AuditDraft => ({
   workflowReference: location.filters.workflowReference ?? '',
   limit: String(location.filters.limit ?? 50),
 });
+
 export const auditDraftLocation = (
   draft: AuditDraft,
   propertyId: string | null,
@@ -110,8 +114,10 @@ export const auditDraftLocation = (
           'Chọn tài nguyên cụ thể hoặc nhập mã luồng để xem toàn bộ lịch sử.',
       },
     ]);
+
   return { propertyId, filters, range };
 };
+
 export const auditEntryFilters = (location: AuditLocation): AuditLocation => ({
   propertyId: location.propertyId,
   range: location.range,

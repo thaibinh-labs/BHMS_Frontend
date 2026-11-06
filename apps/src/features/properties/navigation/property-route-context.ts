@@ -2,6 +2,7 @@ import { uuidSchema } from '@/lib/api-contracts';
 import { structureFilterKeys } from '@/lib/property-workspace-search';
 
 export const propertyRoot = '/app/properties';
+
 type SelectedPropertyTarget =
   | { target: 'property-detail' }
   | { target: 'room-list' | 'room-create' }
@@ -77,16 +78,20 @@ export const propertyRouteContext = (
     canonical: params.has('propertyId'),
   } as const;
   if (segments.length === 1) return { ...selected, target: 'property-detail' };
+
   if (buildingSegment === 'rooms') {
     if (segments.length === 2) return { ...selected, target: 'room-list' };
+
     return buildingId === 'new'
       ? { ...selected, target: 'room-create' }
       : { ...selected, target: 'room-detail', roomId: buildingId };
   }
+
   if (segments.length === 3)
     return buildingId === 'new'
       ? { ...selected, target: 'building-create' }
       : { ...selected, target: 'building-detail', buildingId };
+
   return floorId === 'new'
     ? { ...selected, target: 'floor-create', buildingId }
     : { ...selected, target: 'floor-detail', buildingId, floorId };

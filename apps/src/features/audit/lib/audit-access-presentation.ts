@@ -52,11 +52,13 @@ const keyFor = (type: string, id: string, propertyId: string | null) =>
 
 const indexAuditReferences = (references: readonly AuditReference[]) => {
   const index = new Map<string, AuditReference | null>();
+
   for (const reference of references) {
     const key = keyFor(reference.type, reference.id, reference.propertyId);
     // Ambiguous context must fall back to its recorded ID rather than a guessed name.
     index.set(key, index.has(key) ? null : reference);
   }
+
   return index;
 };
 
@@ -67,6 +69,7 @@ const id = (value: string) =>
 
 const keys = (value: string) => {
   const items = value === '' ? [] : value.split(',');
+
   return items.every((item) => /^[a-z0-9._-]+$/i.test(item))
     ? items
     : undefined;
@@ -81,6 +84,7 @@ const kindFor = (event: AuditSummary, name: string): Kind | undefined => {
   )
     return undefined;
   const global = event.property === null;
+
   if (event.resource.type === 'User') {
     if (
       global &&
@@ -88,10 +92,12 @@ const kindFor = (event: AuditSummary, name: string): Kind | undefined => {
       name === 'Assignments'
     )
       return 'assignments';
+
     if (!global && event.action === 'access.property.replace') {
       if (name === 'RoleId') return 'role';
       if (name === 'Grants') return 'grants';
     }
+
     if (
       global &&
       event.action === 'access.development.reset' &&
@@ -99,6 +105,7 @@ const kindFor = (event: AuditSummary, name: string): Kind | undefined => {
     )
       return 'staff';
   }
+
   if (
     event.resource.type === 'Role' &&
     name === 'Capabilities' &&
@@ -106,14 +113,17 @@ const kindFor = (event: AuditSummary, name: string): Kind | undefined => {
       (!global && event.action === 'access.role.create'))
   )
     return 'capabilities';
+
   return undefined;
 };
 
 const parse = (kind: Kind, text: string | null): Value | undefined => {
   if (text === null) return null;
+
   if (kind === 'assignments') {
     const properties = new Set<string>();
     const items: Assignment[] = [];
+
     for (const entry of text === '' ? [] : text.split(';')) {
       const parts = entry.split(':');
       if (parts.length !== 3 || !id(parts[0]) || !id(parts[1]))
@@ -124,21 +134,27 @@ const parse = (kind: Kind, text: string | null): Value | undefined => {
       properties.add(propertyId);
       items.push({ propertyId, roleId: parts[1].toLowerCase(), grants });
     }
+
     return { kind: 'assignments', items };
   }
+
   if (kind === 'role' || kind === 'staff') {
     const items = text === '' && kind === 'staff' ? [] : text.split(',');
     if (!items.every(id) || (kind === 'role' && items.length !== 1))
       return undefined;
+
     return { kind: 'ids', items: items.map((item) => item.toLowerCase()) };
   }
+
   const items = keys(text);
+
   return items === undefined ? undefined : { kind: 'capabilities', items };
 };
 
 const safeLabel = (text: string) =>
   text.replace(/[\p{Cf}\p{Zl}\p{Zp}\p{Cc}]/gu, (character) => {
     const point = character.codePointAt(0)!;
+
     return point > 0xffff
       ? `\\u{${point.toString(16)}}`
       : `\\u${point.toString(16).padStart(4, '0')}`;
@@ -153,6 +169,7 @@ const identity = (
   const current = references.get(keyFor(type, recordedId, propertyId))?.current;
   const name = current?.name?.trim() ? safeLabel(current.name) : null;
   const code = current?.code?.trim() ? safeLabel(current.code) : null;
+
   return {
     id: recordedId,
     label: name ?? code ?? `ID: ${recordedId}`,
@@ -164,6 +181,7 @@ const identity = (
 const capabilityList = (items: string[]): CapabilityView[] =>
   [...items].sort().map((key) => {
     const metadata = localCapabilityMetadata.find((item) => item.key === key);
+
     return {
       key,
       label: metadata
@@ -186,6 +204,7 @@ const accessAuditValues = (
   const after = parse(kind, change.after);
   // Never partially reinterpret a malformed or older prose-formatted field.
   if (before === undefined || after === undefined) return undefined;
+
   const present = (value: Value): AuditValueView => {
     if (value === null) return text('Không ghi nhận');
     if (value.kind === 'assignments')
@@ -229,6 +248,7 @@ const accessAuditValues = (
           event.property!.id,
         ),
       };
+
     return value.items.length
       ? {
           kind: 'staff',
@@ -238,6 +258,7 @@ const accessAuditValues = (
         }
       : text('Không có nhân viên được ghi nhận');
   };
+
   return { before: present(before), after: present(after) };
 };
 
@@ -272,9 +293,11 @@ export const buildAuditChangeRows = (
   const rows: AuditChangeRowView[] = changes.map((change, position) => {
     const rowId = String(position);
     const values = accessAuditValues(event, change, index);
+
     if (values) {
       hasCurrentLabels ||=
         hasCurrentLabel(values.before) || hasCurrentLabel(values.after);
+
       if (change.before || change.after) {
         technicalRows.push({
           rowId,
@@ -284,6 +307,7 @@ export const buildAuditChangeRows = (
         });
       }
     }
+
     return {
       rowId,
       label: auditChangeLabel(event, change),
@@ -291,5 +315,6 @@ export const buildAuditChangeRows = (
       after: values?.after ?? text(auditChangeValue(event, change, 'after')),
     };
   });
+
   return { rows, technicalRows, hasCurrentLabels };
 };

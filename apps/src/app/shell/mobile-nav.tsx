@@ -18,6 +18,7 @@ export const MobileNav = () => {
   const [open, setOpen] = React.useState(false);
   const location = useLocation();
   React.useEffect(() => setOpen(false), [location.pathname]);
+
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>

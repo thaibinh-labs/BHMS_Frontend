@@ -10,10 +10,12 @@ const state = vi.hoisted(() => ({
   session: {} as Record<string, unknown>,
   context: {} as Record<string, unknown>,
 }));
+
 vi.mock('@/lib/session/session-provider', async (original) => ({
   ...(await original<object>()),
   useSession: () => state.session,
 }));
+
 vi.mock('@/lib/property-context', async (original) => ({
   ...(await original<object>()),
   usePropertyContext: () => state.context,
@@ -33,6 +35,7 @@ test.each(['users', 'access', 'audit'] as const)(
         </main>
       </MemoryRouter>,
     );
+
     const update = () =>
       rerender(
         <MemoryRouter>
@@ -43,6 +46,7 @@ test.each(['users', 'access', 'audit'] as const)(
           </main>
         </MemoryRouter>,
       );
+
     const identity = () => {
       expect(screen.getAllByRole('main')).toHaveLength(1);
       expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
@@ -58,6 +62,7 @@ test.each(['users', 'access', 'audit'] as const)(
         '/app',
       );
     };
+
     identity();
     expect(screen.getByRole('status')).toBeInTheDocument();
     state.session = {
@@ -70,6 +75,7 @@ test.each(['users', 'access', 'audit'] as const)(
       'Không có quyền truy cập',
     );
     state.session = { status: 'authenticated', actor: fixtureActors.Manager };
+
     for (const context of [
       { status: 'error', error: { kind: 'unexpected', fieldErrors: {} } },
       { status: 'empty' },
@@ -94,6 +100,7 @@ test.each(['users', 'access', 'audit'] as const)(
           screen.getByRole('button', { name: 'Thử lại' }),
         ).toBeInTheDocument();
     }
+
     state.session = { status: 'authenticated', actor: fixtureActors.Owner };
     state.context = { status: 'ready', can: () => true };
     update();

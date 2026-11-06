@@ -35,10 +35,12 @@ export const StructureRoomSection = ({
   const query = useStructureRooms(propertyId, input);
   React.useEffect(() => {
     onReady?.(query.ready);
+
     return () => onReady?.(false);
   }, [query.ready, onReady]);
   const manager = context.can('property.manage');
   const allowed = context.can('property.read') && !query.blocked;
+
   return (
     <section
       aria-labelledby={id}

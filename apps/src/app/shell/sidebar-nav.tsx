@@ -89,6 +89,7 @@ const SidebarNavItem = ({
 export const SidebarNav = ({ collapsed = false }: { collapsed?: boolean }) => {
   const { actor } = useSession();
   const context = useOptionalPropertyContext();
+
   return (
     <TooltipProvider delayDuration={250}>
       <nav
@@ -105,6 +106,7 @@ export const SidebarNav = ({ collapsed = false }: { collapsed?: boolean }) => {
               canViewAppRoute(actor, item, context),
           );
           if (!items.length) return null;
+
           return (
             <section
               key={section}

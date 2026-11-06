@@ -5,10 +5,12 @@ import { X } from 'lucide-react';
 import * as React from 'react';
 
 import { cn } from '@/utils/cn';
+
 const Sheet = DialogPrimitive.Root;
 const SheetTrigger = DialogPrimitive.Trigger;
 const SheetClose = DialogPrimitive.Close;
 const SheetPortal = DialogPrimitive.Portal;
+
 const SheetOverlay = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Overlay>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
@@ -22,6 +24,7 @@ const SheetOverlay = React.forwardRef<
     {...props}
   />
 ));
+
 const sheetVariants = cva(
   'fixed z-overlay gap-4 bg-card p-card shadow-raised transition duration-standard ease-standard data-[state=open]:animate-in data-[state=closed]:animate-out',
   {
@@ -38,6 +41,7 @@ const sheetVariants = cva(
     defaultVariants: { side: 'right' },
   },
 );
+
 type SheetContentProps = React.ComponentPropsWithoutRef<
   typeof DialogPrimitive.Content
 > &
@@ -45,6 +49,7 @@ type SheetContentProps = React.ComponentPropsWithoutRef<
     closeLabel?: string;
     closeDisabled?: boolean;
   };
+
 const SheetContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   SheetContentProps
@@ -81,6 +86,7 @@ const SheetContent = React.forwardRef<
     </SheetPortal>
   ),
 );
+
 const SheetHeader = ({
   className,
   ...props
@@ -90,6 +96,7 @@ const SheetHeader = ({
     {...props}
   />
 );
+
 const SheetFooter = ({
   className,
   ...props
@@ -102,6 +109,7 @@ const SheetFooter = ({
     {...props}
   />
 );
+
 const SheetTitle = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Title>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
@@ -112,6 +120,7 @@ const SheetTitle = React.forwardRef<
     {...props}
   />
 ));
+
 const SheetDescription = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Description>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
@@ -122,6 +131,7 @@ const SheetDescription = React.forwardRef<
     {...props}
   />
 ));
+
 export {
   Sheet,
   SheetPortal,

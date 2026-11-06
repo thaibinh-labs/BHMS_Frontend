@@ -27,6 +27,7 @@ type MockFault = {
   code: string;
   errors?: Record<string, string[]>;
 };
+
 const fail = (
   status: number,
   code: string,
@@ -34,26 +35,33 @@ const fail = (
 ): never => {
   throw { status, code, errors } satisfies MockFault;
 };
+
 const validate = (valid: boolean, field: string, message: string) => {
   if (!valid) fail(400, 'validation_failed', { [field]: [message] });
 };
+
 const readInput = async <T extends z.ZodTypeAny>(
   request: Request,
   schema: T,
 ): Promise<z.output<T>> => {
   let body: unknown;
+
   try {
     body = await request.json();
   } catch {
     return fail(400, 'validation_failed');
   }
+
   const result = schema.safeParse(body);
+
   if (!result.success) {
     const errors: Record<string, string[]> = {};
     for (const issue of result.error.issues)
       errors[issue.path.join('.')] = ['Thông tin chưa hợp lệ.'];
+
     return fail(400, 'validation_failed', errors);
   }
+
   return result.data;
 };
 
@@ -66,6 +74,7 @@ export const createUserHandlers = (
     const name = authenticate(request);
     if (!name) return fail(401, 'authentication_required');
     const current = fixtureActor(name);
+
     if (
       requireOwner &&
       (!current.hasGlobalPropertyAccess ||
@@ -73,23 +82,29 @@ export const createUserHandlers = (
     ) {
       return fail(403, 'forbidden');
     }
+
     return current;
   };
+
   const target = (id: string, version?: string) => {
     const account = readMockAccount(id);
     if (!account) return fail(404, 'resource_not_found');
     if (version && account.accessVersion !== version)
       return fail(409, 'concurrency_conflict');
+
     return account;
   };
+
   const otherAccount = (actorId: string, userId: string) => {
     if (actorId === userId) fail(403, 'forbidden');
   };
+
   const touch = (id: string, actorId: string) => {
     mockAccess[id].accessVersion = crypto.randomUUID();
     mockAccounts[id].lastModifiedAtUtc = new Date().toISOString();
     mockAccounts[id].lastModifiedByUserId = actorId;
   };
+
   // Deterministic synthetic policy, not a claim about deployed Identity options.
   const password = (value: string, field: string) =>
     validate(
@@ -97,6 +112,7 @@ export const createUserHandlers = (
       field,
       'Mật khẩu mô phỏng cần ít nhất 8 ký tự.',
     );
+
   const handle =
     (
       callback: (
@@ -115,6 +131,7 @@ export const createUserHandlers = (
         return await callback(request, params);
       } catch (error) {
         const fault = error as MockFault;
+
         return HttpResponse.json(
           {
             title: 'Yêu cầu không thể hoàn tất.',
@@ -130,8 +147,10 @@ export const createUserHandlers = (
         );
       }
     };
+
   const document = (id: string) =>
     HttpResponse.json(target(id) as JsonBodyType);
+
   const status = (active: boolean) =>
     handle(async (request, params) => {
       const current = actor(request);
@@ -140,6 +159,7 @@ export const createUserHandlers = (
       const input = await readInput(request, userStatusSchema);
       const account = target(id, input.accessVersion);
       if (account.isActive === active) return document(id);
+
       if (!active && account.isGlobalOwner) {
         const activeOwners = Object.values(mockAccess).filter(
           (access) =>
@@ -147,10 +167,12 @@ export const createUserHandlers = (
         );
         if (activeOwners.length <= 1) return fail(409, 'lifecycle_conflict');
       }
+
       if (active && !hasReadableMockAccess(id))
         return fail(409, 'lifecycle_conflict');
       mockAccounts[id].isActive = active;
       touch(id, current.id);
+
       return document(id);
     });
 
@@ -159,6 +181,7 @@ export const createUserHandlers = (
       `*${apiRoutes.users.detail(':userId')}`,
       handle((request, params) => {
         actor(request);
+
         return document(String(params.userId));
       }),
     ),
@@ -169,6 +192,7 @@ export const createUserHandlers = (
         const input = await readInput(request, createUserAccountSchema);
         const { profile, credentials, access } = input;
         password(credentials.initialPassword, 'credentials.initialPassword');
+
         if (
           Object.values(mockAccounts).some(
             (account) =>
@@ -178,6 +202,7 @@ export const createUserHandlers = (
         ) {
           return fail(409, 'duplicate_resource');
         }
+
         validate(
           access.isGlobalOwner
             ? access.assignments.length === 0
@@ -191,6 +216,7 @@ export const createUserHandlers = (
           'access.assignments',
           'Khu trọ không được trùng.',
         );
+
         for (const assignment of access.assignments) {
           const property = mockProperties.find(
             (item) => item.id === assignment.propertyId,
@@ -232,6 +258,7 @@ export const createUserHandlers = (
             'Thành viên phải có property.read.',
           );
         }
+
         // Commit only after validating every assignment; secrets and reason are never stored.
         const id = crypto.randomUUID();
         const now = new Date().toISOString();
@@ -249,6 +276,7 @@ export const createUserHandlers = (
           accessVersion: crypto.randomUUID(),
           ...access,
         };
+
         return HttpResponse.json(target(id), {
           status: 201,
           headers: { Location: apiRoutes.users.detail(id) },
@@ -266,6 +294,7 @@ export const createUserHandlers = (
         touch(id, current.id);
         // Profile revisions change without revoking the current mock session.
         profileCommitted(id);
+
         return document(id);
       }),
     ),
@@ -281,6 +310,7 @@ export const createUserHandlers = (
         target(id, input.accessVersion);
         password(input.newPassword, 'newPassword');
         touch(id, current.id);
+
         return document(id);
       }),
     ),
@@ -297,6 +327,7 @@ export const createUserHandlers = (
         );
         password(input.newPassword, 'newPassword');
         touch(current.id, current.id);
+
         return new HttpResponse(null, { status: 204 });
       }),
     ),

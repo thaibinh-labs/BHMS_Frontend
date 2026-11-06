@@ -33,6 +33,8 @@ jobs:
         run: yarn install --frozen-lockfile
       - name: Check types
         run: yarn check-types
+      - name: Check formatting
+        run: yarn format:check
       - name: Enforce BHMS dependency boundaries
         run: yarn lint
       - name: Verify boundary enforcement

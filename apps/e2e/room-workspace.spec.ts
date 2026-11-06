@@ -1,6 +1,7 @@
 import { expect, test } from './mock-test';
 
 const P = '10000000-0000-4000-8000-000000000001';
+
 for (const width of [375, 1440]) {
   test(`room detail return restores list position and filters at ${width}px`, async ({
     page,
@@ -51,6 +52,7 @@ for (const width of [375, 1440]) {
       name: 'Danh sách phòng — cuộn ngang',
       exact: true,
     });
+
     if (width >= 1024) {
       // A wide table fixture makes horizontal restoration observable independently
       // of the current sample column widths.
@@ -59,6 +61,7 @@ for (const width of [375, 1440]) {
       });
       await horizontal.evaluate((element) => (element.scrollLeft = 120));
     }
+
     const saved = await page.evaluate(() => window.scrollY);
     expect(saved).toBeGreaterThan(0);
     const url = page.url();

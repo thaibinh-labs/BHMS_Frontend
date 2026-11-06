@@ -60,8 +60,10 @@ export const usePropertyCommand = ({
     const first = Object.keys(errors)[0];
     if (first) focusInvalidField(first);
   }, [errors]);
+
   const localizeFailure = (cause: unknown) => {
     const error = normalizeFeedbackError(cause);
+
     return {
       ...error,
       fieldErrors: Object.fromEntries(
@@ -72,6 +74,7 @@ export const usePropertyCommand = ({
             : field === 'displayorder'
               ? 'displayOrder'
               : field;
+
           return [
             name,
             [
@@ -84,7 +87,9 @@ export const usePropertyCommand = ({
       ),
     };
   };
+
   const fail = (cause: unknown) => feedback.fail(localizeFailure(cause));
+
   const validate = <Schema extends z.ZodTypeAny>(
     schema: Schema,
     value: unknown,
@@ -102,8 +107,10 @@ export const usePropertyCommand = ({
             ]),
           ),
     );
+
     return result.success ? result.data : null;
   };
+
   const authorize = async () => {
     const authority = global ? null : await context.revalidateAuthority();
     const current = authority?.actor ?? (await session.revalidateActor());
@@ -124,6 +131,7 @@ export const usePropertyCommand = ({
         fieldErrors: {},
       };
   };
+
   const blocked =
     Boolean(
       feedback.error &&
@@ -136,14 +144,17 @@ export const usePropertyCommand = ({
           'rate-limited',
         ].includes(feedback.error.kind),
     ) || feedback.refreshFailed;
+
   const run = async <T>(write: () => Promise<T>): Promise<T | null> => {
     if (running.current || blocked) return null;
     running.current = true;
     setBusy(true);
     setErrors({});
     feedback.setError(null);
+
     try {
       await authorize();
+
       return await write();
     } catch (cause) {
       const error = localizeFailure(cause);
@@ -158,15 +169,18 @@ export const usePropertyCommand = ({
       );
       if (error.code === 'duplicate_resource')
         setErrors({ code: 'Mã đã được sử dụng trong phạm vi này.' });
+
       return null;
     } finally {
       running.current = false;
       setBusy(false);
     }
   };
+
   const finish = async () => {
     running.current = true;
     setBusy(true);
+
     try {
       return await feedback.afterSave();
     } finally {
@@ -174,8 +188,10 @@ export const usePropertyCommand = ({
       setBusy(false);
     }
   };
+
   const accept = (value: Property) =>
     client.setQueryData(hierarchyKeys.property(session.actor, value.id), value);
+
   return {
     ...feedback,
     fail,

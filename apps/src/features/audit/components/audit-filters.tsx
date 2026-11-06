@@ -175,11 +175,13 @@ export const AuditFilters = ({
   const [focusErrors, setFocusErrors] = React.useState(0);
   const [focusResourceId, setFocusResourceId] = React.useState(0);
   const form = React.useRef<HTMLFormElement>(null);
+
   const editResourceId = () => {
     setAdvanced(true);
     setTechnical(true);
     setFocusResourceId((value) => value + 1);
   };
+
   React.useEffect(() => {
     if (focusResourceId)
       form.current
@@ -232,6 +234,7 @@ export const AuditFilters = ({
         ?.querySelector<HTMLElement>('[aria-invalid="true"]')
         ?.focus();
   }, [focusErrors, serverErrors, advanced, technical]);
+
   const change = <K extends keyof AuditDraft>(
     field: K,
     value: AuditDraft[K],
@@ -243,6 +246,7 @@ export const AuditFilters = ({
     }));
     setErrors({});
   };
+
   const error = (name: string) => combined[name]?.join(' ');
   const input = (
     name: keyof AuditDraft,
@@ -267,6 +271,7 @@ export const AuditFilters = ({
     effectiveDates?.fromUtc
       ? { fromUtc: effectiveDates.fromUtc, toUtc: effectiveDates.toUtc }
       : auditActorDates(draft);
+
   return (
     <form
       ref={form}
@@ -276,6 +281,7 @@ export const AuditFilters = ({
       onSubmit={(event) => {
         event.preventDefault();
         if (busy || !dirty) return;
+
         try {
           const next = auditDraftLocation(draft, location.propertyId);
           setErrors({});
@@ -283,6 +289,7 @@ export const AuditFilters = ({
         } catch (failure) {
           const issues = failure instanceof z.ZodError ? failure.issues : [];
           const mapped: Record<string, string[]> = {};
+
           for (const issue of issues) {
             const field = String(issue.path[0] ?? 'filters');
             const name =
@@ -303,6 +310,7 @@ export const AuditFilters = ({
                       : 'Kiểm tra lại giá trị của trường này.';
             mapped[name] = [...(mapped[name] ?? []), message];
           }
+
           setErrors(
             Object.keys(mapped).length
               ? mapped

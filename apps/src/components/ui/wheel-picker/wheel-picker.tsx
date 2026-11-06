@@ -27,6 +27,7 @@ export type WheelPickerProps<T extends WheelPickerValue = string> = Omit<
   selectionRef?: React.Ref<WheelPickerHandle<T>>;
   resetKey?: string;
 };
+
 export function WheelPickerWrapper({
   className,
   ...props
@@ -72,8 +73,11 @@ export function WheelPicker<T extends WheelPickerValue>({
   const emitted = React.useRef(value);
   const [epoch, setEpoch] = React.useState(0);
   const previous = React.useRef(value);
+
   latest.current = value;
+
   const source = React.useMemo(() => [...options], [options]);
+
   // 1.2.3's memoized controlled setter can retain its initial value. Internal
   // state avoids that defect; only genuine external changes reinitialize it.
   React.useLayoutEffect(() => {
@@ -81,21 +85,31 @@ export function WheelPicker<T extends WheelPickerValue>({
       setEpoch((current) => current + 1);
     previous.current = value;
   }, [value]);
+
   React.useEffect(() => {
     const media = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+
     const update = () => setReduced(media?.matches ?? false);
+
     media?.addEventListener('change', update);
+
     return () => media?.removeEventListener('change', update);
   }, []);
+
   const generation = `${epoch}:${resetKey}:${reduced}`;
+
   const active = React.useRef(generation);
+
   active.current = generation;
+
   React.useEffect(() => {
     active.current = generation;
+
     return () => {
       active.current = '';
     };
   }, [generation]);
+
   React.useLayoutEffect(() => {
     const element =
       host.current?.querySelector<HTMLElement>('[data-rwp]') ?? null;
@@ -119,6 +133,7 @@ export function WheelPicker<T extends WheelPickerValue>({
       .querySelector('[data-rwp-highlight-wrapper]')
       ?.setAttribute('aria-hidden', 'true');
   }, [generation, value, options, ariaLabel, label, disabled, error, id]);
+
   React.useImperativeHandle(selectionRef, () => ({
     getValue: () => {
       const transform = host.current?.querySelector<HTMLElement>(
@@ -130,11 +145,13 @@ export function WheelPicker<T extends WheelPickerValue>({
       const normalized = infinite
         ? ((index % options.length) + options.length) % options.length
         : Math.max(0, Math.min(options.length - 1, index));
+
       return options[normalized]?.disabled
         ? latest.current
         : options[normalized]?.value ?? latest.current;
     },
   }));
+
   return (
     <div
       ref={host}

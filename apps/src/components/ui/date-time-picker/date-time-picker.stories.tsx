@@ -13,11 +13,15 @@ const meta = {
     onValueChange: () => undefined,
   },
 } satisfies Meta<typeof DateTimePicker>;
+
 export default meta;
+
 type Story = StoryObj<typeof meta>;
+
 export const Default: Story = {
   render: function Example(args) {
     const [value, setValue] = useState(args.value);
+
     return (
       <div className="max-w-sm">
         <DateTimePicker {...args} value={value} onValueChange={setValue} />
@@ -25,7 +29,9 @@ export const Default: Story = {
     );
   },
 };
+
 export const Error: Story = {
   args: { value: '', error: 'Cần nhập cả hai mốc thời gian.' },
 };
+
 export const Disabled: Story = { args: { disabled: true } };

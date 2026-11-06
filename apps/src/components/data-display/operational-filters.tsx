@@ -33,6 +33,7 @@ const updateParam = (params: URLSearchParams, key: string, value?: string) => {
   if (value) params.set(key, value);
   else params.delete(key);
   params.delete('page');
+
   return params;
 };
 
@@ -44,6 +45,7 @@ export const clearOperationalFilters = (
     .filter((key) => clearProperty || key !== 'propertyId')
     .forEach((key) => params.delete(key));
   params.delete('page');
+
   return params;
 };
 

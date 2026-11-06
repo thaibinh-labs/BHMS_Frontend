@@ -30,6 +30,7 @@ export const RoomChoice = ({
   reserveErrorSpace?: boolean;
 }) => {
   const id = React.useId();
+
   return (
     <div className="grid min-w-0 content-start gap-2">
       <label htmlFor={id} className="text-sm font-medium">
@@ -110,6 +111,7 @@ export const RoomLocationFields = ({
       label: 'Tầng đã chọn (chưa tải được tên)',
       disabled: editable,
     });
+
   return (
     <>
       {showBuilding && (

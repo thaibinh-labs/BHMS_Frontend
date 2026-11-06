@@ -13,13 +13,14 @@ const accountText = (max: number) =>
       (value) =>
         !Array.from(value).some((character) => {
           const code = character.charCodeAt(0);
+
           return code <= 31 || (code >= 127 && code <= 159);
         }),
     )
     .pipe(z.string().trim().min(1).max(max));
+
 const reasonSchema = accountText(500);
 const passwordSchema = z.string().min(1); // Identity owns strength policy. Never trim.
-
 export const userAccountSchema = z.object({
   id: uuidSchema,
   loginIdentifier: z.string(),
@@ -46,18 +47,22 @@ export const createUserAccountSchema = z.object({
   }),
   reason: reasonSchema,
 });
+
 export const updateUserProfileSchema = z.object({
   accessVersion: uuidSchema,
   displayName: accountText(200),
   reason: reasonSchema,
 });
+
 export const userStatusSchema = z.object({
   accessVersion: uuidSchema,
   reason: reasonSchema,
 });
+
 export const resetUserPasswordSchema = userStatusSchema.extend({
   newPassword: passwordSchema,
 });
+
 export const changeOwnPasswordSchema = z.object({
   accessVersion: uuidSchema,
   currentPassword: passwordSchema,

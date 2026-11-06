@@ -12,6 +12,7 @@ export const permissionGroups = (metadata: readonly Capability[]) => {
   const configured = Object.keys(permissionGroupModules).filter((group) =>
     modules.some((module) => capabilityGroup(module) === group),
   );
+
   return [
     ...configured,
     ...modules.filter(
@@ -19,6 +20,7 @@ export const permissionGroups = (metadata: readonly Capability[]) => {
     ),
   ];
 };
+
 export const permissionGroupLabel = (group: string) =>
   permissionGroupLabels[group] ?? moduleLabels[group] ?? group;
 export const permissionModuleLabel = (module: string) =>

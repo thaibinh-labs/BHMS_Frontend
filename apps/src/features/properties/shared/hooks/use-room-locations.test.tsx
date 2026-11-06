@@ -13,18 +13,23 @@ import { useRoomLocations } from '@/features/properties/shared/hooks/use-room-lo
 vi.mock('@/lib/session/session-provider', () => ({
   useSession: () => ({ actor: { id: 'a', accessVersion: 'v1' } }),
 }));
+
 vi.mock('@/lib/property-context', () => ({
   usePropertyContext: () => ({ can: () => true }),
 }));
+
 vi.mock('@/features/properties/api/building-queries', () => ({
   getBuildings: vi.fn(),
   buildingsApi: { detail: vi.fn() },
 }));
+
 vi.mock('@/features/properties/api/floor-queries', () => ({
   getFloors: vi.fn(),
   floorsApi: { detail: vi.fn() },
 }));
+
 const propertyId = '10000000-0000-4000-8000-000000000001';
+
 const selected: Building = {
   id: '30000000-0000-4000-8000-000000000001',
   propertyId,
@@ -33,19 +38,23 @@ const selected: Building = {
   status: 'active',
   version: 1,
 };
+
 const page = (items: Building[], totalCount = 100) => ({
   items,
   totalCount,
   page: 1,
   pageSize: 50,
 });
+
 const mount = (buildingId = '', floorId?: string) => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+
   const wrapper = ({ children }: PropsWithChildren) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
+
   const view = renderHook(
     () =>
       useRoomLocations(propertyId, buildingId, {
@@ -56,8 +65,10 @@ const mount = (buildingId = '', floorId?: string) => {
   );
   act(() => view.result.current.buildings.remote.onOpenChange(true));
   if (floorId) act(() => view.result.current.floors.remote.onOpenChange(true));
+
   return { ...view, client };
 };
+
 beforeEach(() => {
   vi.mocked(getBuildings)
     .mockReset()

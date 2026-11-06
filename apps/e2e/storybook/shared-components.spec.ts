@@ -37,6 +37,7 @@ test('DataTable accessible label and operational filter reset', async ({
   await page.getByRole('button', { name: /Xóa bộ lọc/ }).click();
   await expect(page.getByRole('textbox', { name: 'Từ khóa' })).toHaveValue('');
 });
+
 test('stable API states keep backend titles out of product copy', async ({
   page,
 }) => {
@@ -57,6 +58,7 @@ test('stable API states keep backend titles out of product copy', async ({
   ).toBeVisible();
   await expect(page.getByText('Server wording is not rendered')).toHaveCount(0);
 });
+
 test('presentation shell retains safe scope slot on small screens', async ({
   page,
 }) => {

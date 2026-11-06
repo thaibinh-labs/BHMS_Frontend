@@ -7,6 +7,7 @@ import { parseRoomListFilters } from '@/features/properties/navigation/room-list
 const p = '10000000-0000-4000-8000-000000000001';
 const b = '30000000-0000-4000-8000-000000000001';
 const f = '40000000-0000-4000-8000-000000000001';
+
 test('Room filtering is independent from hierarchy filtering', () => {
   expect(
     parseRoomListFilters(
@@ -24,6 +25,7 @@ test('Room filtering is independent from hierarchy filtering', () => {
     },
   });
 });
+
 test('route scope cannot be broadened by optional filters', () => {
   expect(
     parseRoomListFilters(`?roomBuildingId=${p}`, {
@@ -49,6 +51,7 @@ test('route scope cannot be broadened by optional filters', () => {
     }).input,
   ).toMatchObject({ buildingId: b, floorId: f });
 });
+
 test('duplicate and malformed criteria stay invalid; contradictory availability remains an AND query', () => {
   for (const query of [
     '?roomQ=a&roomQ=b',
@@ -69,6 +72,7 @@ test('duplicate and malformed criteria stay invalid; contradictory availability 
     input: { status: 'occupied', availableOnly: true },
   });
 });
+
 test('legacy lists translate to Property tabs while preserving safe return destinations', () => {
   const target = legacyRoomListHref(
     p,

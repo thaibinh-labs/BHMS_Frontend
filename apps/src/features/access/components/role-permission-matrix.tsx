@@ -104,11 +104,14 @@ export const RolePermissionMatrix = ({
                 .toLocaleLowerCase('vi-VN')
                 .includes(normalizedQuery) ||
               permissionText.includes(normalizedQuery);
+
             return statusMatches && textMatches;
           });
+
           return { module, items };
         })
         .filter(({ items }) => items.length > 0);
+
       return { group, modules };
     })
     .filter(({ modules }) => modules.length > 0);
@@ -198,6 +201,7 @@ export const RolePermissionMatrix = ({
               value.includes(item.key),
           ).length;
           const total = permissionsInGroup(metadata, group).length;
+
           return (
             <details
               key={group}
@@ -231,6 +235,7 @@ export const RolePermissionMatrix = ({
                     const next = new Set(previous);
                     if (next.has(group)) next.delete(group);
                     else next.add(group);
+
                     return next;
                   });
                 }}
@@ -287,6 +292,7 @@ export const RolePermissionMatrix = ({
                             : undefined;
                         const labelId = `role-capability-${item.key.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
                         const keyId = `${labelId}-key`;
+
                         return (
                           <label
                             key={item.key}

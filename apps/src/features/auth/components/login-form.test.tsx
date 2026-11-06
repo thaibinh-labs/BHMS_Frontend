@@ -10,6 +10,7 @@ import { LoginForm, getSafeRedirectTo } from './login-form';
 
 const LocationDisplay = () => {
   const location = useLocation();
+
   return <output data-testid="location">{location.pathname}</output>;
 };
 

@@ -99,6 +99,7 @@ test('covers each navigation entry with one base page and keeps deferred entries
     expect(basePages).toHaveLength(1);
     expect(basePages[0].page.title).toBe(route.label);
   }
+
   expect(new Set(appPageCatalog.map((page) => page.path)).size).toBe(
     appPageCatalog.length,
   );
@@ -135,12 +136,15 @@ test.each([
   (url, pattern) => {
     const matches = matchRoutes(createAppRoutes(new QueryClient()), url);
     const handle = matches?.at(-1)?.route.handle;
+
     if (!handle || !('routeId' in handle) || !('title' in handle.page)) {
       throw new Error(`Missing app page metadata for ${url}`);
     }
+
     expect(handle.page).toMatchObject({ shell: 'app', pattern });
     expect(handle.page.title.trim()).not.toBe('');
     expect(handle.routeId).toBeDefined();
+
     if (url === '/app/access/roles/new') {
       expect(matches?.at(-1)?.params.roleId).toBe('new');
     }
@@ -175,6 +179,7 @@ test('derives base titles and child URL prefixes from a renamed module', async (
     .spyOn(routeCatalog, 'getAppRoute')
     .mockImplementation((id) => {
       const route = getRoute(id);
+
       return id === 'users'
         ? { ...route, path: 'accounts', label: 'Tài khoản' }
         : route;

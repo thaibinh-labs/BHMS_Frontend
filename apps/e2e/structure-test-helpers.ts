@@ -7,11 +7,14 @@ export const chooseStructureFloor = async (page: Page, name: string) => {
       .or(page.getByRole('combobox', { name: 'Chọn tầng', exact: true }))
       .first(),
   ).toBeVisible();
+
   if (await segmented.count()) {
     await segmented.click();
     await expect(segmented).toHaveAttribute('aria-selected', 'true');
+
     return;
   }
+
   await page.getByRole('combobox', { name: 'Chọn tầng', exact: true }).click();
   const option = page.getByRole('option', { name, exact: true });
   await expect(

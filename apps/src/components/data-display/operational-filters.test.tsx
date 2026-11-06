@@ -6,6 +6,7 @@ import { OperationalFilters } from './operational-filters';
 
 const LocationDisplay = () => {
   const location = useLocation();
+
   return <output data-testid="location">{location.search}</output>;
 };
 

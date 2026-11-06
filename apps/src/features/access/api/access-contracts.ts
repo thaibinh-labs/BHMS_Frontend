@@ -12,24 +12,29 @@ export const propertyAccessSchema = z.object({
   accessVersion: uuidSchema,
   hasGlobalAccess: z.boolean(),
 });
+
 export const assignmentSchema = z.object({
   propertyId: uuidSchema,
   roleId: uuidSchema,
   extraCapabilities: z.array(z.string()),
 });
+
 export const userAccessSchema = z.object({
   userId: uuidSchema,
   accessVersion: uuidSchema,
   isGlobalOwner: z.boolean(),
   assignments: z.array(assignmentSchema),
 });
+
 export const accessUserSchema = z.object({
   id: uuidSchema,
   displayName: z.string(),
   isActive: z.boolean(),
   isGlobalOwner: z.boolean(),
 });
+
 export const accessPageSchema = pageSchema(accessUserSchema);
+
 export const roleSchema = z.object({
   id: uuidSchema,
   name: z.string(),
@@ -39,13 +44,16 @@ export const roleSchema = z.object({
   version: uuidSchema,
   capabilities: z.array(z.string()),
 });
+
 export const rolesSchema = z.array(roleSchema);
+
 export const capabilitySchema = z.object({
   key: z.string(),
   module: z.string(),
   action: z.string(),
   propertyEligible: z.boolean(),
 });
+
 export const capabilitiesSchema = z.array(capabilitySchema);
 
 export type PropertyAccess = z.infer<typeof propertyAccessSchema>;

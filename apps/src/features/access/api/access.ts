@@ -19,10 +19,12 @@ const usersPath = (propertyId: string | null) =>
   propertyId
     ? apiRoutes.properties.users(propertyId)
     : apiRoutes.users.collection;
+
 const rolesPath = (propertyId: string | null) =>
   propertyId
     ? apiRoutes.properties.roles(propertyId)
     : apiRoutes.roles.collection;
+
 export const accessApi = {
   users: async (
     propertyId: string | null,

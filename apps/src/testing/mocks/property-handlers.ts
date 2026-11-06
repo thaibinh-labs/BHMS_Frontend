@@ -34,6 +34,7 @@ export const createPropertyHandlers = (
   ): never => {
     throw { status, code, errors, currentVersion };
   };
+
   const authorized = (
     request: Request,
     propertyId: string | null,
@@ -53,6 +54,7 @@ export const createPropertyHandlers = (
     )
       return fail(403, 'forbidden');
   };
+
   const validate = <Schema extends z.ZodTypeAny>(
     schema: Schema,
     input: unknown,
@@ -69,11 +71,14 @@ export const createPropertyHandlers = (
           ]),
         ),
       );
+
     return parsed.data;
   };
+
   const execute = async (work: () => unknown | Promise<unknown>) => {
     try {
       const result = await work();
+
       return result instanceof HttpResponse
         ? result
         : HttpResponse.json(result as JsonBodyType);
@@ -84,6 +89,7 @@ export const createPropertyHandlers = (
         errors?: Record<string, string[]>;
         currentVersion?: number;
       };
+
       return HttpResponse.json(
         {
           title: 'Không thể hoàn tất yêu cầu.',
@@ -99,13 +105,16 @@ export const createPropertyHandlers = (
       );
     }
   };
+
   const target = (id: string, version: number) => {
     const property = mockProperties.find((item) => item.id === id);
     if (!property) return fail(404, 'resource_not_found');
     if (property.version !== version)
       return fail(409, 'concurrency_conflict', undefined, property.version);
+
     return property;
   };
+
   const buildingTarget = (propertyId: string, id: string, version?: number) => {
     const item = mockBuildings.find(
       (entry) => entry.propertyId === propertyId && entry.id === id,
@@ -113,13 +122,16 @@ export const createPropertyHandlers = (
     if (!item) return fail(404, 'resource_not_found');
     if (version !== undefined && item.version !== version)
       return fail(409, 'concurrency_conflict', undefined, item.version);
+
     return item;
   };
+
   const activeProperty = (propertyId: string) => {
     const property = mockProperties.find((entry) => entry.id === propertyId);
     if (!property) return fail(404, 'resource_not_found');
     if (property.status !== 'active') return fail(409, 'lifecycle_conflict');
   };
+
   const floorTarget = (p: string, b: string, id: string, version?: number) => {
     buildingTarget(p, b);
     const item = mockFloors.find(
@@ -129,13 +141,16 @@ export const createPropertyHandlers = (
     if (!item) return fail(404, 'resource_not_found');
     if (version !== undefined && item.version !== version)
       return fail(409, 'concurrency_conflict', undefined, item.version);
+
     return item;
   };
+
   const activeBuilding = (p: string, b: string) => {
     activeProperty(p);
     if (buildingTarget(p, b).status !== 'active')
       return fail(409, 'lifecycle_conflict');
   };
+
   return [
     http.post(`*${apiRoutes.properties.collection}`, ({ request }) =>
       execute(async () => {
@@ -156,6 +171,7 @@ export const createPropertyHandlers = (
           version: 1,
         };
         mockProperties.push(property);
+
         return HttpResponse.json(property, { status: 201 });
       }),
     ),
@@ -168,6 +184,7 @@ export const createPropertyHandlers = (
           const input = validate(propertyUpdateSchema, await request.json());
           const property = target(id, input.version);
           Object.assign(property, input, { version: property.version + 1 });
+
           return property;
         }),
     ),
@@ -202,6 +219,7 @@ export const createPropertyHandlers = (
               return fail(409, 'lifecycle_conflict');
             property.status = status;
             property.version++;
+
             return {
               id: property.id,
               code: property.code,
@@ -217,6 +235,7 @@ export const createPropertyHandlers = (
         execute(() => {
           const p = String(params.propertyId);
           authorized(request, p, 'property.read');
+
           return buildingTarget(p, String(params.buildingId));
         }),
     ),
@@ -246,6 +265,7 @@ export const createPropertyHandlers = (
             version: 1,
           };
           mockBuildings.push(item);
+
           return HttpResponse.json(item, { status: 201 });
         }),
     ),
@@ -263,6 +283,7 @@ export const createPropertyHandlers = (
             input.version,
           );
           Object.assign(item, input, { version: item.version + 1 });
+
           return item;
         }),
     ),
@@ -307,6 +328,7 @@ export const createPropertyHandlers = (
               return fail(409, 'lifecycle_conflict');
             item.status = status;
             item.version++;
+
             return item;
           }),
       ),
@@ -349,6 +371,7 @@ export const createPropertyHandlers = (
                   ? 1
                   : a.id.localeCompare(b.id),
             );
+
           return {
             items: items.slice((page - 1) * pageSize, page * pageSize),
             totalCount: items.length,
@@ -363,6 +386,7 @@ export const createPropertyHandlers = (
         execute(() => {
           const p = String(params.propertyId);
           authorized(request, p, 'property.read');
+
           return floorTarget(
             p,
             String(params.buildingId),
@@ -399,6 +423,7 @@ export const createPropertyHandlers = (
             version: 1,
           };
           mockFloors.push(item);
+
           return HttpResponse.json(item, { status: 201 });
         }),
     ),
@@ -413,6 +438,7 @@ export const createPropertyHandlers = (
           const input = validate(floorUpdateSchema, await request.json());
           const item = floorTarget(p, b, String(params.floorId), input.version);
           Object.assign(item, input, { version: item.version + 1 });
+
           return item;
         }),
     ),
@@ -449,6 +475,7 @@ export const createPropertyHandlers = (
             if (item.status === status) return fail(409, 'lifecycle_conflict');
             item.status = status;
             item.version++;
+
             return item;
           }),
       ),
@@ -488,6 +515,7 @@ export const createPropertyHandlers = (
                   ? 1
                   : a.id.localeCompare(b.id),
             );
+
           return {
             items: items.slice((page - 1) * pageSize, page * pageSize),
             totalCount: items.length,

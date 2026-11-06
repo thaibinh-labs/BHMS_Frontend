@@ -53,6 +53,7 @@ export const PropertyDetail = ({ id }: { id: string }) => {
     if (context.property?.id === id) setSnapshot(context.property);
   }, [context.property, id]);
   const ready = context.status === 'ready' && context.property?.id === id;
+
   const retry = async () => {
     await client.fetchQuery({
       queryKey: hierarchyKeys.property(actor, id),
@@ -61,11 +62,13 @@ export const PropertyDetail = ({ id }: { id: string }) => {
     });
     await context.revalidate();
   };
+
   const lifecycle = Boolean(
     ready &&
       actor?.hasGlobalPropertyAccess &&
       actor.globalCapabilities.includes('property.create'),
   );
+
   const open = async (next: 'edit' | 'lifecycle') => {
     if (opening) return;
     opener.current =
@@ -73,6 +76,7 @@ export const PropertyDetail = ({ id }: { id: string }) => {
         ? document.activeElement
         : null;
     setOpening(true);
+
     try {
       const access = await context.revalidate();
       const allowed =
@@ -80,6 +84,7 @@ export const PropertyDetail = ({ id }: { id: string }) => {
           ? access?.effectiveCapabilities.includes('property.manage')
           : access?.hasGlobalAccess &&
             access.effectiveCapabilities.includes('property.create');
+
       if (allowed) {
         const current = await client.fetchQuery({
           queryKey: hierarchyKeys.property(actor, id),
@@ -95,6 +100,7 @@ export const PropertyDetail = ({ id }: { id: string }) => {
       setOpening(false);
     }
   };
+
   return (
     <PageShell
       breadcrumbCollapse="leading"
@@ -209,6 +215,7 @@ export const PropertyDetail = ({ id }: { id: string }) => {
                 const updated = new URLSearchParams(current);
                 updated.set('tab', next);
                 updated.delete('roomPreviewId');
+
                 return updated;
               })
             }
@@ -226,6 +233,7 @@ export const PropertyDetail = ({ id }: { id: string }) => {
                       (current) => {
                         const next = new URLSearchParams(current);
                         next.delete('roomPreviewId');
+
                         return next;
                       },
                       { replace: true },

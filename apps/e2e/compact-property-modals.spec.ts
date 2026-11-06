@@ -42,6 +42,7 @@ for (const width of [375, 768, 1440]) {
       const url = page.url();
       const title = await page.getByRole('heading', { level: 1 }).textContent();
       const dialog = page.getByRole('dialog');
+
       for (const dismissal of ['cancel', 'close', 'escape', 'outside']) {
         await opener.click();
         await expect(dialog).toBeVisible();
@@ -70,9 +71,11 @@ for (const width of [375, 768, 1440]) {
         await expect(page.getByRole('alertdialog')).toHaveCount(0);
         await expect(opener).toBeFocused();
       }
+
       await opener.scrollIntoViewIfNeeded();
       const scrollBefore = await page.evaluate(() => window.scrollY);
       await opener.click();
+
       if (noun === 'khu trọ') {
         await expect
           .poll(() =>
@@ -95,6 +98,7 @@ for (const width of [375, 768, 1440]) {
             .first()
             .evaluate((element) => element.scrollHeight > element.clientHeight),
         ).toBe(true);
+
         for (let index = 0; index < 9; index++) {
           await page.keyboard.press('Tab');
           expect(
@@ -103,6 +107,7 @@ for (const width of [375, 768, 1440]) {
             ),
           ).toBe(true);
         }
+
         await page.screenshot({
           path: testInfo.outputPath(`property-modal-short-${width}.png`),
         });
@@ -121,6 +126,7 @@ for (const width of [375, 768, 1440]) {
           path: testInfo.outputPath(`property-modal-${width}.png`),
         });
       }
+
       await dialog.getByLabel(`Mã ${noun}`, { exact: true }).fill('MODAL');
       await dialog
         .getByLabel(`Tên ${noun}`, { exact: true })
@@ -161,6 +167,7 @@ for (const width of [375, 768, 1440]) {
         name: `Chỉnh sửa ${noun}`,
         exact: true,
       });
+
       for (const dismissal of ['cancel', 'close', 'escape', 'outside']) {
         await edit.click();
         await expect(
@@ -181,9 +188,11 @@ for (const width of [375, 768, 1440]) {
         await expect(page.getByRole('alertdialog')).toHaveCount(0);
         await expect(edit).toBeFocused();
       }
+
       for (const dismissal of ['cancel', 'close', 'escape', 'outside']) {
         const label = `Ngưng hoạt động ${noun}`;
         const direct = page.getByRole('button', { name: label, exact: true });
+
         if (await direct.isVisible()) await direct.click();
         else {
           await page
@@ -193,6 +202,7 @@ for (const width of [375, 768, 1440]) {
             .getByRole('menuitem', { name: label, exact: true })
             .click();
         }
+
         await expect(dialog.getByLabel('Lý do', { exact: true })).toHaveValue(
           '',
         );

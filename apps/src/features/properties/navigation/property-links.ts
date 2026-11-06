@@ -6,9 +6,11 @@ import {
 
 import { propertyReturnHref } from './property-return';
 import { propertyRoot, propertyRouteContext } from './property-route-context';
+
 export const propertyHref = (id: string, returnTo?: string) => {
   const params = new URLSearchParams({ propertyId: id });
   if (returnTo) params.set('returnTo', returnTo);
+
   return `${propertyRoot}/${id}?${params}`;
 };
 
@@ -37,6 +39,7 @@ export const scopedRoomsHref = (
   if (scope.kind === 'building' || scope.kind === 'floor')
     params.set('roomBuildingId', scope.buildingId);
   if (scope.kind === 'floor') params.set('roomFloorId', scope.floorId);
+
   if (returnTo) {
     const target = new URL(returnTo, 'https://bhms.local');
     if (target.origin !== 'https://bhms.local' || target.hash) return null;
@@ -48,6 +51,7 @@ export const scopedRoomsHref = (
     );
     if (safe) params.set('returnTo', safe);
   }
+
   return `${propertyRoot}/${scope.propertyId}?${params}`;
 };
 
@@ -63,6 +67,7 @@ export const structureHref = (
     tab: 'structure',
     structureBuildingId: buildingId,
   });
+
   for (const [from, to] of Object.entries({
     q: 'structureFloorQ',
     status: 'structureFloorStatus',
@@ -71,7 +76,9 @@ export const structureHref = (
   })) {
     if (source.has(from)) params.set(to, source.get(from)!);
   }
+
   if (floorId) params.set('structureFloorId', floorId);
+
   return `${propertyRoot}/${propertyId}?${params}`;
 };
 
@@ -92,6 +99,7 @@ export const workspaceRoomsHref = (
   params.delete('roomBuildingId');
   params.delete('roomFloorId');
   params.delete('roomIndependentOnly');
+
   return scopedRoomsHref(scope, `?${params}`, returnTo);
 };
 
@@ -118,18 +126,22 @@ export const legacyRoomListHref = (
     'invalid'
   )
     return null;
+
   for (const [key, value] of current) {
     if (current.getAll(key).length !== 1) return null;
     if (aliases[key]) target.set(aliases[key], value);
     else if (key === 'returnTo') target.set(key, value);
     else if (key !== 'propertyId') return null;
   }
+
   if (
     !parseRoomListFilters(`?${target}`, { kind: 'property', propertyId }).valid
   )
     return null;
+
   return `${propertyRoot}/${propertyId}?${target}`;
 };
+
 export const roomHref = (
   propertyId: string,
   roomId: string,
@@ -137,6 +149,7 @@ export const roomHref = (
 ) => {
   const params = new URLSearchParams({ propertyId });
   if (returnTo) params.set('returnTo', returnTo);
+
   return `${propertyRoot}/${propertyId}/rooms/${roomId}?${params}`;
 };
 
@@ -147,6 +160,7 @@ export const buildingHref = (
 ) => {
   const params = new URLSearchParams({ propertyId });
   if (returnTo) params.set('returnTo', returnTo);
+
   return `${propertyRoot}/${propertyId}/buildings/${id}?${params}`;
 };
 
@@ -158,5 +172,6 @@ export const floorHref = (
 ) => {
   const params = new URLSearchParams({ propertyId });
   if (returnTo) params.set('returnTo', returnTo);
+
   return `${propertyRoot}/${propertyId}/buildings/${buildingId}/floors/${id}?${params}`;
 };

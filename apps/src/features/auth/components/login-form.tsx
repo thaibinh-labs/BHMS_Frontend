@@ -48,6 +48,7 @@ export const LoginForm = () => {
 
   const onSubmit = async (values: LoginInput) => {
     setIsPending(true);
+
     try {
       await signIn(values);
       navigate(getSafeRedirectTo(searchParams.get('redirectTo')), {

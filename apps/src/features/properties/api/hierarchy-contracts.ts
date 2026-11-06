@@ -14,6 +14,7 @@ const hasNoControls = (value: string | null) =>
   value === null ||
   Array.from(value).every((character) => {
     const code = character.charCodeAt(0);
+
     return code > 31 && (code < 127 || code > 159);
   });
 const text = (max: number) =>
@@ -93,5 +94,6 @@ export const parseHierarchy = <Schema extends z.ZodTypeAny>(
   const identitySchema = schema.refine((value) =>
     Object.entries(expected).every(([key, id]) => value[key] === id),
   );
+
   return parseContract(identitySchema, response);
 };

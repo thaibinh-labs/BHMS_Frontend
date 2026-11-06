@@ -21,11 +21,13 @@ import { useEditorAuthority } from './use-editor-authority';
 
 const propertyId = fixtureIds.propertyA;
 const capability = 'access.roles.manage';
+
 const deferred = <T,>() => {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>((complete) => {
     resolve = complete;
   });
+
   return { promise, resolve };
 };
 
@@ -59,6 +61,7 @@ const mountAuthority = async (
     contextSearch: global ? '?scope=all' : `?propertyId=${propertyId}`,
     isValidating: false,
   };
+
   const wrapper = ({ children }: PropsWithChildren) => (
     <QueryClientProvider client={client}>
       <SessionProvider port={port}>
@@ -68,6 +71,7 @@ const mountAuthority = async (
       </SessionProvider>
     </QueryClientProvider>
   );
+
   const view = renderHook(
     ({ enabled }) => ({
       authority: useEditorAuthority('target', capability, enabled),
@@ -78,6 +82,7 @@ const mountAuthority = async (
   await waitFor(() =>
     expect(view.result.current.session.status).toBe('authenticated'),
   );
+
   return {
     ...view,
     actor,
@@ -164,6 +169,7 @@ test.each(['property', 'kind', 'session', 'revision'] as const)(
         view.select({ kind: 'property', propertyId: fixtureIds.propertyB });
       if (change === 'kind') view.select({ kind: 'none' });
       if (change === 'session') view.result.current.session.endLocalSession();
+
       if (change === 'revision') {
         view.getCurrentActor.mockResolvedValue({
           ...view.actor,

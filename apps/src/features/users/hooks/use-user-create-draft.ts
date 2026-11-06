@@ -36,20 +36,24 @@ export const useUserCreateDraft = () => {
   });
   const requestFocus = (field?: string) =>
     setFocus((old) => ({ field, sequence: old.sequence + 1 }));
+
   const showErrors = (next: FormErrors) => {
     Object.keys(next).forEach((field) => validated.current.add(field));
     setErrors(next);
     requestFocus(Object.keys(next)[0]);
   };
+
   const go = (next: number) => {
     setStep(next);
     setVisited((old) => Math.max(old, next));
     requestFocus();
   };
+
   const edit = (next: number) => {
     setReturnToReview(true);
     go(next);
   };
+
   const updateAccount = (key: keyof AccountDraft, value: string) => {
     const next = { ...account, [key]: value };
     setAccount(next);
@@ -60,18 +64,23 @@ export const useUserCreateDraft = () => {
         fieldNames[key],
         ...(key === 'password' ? ['confirmation'] : []),
       ];
+
       for (const field of fields)
         if (validated.current.has(field) || old[field]) {
           if (invalid[field]) updated[field] = invalid[field];
           else delete updated[field];
         }
+
       return updated;
     });
   };
+
   const validateAccount = () => {
     Object.values(fieldNames).forEach((field) => validated.current.add(field));
+
     return accountErrors(account);
   };
+
   const updateReason = (value: string) => {
     setReason(value);
     if (validated.current.has('reason') || errors.reason)
@@ -80,13 +89,17 @@ export const useUserCreateDraft = () => {
         const message = reasonErrors(value).reason;
         if (message) next.reason = message;
         else delete next.reason;
+
         return next;
       });
   };
+
   const validateReason = () => {
     validated.current.add('reason');
+
     return reasonErrors(reason);
   };
+
   const updateAssignment = (row: DraftAssignment) => {
     setAssignments((old) =>
       old.map((item) => (item.draftId === row.draftId ? row : item)),
@@ -101,11 +114,13 @@ export const useUserCreateDraft = () => {
       ),
     );
   };
+
   const clearSecrets = () => {
     setAccount((old) => ({ ...old, password: '', confirmation: '' }));
     validated.current.delete('credentials.initialPassword');
     validated.current.delete('confirmation');
   };
+
   return {
     account,
     updateAccount,

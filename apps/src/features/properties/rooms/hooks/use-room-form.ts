@@ -27,7 +27,9 @@ import type { RoomFormProps } from './room-form-props';
 import type { RoomSubmission } from './room-submission';
 import { synchronizeRoom } from './synchronize-room';
 import { useRoomCommand } from './use-room-command';
+
 export type { RoomFormProps } from './room-form-props';
+
 export const useRoomForm = ({
   propertyId,
   initial,
@@ -63,6 +65,7 @@ export const useRoomForm = ({
   const mounted = React.useRef(true);
   React.useEffect(() => {
     mounted.current = true;
+
     return () => {
       mounted.current = false;
     };
@@ -119,6 +122,7 @@ export const useRoomForm = ({
   }, [busy, committed, values.code]);
   React.useLayoutEffect(() => {
     onBusyChange?.(busy);
+
     return () => onBusyChange?.(false);
   }, [busy, onBusyChange]);
   useDirtyForm(dirty && !committed, busy);
@@ -138,12 +142,14 @@ export const useRoomForm = ({
         : snapshot?.status === 'available'
           ? 'Ngưng hoạt động phòng'
           : 'Kích hoạt lại phòng';
+
   const leave = () => {
     if (busy) return;
     if (close) close();
     else if (guard) guard.requestAction(() => navigate(back));
     else navigate(back);
   };
+
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (
@@ -175,6 +181,7 @@ export const useRoomForm = ({
       floorId:
         values.locationMode === 'independent' ? null : values.floorId || null,
     };
+
     if (
       mode !== 'lifecycle' &&
       values.locationMode === 'building' &&
@@ -186,8 +193,10 @@ export const useRoomForm = ({
           : {}),
         floorId: 'Chọn đầy đủ tòa nhà và tầng, hoặc chọn phòng độc lập.',
       });
+
       return;
     }
+
     const input =
       mode === 'create'
         ? command.validate(roomCreateSchema, {
@@ -205,12 +214,15 @@ export const useRoomForm = ({
               version: snapshot!.version,
             });
     if (!input) return;
+
     if (mode === 'lifecycle' && !confirmed) {
       command.setErrors({
         confirmation: 'Xác nhận thao tác trước khi tiếp tục.',
       });
+
       return;
     }
+
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     completion.current =
       mode === 'create' &&
@@ -226,15 +238,19 @@ export const useRoomForm = ({
     const result = await command.run(async () => {
       return writeRoom({ propertyId, mode, snapshot, detail, input, current });
     });
+
     if (!result) {
       setSubmission({ phase: 'draft' });
       inFlight.current = false;
+
       return;
     }
+
     setSubmission({ phase: 'synchronizing', id: result.id, identity });
     savedIdentity.current = identity;
     await synchronize(result.id);
   };
+
   // Recovery performs reads and invalidation only; it can never replay the write.
   const synchronize = async (id: string) => {
     setSubmission({ phase: 'synchronizing', id, identity });
@@ -246,11 +262,14 @@ export const useRoomForm = ({
       actor,
       accept: (value) => acceptCommitted(value, mode === 'create'),
     });
+
     if (!read) {
       setSubmission({ phase: 'committed-recovery', id, identity });
       inFlight.current = false;
+
       return;
     }
+
     const refreshed = await command.finish();
     setSubmission({
       phase: refreshed ? 'complete' : 'committed-recovery',
@@ -258,6 +277,7 @@ export const useRoomForm = ({
       identity,
     });
     inFlight.current = false;
+
     if (refreshed && current()) {
       if (mode === 'create') {
         const go = () => {
@@ -266,6 +286,7 @@ export const useRoomForm = ({
               completed.current = id;
               onCreated?.(read);
             }
+
             if (completion.current === 'another') {
               setLastCreated(read);
               focusNextDraft.current = true;
@@ -279,6 +300,7 @@ export const useRoomForm = ({
             navigate(roomHref(propertyId, id, back));
           }
         };
+
         if (guard) guard.approved(go);
         else go();
       } else close?.();

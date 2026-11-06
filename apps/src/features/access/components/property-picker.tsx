@@ -49,6 +49,7 @@ export const PropertyPicker = ({
       getProperties({ search, page, pageSize: 20, status: 'active' }, signal),
     enabled: open,
   });
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>

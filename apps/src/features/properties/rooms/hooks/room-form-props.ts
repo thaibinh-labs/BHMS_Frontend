@@ -1,4 +1,5 @@
 import type { RoomRead } from '@/features/properties/api/room-contracts';
+
 export type RoomFormProps = {
   propertyId: string;
   initial?: RoomRead;

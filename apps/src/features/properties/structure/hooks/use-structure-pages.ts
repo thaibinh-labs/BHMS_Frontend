@@ -73,6 +73,7 @@ const useStructurePages = <T extends { id: string }>(
         title: 'Vị trí tải dữ liệu không hợp lệ.',
         fieldErrors: {},
       };
+
   return {
     ...query,
     isFetchNextPageError: query.isError && direction === 'forward',
@@ -91,6 +92,7 @@ export const useStructureRooms = (propertyId: string, input: RoomListInput) => {
   const context = usePropertyContext();
   const window = structureWindow(input);
   const scoped = { ...input, ...window };
+
   return useStructurePages(
     hierarchyKeys.structureRooms(actor, propertyId, scoped),
     window.page,
@@ -106,6 +108,7 @@ export const useStructureBuildings = (
 ) => {
   const { actor } = useSession();
   const scoped = { ...input, ...structureWindow(input) };
+
   return useStructurePages(
     hierarchyKeys.structureBuildings(actor, propertyId, scoped),
     scoped.page,
@@ -122,6 +125,7 @@ export const useStructureFloors = (
 ) => {
   const { actor } = useSession();
   const scoped = { ...input, ...structureWindow(input) };
+
   return useStructurePages(
     hierarchyKeys.structureFloors(actor, propertyId, buildingId, scoped),
     scoped.page,

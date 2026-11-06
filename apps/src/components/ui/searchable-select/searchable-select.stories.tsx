@@ -9,8 +9,10 @@ const options = [
   { value: 'floor', label: 'Tầng', keywords: ['Floor'] },
   { value: 'unavailable', label: 'Chưa khả dụng', disabled: true },
 ];
+
 const SingleExample = () => {
   const [value, setValue] = useState<string | null>(null);
+
   return (
     <SearchableSelect
       mode="single"
@@ -21,8 +23,10 @@ const SingleExample = () => {
     />
   );
 };
+
 const MultipleExample = () => {
   const [value, setValue] = useState<string[]>(['property']);
+
   return (
     <SearchableSelect
       mode="multiple"
@@ -34,6 +38,7 @@ const MultipleExample = () => {
     />
   );
 };
+
 const meta: Meta = {
   title: 'UI/SearchableSelect',
   decorators: [
@@ -44,10 +49,14 @@ const meta: Meta = {
     ),
   ],
 };
+
 export default meta;
+
 type Story = StoryObj;
+
 export const SingleSelection: Story = { render: () => <SingleExample /> };
 export const MultipleSelection: Story = { render: () => <MultipleExample /> };
+
 export const Loading: Story = {
   render: () => (
     <SearchableSelect
@@ -60,6 +69,7 @@ export const Loading: Story = {
     />
   ),
 };
+
 export const Empty: Story = {
   render: () => (
     <SearchableSelect
@@ -71,6 +81,7 @@ export const Empty: Story = {
     />
   ),
 };
+
 export const ErrorAndDisabled: Story = {
   render: () => (
     <div className="grid gap-4">

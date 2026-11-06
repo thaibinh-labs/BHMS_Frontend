@@ -1,20 +1,24 @@
 import { expect, test, type Page } from './mock-test';
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' });
+
 const signIn = async (page: Page, path: string) => {
   await page.goto(path);
   await page.getByLabel('Email', { exact: true }).fill('owner@local');
   await page.getByLabel('Mật khẩu', { exact: true }).fill('demo');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
 };
+
 const lifecycle = async (page: Page, label: string) => {
   const button = page.getByRole('button', { name: label, exact: true });
+
   if (await button.isVisible()) await button.click();
   else {
     await page.getByRole('button', { name: 'Thêm thao tác trang' }).click();
     await page.getByRole('menuitem', { name: label, exact: true }).click();
   }
 };
+
 for (const width of [375, 768, 1440]) {
   test(`Property creation, edit and lifecycle at ${width}px`, async ({
     page,
@@ -97,6 +101,7 @@ for (const width of [375, 768, 1440]) {
       name: 'Khu trọ và phòng',
       exact: true,
     });
+
     if (await directoryLink.isVisible()) await directoryLink.click();
     else {
       await breadcrumb
@@ -106,6 +111,7 @@ for (const width of [375, 768, 1440]) {
         .getByRole('menuitem', { name: 'Khu trọ và phòng', exact: true })
         .click();
     }
+
     await expect(
       page.getByRole('heading', { name: 'Khu trọ và phòng', exact: true }),
     ).toBeVisible();

@@ -19,6 +19,7 @@ export const retryTransientRead = (failureCount: number, error: unknown) => {
   if (failureCount >= 1 || isCancel(error)) return false;
   if ((error as ApiError)?.code === 'invalid_response') return false;
   const status = (error as ApiError)?.status;
+
   return status === null || (typeof status === 'number' && status >= 500);
 };
 
@@ -47,6 +48,7 @@ export const refetchQueryData = async <T>(
   refetch: () => Promise<{ data: T | undefined; isError: boolean }>,
 ) => {
   const result = await refetch();
+
   return result.isError ? undefined : result.data;
 };
 
@@ -84,6 +86,7 @@ export const withQueryFeedbackOwner = async <T>(
   const owners = feedbackOwners.get(client) ?? new Set<QueryPredicate>();
   feedbackOwners.set(client, owners);
   owners.add(predicate);
+
   try {
     return await run();
   } finally {
@@ -121,5 +124,6 @@ export const createAppQueryClient = () => {
       },
     }),
   });
+
   return client;
 };

@@ -4,9 +4,11 @@ import * as React from 'react';
 
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/utils/cn';
+
 const AlertDialog = AlertDialogPrimitive.Root;
 const AlertDialogTrigger = AlertDialogPrimitive.Trigger;
 const AlertDialogPortal = AlertDialogPrimitive.Portal;
+
 const AlertDialogOverlay = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Overlay>,
   React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Overlay>
@@ -20,6 +22,7 @@ const AlertDialogOverlay = React.forwardRef<
     {...props}
   />
 ));
+
 const AlertDialogContent = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Content>
@@ -36,6 +39,7 @@ const AlertDialogContent = React.forwardRef<
     />
   </AlertDialogPortal>
 ));
+
 const AlertDialogHeader = ({
   className,
   ...props
@@ -45,6 +49,7 @@ const AlertDialogHeader = ({
     {...props}
   />
 );
+
 const AlertDialogFooter = ({
   className,
   ...props
@@ -57,6 +62,7 @@ const AlertDialogFooter = ({
     {...props}
   />
 );
+
 const AlertDialogTitle = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Title>,
   React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Title>
@@ -67,6 +73,7 @@ const AlertDialogTitle = React.forwardRef<
     {...props}
   />
 ));
+
 const AlertDialogDescription = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Description>,
   React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Description>
@@ -77,6 +84,7 @@ const AlertDialogDescription = React.forwardRef<
     {...props}
   />
 ));
+
 const AlertDialogAction = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Action>,
   React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Action>
@@ -87,6 +95,7 @@ const AlertDialogAction = React.forwardRef<
     {...props}
   />
 ));
+
 const AlertDialogCancel = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Cancel>,
   React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Cancel>
@@ -97,6 +106,7 @@ const AlertDialogCancel = React.forwardRef<
     {...props}
   />
 ));
+
 export {
   AlertDialog,
   AlertDialogPortal,

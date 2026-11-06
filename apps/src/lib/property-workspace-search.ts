@@ -8,18 +8,21 @@ export const hierarchyFilterKeys = {
   page: 'page',
   pageSize: 'pageSize',
 } as const;
+
 export const floorFilterKeys = {
   q: 'structureFloorQ',
   status: 'structureFloorStatus',
   page: 'structureFloorPage',
   pageSize: 'structureFloorPageSize',
 } as const;
+
 export const structureBuildingFilterKeys = {
   q: 'structureBuildingQ',
   status: 'structureBuildingStatus',
   page: 'structureBuildingPage',
   pageSize: 'structureBuildingPageSize',
 } as const;
+
 export const structureAliases = {
   q: structureBuildingFilterKeys.q,
   status: structureBuildingFilterKeys.status,
@@ -30,6 +33,7 @@ export const structureAliases = {
   floorPage: floorFilterKeys.page,
   floorPageSize: floorFilterKeys.pageSize,
 } as const;
+
 export const structureFilterKeys = [
   'structureBranches',
   'structureBuildingId',
@@ -42,6 +46,7 @@ export const structureFilterKeys = [
   ...Object.values(floorFilterKeys),
   ...Object.keys(structureAliases).filter((key) => key.startsWith('floor')),
 ];
+
 export const workspaceSearchKeys = [
   'tab',
   ...structureFilterKeys,
@@ -57,25 +62,31 @@ export const workspaceSearchKeys = [
   'roomFloorId',
   'roomPreviewId',
 ];
+
 const text = z
   .string()
   .max(100)
   .refine((value) =>
     Array.from(value).every((character) => {
       const code = character.charCodeAt(0);
+
       return code > 31 && (code < 127 || code > 159);
     }),
   );
+
 const page = z
   .string()
   .regex(/^\d+$/)
   .transform(Number)
   .pipe(z.number().int().min(1).max(2147483647));
+
 const size = page.pipe(z.number().max(100));
 const status = z.enum(['active', 'inactive']);
+
 const nonEmptyId = uuidSchema.refine(
   (id) => id !== '00000000-0000-0000-0000-000000000000',
 );
+
 const branchSchema = z
   .object({
     buildingId: nonEmptyId,
@@ -89,7 +100,9 @@ const branchSchema = z
     roomPageSize: z.number().int().min(1).max(100).optional(),
   })
   .strict();
+
 export type StructureBranch = z.infer<typeof branchSchema>;
+
 const branches = z
   .string()
   .max(64000)
@@ -105,12 +118,15 @@ const branches = z
     } catch {
       /* Invalid URL intent is handled by the existing recovery UI. */
     }
+
     context.addIssue({
       code: z.ZodIssueCode.custom,
       message: 'Invalid Structure branches',
     });
+
     return z.NEVER;
   });
+
 const structureShape = {
   structureBranches: branches.optional(),
   structureBuildingId: nonEmptyId.optional(),
@@ -128,6 +144,7 @@ const structureShape = {
   structureRoomPage: page.optional(),
   structureRoomPageSize: size.optional(),
 };
+
 const structureSchema = z
   .object(structureShape)
   .refine(
@@ -138,6 +155,7 @@ const structureSchema = z
 export const canonicalStructureSearch = (source: URLSearchParams) => {
   const params = new URLSearchParams(source);
   let valid = true;
+
   for (const [old, key] of Object.entries(structureAliases)) {
     if (!source.has(old)) continue;
     if (
@@ -148,13 +166,16 @@ export const canonicalStructureSearch = (source: URLSearchParams) => {
     if (!source.has(key)) params.set(key, source.get(old)!);
     params.delete(old);
   }
+
   return { params, valid };
 };
+
 export const parseStructureSearch = (source: URLSearchParams) => {
   const normalized = canonicalStructureSearch(source);
   const result = structureSchema.safeParse(
     Object.fromEntries(normalized.params),
   );
+
   return {
     ...normalized,
     valid:
@@ -164,6 +185,7 @@ export const parseStructureSearch = (source: URLSearchParams) => {
     input: result.success ? result.data : {},
   };
 };
+
 const workspaceSearchSchema = z.object({
   tab: z.enum(['rooms', 'structure', 'info']).optional(),
   ...structureShape,
@@ -197,6 +219,7 @@ export const parseRoomPreview = (params: URLSearchParams) => {
     (params.getAll('roomPreviewId').length === 1 &&
       nonEmptyId.safeParse(id).success &&
       (!params.has('tab') || params.get('tab') === 'rooms'));
+
   return { present, valid, id: present && valid ? id : undefined };
 };
 

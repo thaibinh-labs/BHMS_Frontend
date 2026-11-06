@@ -48,6 +48,7 @@ for (const width of [375, 768, 1024, 1440]) {
       exact: true,
     });
     const background = page.url();
+
     if (width >= 1024) {
       const actions = page
         .getByRole('row')
@@ -63,6 +64,7 @@ for (const width of [375, 768, 1024, 1440]) {
         page.getByRole('tooltip', { name: 'Xem nhanh', exact: true }),
       ).toBeVisible();
     }
+
     await quick.click();
     await expect(page).toHaveURL(new RegExp(`roomPreviewId=${previewRoomId}`));
     const drawer = page.getByRole('dialog', {

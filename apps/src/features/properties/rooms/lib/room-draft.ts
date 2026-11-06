@@ -1,4 +1,5 @@
 import type { RoomRead } from '@/features/properties/api/room-contracts';
+
 export const roomDraftValues = (
   initialLocation: { buildingId?: string; floorId?: string } | undefined,
   item?: RoomRead,

@@ -19,12 +19,16 @@ const required = [
   'BHMS_E2E_AUDIT_WORKFLOW',
   'BHMS_E2E_AUDIT_INACTIVE_ACTOR_ID',
 ];
+
 const missing = required.filter((key) => !process.env[key]);
+
 const ready =
   missing.length === 0 && process.env.BHMS_E2E_DATASET === 'preprovisioned';
+
 const propertyId = process.env.BHMS_E2E_PROPERTY_ID;
 const eventId = process.env.BHMS_E2E_AUDIT_PROPERTY_EVENT_ID;
 const auditPath = `/app/audit?propertyId=${propertyId}`;
+
 const signIn = async (
   page: Page,
   path: string,
@@ -39,6 +43,7 @@ const signIn = async (
     .fill(process.env[`BHMS_E2E_${account}_PASSWORD`]!);
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
 };
+
 const panel = (page: Page) =>
   page.getByRole('region', { name: 'Chi tiết sự kiện' });
 

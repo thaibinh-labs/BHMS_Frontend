@@ -17,6 +17,7 @@ export type AuditLocation = {
   eventId?: string;
   returnTo?: string;
 };
+
 const owned = [
   'propertyId',
   'scope',
@@ -48,6 +49,7 @@ export const auditReturnTo = (
     Array.from(value).some((char) => char.charCodeAt(0) <= 32)
   )
     return undefined;
+
   try {
     const url = new URL(value, 'https://bhms.local');
     if (
@@ -112,6 +114,7 @@ export const auditReturnTo = (
         : selected !== null || (scope !== null && scope !== 'all')
     )
       return undefined;
+
     return url.pathname + url.search;
   } catch {
     return undefined;
@@ -156,6 +159,7 @@ export const parseAuditLocation = (search: string): AuditLocation => {
     (range === 'history' && !filters.resourceId && !filters.workflowReference)
   )
     throw new Error('Invalid Audit date range.');
+
   return {
     propertyId,
     filters,
@@ -188,6 +192,7 @@ export const auditHref = (location: AuditLocation) => {
   const back = auditReturnTo(location.returnTo, location.propertyId);
   if (back) params.set('returnTo', back);
   parseAuditLocation(params.toString());
+
   return `/app/audit${location.eventId ? `/${location.eventId}` : ''}?${params}`;
 };
 
@@ -203,6 +208,7 @@ export const auditLocationFilters = (
     (!filters.resourceId && !filters.workflowReference)
   )
     return filters;
+
   return {
     ...filters,
     fromUtc: new Date(now.getTime() - 7 * 86400000).toISOString(),

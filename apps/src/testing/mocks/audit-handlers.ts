@@ -23,6 +23,7 @@ export type AuditMockReader = {
   hasGlobalAccess: boolean;
   propertyIds: string[];
 };
+
 export const auditMockProblem = (
   status: number,
   code: string,
@@ -54,6 +55,7 @@ export const createAuditHandlers = (
   };
   const cursors = new Map<string, Continuation>();
   let nextToken = 0;
+
   const fail = (
     status: number,
     code: string,
@@ -61,21 +63,26 @@ export const createAuditHandlers = (
   ): never => {
     throw { status, code, errors };
   };
+
   const json = (body: JsonBodyType) =>
     HttpResponse.json(body, {
       headers: { 'Cache-Control': 'private, no-store' },
     });
+
   const authorized = (request: Request) => {
     const reader = authenticate(request);
     if (!reader) return fail(401, 'authentication_required');
     if (!reader.hasGlobalAccess && !reader.propertyIds.length)
       return fail(403, 'forbidden');
+
     return reader;
   };
+
   const scope = (reader: AuditMockReader, propertyId?: string) => {
     if (propertyId && !reader.propertyIds.includes(propertyId))
       return fail(404, 'resource_not_found');
   };
+
   const run = (action: () => HttpResponse) => {
     try {
       return action();
@@ -87,6 +94,7 @@ export const createAuditHandlers = (
           Object.fromEntries(
             error.issues.map((issue) => {
               const name = String(issue.path[0] ?? 'query');
+
               return [name[0].toUpperCase() + name.slice(1), [issue.message]];
             }),
           ),
@@ -96,9 +104,11 @@ export const createAuditHandlers = (
         code: string;
         errors?: Record<string, string[]>;
       };
+
       return auditMockProblem(failure.status, failure.code, failure.errors);
     }
   };
+
   const prepare = (request: Request, purpose: 'events' | 'actors') => {
     const reader = authorized(request);
     const raw = Object.fromEntries(
@@ -112,6 +122,7 @@ export const createAuditHandlers = (
     ).parse(raw);
     let filters: Filters;
     let offset = 0;
+
     if ('cursor' in parsed) {
       const cursor = cursors.get(parsed.cursor);
       if (
@@ -135,6 +146,7 @@ export const createAuditHandlers = (
         limit: parsed.limit ?? (purpose === 'events' ? 50 : 20),
       };
     }
+
     scope(reader, filters.propertyId);
     const records = auditFixtureDetails.filter(
       ({ event }) =>
@@ -147,8 +159,10 @@ export const createAuditHandlers = (
           Date.parse(event.occurredAtUtc) >= Date.parse(filters.fromUtc)) &&
         Date.parse(event.occurredAtUtc) < Date.parse(filters.toUtc!),
     );
+
     return { reader, filters, offset, records };
   };
+
   const page = <T extends JsonBodyType>(
     items: T[],
     prepared: ReturnType<typeof prepare>,
@@ -158,6 +172,7 @@ export const createAuditHandlers = (
     const selected = items.slice(offset, offset + filters.limit!);
     const hasMore = offset + selected.length < items.length;
     let nextCursor: string | null = null;
+
     if (hasMore) {
       nextCursor = `synthetic-audit-${++nextToken}`;
       cursors.set(nextCursor, {
@@ -168,6 +183,7 @@ export const createAuditHandlers = (
         offset: offset + selected.length,
       });
     }
+
     return json({
       items: selected,
       hasMore,
@@ -176,6 +192,7 @@ export const createAuditHandlers = (
       effectiveToUtc: filters.toUtc!,
     });
   };
+
   return [
     http.get(`*${apiRoutes.audit.collection}`, ({ request }) =>
       run(() => {
@@ -216,6 +233,7 @@ export const createAuditHandlers = (
               b.occurredAtUtc.localeCompare(a.occurredAtUtc) ||
               b.id.localeCompare(a.id),
           );
+
         return page(items, prepared, 'events');
       }),
     ),
@@ -238,12 +256,14 @@ export const createAuditHandlers = (
               a.displayName.localeCompare(b.displayName) ||
               a.id.localeCompare(b.id),
           );
+
         return page(items, prepared, 'actors');
       }),
     ),
     http.get(`*${apiRoutes.audit.filterOptions}`, ({ request }) =>
       run(() => {
         authorized(request);
+
         return json(auditFixtureOptions);
       }),
     ),
@@ -262,6 +282,7 @@ export const createAuditHandlers = (
         )
           return fail(404, 'resource_not_found');
         if (reader.hasGlobalAccess) return json(detail);
+
         return json({
           ...detail,
           references: [],

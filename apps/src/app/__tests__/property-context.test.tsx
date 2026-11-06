@@ -39,6 +39,7 @@ afterEach(() => {
   unmountCurrent?.();
   tokenStore.clear();
 });
+
 const mount = async (path: string, role = 'owner') => {
   await createHttpSessionPort().signIn({
     email: `${role}@local`,
@@ -55,6 +56,7 @@ const mount = async (path: string, role = 'owner') => {
     { initialEntries: [path] },
   );
   unmountCurrent = render(<RouterProvider router={router} />).unmount;
+
   return router;
 };
 
@@ -75,6 +77,7 @@ test('directory clears selected scope without loading a revoked remembered Prope
   server.use(
     http.get(`*${apiRoutes.properties.detail(':propertyId')}`, () => {
       detail();
+
       return HttpResponse.json({}, { status: 404 });
     }),
   );
@@ -116,6 +119,7 @@ test('explicit scope mismatch sends no selected Property requests', async () => 
   server.use(
     http.get(`*${apiRoutes.properties.detail(':propertyId')}`, () => {
       detail();
+
       return HttpResponse.json({}, { status: 404 });
     }),
   );
@@ -156,6 +160,7 @@ test('Header list failure retains selection and supports explicit retry outside 
   server.use(
     http.get(`*${apiRoutes.properties.collection}`, ({ request }) => {
       if (new URL(request.url).searchParams.get('pageSize') !== '100') return;
+
       return failed
         ? HttpResponse.json({ title: 'Unavailable' }, { status: 503 })
         : HttpResponse.json({

@@ -10,6 +10,7 @@ import {
 import { roomsApi } from '@/features/properties/api/room-queries';
 
 import type { RoomFormProps } from '../hooks/room-form-props';
+
 export const writeRoom = async ({
   propertyId,
   mode,
@@ -34,12 +35,14 @@ export const writeRoom = async ({
         fieldErrors: {},
       };
   };
+
   requireCurrent();
   const parent = await getProperty(propertyId);
   const needActive = mode !== 'lifecycle' || snapshot?.status === 'inactive';
   const buildingId =
     mode === 'lifecycle' ? snapshot?.buildingId : detail.buildingId;
   const floorId = mode === 'lifecycle' ? snapshot?.floorId : detail.floorId;
+
   if (needActive) {
     const building = buildingId
       ? await buildingsApi.detail(propertyId, buildingId)
@@ -60,6 +63,7 @@ export const writeRoom = async ({
         fieldErrors: {},
       };
   }
+
   requireCurrent();
   if (mode === 'create')
     return roomsApi.create(propertyId, roomCreateSchema.parse(input));
@@ -69,6 +73,7 @@ export const writeRoom = async ({
       snapshot!.id,
       roomUpdateSchema.parse(input),
     );
+
   return snapshot!.status === 'available'
     ? roomsApi.deactivate(
         propertyId,

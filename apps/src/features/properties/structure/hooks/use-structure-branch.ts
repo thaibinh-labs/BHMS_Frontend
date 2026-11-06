@@ -11,6 +11,7 @@ import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 import type { Search } from '../structure-types';
+
 export const useStructureBranch = (
   building: Building,
   search: Search,
@@ -88,6 +89,7 @@ export const useStructureBranch = (
         ? true
         : false,
     );
+
     return () => ready(false);
   }, [
     building.id,
@@ -101,5 +103,6 @@ export const useStructureBranch = (
     roomsReady,
     ready,
   ]);
+
   return { input, floorId, filters, floors, floor, active, roomReady };
 };

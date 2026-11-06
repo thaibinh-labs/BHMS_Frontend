@@ -40,6 +40,7 @@ test.each(appRouteCatalog)(
         <RouterProvider router={router} />
       </SessionProvider>,
     );
+
     if (route.authorization === 'placeholder') {
       expect(await screen.findByText('Chưa sẵn sàng')).toBeInTheDocument();
       expect(

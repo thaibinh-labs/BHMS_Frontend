@@ -17,11 +17,15 @@ const meta = {
     change: () => undefined,
   },
 } satisfies Meta<typeof TimeWheel>;
+
 export default meta;
+
 type Story = StoryObj<typeof meta>;
+
 export const Drum: Story = {
   render: function Example(args) {
     const [value, setValue] = useState(args.value);
+
     return (
       <WheelPickerWrapper className="w-20">
         <TimeWheel {...args} value={value} change={setValue} />
@@ -29,11 +33,14 @@ export const Drum: Story = {
     );
   },
 };
+
 export const Disabled: Story = { args: { disabled: true } };
+
 export const MidnightBoundary: Story = {
   ...Drum,
   args: { value: '00' },
 };
+
 export const MinuteBoundary: Story = {
   ...Drum,
   args: { label: 'Phút', count: 60, value: '59' },

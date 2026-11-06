@@ -30,6 +30,7 @@ const progressScale = (container: HTMLElement) => {
   const line = container.querySelector<HTMLElement>(
     '[data-notification-progress]',
   );
+
   return Number(line?.style.transform.match(/scaleX\(([^)]+)\)/)?.[1]);
 };
 
@@ -62,6 +63,7 @@ const renderNotification = () => {
       onDismiss={onDismiss}
     />,
   );
+
   return {
     ...view,
     onDismiss,
@@ -91,6 +93,7 @@ beforeEach(() => {
       'performance',
     ],
   });
+
   vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
   vi.stubGlobal(
     'matchMedia',
@@ -110,9 +113,12 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllTimers();
+
   vi.useRealTimers();
+
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+
   if (originalAnimate) {
     Object.defineProperty(Element.prototype, 'animate', originalAnimate);
   } else {
@@ -219,6 +225,7 @@ test.each(['{Enter}', ' '])(
   'Close dismisses with keyboard %s while focused',
   async (key) => {
     vi.useRealTimers();
+
     const clearTimer = vi.spyOn(window, 'clearTimeout');
     const cancelFrame = vi.spyOn(window, 'cancelAnimationFrame');
     const user = userEvent.setup();
@@ -435,6 +442,7 @@ test('StrictMode replay leaves one expiry and one frame and cleans up all work o
   visibilityHandlers.forEach((listener) => {
     expect(removeListener).toHaveBeenCalledWith('visibilitychange', listener);
   });
+
   for (const event of ['focus', 'pageshow']) {
     const handlers = addWindowListener.mock.calls.filter(
       ([name]) => name === event,
@@ -444,6 +452,7 @@ test('StrictMode replay leaves one expiry and one frame and cleans up all work o
       expect(removeWindowListener).toHaveBeenCalledWith(event, listener);
     });
   }
+
   advance(10000);
   expect(onDismiss).not.toHaveBeenCalled();
 });

@@ -18,12 +18,14 @@ import {
 
 import { RoomDetailFields } from './room-detail-fields';
 import { RoomLifecycleFields } from './room-lifecycle-fields';
+
 type EditorBodyProps = {
   props: RoomFormProps;
   controller: ReturnType<typeof useRoomForm>;
   createdFloor?: Floor;
   onCreateFloor: () => void;
 };
+
 export const RoomEditorBody = ({
   props,
   controller,
@@ -154,5 +156,6 @@ export const RoomEditorBody = ({
       </HierarchyFormFooter>
     </form>
   );
+
   return form;
 };

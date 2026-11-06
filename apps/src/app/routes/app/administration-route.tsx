@@ -34,6 +34,7 @@ export const AdministrationRoute = ({
   const { actor, status } = useSession();
   const context = usePropertyContext();
   const client = useQueryClient();
+
   const retryContext = () => {
     const predicate = actorRefreshPolicy(actor);
     void withQueryFeedbackOwner(client, predicate, async () => {
@@ -50,6 +51,7 @@ export const AdministrationRoute = ({
       }),
     );
   };
+
   let state: ReactNode;
   if (status === 'loading') state = <LoadingState />;
   else if (!actor?.isActive) state = <ForbiddenState />;

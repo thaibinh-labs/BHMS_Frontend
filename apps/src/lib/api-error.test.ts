@@ -26,10 +26,12 @@ test('parses Retry-After seconds and HTTP dates without trusting invalid values'
     toApiError(429, {}, undefined, 'Fri, 09 Oct 2026 00:00:30 GMT')
       .retryAfterSeconds,
   ).toBe(30);
+
   for (const value of ['-1', 'invalid', '1.5', '999999999999999999999']) {
     expect(
       toApiError(429, {}, undefined, value).retryAfterSeconds,
     ).toBeUndefined();
   }
+
   vi.restoreAllMocks();
 });

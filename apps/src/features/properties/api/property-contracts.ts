@@ -11,6 +11,7 @@ export const propertySchema = z.object({
   status: z.enum(['active', 'inactive']),
   version: versionSchema,
 });
+
 export const propertyPageSchema = pageSchema(propertySchema);
 
 export type Property = z.infer<typeof propertySchema>;

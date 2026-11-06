@@ -26,12 +26,14 @@ export type RequestOptions = Pick<AxiosRequestConfig, 'signal' | 'headers'> & {
 
 const requestOptions = (options?: RequestOptions): AxiosRequestConfig => {
   const { lossless, ...config } = options ?? {};
+
   return lossless
     ? {
         ...config,
         transformResponse: [
           (data: unknown) => {
             if (typeof data !== 'string' || !data) return data;
+
             try {
               return parse(data, undefined, { parseNumber: (value) => value });
             } catch {
@@ -52,6 +54,7 @@ export const createHttpClient = (session: SessionAccessPort = {}) => {
       config.headers['X-Correlation-ID'] ??= nanoid();
       const token = await session.getBearerToken?.();
       if (token) config.headers.Authorization = `Bearer ${token}`;
+
       return config;
     },
   );
@@ -75,11 +78,14 @@ export const createHttpClient = (session: SessionAccessPort = {}) => {
       if (canRefresh && session.refreshBearerToken) {
         config._authenticationRetried = true;
         const token = await session.refreshBearerToken();
+
         if (token) {
           config.headers.Authorization = `Bearer ${token}`;
+
           return client.request(config);
         }
       }
+
       if (error.response?.status === 401 && config?._authenticationRetried) {
         session.onAuthenticationLost?.();
       }

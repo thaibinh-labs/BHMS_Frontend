@@ -34,6 +34,7 @@ export const InputField = React.forwardRef<
     ref,
   ) => {
     const uniqueId = React.useId();
+
     const id = suppliedId ?? uniqueId;
     const descriptionIds =
       [
@@ -43,6 +44,7 @@ export const InputField = React.forwardRef<
       ]
         .filter(Boolean)
         .join(' ') || undefined;
+
     return (
       <div
         className={`grid min-w-0 content-start gap-2${fullWidth ? ' sm:col-span-2' : ''}`}
@@ -78,4 +80,5 @@ export const InputField = React.forwardRef<
     );
   },
 );
+
 InputField.displayName = 'InputField';

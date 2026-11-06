@@ -48,6 +48,7 @@ export type DataTableProps<Row> = {
   label?: string;
   tableClassName?: string;
 };
+
 export const DataTable = <Row,>({
   data,
   columns,
@@ -70,6 +71,7 @@ export const DataTable = <Row,>({
         ? pagination.page + 1
         : pagination.page)
     : 1;
+
   return (
     <div className="space-y-2">
       <TableElement aria-label={label} className={tableClassName}>

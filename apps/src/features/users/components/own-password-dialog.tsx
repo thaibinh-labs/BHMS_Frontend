@@ -38,20 +38,24 @@ export const OwnPasswordDialog = ({
   const navigate = useNavigate();
   const guard = useOptionalUnsavedChanges();
   useDirtyForm(Boolean(current || password || confirmation), command.busy);
+
   const clearSecrets = () => {
     setCurrent('');
     setPassword('');
     setConfirmation('');
   };
+
   const requestClose = () => {
     if (command.busy) return;
     clearSecrets();
     command.clear();
     close();
   };
+
   const load = async () => {
     setLoading(true);
     setLoadFailed(false);
+
     try {
       const actor = await revalidateActor();
       setVersion(actor?.accessVersion ?? null);
@@ -72,6 +76,7 @@ export const OwnPasswordDialog = ({
     void load(); /* Initial explicit snapshot, never auto-replace on a conflict. */
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
   return (
     <FormDialog
       title="Đổi mật khẩu"
@@ -87,12 +92,15 @@ export const OwnPasswordDialog = ({
         onSubmit={async (event) => {
           event.preventDefault();
           if (!version || command.busy || command.blocked || loading) return;
+
           if (password !== confirmation) {
             command.setErrors({
               confirmation: 'Mật khẩu xác nhận không khớp.',
             });
+
             return;
           }
+
           const input = validateInput(
             changeOwnPasswordSchema,
             {
@@ -108,9 +116,11 @@ export const OwnPasswordDialog = ({
             false,
           );
           clearSecrets();
+
           if (result) {
             await client.cancelQueries();
             client.clear();
+
             const finish = () => {
               close();
               endLocalSession('password-changed');
@@ -122,6 +132,7 @@ export const OwnPasswordDialog = ({
               });
               navigate('/login?passwordChanged=1', { replace: true });
             };
+
             if (guard) guard.approved(finish);
             else finish();
           }

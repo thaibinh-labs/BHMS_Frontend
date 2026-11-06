@@ -18,11 +18,14 @@ export const useHierarchyDraft = <RecordType, Values>({
   const [confirmed, setConfirmed] = React.useState(false);
   const [created, setCreated] = React.useState<RecordType | null>(null);
   const [loading, setLoading] = React.useState(false);
+
   const changes = useFormChanges({ values, initialValues: values, project });
+
   const resetLifecycle = () => {
     setReason('');
     setConfirmed(false);
   };
+
   const adopt = (record: RecordType, creation = false) => {
     const next = toValues(record);
     setSnapshot(record);
@@ -31,6 +34,7 @@ export const useHierarchyDraft = <RecordType, Values>({
     resetLifecycle();
     if (creation) setCreated(record);
   };
+
   return {
     snapshot,
     values,

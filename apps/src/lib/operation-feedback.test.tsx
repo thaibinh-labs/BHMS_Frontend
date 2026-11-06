@@ -7,10 +7,12 @@ import { toApiError } from './api-error';
 import { useOperationFeedback } from './operation-feedback';
 
 const context = { actorId: 'actor-a', resource: 'property-a' };
+
 const failure = toApiError(500, {
   title: 'RAW SERVER TITLE',
   detail: 'RAW SERVER DETAIL',
 });
+
 const notifications = () => useNotifications.getState().notifications;
 
 beforeEach(() => {
@@ -341,6 +343,7 @@ test.each(['success', 'failure'])(
       outcome === 'failure' ? 1 : 0,
     );
     expect(notifications()).toHaveLength(outcome === 'failure' ? 1 : 0);
+
     if (outcome === 'failure') {
       expect(notifications()[0]).toMatchObject({
         type: 'error',

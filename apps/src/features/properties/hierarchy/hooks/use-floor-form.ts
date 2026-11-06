@@ -80,6 +80,7 @@ export const useFloorForm = ({
       const order = floorCreateSchema.shape.displayOrder.safeParse(
         value.displayOrder.trim() || null,
       );
+
       return {
         code: value.code.trim(),
         name: value.name.trim(),
@@ -123,16 +124,21 @@ export const useFloorForm = ({
         : snapshot?.status === 'active'
           ? 'Ngưng hoạt động tầng'
           : 'Kích hoạt lại tầng';
+
   const leave = (path?: string) => {
     const action = () => {
       close?.();
       if (path) navigate(path);
     };
+
     if (busy) return;
+
     if (close && !path) {
       action();
+
       return;
     }
+
     if (guard)
       guard.requestAction(action, { afterDialogClose: Boolean(close) });
     else action();
@@ -166,12 +172,15 @@ export const useFloorForm = ({
               version: snapshot!.version,
             });
     if (!input) return;
+
     if (mode === 'lifecycle' && !confirmed) {
       command.setErrors({
         confirmation: 'Xác nhận thao tác trước khi tiếp tục.',
       });
+
       return;
     }
+
     const result = await command.run(async () => {
       const parent = await getProperty(propertyId);
       client.setQueryData(hierarchyKeys.property(actor, propertyId), parent);
@@ -190,6 +199,7 @@ export const useFloorForm = ({
           title: 'Khu trọ và tòa nhà phải đang hoạt động.',
           fieldErrors: {},
         };
+
       return mode === 'create'
         ? floorsApi.create(
             propertyId,
@@ -216,6 +226,7 @@ export const useFloorForm = ({
       result,
     );
     acceptCommitted(result, mode === 'create');
+
     if (await command.finish()) {
       if (mode === 'create') onCreated?.(result);
       if (mode === 'create' && !close) {
@@ -226,24 +237,29 @@ export const useFloorForm = ({
       } else close?.();
     }
   };
+
   const retryParent = async () => {
     if (busy) return;
     setLoading(true);
+
     try {
       await parentQuery.refetch();
     } finally {
       setLoading(false);
     }
   };
+
   const recoverCreated = async () => {
     if (!created || busy) return;
     setLoading(true);
+
     try {
       const read = await floorsApi.detail(propertyId, buildingId, created.id);
       client.setQueryData(
         hierarchyKeys.floor(actor, propertyId, buildingId, created.id),
         read,
       );
+
       if (await command.finish()) {
         onCreated?.(read);
         close?.();
@@ -256,6 +272,7 @@ export const useFloorForm = ({
   };
 
   const cancel = () => leave(close ? undefined : back);
+
   return {
     cancel,
     values,

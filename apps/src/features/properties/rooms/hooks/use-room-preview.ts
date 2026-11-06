@@ -11,14 +11,18 @@ export const useRoomPreview = (
   const location = useLocation();
   const navigate = useNavigate();
   const { actor } = useSession();
+
   const identity = `${actor?.id}:${actor?.accessVersion}`;
   const preview = parseRoomPreview(new URLSearchParams(location.search));
+
   const provenance = React.useRef<{
     background: string;
     originKey: string;
     identity: string;
   }>();
+
   const background = `${location.pathname}?${roomBackgroundSearch(location.search)}`;
+
   const open = (id: string) => {
     const params = previewParams(id);
     const nextBackground = `${location.pathname}?${roomBackgroundSearch(params.toString())}`;
@@ -34,9 +38,11 @@ export const useRoomPreview = (
       state: { roomPreview: record },
     });
   };
+
   const close = () => {
     const record = provenance.current;
     const marker = location.state?.roomPreview;
+
     if (
       record &&
       record.identity === identity &&
@@ -54,5 +60,6 @@ export const useRoomPreview = (
       });
     }
   };
+
   return { ...preview, open, close, background };
 };

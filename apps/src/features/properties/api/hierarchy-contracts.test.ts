@@ -8,6 +8,7 @@ import {
 import { propertySchema } from './property-contracts';
 
 const id = '11111111-1111-4111-8111-111111111111';
+
 test('normalize optional values without narrowing printable business codes', () => {
   expect(
     propertyCreateSchema.parse({
@@ -40,6 +41,7 @@ test('normalize optional values without narrowing printable business codes', () 
     }).success,
   ).toBe(false);
 });
+
 test.each([-1, 0.5, 2147483648])(
   'reject invalid floor display order %s',
   (displayOrder) => {
@@ -49,6 +51,7 @@ test.each([-1, 0.5, 2147483648])(
     ).toBe(false);
   },
 );
+
 test('parse wire integers and reject wrong hierarchy identity without exposing the response', () => {
   const floor = {
     id,

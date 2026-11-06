@@ -36,6 +36,7 @@ export const roomsApi = {
     );
     for (const item of page.items)
       parseRoom(roomReadSchema, item, { propertyId });
+
     return page;
   },
   detail: async (propertyId: string, id: string, signal?: AbortSignal) =>

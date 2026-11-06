@@ -43,6 +43,7 @@ const InvestigationContext = React.createContext<AuditInvestigation | null>(
 export const useAuditInvestigation = () => {
   const investigation = React.useContext(InvestigationContext);
   if (!investigation) throw new Error('Audit investigation is missing.');
+
   return investigation;
 };
 
@@ -68,17 +69,20 @@ const Investigation = ({
   const recoveryPending = React.useRef(false);
   React.useEffect(() => {
     mounted.current = true;
+
     return () => {
       mounted.current = false;
     };
   }, []);
   const denied = localDenied ?? history.denied;
+
   const recover = async () => {
     if (recoveryPending.current) return;
     recoveryPending.current = true;
     // Refetch can clear query errors before authority recovery is complete.
     deny(denied);
     setRecovering(true);
+
     try {
       await context.revalidateAuthority({ errorScope: 'caller' });
       if (!mounted.current) return;
@@ -96,10 +100,12 @@ const Investigation = ({
       if (mounted.current) setRecovering(false);
     }
   };
+
   const commit = (next: AuditLocation) => {
     listPosition.current = null;
     void navigate(auditHref({ ...next, returnTo: location.returnTo }));
   };
+
   if (denied)
     return (
       <PageShell title="Nhật ký" breadcrumbs={[{ label: 'Nhật ký' }]}>
@@ -114,6 +120,7 @@ const Investigation = ({
         </Button>
       </PageShell>
     );
+
   return (
     <InvestigationContext.Provider
       value={{
@@ -131,6 +138,7 @@ const Investigation = ({
         resetBaseline: entry.current,
         reset: () => {
           commit(entry.current);
+
           return entry.current;
         },
       }}
@@ -153,8 +161,10 @@ export const AuditInvestigationProvider = ({
   const { actor } = useSession();
   const propertyId = context.property?.id ?? null;
   let location: AuditLocation | null = null;
+
   try {
     location = parseAuditLocation(router.search);
+
     if (pathEventId !== undefined) {
       const eventId = auditIdSchema.parse(pathEventId);
       if (location.eventId && location.eventId !== eventId)
@@ -164,6 +174,7 @@ export const AuditInvestigationProvider = ({
   } catch {
     location = null; /* Invalid locations expose only explicit recovery. */
   }
+
   if (!location || location.propertyId !== propertyId)
     return (
       <PageShell title="Nhật ký" breadcrumbs={[{ label: 'Nhật ký' }]}>
@@ -185,6 +196,7 @@ export const AuditInvestigationProvider = ({
         />
       </PageShell>
     );
+
   if (
     (pathEventId === undefined && location.eventId) ||
     (pathEventId !== undefined &&
@@ -192,6 +204,7 @@ export const AuditInvestigationProvider = ({
   ) {
     return <Navigate to={auditHref(location)} replace />;
   }
+
   return (
     <Investigation
       key={`${actor?.id}:${actor?.accessVersion}:${propertyId}`}

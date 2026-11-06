@@ -11,9 +11,12 @@ const required = [
   'BHMS_E2E_MEMBER_GRANT',
   'BHMS_E2E_DATASET',
 ];
+
 const missing = required.filter((key) => !process.env[key]);
+
 const ready =
   missing.length === 0 && process.env.BHMS_E2E_DATASET === 'preprovisioned';
+
 const signIn = async (
   page: Page,
   path: string,
@@ -28,6 +31,7 @@ const signIn = async (
     .fill(process.env[`BHMS_E2E_${account}_PASSWORD`]!);
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
 };
+
 test('live prerequisites are explicit', () => {
   expect(
     missing,
@@ -38,6 +42,7 @@ test('live prerequisites are explicit', () => {
     'Use only a dedicated pre-provisioned test dataset.',
   ).toBe('preprovisioned');
 });
+
 test.describe('Authenticated live I0–I2 journeys', () => {
   test.skip(
     !ready,
@@ -84,6 +89,7 @@ test.describe('Authenticated live I0–I2 journeys', () => {
     await expect(grant).toBeEnabled();
     const original = await grant.isChecked();
     let changed = false;
+
     try {
       await grant.setChecked(!original);
       await save.click();

@@ -3,8 +3,10 @@ import type { CurrentActor, SessionPort } from './session-contract';
 /** Mock-only adapter. It deliberately keeps fixture identity in memory. */
 export const createFixtureSessionPort = (actor: CurrentActor): SessionPort => {
   let currentActor: CurrentActor | null = actor;
+
   const requireActor = () => {
     if (!currentActor) throw new Error('No fixture actor is signed in.');
+
     return currentActor;
   };
 
@@ -13,6 +15,7 @@ export const createFixtureSessionPort = (actor: CurrentActor): SessionPort => {
     getCurrentActor: async () => currentActor,
     signIn: async () => {
       currentActor = actor;
+
       return requireActor();
     },
     refresh: async () => currentActor,

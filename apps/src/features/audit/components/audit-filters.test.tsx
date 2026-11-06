@@ -12,6 +12,7 @@ const initial: AuditLocation = {
   range: 'recent',
   filters: {},
 };
+
 const setup = (
   location = initial,
   serverErrors: Record<string, string[]> = {},
@@ -34,8 +35,10 @@ const setup = (
       deny={vi.fn()}
     />,
   );
+
   return { user: userEvent.setup(), apply, reset };
 };
+
 test('searchable choices remain drafts, and Clear resets an unchanged URL draft', async () => {
   const { user, apply, reset } = setup();
   await user.click(screen.getByRole('combobox', { name: 'Hành động' }));

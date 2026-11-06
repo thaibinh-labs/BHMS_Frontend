@@ -3,12 +3,14 @@ import { expect, test, type Page } from './mock-test';
 const propertyId = '10000000-0000-4000-8000-000000000001';
 const memberId = '00000000-0000-4000-8000-000000000002';
 const roleId = '20000000-0000-4000-8000-000000000004';
+
 const signIn = async (page: Page, path: string, account = 'owner') => {
   await page.goto(path);
   await page.getByLabel('Email', { exact: true }).fill(`${account}@local`);
   await page.getByLabel('Mật khẩu', { exact: true }).fill('demo');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
 };
+
 const faults = async (page: Page, method: 'get' | 'post', path: string) => {
   await page.evaluate(
     async ({ method, path }) => {
@@ -28,16 +30,20 @@ const faults = async (page: Page, method: 'get' | 'post', path: string) => {
     { method, path },
   );
 };
+
 const clearFaults = (page: Page) =>
   page.evaluate(async () => {
     const browserModule = '/src/testing/mocks/browser.ts';
     const { worker } = await import(/* @vite-ignore */ browserModule);
     worker.resetHandlers();
   });
+
 const saveButton = (page: Page) =>
   page.getByRole('button', { name: 'Lưu thay đổi', exact: true });
+
 const grant = (page: Page) =>
   page.getByRole('checkbox', { name: /tenant\.manage/ });
+
 const submitWithoutButton = (page: Page) =>
   page
     .locator('form[aria-label]')
@@ -77,6 +83,7 @@ for (const scope of ['global', 'property']) {
     );
     await page.getByRole('tab', { name: 'Vai trò', exact: true }).click();
     const create = page.getByRole('link', { name: 'Tạo vai trò', exact: true });
+
     if (scope === 'global') await expect(create).toHaveCount(0);
     else {
       await expect(create).toBeVisible();
@@ -383,6 +390,7 @@ for (const width of [320, 1280]) {
       .poll(async () => {
         const input = (await last.boundingBox())!;
         const bar = (await footer.boundingBox())!;
+
         return input.y >= 64 && input.y + input.height <= bar.y;
       })
       .toBe(true);
@@ -431,22 +439,26 @@ test('role deactivation confirms membership and grant removal; reactivation does
           ),
         }),
       });
+
       return result.status;
     },
     { memberId, propertyId, roleId },
   );
   expect(prepared).toBe(200);
+
   const readAssignments = () =>
     page.evaluate(async (memberId) => {
       const tokens = JSON.parse(sessionStorage.getItem('bhms.auth.tokens.v1')!);
       const response = await fetch(`/api/v1/users/${memberId}/access`, {
         headers: { Authorization: `Bearer ${tokens.accessToken}` },
       });
+
       return (await response.json()).assignments as {
         propertyId: string;
         extraCapabilities: string[];
       }[];
     }, memberId);
+
   await active.click();
   await saveButton(page).click();
   const confirmation = page.getByRole('alertdialog', {

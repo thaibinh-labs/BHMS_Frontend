@@ -32,6 +32,7 @@ const basePage = (
   width: PageWidth,
 ): AppPageRegistration => {
   const route = getAppRoute(routeId);
+
   return {
     routeId,
     path: route.path,

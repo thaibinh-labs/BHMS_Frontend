@@ -120,11 +120,13 @@ for (const width of [375, 768, 1440]) {
       page.getByRole('heading', { level: 1, name: 'B1 · Tòa nhà A' }),
     ).toBeVisible();
     const crumbs = page.getByRole('navigation', { name: 'Đường dẫn trang' });
+
     if (width === 1440) {
       await expect(
         crumbs.getByRole('link', { name: 'Trang chủ' }),
       ).toBeVisible();
     }
+
     await page.setViewportSize({ width: 375, height: 600 });
     const earlier = crumbs.getByRole('button', {
       name: 'Hiển thị các cấp trước',
@@ -187,6 +189,7 @@ for (const width of [375, 768, 1440]) {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       'A · Khu trọ An Bình',
     );
+
     if (width === 375) {
       await page.setViewportSize({ width: 375, height: 600 });
       await switcher.click();

@@ -6,6 +6,7 @@ import {
 } from '@/lib/property-workspace-search';
 
 import { propertyRoot, propertyRouteContext } from './property-route-context';
+
 export const propertyReturnHref = (
   search: string,
   fallback = propertyRoot,
@@ -14,6 +15,7 @@ export const propertyReturnHref = (
   const value = new URLSearchParams(search).get('returnTo');
   if (!value || !value.startsWith('/') || value.startsWith('//'))
     return fallback;
+
   try {
     const url = new URL(value, 'https://bhms.local');
     const context = propertyRouteContext(url.pathname, url.search);
@@ -73,6 +75,7 @@ export const propertyReturnHref = (
       !validWorkspaceSearch(url.searchParams)
     )
       return fallback;
+
     return `${url.pathname}${url.search}`;
   } catch {
     return fallback;
@@ -106,6 +109,7 @@ export const hierarchyParentReturnHref = (
       ))
   )
     return candidate;
+
   return new URL(candidate, 'https://bhms.local').pathname ===
     new URL(parent, 'https://bhms.local').pathname
     ? candidate

@@ -12,16 +12,20 @@ import { focusInvalidField, normalizeFieldPath } from '@/lib/form-feedback';
 import { useSession } from '@/lib/session/session-provider';
 
 export type FormErrors = Record<string, string>;
+
 export const validateInput = <T,>(
   schema: z.ZodType<T>,
   value: unknown,
   setErrors: (errors: FormErrors) => void,
 ): T | null => {
   const result = schema.safeParse(value);
+
   if (result.success) {
     setErrors({});
+
     return result.data;
   }
+
   setErrors(
     Object.fromEntries(
       result.error.issues.map((issue) => [
@@ -30,6 +34,7 @@ export const validateInput = <T,>(
       ]),
     ),
   );
+
   return null;
 };
 
@@ -66,6 +71,7 @@ export const useUserCommand = (
       () => setWaiting(false),
       Math.max(0, retryAt - Date.now()),
     );
+
     return () => window.clearTimeout(timer);
   }, [retryAt]);
   const blocked =
@@ -74,6 +80,7 @@ export const useUserCommand = (
     error?.kind === 'concurrency-conflict' ||
     error?.kind === 'unexpected' ||
     error?.kind === 'forbidden';
+
   const run = async <T,>(
     write: () => Promise<T>,
     global = true,
@@ -83,8 +90,10 @@ export const useUserCommand = (
     setBusy(true);
     setError(null);
     setErrors({});
+
     try {
       const current = await session.revalidateActor();
+
       if (
         !current ||
         current.id !== session.actor?.id ||
@@ -100,6 +109,7 @@ export const useUserCommand = (
           fieldErrors: {},
         } satisfies ApiError;
       }
+
       return { value: await write() };
     } catch (cause) {
       const failure = normalizeFeedbackError(cause);
@@ -117,12 +127,14 @@ export const useUserCommand = (
         setRetryAt(Date.now() + failure.retryAfterSeconds * 1000);
       if (failure.status === 403)
         void session.revalidateActor().catch(() => undefined);
+
       return null;
     } finally {
       running.current = false;
       setBusy(false);
     }
   };
+
   return {
     busy,
     error,

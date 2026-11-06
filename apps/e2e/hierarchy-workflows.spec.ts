@@ -5,6 +5,7 @@ const P = '10000000-0000-4000-8000-000000000001';
 const B = '30000000-0000-4000-8000-000000000001';
 const property = `/app/properties/${P}?propertyId=${P}`;
 const building = `/app/properties/${P}/buildings/${B}?propertyId=${P}`;
+
 const signIn = async (page: Page, path: string, actor = 'owner') => {
   await page.goto(path);
   await page.getByLabel('Email', { exact: true }).fill(`${actor}@local`);
@@ -13,20 +14,24 @@ const signIn = async (page: Page, path: string, actor = 'owner') => {
   if (path.split('?')[0] === `/app/properties/${P}`)
     await page.getByRole('tab', { name: 'Theo cấu trúc', exact: true }).click();
 };
+
 const command = async (page: Page, name: string) => {
   const direct = page.getByRole('button', { name, exact: true });
+
   if (await direct.isVisible()) await direct.click();
   else {
     await page.getByRole('button', { name: 'Thêm thao tác trang' }).click();
     await page.getByRole('menuitem', { name, exact: true }).click();
   }
 };
+
 const noOverflow = async (page: Page) =>
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth + 1,
     ),
   ).toBe(true);
+
 for (const width of [375, 768, 1440]) {
   test(`nested Building/Floor create, edit, lifecycle and list return at ${width}px`, async ({
     page,
@@ -134,6 +139,7 @@ for (const width of [375, 768, 1440]) {
     await dialog.getByLabel('Thứ tự hiển thị', { exact: true }).fill('0');
     await dialog.getByRole('button', { name: 'Lưu thay đổi' }).click();
     await expect(dialog).toBeHidden();
+
     for (const name of ['Ngưng hoạt động tầng', 'Kích hoạt lại tầng']) {
       await command(page, name);
       await dialog
@@ -145,6 +151,7 @@ for (const width of [375, 768, 1440]) {
         .click();
       await expect(dialog).toBeHidden();
     }
+
     await noOverflow(page);
     await page
       .getByRole('navigation', { name: 'Đường dẫn trang' })
@@ -173,6 +180,7 @@ for (const width of [375, 768, 1440]) {
       name: 'Quay lại danh sách',
       exact: true,
     });
+
     if (await back.isVisible()) await back.click();
     else {
       await page.getByRole('button', { name: 'Thêm thao tác trang' }).click();
@@ -180,6 +188,7 @@ for (const width of [375, 768, 1440]) {
         .getByRole('menuitem', { name: 'Quay lại danh sách', exact: true })
         .click();
     }
+
     await expect(page.getByLabel('Tìm tầng', { exact: true })).toHaveValue(
       'Browser',
     );
@@ -219,6 +228,7 @@ for (const width of [375, 768, 1440]) {
     });
   });
 }
+
 test('read-only hierarchy has facts and navigation without commands', async ({
   page,
 }) => {
@@ -231,6 +241,7 @@ test('read-only hierarchy has facts and navigation without commands', async ({
   ).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Tạo tầng' })).toHaveCount(0);
 });
+
 test.describe('200 percent zoom-equivalent reflow', () => {
   test.use({ viewport: { width: 720, height: 500 }, deviceScaleFactor: 2 });
   test('hierarchy keyboard editing and discard remain accessible', async ({

@@ -23,6 +23,7 @@ const bearerTokenResponseSchema = bearerTokensSchema.extend({
 export const normalizeBearerTokens = (response: unknown): BearerTokens => {
   const result = bearerTokenResponseSchema.safeParse(response);
   if (!result.success) throw new Error('Invalid bearer token response.');
+
   return result.data;
 };
 
@@ -58,6 +59,7 @@ export const tokenStore = {
     }
 
     storage.removeItem(storageKey);
+
     return null;
   },
   write: (tokens: BearerTokens) => {
@@ -74,6 +76,7 @@ export const tokenStore = {
   },
   subscribe: (listener: () => void) => {
     listeners.add(listener);
+
     return () => {
       listeners.delete(listener);
     };

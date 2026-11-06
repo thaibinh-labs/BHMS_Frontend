@@ -23,10 +23,12 @@ export const TimeWheel = React.forwardRef<
     () =>
       Array.from({ length: count }, (_, index) => {
         const text = String(index).padStart(2, '0');
+
         return { value: text, label: text };
       }),
     [count],
   );
+
   return (
     <WheelPicker
       label={label === 'Phút' ? 'Phút' : 'Giờ'}

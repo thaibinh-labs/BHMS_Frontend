@@ -38,6 +38,7 @@ const DraftPanel = ({
   React.useLayoutEffect(() => {
     if (ref.current) ref.current.inert = !active;
   }, [active]);
+
   return (
     <TabsContent
       forceMount
@@ -75,12 +76,14 @@ export const UserWorkspace = ({ id }: { id: string }) => {
   )
     ? query.data
     : undefined;
+
   const committed = (next: UserAccount) => {
     setRevision(next.accessVersion);
     client.setQueryData(key, next);
   };
 
   const back = userWorkspaceReturnHref(search);
+
   return (
     <PageShell
       title={authorizedData?.displayName ?? 'Thông tin người dùng'}
@@ -162,6 +165,7 @@ export const UserWorkspace = ({ id }: { id: string }) => {
               setParams((current) => {
                 const next = new URLSearchParams(current);
                 next.set('tab', value);
+
                 return next;
               });
             }}

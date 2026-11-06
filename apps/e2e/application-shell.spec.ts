@@ -7,6 +7,7 @@ const allowedSessionRequests = [
   'GET /api/v1/users/me',
   'GET /api/v1/properties',
 ];
+
 const apiRequestsByPage = new WeakMap<Page, Set<string>>();
 
 test.beforeEach(({ page }) => {
@@ -189,6 +190,7 @@ test.describe('Mock access and application shell', () => {
           () => document.documentElement.scrollWidth <= window.innerWidth,
         ),
       ).toBe(true);
+
       if (width >= 1024) {
         await page
           .getByRole('button', { name: 'Thu gọn thanh điều hướng' })
@@ -214,6 +216,7 @@ test.describe('Mock access and application shell', () => {
           page.getByRole('button', { name: 'Mở điều hướng' }),
         ).toBeFocused();
       }
+
       await page.screenshot({
         path: testInfo.outputPath(`shell-${width}.png`),
         fullPage: true,

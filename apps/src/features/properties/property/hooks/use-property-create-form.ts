@@ -12,6 +12,7 @@ import { useSession } from '@/lib/session/session-provider';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 import { empty, project } from './property-form-values';
+
 export const usePropertyCreateForm = (close?: () => void) => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -43,11 +44,13 @@ export const usePropertyCreateForm = (close?: () => void) => {
     command.accept(result);
     setCreated(result);
     changes.acceptCommitted(result);
+
     if (await command.finish()) {
       if (close) close();
       else leave(propertyHref(result.id, back));
     }
   };
+
   return {
     navigate,
     guard,

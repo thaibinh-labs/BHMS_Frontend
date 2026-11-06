@@ -36,8 +36,10 @@ test('keeps duplicate field names uniquely labelled and focuses the enabled edit
 
 test('registered adapter keeps invalid submission inline and focuses the input', async () => {
   const save = vi.fn();
+
   const Form = () => {
     const form = useForm({ defaultValues: { name: '' } });
+
     return (
       <form
         onSubmit={handleSubmitWithFeedback(form, save, { inlineOnly: true })}
@@ -51,6 +53,7 @@ test('registered adapter keeps invalid submission inline and focuses the input',
       </form>
     );
   };
+
   render(<Form />);
   await userEvent.click(screen.getByRole('button', { name: 'Save' }));
   expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();

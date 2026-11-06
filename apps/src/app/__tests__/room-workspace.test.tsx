@@ -20,6 +20,7 @@ import { render, screen, userEvent, waitFor } from '@/testing/test-utils';
 
 const roomId = '123e4567-e89b-42d3-a456-426614174001';
 const NativeRequest = globalThis.Request;
+
 beforeAll(() =>
   vi.stubGlobal(
     'Request',
@@ -30,7 +31,9 @@ beforeAll(() =>
     },
   ),
 );
+
 afterAll(() => vi.stubGlobal('Request', NativeRequest));
+
 const room = {
   id: roomId,
   propertyId: fixtureIds.propertyA,
@@ -51,13 +54,16 @@ const room = {
   floorName: null,
   currentOccupantCount: null,
 };
+
 beforeEach(() => {
   resetMockSession();
   resetAccessFixtures();
   tokenStore.clear();
   sessionStorage.clear();
 });
+
 afterEach(() => tokenStore.clear());
+
 const mount = async (path: string, role = 'owner') => {
   await createHttpSessionPort().signIn({
     email: `${role}@local`,
@@ -74,10 +80,13 @@ const mount = async (path: string, role = 'owner') => {
     { initialEntries: [path] },
   );
   render(<RouterProvider router={router} />);
+
   return router;
 };
+
 const propertyUrl = `/app/properties/${fixtureIds.propertyA}?propertyId=${fixtureIds.propertyA}`;
 const floorId = '40000000-0000-4000-8000-000000000001';
+
 const addFloor = () => {
   const building = mockBuildings[0];
   mockFloors.push({
@@ -90,6 +99,7 @@ const addFloor = () => {
     version: 1,
     displayOrder: 1,
   });
+
   return building;
 };
 
@@ -127,9 +137,12 @@ test('open Buildings auto-select independently, retain Floors on collapse and re
       floorId: floor.id,
     });
   const requests: URL[] = [];
+
   const record = ({ request }: { request: Request }) =>
     requests.push(new URL(request.url));
+
   server.events.on('request:start', record);
+
   try {
     const router = await mount(`${propertyUrl}&tab=structure&roomQ=KEEP`);
     const firstToggle = await screen.findByRole('button', {
@@ -308,6 +321,7 @@ test('Building-context creation rejects a missing Floor without losing the draft
   server.use(
     http.post(`*${apiRoutes.rooms.collection(fixtureIds.propertyA)}`, () => {
       posts += 1;
+
       return HttpResponse.json({}, { status: 400 });
     }),
   );
@@ -345,8 +359,10 @@ test('Building-context creation rejects a missing Floor without losing the draft
 test('Structure selections and searches use isolated URL state and browser history', async () => {
   const building = addFloor();
   const filtered = vi.fn();
+
   const onResponse = ({ request }: { request: Request }) => {
     const url = new URL(request.url);
+
     if (
       url.pathname ===
         apiRoutes.floors.collection(fixtureIds.propertyA, building.id) &&
@@ -356,6 +372,7 @@ test('Structure selections and searches use isolated URL state and browser histo
       server.events.removeListener('response:mocked', onResponse);
     }
   };
+
   server.events.on('response:mocked', onResponse);
   const router = await mount(`${propertyUrl}&tab=structure&roomQ=101`);
   await userEvent.click(
@@ -497,6 +514,7 @@ test('committed create recovery retries reads without replaying its POST', async
   server.use(
     http.post(`*${apiRoutes.rooms.collection(fixtureIds.propertyA)}`, () => {
       write();
+
       return HttpResponse.json(room, { status: 201 });
     }),
     http.get(`*${apiRoutes.rooms.detail(fixtureIds.propertyA, roomId)}`, () =>
@@ -536,6 +554,7 @@ test('configuration pages open the scoped workspace instead of mounting room que
   server.use(
     http.get(`*${apiRoutes.rooms.collection(fixtureIds.propertyA)}`, () => {
       reads();
+
       return HttpResponse.json({
         items: [],
         totalCount: 0,
@@ -593,19 +612,23 @@ test('location choices load bounded pages on demand and retain options after a l
         const page = Number(params.get('page'));
         const pageSize = Number(params.get('pageSize'));
         reads({ page, pageSize, search: params.get('search') });
+
         if (page === 2 && failNext) {
           failNext = false;
+
           return HttpResponse.json(
             { code: 'validation_failed' },
             { status: 400 },
           );
         }
+
         const query = (params.get('search') ?? '').toLowerCase();
         const items = mockBuildings.filter(
           (item) =>
             item.propertyId === fixtureIds.propertyA &&
             `${item.code} ${item.name}`.toLowerCase().includes(query),
         );
+
         return HttpResponse.json({
           items: items.slice((page - 1) * pageSize, page * pageSize),
           totalCount: items.length,
@@ -663,6 +686,7 @@ test('explicit location modes preserve unrelated fields and require both selecti
   server.use(
     http.post(`*${apiRoutes.rooms.collection(fixtureIds.propertyA)}`, () => {
       posts++;
+
       return HttpResponse.json({}, { status: 400 });
     }),
   );
@@ -859,10 +883,12 @@ test('a late Floor Room response cannot appear under a newer selected Floor', as
             pageSize: 20,
           });
         const old = query.get('floorId') === floorId;
+
         if (old) {
           requested();
           await pending;
         }
+
         return HttpResponse.json({
           items: [
             {
@@ -927,6 +953,7 @@ test('Structure incremental errors retain tiles, retry the same page and dedupli
             : page === 2
               ? rows.slice(19, 39)
               : rows.slice(39);
+
         return HttpResponse.json({ items, totalCount: 41, page, pageSize: 20 });
       },
     ),
@@ -971,11 +998,13 @@ test('legacy Structure pages map to one bounded anchor and explicitly load earli
   const pages: number[] = [];
   server.events.on('request:start', ({ request }) => {
     const url = new URL(request.url);
+
     if (url.pathname === apiRoutes.rooms.collection(fixtureIds.propertyA)) {
       pages.push(Number(url.searchParams.get('page')));
       expect(url.searchParams.get('pageSize')).toBe('20');
     }
   });
+
   try {
     const router = await mount(
       `${propertyUrl}&tab=structure&structureIndependentPage=2&structureIndependentPageSize=50`,
@@ -1010,6 +1039,7 @@ test('Structure hides previously loaded tiles when a later page loses authorizat
       `*${apiRoutes.rooms.collection(fixtureIds.propertyA)}`,
       ({ request }) => {
         const page = Number(new URL(request.url).searchParams.get('page'));
+
         return page === 1
           ? HttpResponse.json({
               items: [room],
@@ -1096,6 +1126,7 @@ test('pending and failed Floor reads never report an empty Building and recover 
       async () => {
         requested();
         await pending;
+
         return HttpResponse.json({}, { status: 503 });
       },
     ),

@@ -50,6 +50,7 @@ export const AssignmentEditor = ({
       shouldValidate: true,
     });
   const fieldError = form.formState.errors.assignments?.[index];
+
   return (
     <fieldset
       disabled={disabled}

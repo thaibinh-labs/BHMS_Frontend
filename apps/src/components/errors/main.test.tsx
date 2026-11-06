@@ -7,6 +7,7 @@ import { MainErrorFallback } from './main';
 
 const ThrowOnRender = ({ shouldThrow }: { shouldThrow: boolean }) => {
   if (shouldThrow) throw new Error('sensitive render detail');
+
   return <p>Recovered content</p>;
 };
 

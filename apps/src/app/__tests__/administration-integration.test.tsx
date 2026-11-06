@@ -24,6 +24,7 @@ import { render, screen, userEvent, waitFor } from '@/testing/test-utils';
 
 const P = fixtureIds.propertyA;
 const NativeRequest = globalThis.Request;
+
 beforeAll(() =>
   vi.stubGlobal(
     'Request',
@@ -34,14 +35,17 @@ beforeAll(() =>
     },
   ),
 );
+
 afterAll(() => vi.stubGlobal('Request', NativeRequest));
 let unmountCurrent: (() => void) | undefined;
+
 beforeEach(() => {
   resetMockSession();
   resetAccessFixtures();
   tokenStore.clear();
   sessionStorage.clear();
 });
+
 afterEach(() => {
   unmountCurrent?.();
   tokenStore.clear();
@@ -81,6 +85,7 @@ const mount = async (path: string, account = 'owner') => {
     { initialEntries: [path] },
   );
   unmountCurrent = render(<RouterProvider router={router} />).unmount;
+
   return { router, user: userEvent.setup() };
 };
 
@@ -92,10 +97,12 @@ test.each(['users', 'users/new', `users/${fixtureActors.Manager.id}`])(
     server.use(
       http.get('*/api/v1/properties', () => {
         properties();
+
         return new HttpResponse(null, { status: 500 });
       }),
       http.get('*/api/v1/users', () => {
         accounts();
+
         return new HttpResponse(null, { status: 500 });
       }),
     );
@@ -195,6 +202,7 @@ test('authorized Audit history requests the selected scope', async () => {
   server.use(
     http.get('*/api/v1/audit-events', ({ request }) => {
       auditRequests(new URL(request.url).searchParams.get('PropertyId'));
+
       return HttpResponse.json({
         items: [],
         hasMore: false,

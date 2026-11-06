@@ -6,12 +6,14 @@ const target = '00000000-0000-4000-8000-000000000002';
 const targetUrl = `/app/users/${target}?scope=all`;
 type Dismissal = 'cancel' | 'close' | 'escape' | 'outside';
 const exits: Dismissal[] = ['cancel', 'close', 'escape', 'outside'];
+
 const signIn = async (page: Page, path = targetUrl) => {
   await page.goto(path);
   await page.getByLabel('Email', { exact: true }).fill('owner@local');
   await page.getByLabel('Mật khẩu', { exact: true }).fill('demo');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
 };
+
 const dismiss = async (
   page: Page,
   exit: Dismissal,
@@ -30,6 +32,7 @@ const dismiss = async (
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
 };
+
 const openPassword = async (page: Page, kind: 'own' | 'reset') => {
   if (kind === 'own') {
     await page.getByRole('button', { name: /Tài khoản:/ }).click();
@@ -59,6 +62,7 @@ for (const width of [375, 1440]) {
     }) => {
       await page.setViewportSize({ width, height: 650 });
       await signIn(page);
+
       for (const exit of exits) {
         await openPassword(page, kind);
         const dialog = page.getByRole('dialog');
@@ -66,6 +70,7 @@ for (const width of [375, 1440]) {
           kind === 'own'
             ? ['Mật khẩu hiện tại', 'Mật khẩu mới', 'Xác nhận mật khẩu mới']
             : ['Mật khẩu mới', 'Xác nhận mật khẩu mới'];
+
         for (const label of labels) {
           const input = dialog.getByLabel(label, { exact: true });
           await expect(input).toHaveValue('');
@@ -79,6 +84,7 @@ for (const width of [375, 1440]) {
             .click();
           await expect(input).toHaveAttribute('type', 'text');
         }
+
         if (kind === 'reset') {
           await expect(dialog.getByLabel('Lý do', { exact: true })).toHaveValue(
             '',
@@ -89,6 +95,7 @@ for (const width of [375, 1440]) {
             .fill('Discarded reason');
           await dialog.getByRole('checkbox').check();
         }
+
         await expect(dialog).toBeInViewport({ ratio: 1 });
         await expect
           .poll(() =>
@@ -107,6 +114,7 @@ for (const width of [375, 1440]) {
               });
         await expect(opener).toBeFocused();
       }
+
       await openPassword(page, kind);
       await expect(
         page.getByRole('dialog').getByLabel('Mật khẩu mới', { exact: true }),
@@ -128,6 +136,7 @@ for (const kind of ['own', 'reset'] as const) {
         kind === 'own' ? 'Xác nhận đổi mật khẩu' : 'Xác nhận đặt lại mật khẩu',
       exact: true,
     });
+
     if (kind === 'own')
       await dialog
         .getByLabel('Mật khẩu hiện tại', { exact: true })
@@ -136,6 +145,7 @@ for (const kind of ['own', 'reset'] as const) {
       await dialog.getByLabel('Lý do', { exact: true }).fill('Synthetic reset');
       await dialog.getByRole('checkbox').check();
     }
+
     await dialog
       .getByLabel('Mật khẩu mới', { exact: true })
       .fill('Synthetic-new-123!');
@@ -166,6 +176,7 @@ for (const kind of ['own', 'reset'] as const) {
         worker.use(
           http.post(`*${path}`, async () => {
             await gate;
+
             return HttpResponse.json(
               { errors: { newPassword: ['Synthetic password rejected'] } },
               { status: 400 },
@@ -213,6 +224,7 @@ test('User status dismissal resets reason and confirmation without discarding th
   page,
 }) => {
   await signIn(page);
+
   for (const exit of exits) {
     await page
       .getByRole('button', { name: 'Ngưng tài khoản', exact: true })
@@ -232,6 +244,7 @@ test('User status dismissal resets reason and confirmation without discarding th
     await dialog.getByRole('checkbox').check();
     await dismiss(page, exit);
   }
+
   await page
     .getByRole('button', { name: 'Chỉnh sửa hồ sơ', exact: true })
     .click();
@@ -265,6 +278,7 @@ test('Access business confirmations dismiss consistently and retain the page dra
   });
   await owner.check();
   const save = page.getByRole('button', { name: 'Lưu thay đổi', exact: true });
+
   for (const exit of exits) {
     await save.click();
     const dialog = page.getByRole('alertdialog');

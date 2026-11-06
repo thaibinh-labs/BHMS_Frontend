@@ -32,11 +32,13 @@ export const PageSystemExample = ({
   const [width, setWidth] = useState('100%');
   const [count, setCount] = useState(0);
   const [name, setName] = useState('Nguyễn An');
+
   const changes = useFormChanges({
     values: { name },
     initialValues: { name: 'Nguyễn An' },
     project: (values) => ({ name: values.name.trim() }),
   });
+
   const actions: PageAction[] = empty
     ? []
     : [
@@ -70,6 +72,7 @@ export const PageSystemExample = ({
           onSelect: () => setCount((value) => value + 1),
         },
       ];
+
   return (
     <>
       <div className="mb-4 flex flex-wrap gap-3">

@@ -68,6 +68,7 @@ export const UserList = () => {
       ),
     },
   ];
+
   return (
     <PageShell
       title="Người dùng"
@@ -100,6 +101,7 @@ export const UserList = () => {
                         const next = new URLSearchParams(current);
                         next.set('q', event.target.value);
                         next.delete('page');
+
                         return next;
                       },
                       { replace: true },
@@ -147,6 +149,7 @@ export const UserList = () => {
                 setParams((current) => {
                   const params = new URLSearchParams(current);
                   params.set('page', String(next));
+
                   return params;
                 })
               }
@@ -183,6 +186,7 @@ export const UserList = () => {
               setParams((current) => {
                 const next = new URLSearchParams(current);
                 next.delete('page');
+
                 return next;
               })
             }

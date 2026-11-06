@@ -2,6 +2,7 @@
 import * as React from 'react';
 
 import { cn } from '@/utils/cn';
+
 const Card = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
@@ -15,7 +16,9 @@ const Card = React.forwardRef<
     {...props}
   />
 ));
+
 Card.displayName = 'Card';
+
 const CardHeader = ({
   className,
   ...props
@@ -25,6 +28,7 @@ const CardHeader = ({
     {...props}
   />
 );
+
 const CardTitle = React.forwardRef<
   HTMLHeadingElement,
   React.HTMLAttributes<HTMLHeadingElement>
@@ -38,6 +42,7 @@ const CardTitle = React.forwardRef<
     {...props}
   />
 ));
+
 const CardDescription = React.forwardRef<
   HTMLParagraphElement,
   React.HTMLAttributes<HTMLParagraphElement>
@@ -48,12 +53,14 @@ const CardDescription = React.forwardRef<
     {...props}
   />
 ));
+
 const CardContent = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
   <div ref={ref} className={cn('p-card pt-0', className)} {...props} />
 ));
+
 const CardFooter = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
@@ -64,6 +71,7 @@ const CardFooter = React.forwardRef<
     {...props}
   />
 ));
+
 export {
   Card,
   CardHeader,

@@ -37,12 +37,14 @@ export const AuditResourceIdentity = ({
   React.useEffect(() => {
     if (!copyAttempt) return;
     const timer = setTimeout(() => setCopyStatus(''), 2_000);
+
     return () => clearTimeout(timer);
   }, [copyAttempt]);
   const editOnClose = React.useRef(false);
   const titleId = React.useId();
   const display =
     selection.currentLabel ?? `ID ${shortAuditResourceId(selection.id)}`;
+
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(selection.id);
@@ -53,6 +55,7 @@ export const AuditResourceIdentity = ({
       setCopyAttempt((value) => value + 1);
     }
   };
+
   const copyButton = (
     <TooltipProvider delayDuration={250}>
       <Tooltip>

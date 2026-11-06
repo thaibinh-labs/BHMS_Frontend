@@ -11,7 +11,9 @@ import {
 
 const meta: Meta = { title: 'UI/Table' };
 export default meta;
+
 type Story = StoryObj;
+
 export const VisualBase: Story = {
   render: () => (
     <TableElement>

@@ -28,6 +28,7 @@ export const StructureLoadMore = ({
 }) => {
   const lock = React.useRef(false);
   const [announcement, setAnnouncement] = React.useState('');
+
   const load = async (
     event: React.MouseEvent<HTMLButtonElement>,
     previous: boolean,
@@ -45,6 +46,7 @@ export const StructureLoadMore = ({
     );
     const top = anchor?.getBoundingClientRect().top;
     const known = new Set(query.items.map((item) => item.id));
+
     try {
       const result = await (
         previous ? query.fetchPreviousPage : query.fetchNextPage
@@ -63,6 +65,7 @@ export const StructureLoadMore = ({
           if (!collection?.isConnected) return;
           if (previous && anchor?.isConnected && top !== undefined)
             window.scrollBy(0, anchor.getBoundingClientRect().top - top);
+
           if (keyboard && !button.isConnected) {
             const target = previous
               ? anchor
@@ -82,6 +85,7 @@ export const StructureLoadMore = ({
       lock.current = false;
     }
   };
+
   return (
     <>
       <span role="status" aria-live="polite" className="sr-only">

@@ -30,6 +30,7 @@ export const getBuildings = async (
     parseHierarchy(buildingPageSchema.shape.items.element, item, {
       propertyId,
     });
+
   return result;
 };
 

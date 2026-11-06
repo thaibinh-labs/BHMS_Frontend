@@ -55,6 +55,7 @@ export const useNotifications = create<NotificationsStore>((set, get) => ({
       )
         return state;
       const notification = { ...input, id: nanoid() };
+
       return state.notifications.length < MAX_VISIBLE_NOTIFICATIONS
         ? { notifications: [...state.notifications, notification] }
         : { queue: [...state.queue, notification] };
@@ -66,6 +67,7 @@ export const useNotifications = create<NotificationsStore>((set, get) => ({
       const visible = state.notifications.filter((item) => item.id !== id);
       const pending = state.queue.filter((item) => item.id !== id);
       const free = MAX_VISIBLE_NOTIFICATIONS - visible.length;
+
       return {
         notifications: [...visible, ...pending.slice(0, free)],
         queue: pending.slice(free),
@@ -76,10 +78,12 @@ export const useNotifications = create<NotificationsStore>((set, get) => ({
     set((state) => {
       const keep = (item: Notification) =>
         !item.actorId || item.actorId === actorId;
+
       const all =
         state.actorId === actorId
           ? [...state.notifications, ...state.queue]
           : [...state.notifications, ...state.queue].filter(keep);
+
       return {
         actorId,
         accessVersion,

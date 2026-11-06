@@ -5,6 +5,7 @@ import { view, screen, userEvent } from '@/testing/test-utils';
 import { DataTable } from './data-table';
 
 type Row = { id: string; code: string };
+
 const columns = [{ id: 'code', header: 'Mã', cell: (row: Row) => row.code }];
 
 test('renders server-driven rows without business filtering', () => {
@@ -100,6 +101,7 @@ test('row activation preserves text selection and ignores modified or cancelled 
     />,
   );
   const cell = screen.getByText('P-101');
+
   for (const modifiers of [
     { ctrlKey: true },
     { metaKey: true },
@@ -109,6 +111,7 @@ test('row activation preserves text selection and ignores modified or cancelled 
   ]) {
     fireEvent.click(cell, modifiers);
   }
+
   expect(onRowClick).not.toHaveBeenCalled();
   const cancelled = new MouseEvent('click', {
     bubbles: true,

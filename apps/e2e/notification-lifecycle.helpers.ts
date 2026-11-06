@@ -12,6 +12,7 @@ export const expectContinuousProgress = async (line: Locator) => {
     (element) =>
       new Promise<{ scale: number; time: number }[]>((resolve) => {
         const samples: { scale: number; time: number }[] = [];
+
         const sample = () => {
           samples.push({
             scale: Number(
@@ -24,12 +25,14 @@ export const expectContinuousProgress = async (line: Locator) => {
           if (samples.length === 12) resolve(samples);
           else requestAnimationFrame(sample);
         };
+
         requestAnimationFrame(sample);
       }),
   );
   expect(samples[0].scale).toBeGreaterThan(0);
   expect(samples[0].scale).toBeLessThan(1);
   expect(samples[11].scale).toBeLessThan(samples[0].scale);
+
   for (let index = 1; index < samples.length; index++) {
     const previous = samples[index - 1];
     const current = samples[index];

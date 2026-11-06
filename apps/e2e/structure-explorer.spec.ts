@@ -467,6 +467,7 @@ test('progressive controls keep keyboard focus and bound large hierarchy reads a
           buildingId: null,
           floorId: null,
         });
+
       for (let index = 2; index <= 25; index++) {
         fixtures.mockBuildings.push({
           ...fixtures.mockBuildings[0],
@@ -701,10 +702,12 @@ test('final polish keeps three-field Room and Add tiles equal and Floor tabs key
         })),
     );
   expect(boxes.length).toBeGreaterThanOrEqual(6);
+
   for (const box of boxes) {
     expect(box.width).toBeCloseTo(boxes[0].width, 0);
     expect(box.height).toBeCloseTo(boxes[0].height, 0);
   }
+
   const smallControls = await page
     .getByRole('tabpanel', { name: 'Theo cấu trúc', exact: true })
     .locator('a, button, summary')

@@ -9,7 +9,9 @@
     "build": "yarn --cwd apps build",
     "check-types": "yarn --cwd apps check-types",
     "lint": "yarn --cwd apps lint",
-    "test:ci": "yarn --cwd apps test:ci"
+    "test:ci": "yarn --cwd apps test:ci",
+    "format:check": "yarn --cwd apps format:check",
+    "format:write": "yarn --cwd apps format:write"
   },
   "license": "MIT"
 }

@@ -12,6 +12,7 @@ const options = [
   { value: 'b', label: 'Tòa nhà', keywords: ['Building'] },
   { value: 'x', label: 'Tạm khóa', disabled: true },
 ];
+
 test('Escape closes a nested picker before its containing form dialog', async () => {
   const close = vi.fn();
   view(
@@ -35,6 +36,7 @@ test('Escape closes a nested picker before its containing form dialog', async ()
   await user.keyboard('{Escape}');
   expect(close).toHaveBeenCalledOnce();
 });
+
 test('searches labels and keywords, selects by keyboard, and restores trigger focus', async () => {
   const changed = vi.fn();
   view(
@@ -60,9 +62,11 @@ test('searches labels and keywords, selects by keyboard, and restores trigger fo
   expect(trigger).toHaveFocus();
   expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
 });
+
 test('multi-select preserves hidden choices, remains open, and skips disabled options', async () => {
   const Example = () => {
     const [value, setValue] = useState<string[]>(['p']);
+
     return (
       <SearchableSelect
         mode="multiple"
@@ -73,6 +77,7 @@ test('multi-select preserves hidden choices, remains open, and skips disabled op
       />
     );
   };
+
   view(<Example />);
   const user = userEvent.setup();
   await user.click(screen.getByRole('combobox', { name: 'Tài nguyên' }));
@@ -104,6 +109,7 @@ test('multi-select preserves hidden choices, remains open, and skips disabled op
   await user.keyboard('{Escape}');
   expect(screen.getByRole('combobox', { name: 'Tài nguyên' })).toHaveFocus();
 });
+
 test('shows distinct loading, empty and retry states without exposing an unresolved ID', async () => {
   const retry = vi.fn();
   const props = {
@@ -128,6 +134,7 @@ test('shows distinct loading, empty and retry states without exposing an unresol
   await user.click(screen.getByRole('button', { name: 'Thử lại' }));
   expect(retry).toHaveBeenCalledOnce();
 });
+
 test('connects validation help and disables the trigger', () => {
   view(
     <SearchableSelect

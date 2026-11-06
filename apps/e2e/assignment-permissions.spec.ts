@@ -47,6 +47,7 @@ for (const width of [375, 1440]) {
       await expect(
         container.getByText('Từ vai trò: 6 · Bổ sung: 1 · Hiệu lực: 7'),
       ).toBeVisible();
+
       if (mode !== 'member') {
         const owner = page.getByRole('checkbox', {
           name: 'Owner toàn hệ thống',
@@ -59,6 +60,7 @@ for (const width of [375, 1440]) {
           .getByText('Quyền từ vai trò (6)', { exact: true })
           .click();
       }
+
       await expect(
         page.getByRole('button', { name: 'Lưu thay đổi', exact: true }),
       ).toBeEnabled();

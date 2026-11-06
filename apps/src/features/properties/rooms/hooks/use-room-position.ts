@@ -7,16 +7,19 @@ import { useSession } from '@/lib/session/session-provider';
 
 type Position = { top: number; left: number; roomId?: string; quick?: boolean };
 type PositionCache = { positions: Map<string, Position>; owner?: string };
+
 const caches = new WeakMap<QueryClient, PositionCache>();
 
 export const roomPositionCache = (client: QueryClient) => {
   let cache = caches.get(client);
+
   if (!cache) {
     const created: PositionCache = { positions: new Map() };
     // SessionCacheBoundary removes the old actor's queries even when the workspace
     // is unmounted. Observe that removal for the lifetime of this QueryClient.
     client.getQueryCache().subscribe((event) => {
       const key = event.query.queryKey;
+
       if (
         event.type === 'removed' &&
         key[0] === 'actor' &&
@@ -30,18 +33,24 @@ export const roomPositionCache = (client: QueryClient) => {
     cache = created;
     caches.set(client, cache);
   }
+
   return cache;
 };
 
 export const useRoomPosition = (ready: boolean) => {
   const { actor } = useSession();
+
   const cache = roomPositionCache(useQueryClient());
   const { positions } = cache;
+
   const location = useLocation();
   const navigationType = useNavigationType();
+
   const root = React.useRef<HTMLDivElement>(null);
+
   const identity = `${actor?.id}:${actor?.accessVersion}`;
   const key = `${identity}:${location.pathname}?${roomBackgroundSearch(location.search)}`;
+
   const [restoreRequest, requestRestore] = React.useReducer(
     (value: number) => value + 1,
     0,
@@ -51,12 +60,14 @@ export const useRoomPosition = (ready: boolean) => {
   const restored = React.useRef<string | undefined>(
     new URLSearchParams(location.search).has('roomPreviewId') ? key : undefined,
   );
+
   React.useLayoutEffect(() => {
     if (cache.owner !== identity) {
       positions.clear();
       cache.owner = identity;
     }
   }, [identity, cache, positions]);
+
   const capture = React.useCallback(
     (roomId?: string, quick = false) => {
       const element = root.current;
@@ -89,7 +100,9 @@ export const useRoomPosition = (ready: boolean) => {
     },
     [cache, identity, key, positions],
   );
+
   React.useLayoutEffect(() => () => capture(), [capture]);
+
   React.useLayoutEffect(() => {
     if (
       !ready ||
@@ -140,5 +153,6 @@ export const useRoomPosition = (ready: boolean) => {
       saved?.top ??
       (document.scrollingElement ?? document.documentElement).scrollTop;
   }, [key, ready, positions, restoreRequest, navigationType]);
+
   return { root, capture, restore: requestRestore };
 };

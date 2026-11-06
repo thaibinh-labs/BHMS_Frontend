@@ -38,6 +38,7 @@ const kindForStatus = (
   problem: ProblemDetails,
 ): ApiErrorKind => {
   if (status === 429) return 'rate-limited';
+
   switch (problem.code) {
     case 'validation_failed':
       return 'validation';
@@ -54,11 +55,13 @@ const kindForStatus = (
     case 'concurrency_conflict':
       return 'concurrency-conflict';
   }
+
   if (status === 400 || status === 422) return 'validation';
   if (status === 401) return 'authentication-required';
   if (status === 403) return 'forbidden';
   if (status === 404) return 'not-found';
   if (status === 409) return 'duplicate-or-lifecycle-conflict';
+
   return 'unexpected';
 };
 
@@ -71,6 +74,7 @@ export const toApiError = (
   const problem = (
     body && typeof body === 'object' ? body : {}
   ) as ProblemDetails;
+
   return {
     kind: status === null ? 'unexpected' : kindForStatus(status, problem),
     status,
@@ -86,10 +90,13 @@ export const toApiError = (
 
 const parseRetryAfter = (value?: string): number | undefined => {
   if (!value?.trim()) return undefined;
+
   if (/^\d+$/.test(value.trim())) {
     const seconds = Number(value);
+
     return Number.isSafeInteger(seconds) ? seconds : undefined;
   }
+
   // Only HTTP dates, never permissive Date.parse numeric/date shorthand.
   if (
     !/^[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} GMT$/.test(
@@ -98,6 +105,7 @@ const parseRetryAfter = (value?: string): number | undefined => {
   )
     return undefined;
   const timestamp = Date.parse(value);
+
   return Number.isFinite(timestamp)
     ? Math.max(0, Math.ceil((timestamp - Date.now()) / 1000))
     : undefined;

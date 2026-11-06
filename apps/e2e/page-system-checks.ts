@@ -74,6 +74,7 @@ export const pageSystemChecks = (url: string) => {
         const footer = await page
           .locator('[data-form-actions="sticky"]')
           .boundingBox();
+
         return Boolean(
           input && footer && input.y >= 0 && input.y + input.height <= footer.y,
         );

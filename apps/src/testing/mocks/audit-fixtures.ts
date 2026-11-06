@@ -9,6 +9,7 @@ import { fixtureIds } from './access-fixtures';
 
 export const auditFixtureNow = '2026-10-22T12:00:00Z';
 export const auditInactiveActorId = '60000000-0000-4000-8000-000000000001';
+
 export const auditFixtureActors: AuditActor[] = [
   { id: fixtureActors.Owner.id, displayName: 'Chủ hệ thống', isActive: true },
   {
@@ -18,6 +19,7 @@ export const auditFixtureActors: AuditActor[] = [
   },
   { id: auditInactiveActorId, displayName: 'Nguyễn Minh An', isActive: false },
 ];
+
 /** Synthetic, minimized evidence. These records do not certify server authorization. */
 export const auditFixtureDetails: AuditDetail[] = Array.from(
   { length: 7 },
@@ -32,6 +34,7 @@ export const auditFixtureDetails: AuditDetail[] = Array.from(
           : fixtureIds.propertyA;
     const current =
       index === 3 ? { code: 'B-HIENTAI', name: 'Khu B hiện tại' } : null;
+
     return {
       event: {
         id: `50000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
@@ -96,6 +99,7 @@ export const auditFixtureDetails: AuditDetail[] = Array.from(
     };
   },
 );
+
 export const auditFixtureOptions: AuditFilterOptions = {
   actions: [
     { code: 'property.update', label: 'Update property' },

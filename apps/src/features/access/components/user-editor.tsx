@@ -53,14 +53,17 @@ const UserForm = ({
     onBusyChange,
     onCommitted,
   });
+
   return (
     <form
       aria-label="Chỉnh sửa phân quyền"
       onSubmit={(event) => {
         if (disabled || !changes.changed) {
           event.preventDefault();
+
           return;
         }
+
         void submit(event);
       }}
       className="space-y-4"
@@ -176,6 +179,7 @@ const UserForm = ({
     </form>
   );
 };
+
 /** Reusable feature-owned panel; account composition cannot widen global Access authority. */
 export const UserAccessPanel = ({
   userId,
@@ -195,6 +199,7 @@ export const UserAccessPanel = ({
   const denied = [403, 404].includes(
     (query.error as ApiError | null)?.status ?? 0,
   );
+
   return !enabled ? (
     <>
       <ForbiddenState />
@@ -211,8 +216,10 @@ export const UserAccessPanel = ({
     </>
   );
 };
+
 export const UserEditor = () => {
   const { userId = '' } = useParams();
+
   return (
     <AccessPage title="Quyền người dùng" back>
       <UserAccessPanel userId={userId} />

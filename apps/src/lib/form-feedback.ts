@@ -27,6 +27,7 @@ export const collectFormErrors = (
           type: typeof value.type === 'string' ? value.type : undefined,
         },
       ];
+
     return collectFormErrors(value as FieldErrors, field);
   });
 
@@ -49,14 +50,17 @@ export const focusInvalidField = (field: string) => {
           element instanceof HTMLElement &&
           !element.closest('fieldset[disabled]'),
       );
+
   if (target instanceof HTMLElement) {
     // Native disclosures keep drafts mounted, but their controls need revealing
     // before the browser can focus them.
     let ancestor = target.parentElement;
+
     while (ancestor) {
       if (ancestor instanceof HTMLDetailsElement) ancestor.open = true;
       ancestor = ancestor.parentElement;
     }
+
     target.focus();
   }
 };
@@ -72,6 +76,7 @@ export const reportInvalidForm = <T extends FieldValues>(
       items.map((item) => item.message),
       { actorId: useNotifications.getState().actorId ?? undefined, ...context },
     );
+
   if (items[0]) {
     form.setFocus(items[0].field as Path<T>);
     focusInvalidField(items[0].field);

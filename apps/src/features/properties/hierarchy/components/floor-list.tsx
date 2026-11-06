@@ -55,6 +55,7 @@ export const FloorListContent = ({
   const returnTo = `${location.pathname}${location.search}`;
   const getFloorHref = (item: Floor) =>
     floorHref(building.propertyId, building.id, item.id, returnTo);
+
   return (
     <>
       {!readFailed && (
@@ -167,5 +168,6 @@ export const FloorList = (props: {
   readFailed?: boolean;
 }) => {
   const filters = useHierarchyFilters();
+
   return <FloorListContent {...props} filters={filters} />;
 };

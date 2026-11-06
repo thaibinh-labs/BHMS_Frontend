@@ -63,10 +63,12 @@ export const Notification = ({
     if (phaseRef.current !== 'exiting') return;
     phaseRef.current = 'dismissed';
     setPhase('dismissed');
+
     if (exitTimer.current !== undefined) {
       window.clearTimeout(exitTimer.current);
       exitTimer.current = undefined;
     }
+
     onDismissRef.current(id);
   }, [id]);
 
@@ -84,6 +86,7 @@ export const Notification = ({
       ).find((button) => {
         if (button.disabled) return false;
         const owner = button.closest<HTMLElement>('[data-notification-id]');
+
         return (
           !card.current?.contains(button) &&
           owner?.dataset.notificationPhase !== 'exiting' &&

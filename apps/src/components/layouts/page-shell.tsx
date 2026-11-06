@@ -30,6 +30,7 @@ export const PageShell = ({
   ...props
 }: PageShellProps) => {
   const headingId = useId();
+
   if (!title.trim()) throw new Error('PageShell requires a nonempty title.');
   const heading = (
     <h1
@@ -43,6 +44,7 @@ export const PageShell = ({
       {title}
     </h1>
   );
+
   return (
     <PageFrame
       {...props}

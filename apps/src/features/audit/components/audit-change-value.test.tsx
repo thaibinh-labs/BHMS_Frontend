@@ -9,11 +9,13 @@ import { AuditChangeValue } from './audit-change-value';
 const P = '11111111-1111-4111-8111-111111111111';
 const Q = '22222222-2222-4222-8222-222222222222';
 const R = '33333333-3333-4333-8333-333333333333';
+
 const event = {
   ...auditFixtureDetails[0].event,
   action: 'access.user.replace',
   resource: { ...auditFixtureDetails[0].event.resource, type: 'User' },
 };
+
 const references: AuditReference[] = [
   {
     type: 'Property',
@@ -28,6 +30,7 @@ const references: AuditReference[] = [
     current: { code: null, name: 'Manager' },
   },
 ];
+
 const values = (
   after = '',
   raw = `${P}:${R}:billing.manage`,

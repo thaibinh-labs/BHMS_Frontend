@@ -50,5 +50,6 @@ export const propertyScopeSwitchHref = (
   if (propertyId) next.set('propertyId', propertyId);
   else next.set('scope', 'all');
   const path = route && policy ? route.href : location.pathname;
+
   return `${path}?${next}`;
 };

@@ -27,9 +27,12 @@ import {
 import { Skeleton } from './skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './tabs';
 import { Textarea } from './textarea';
+
 const meta: Meta = { title: 'UI/Operational states' };
 export default meta;
+
 type Story = StoryObj;
+
 export const VietnameseOperationalStates: Story = {
   render: () => (
     <div className="grid max-w-xl gap-6 p-6">

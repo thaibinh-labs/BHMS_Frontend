@@ -16,12 +16,14 @@ export type SemanticValue =
 /** Features normalize domain equivalence; this only stabilizes object key order. */
 export const semanticSnapshot = (value: SemanticValue): string => {
   if (Array.isArray(value)) return `[${value.map(semanticSnapshot).join(',')}]`;
+
   if (value !== null && typeof value === 'object') {
     if (
       Object.getPrototypeOf(value) !== Object.prototype &&
       Object.getPrototypeOf(value) !== null
     )
       throw new Error('Project form values into plain semantic data.');
+
     return `{${Object.keys(value)
       .sort()
       .filter(
@@ -35,11 +37,13 @@ export const semanticSnapshot = (value: SemanticValue): string => {
       )
       .join(',')}}`;
   }
+
   if (typeof value === 'number' && !Number.isFinite(value))
     throw new Error('Semantic numbers must be finite.');
   const serialized = JSON.stringify(value);
   if (serialized === undefined)
     throw new Error('Project form values into serializable semantic data.');
+
   return serialized;
 };
 
@@ -57,11 +61,14 @@ export const useFormChanges = <T>({
   if (baseline.current === undefined)
     baseline.current = semanticSnapshot(project(initialValues));
   const [, update] = useState(0);
+
   const accept = (authoritativeValues: T) => {
     baseline.current = semanticSnapshot(project(authoritativeValues));
     update((version) => version + 1);
   };
+
   const changed = semanticSnapshot(project(values)) !== baseline.current;
+
   return {
     changed,
     unchangedReason: changed ? undefined : 'Không có thay đổi',
@@ -73,6 +80,7 @@ export const useFormChanges = <T>({
       (input: T): R | undefined => {
         if (semanticSnapshot(project(input)) === baseline.current)
           return undefined;
+
         return submit(input);
       },
   };
@@ -84,6 +92,7 @@ export const useRHFFormChanges = <T extends FieldValues>(
   project: (values: T) => SemanticValue,
 ) => {
   useWatch({ control: form.control });
+
   return useFormChanges({
     values: form.getValues(),
     initialValues: form.getValues(),

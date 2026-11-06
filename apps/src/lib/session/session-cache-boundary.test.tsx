@@ -10,8 +10,10 @@ import type { CurrentActor, SessionPort } from './session-contract';
 import { SessionProvider, useSession } from './session-provider';
 
 let unmountCurrent: (() => void) | undefined;
+
 const Controls = () => {
   const session = useSession();
+
   return (
     <>
       <p>{session.actor?.displayName ?? 'anonymous'}</p>
@@ -20,6 +22,7 @@ const Controls = () => {
     </>
   );
 };
+
 const mount = (
   getActor: () => Promise<CurrentActor | null>,
   actor = fixtureActors.Owner,
@@ -54,8 +57,10 @@ const mount = (
       </SessionProvider>
     </QueryClientProvider>,
   ).unmount;
+
   return client;
 };
+
 test('logout cancels pending actor reads and removes all actor-owned revisions while retaining public data', async () => {
   const client = mount(async () => fixtureActors.Owner);
   await screen.findByText(fixtureActors.Owner.displayName);
@@ -99,6 +104,7 @@ test('logout cancels pending actor reads and removes all actor-owned revisions w
     ),
   ).toBeUndefined();
 });
+
 test('account replacement removes prior actor data and stale actor revalidation cannot restore a logged-out session', async () => {
   const client = mount(async () => fixtureActors.Manager);
   await screen.findByText(fixtureActors.Owner.displayName);
@@ -125,6 +131,7 @@ test('account replacement removes prior actor data and stale actor revalidation 
   resolve(fixtureActors.Owner);
   await screen.findByText('anonymous');
 });
+
 test('filter reset retains selected and global Property context', () => {
   expect(
     clearOperationalFilters(

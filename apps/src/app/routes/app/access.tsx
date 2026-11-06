@@ -7,4 +7,5 @@ const AccessRoute = () => (
     <AccessWorkspace />
   </AdministrationRoute>
 );
+
 export default AccessRoute;

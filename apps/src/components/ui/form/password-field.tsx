@@ -11,6 +11,7 @@ export const PasswordField = forwardRef<
 >((props, ref) => {
   const [visible, setVisible] = useState(false);
   const Icon = visible ? EyeOff : Eye;
+
   return (
     <InputField
       reserveErrorSpace={false}

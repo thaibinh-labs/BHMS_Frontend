@@ -55,6 +55,7 @@ beforeEach(() => {
   sessionStorage.clear();
 });
 afterEach(() => tokenStore.clear());
+
 const mount = async (path: string, role = 'owner') => {
   await createHttpSessionPort().signIn({
     email: `${role}@local`,
@@ -71,8 +72,10 @@ const mount = async (path: string, role = 'owner') => {
     { initialEntries: [path] },
   );
   render(<RouterProvider router={router} />);
+
   return router;
 };
+
 test('read-only users browse embedded rooms without creation commands', async () => {
   mockRooms.push({ ...room, status: 'available' });
   await mount(
@@ -114,6 +117,7 @@ test('contradictory Property scope blocks Room requests', async () => {
   server.use(
     http.get(`*${apiRoutes.rooms.collection(fixtureIds.propertyA)}`, () => {
       read();
+
       return HttpResponse.json({
         items: [],
         totalCount: 0,
@@ -138,6 +142,7 @@ test('Room create rejects invalid inputs before any write', async () => {
     ),
     http.post(`*${apiRoutes.rooms.collection(fixtureIds.propertyA)}`, () => {
       write();
+
       return HttpResponse.json(room, { status: 201 });
     }),
   );
@@ -166,6 +171,7 @@ test('Room lifecycle sends the fresh version and reason once', async () => {
       async ({ request }) => {
         write(await request.json());
         current = { ...current, status: 'inactive', version: 2 };
+
         return HttpResponse.json(current);
       },
     ),
@@ -207,6 +213,7 @@ test('creates a Room with exact rent and refreshes the directory', async () => {
       async ({ request }) => {
         write(await request.json());
         created = true;
+
         return HttpResponse.json(room, { status: 201 });
       },
     ),
@@ -252,6 +259,7 @@ test('stale Room edits keep the draft and block another write', async () => {
     ),
     http.put(`*${apiRoutes.rooms.detail(fixtureIds.propertyA, roomId)}`, () => {
       write();
+
       return HttpResponse.json(
         { code: 'concurrency_conflict', title: 'Conflict' },
         { status: 409 },

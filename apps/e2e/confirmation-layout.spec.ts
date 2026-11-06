@@ -4,6 +4,7 @@ import { prepareRoomWorkspace, roomPropertyId } from './room-phase3-fixtures';
 
 const openCommand = async (page: Page, name: string) => {
   const direct = page.getByRole('button', { name, exact: true });
+
   if (await direct.isVisible()) await direct.click();
   else {
     await page

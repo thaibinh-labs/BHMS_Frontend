@@ -20,6 +20,7 @@ import { render, screen, userEvent, waitFor } from '@/testing/test-utils';
 
 const roomId = '123e4567-e89b-42d3-a456-426614174001';
 const NativeRequest = globalThis.Request;
+
 beforeAll(() =>
   vi.stubGlobal(
     'Request',
@@ -30,7 +31,9 @@ beforeAll(() =>
     },
   ),
 );
+
 afterAll(() => vi.stubGlobal('Request', NativeRequest));
+
 const room = {
   id: roomId,
   propertyId: fixtureIds.propertyA,
@@ -51,13 +54,16 @@ const room = {
   floorName: null,
   currentOccupantCount: null,
 };
+
 beforeEach(() => {
   resetMockSession();
   resetAccessFixtures();
   tokenStore.clear();
   sessionStorage.clear();
 });
+
 afterEach(() => tokenStore.clear());
+
 const mount = async (path: string, role = 'owner') => {
   await createHttpSessionPort().signIn({
     email: `${role}@local`,
@@ -74,10 +80,13 @@ const mount = async (path: string, role = 'owner') => {
     { initialEntries: [path] },
   );
   render(<RouterProvider router={router} />);
+
   return router;
 };
+
 const propertyUrl = `/app/properties/${fixtureIds.propertyA}?propertyId=${fixtureIds.propertyA}`;
 const floorId = '40000000-0000-4000-8000-000000000001';
+
 const addFloor = () => {
   const building = mockBuildings[0];
   mockFloors.push({
@@ -90,6 +99,7 @@ const addFloor = () => {
     version: 1,
     displayOrder: 1,
   });
+
   return building;
 };
 
@@ -131,6 +141,7 @@ test.each(['invalid', `${roomId}&roomPreviewId=${roomId}`])(
         `*${apiRoutes.rooms.detail(fixtureIds.propertyA, 'invalid')}`,
         () => {
           reads();
+
           return HttpResponse.json({});
         },
       ),
@@ -251,6 +262,7 @@ const fillCreate = async () => {
     '9223372036854775807',
   );
   await userEvent.type(dialog.getByLabelText('Sức chứa'), '2');
+
   return dialog;
 };
 
@@ -293,6 +305,7 @@ test('continued create read recovery starts the next draft once and never repeat
   server.use(
     http.post(`*${apiRoutes.rooms.collection(fixtureIds.propertyA)}`, () => {
       write();
+
       return HttpResponse.json(room, { status: 201 });
     }),
     http.get(`*${apiRoutes.rooms.detail(fixtureIds.propertyA, roomId)}`, () =>
@@ -411,6 +424,7 @@ test('a late detail response cannot replace another preview identity', async () 
       async () => {
         requested();
         await pending;
+
         return HttpResponse.json({ ...room, typeLabel: 'Old identity' });
       },
     ),
@@ -442,6 +456,7 @@ test('a stale embedded edit preserves its draft and blocks another write', async
   server.use(
     http.put(`*${apiRoutes.rooms.detail(fixtureIds.propertyA, roomId)}`, () => {
       write();
+
       return HttpResponse.json(
         { code: 'concurrency_conflict' },
         { status: 409 },
@@ -470,6 +485,7 @@ test('an uncertain create response never enables continuation or repeats its wri
   server.use(
     http.post(`*${apiRoutes.rooms.collection(fixtureIds.propertyA)}`, () => {
       write();
+
       return HttpResponse.json({ id: roomId }, { status: 201 });
     }),
   );
@@ -539,6 +555,7 @@ test('double clicking continuation cannot create the submitted Room twice', asyn
         write();
         await pending;
         mockRooms.push({ ...room, code: 'N1', status: 'available' });
+
         return HttpResponse.json({ ...room, code: 'N1' }, { status: 201 });
       },
     ),

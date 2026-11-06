@@ -24,6 +24,7 @@ import { screen, userEvent, waitFor } from '@/testing/test-utils';
 
 const P = fixtureIds.propertyA;
 const NativeRequest = globalThis.Request;
+
 beforeAll(() =>
   vi.stubGlobal(
     'Request',
@@ -34,18 +35,22 @@ beforeAll(() =>
     },
   ),
 );
+
 afterAll(() => vi.stubGlobal('Request', NativeRequest));
 let unmount: (() => void) | undefined;
+
 beforeEach(() => {
   resetAccessFixtures();
   resetMockSession();
   tokenStore.clear();
   sessionStorage.clear();
 });
+
 afterEach(() => {
   unmount?.();
   tokenStore.clear();
 });
+
 const mount = async (path = '/app/audit?scope=all', account = 'owner') => {
   await createHttpSessionPort().signIn({
     email: `${account}@local`,
@@ -54,8 +59,10 @@ const mount = async (path = '/app/audit?scope=all', account = 'owner') => {
   const view = await renderAppRoute(path);
   const { router } = view;
   unmount = view.unmount;
+
   return { router, user: userEvent.setup() };
 };
+
 const page = (
   items = [auditFixtureDetails[1].event],
   nextCursor: string | null = null,
@@ -117,6 +124,7 @@ test('neutral references produce Vietnamese Before/After text in the common tabl
     ),
     http.get('*/api/v1/access/*', () => {
       directoryReads++;
+
       return HttpResponse.json({});
     }),
   );
@@ -156,6 +164,7 @@ test('neutral references produce Vietnamese Before/After text in the common tabl
   expect(directoryReads).toBe(0);
   expect(detail.changes[0].after).toBe(next);
 });
+
 test.each(['masked', 'forbidden'])(
   'technical evidence resets on navigation and clears when %s',
   async (failure) => {
@@ -207,6 +216,7 @@ test.each(['masked', 'forbidden'])(
                   ],
                 });
           }
+
           return HttpResponse.json(record);
         }),
       ),
@@ -236,6 +246,7 @@ test.each(['masked', 'forbidden'])(
     await act(async () => {
       await router.navigate(`/app/audit/${last.event.id}?scope=all`);
     });
+
     if (failure === 'forbidden') {
       await screen.findByRole('button', {
         name: 'Kiểm tra lại quyền truy cập',
@@ -243,6 +254,7 @@ test.each(['masked', 'forbidden'])(
     } else {
       await screen.findByText('Được ẩn', { exact: true });
     }
+
     expect(screen.queryByText('Chi tiết kỹ thuật')).not.toBeInTheDocument();
     expect(
       screen.queryByText('Property 2', { exact: true }),
@@ -265,6 +277,7 @@ const event = (number: number, propertyId: string | null = null) => ({
   action: `Action.${number}`,
   property: propertyId === null ? null : { id: propertyId, current: null },
 });
+
 const historyTable = () =>
   screen.findByRole('table', { name: 'Lịch sử thao tác' });
 
@@ -276,6 +289,7 @@ const selectAudit = async (
   await user.click(screen.getByRole('combobox', { name: label }));
   await user.click(await screen.findByRole('option', { name: option }));
 };
+
 const enterCode = async (
   user: ReturnType<typeof userEvent.setup>,
   label: string,
@@ -296,6 +310,7 @@ test('prepares filters locally, applies one committed search, removes chips, and
   server.use(
     http.get(`*${apiRoutes.audit.collection}`, ({ request }) => {
       calls.push(new URL(request.url));
+
       return HttpResponse.json(page());
     }),
   );
@@ -372,6 +387,7 @@ test('selected resource identity exposes the full ID and opens exact entry witho
   server.use(
     http.get(`*${apiRoutes.audit.collection}`, () => {
       calls();
+
       return HttpResponse.json(page([selected]));
     }),
   );
@@ -413,6 +429,7 @@ test('validates custom dates and resource dependencies before requests, with inl
   server.use(
     http.get(`*${apiRoutes.audit.collection}`, () => {
       calls();
+
       return HttpResponse.json(page());
     }),
   );
@@ -442,6 +459,7 @@ test('cursor Next is cursor-only; Previous reuses visited rows and Refresh disca
     http.get(`*${apiRoutes.audit.collection}`, ({ request }) => {
       const url = new URL(request.url);
       calls.push(url);
+
       return HttpResponse.json(
         url.searchParams.has('Cursor')
           ? page([event(26)])
@@ -471,6 +489,7 @@ test('stale cursor has a persistent restart action that retains filters without 
     http.get(`*${apiRoutes.audit.collection}`, ({ request }) => {
       const url = new URL(request.url);
       calls.push(url);
+
       return url.searchParams.has('Cursor')
         ? auditMockProblem(400, 'validation_failed', { Cursor: ['Expired'] })
         : HttpResponse.json(page([event(1)], 'expired'));
@@ -515,10 +534,12 @@ test('audit-only staff searches inactive actors with debounce and no administrat
   server.use(
     http.get(`*${apiRoutes.users.collection}`, () => {
       forbiddenUsers();
+
       return auditMockProblem(403, 'forbidden');
     }),
     http.get(`*${apiRoutes.audit.actors}`, ({ request }) => {
       searches.push(new URL(request.url));
+
       return HttpResponse.json({
         ...page(),
         items: [
@@ -577,8 +598,10 @@ test('Property switching drops filters/event/return state and late global eviden
     http.get(`*${apiRoutes.audit.collection}`, async ({ request }) => {
       if (!new URL(request.url).searchParams.has('PropertyId')) {
         await old;
+
         return HttpResponse.json(page([event(99)]));
       }
+
       return HttpResponse.json(page([event(1, P)]));
     }),
   );
@@ -630,6 +653,7 @@ test('recovery keeps evidence hidden until authority and metadata succeed, then 
   server.use(
     http.get(`*${apiRoutes.audit.collection}`, () => {
       calls.push('history');
+
       return denied
         ? auditMockProblem(403, 'forbidden')
         : HttpResponse.json(page());
@@ -650,10 +674,12 @@ test('recovery keeps evidence hidden until authority and metadata succeed, then 
     http.get(`*${apiRoutes.session.currentUser}`, async () => {
       calls.push('authority');
       await authority;
+
       return HttpResponse.json(fixtureActors.Owner);
     }),
     http.get(`*${apiRoutes.audit.filterOptions}`, () => {
       calls.push('metadata');
+
       return HttpResponse.json(auditFixtureOptions);
     }),
   );
@@ -682,6 +708,7 @@ test('metadata-only denial stays latched while recovery refetch clears its query
   server.use(
     http.get(`*${apiRoutes.audit.collection}`, () => {
       lists();
+
       return HttpResponse.json(page());
     }),
     http.get(`*${apiRoutes.audit.filterOptions}`, () =>
@@ -702,6 +729,7 @@ test('metadata-only denial stays latched while recovery refetch clears its query
     http.get(`*${apiRoutes.audit.filterOptions}`, async () => {
       metadata();
       await pending;
+
       return HttpResponse.json(auditFixtureOptions);
     }),
   );
@@ -723,6 +751,7 @@ test.each(['authority', 'metadata'])(
     server.use(
       http.get(`*${apiRoutes.audit.collection}`, () => {
         lists();
+
         return auditMockProblem(403, 'forbidden');
       }),
     );
@@ -735,12 +764,14 @@ test.each(['authority', 'metadata'])(
     server.use(
       http.get(`*${apiRoutes.session.currentUser}`, () => {
         authority();
+
         return failure === 'authority'
           ? auditMockProblem(503, 'unavailable')
           : HttpResponse.json(fixtureActors.Owner);
       }),
       http.get(`*${apiRoutes.audit.filterOptions}`, () => {
         metadata();
+
         return auditMockProblem(403, 'forbidden');
       }),
     );
@@ -775,10 +806,12 @@ test('leaving Audit during authority recovery cannot restart the unmounted inves
     http.get(`*${apiRoutes.session.currentUser}`, async () => {
       authority();
       await pending;
+
       return HttpResponse.json(fixtureActors.Owner);
     }),
     http.get(`*${apiRoutes.audit.filterOptions}`, () => {
       metadata();
+
       return HttpResponse.json(auditFixtureOptions);
     }),
   );
@@ -810,6 +843,7 @@ test('actor pagination recovers stale cursors without hiding the history list', 
         return auditMockProblem(400, 'validation_failed', {
           Cursor: ['Expired'],
         });
+
       return HttpResponse.json({
         ...page(),
         items: [inactive],
@@ -855,6 +889,7 @@ test('custom range serializes Vietnam offsets and switching to System clears a s
   server.use(
     http.get(`*${apiRoutes.audit.collection}`, ({ request }) => {
       calls.push(new URL(request.url));
+
       return HttpResponse.json(page());
     }),
   );
@@ -887,6 +922,7 @@ test('invalid Audit URL does not request history until its explicit recovery', a
   server.use(
     http.get(`*${apiRoutes.audit.collection}`, () => {
       calls();
+
       return HttpResponse.json(page());
     }),
   );
@@ -928,6 +964,7 @@ test('additional actor results use cursor-only lookup and selected names survive
     http.get(`*${apiRoutes.audit.actors}`, ({ request }) => {
       const url = new URL(request.url);
       calls.push(url);
+
       return HttpResponse.json({
         ...page(),
         items: url.searchParams.has('Cursor')
@@ -1002,6 +1039,7 @@ test('event inspection is lazy and Back/Forward retains the visited cursor page'
     http.get(`*${apiRoutes.audit.collection}`, ({ request }) => {
       const url = new URL(request.url);
       lists.push(url);
+
       return HttpResponse.json(
         url.searchParams.has('Cursor')
           ? page([detail.event])
@@ -1010,6 +1048,7 @@ test('event inspection is lazy and Back/Forward retains the visited cursor page'
     }),
     http.get(`*${apiRoutes.audit.detail(detail.event.id)}`, () => {
       detailCalls();
+
       return HttpResponse.json(detail);
     }),
   );
@@ -1139,12 +1178,14 @@ test.each(Array.from({ length: 8 }, (_, bits) => bits))(
       expect(
         within(panel).queryByText('Nội dung thay đổi được ẩn.'),
       ).not.toBeInTheDocument();
+
     if (!changeHidden) {
       expect(within(panel).getByText('Chuỗi rỗng')).toBeVisible();
       expect(
         within(panel).getByText('<script>visible-marker</script>'),
       ).toBeVisible();
     }
+
     // DOM inspection explicitly checks that DTO text cannot create executable markup.
     // eslint-disable-next-line testing-library/no-node-access
     expect(panel.querySelector('script')).toBeNull();
@@ -1180,6 +1221,7 @@ test.each([404, 403])(
       ),
     );
     await mount(`/app/audit?scope=all&eventId=${detail.event.id}`);
+
     if (status === 404) await screen.findByText('Không thể xem sự kiện');
     else {
       await screen.findByRole('button', {
@@ -1192,6 +1234,7 @@ test.each([404, 403])(
         screen.queryByRole('region', { name: 'Chi tiết sự kiện' }),
       ).not.toBeInTheDocument();
     }
+
     expect(
       screen.queryByText('Dữ liệu kiểm tra tổng hợp'),
     ).not.toBeInTheDocument();
@@ -1269,6 +1312,7 @@ test('scope navigation while detail is pending cannot adopt late detail evidence
     http.get(`*${apiRoutes.audit.detail(detail.event.id)}`, async () => {
       requested();
       await pending;
+
       return HttpResponse.json({
         ...detail,
         businessReason: 'late-detail-evidence',
@@ -1296,6 +1340,7 @@ test('a canonical direct detail makes no list request and Back starts the first 
   server.use(
     http.get(`*${apiRoutes.audit.collection}`, () => {
       lists();
+
       return HttpResponse.json(page());
     }),
   );
@@ -1336,14 +1381,17 @@ test('list displays API actor names without directory reads, and translated filt
   server.use(
     http.get(`*${apiRoutes.audit.actors}`, () => {
       actors();
+
       return HttpResponse.json(page([]));
     }),
     http.get('*/api/v1/users', () => {
       users();
+
       return HttpResponse.json({});
     }),
     http.get(`*${apiRoutes.audit.collection}`, ({ request }) => {
       requests.push(new URL(request.url));
+
       return HttpResponse.json(
         page([
           {
@@ -1404,6 +1452,7 @@ test.each([
     server.use(
       http.get(`*${apiRoutes.audit.collection}/*`, () => {
         requests();
+
         return HttpResponse.json({});
       }),
     );
@@ -1488,6 +1537,7 @@ test('detail retains the returned reason and historical IDs without exposing tec
   const panel = await screen.findByRole('region', { name: 'Chi tiết sự kiện' });
   await within(panel).findByText('building.duplicate_code');
   expect(within(panel).getByText('recorded-historical-id')).toBeVisible();
+
   for (const value of [
     original.event.id,
     original.event.actor.id!,
@@ -1499,6 +1549,7 @@ test('detail retains the returned reason and historical IDs without exposing tec
       within(panel).queryByText(value, { exact: true }),
     ).not.toBeInTheDocument();
   }
+
   expect(
     within(panel).getAllByText('Không ghi nhận').length,
   ).toBeGreaterThanOrEqual(3);

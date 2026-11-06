@@ -121,7 +121,9 @@ function Stepper({
   });
 
   const instanceId = useId();
+
   const currentValue = value ?? stepper.current.id;
+
   const changeValue = useCallback(
     (next: string) => {
       if (value === undefined) void stepper.goTo(next);
@@ -145,10 +147,12 @@ function Stepper({
     if (!responsive) return;
 
     const mql = window.matchMedia('(min-width: 768px)');
+
     const handler = (e: MediaQueryListEvent | MediaQueryList) =>
       setIsMdUp('matches' in e ? e.matches : mql.matches);
 
     mql.addEventListener('change', handler);
+
     return () => mql.removeEventListener('change', handler);
   }, [responsive]);
 
@@ -171,8 +175,10 @@ function Stepper({
           (currentIdx + direction * offset + triggerNodes.length) %
           triggerNodes.length;
         const node = triggerNodes[index];
+
         if (!node.disabled && node.getAttribute('aria-disabled') !== 'true') {
           node.focus();
+
           return;
         }
       }
@@ -287,6 +293,7 @@ function StepperItem({
   ...props
 }: StepperItemProps) {
   const { steps, currentValue } = useStepper();
+
   const stepIndex = steps.findIndex((item) => item.id === stepId);
   const currentIndex = steps.findIndex((item) => item.id === currentValue);
   const step = steps.find((s) => s.id === stepId)!;
@@ -349,6 +356,7 @@ function StepperTrigger({
   } = useStepper();
 
   const { step, isDisabled } = useStepItem();
+
   const isSelected = currentValue === step.id;
   const id = `${instanceId}-tab-${step.id}`;
   const panelId = `${instanceId}-panel-${step.id}`;
@@ -374,6 +382,7 @@ function StepperTrigger({
     if (e.defaultPrevented) return;
     const myIdx = triggerNodes.findIndex((node) => node === btnRef.current);
     const horizontal = orientation === 'horizontal';
+
     switch (e.key) {
       case 'ArrowRight':
       case 'ArrowDown':
@@ -604,6 +613,7 @@ function StepperContent({
   ...props
 }: StepperContentProps) {
   const { currentValue, instanceId } = useStepper();
+
   const isActive = value === currentValue;
 
   return (

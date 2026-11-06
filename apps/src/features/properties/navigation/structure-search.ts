@@ -21,21 +21,25 @@ export const structureBranches = (
 ): StructureBranch[] => {
   const input = parseStructureSearch(source).input;
   const branches = [...(input.structureBranches ?? [])];
+
   if (input.structureBuildingId) {
     const branch: StructureBranch = {
       buildingId: input.structureBuildingId,
       open: true,
     };
+
     for (const [key, urlKey] of Object.entries(branchKeys)) {
       const value = input[urlKey];
       if (value !== undefined) Object.assign(branch, { [key]: value });
     }
+
     const index = branches.findIndex(
       (item) => item.buildingId === branch.buildingId,
     );
     if (index < 0) branches.push(branch);
     else branches[index] = branch;
   }
+
   return branches;
 };
 
@@ -50,10 +54,12 @@ export const structureBranchParams = (
   const branch = structureBranches(source).find(
     (item) => item.buildingId === buildingId,
   );
+
   for (const [key, urlKey] of Object.entries(branchKeys)) {
     const value = branch?.[key as keyof typeof branchKeys];
     if (value !== undefined) next.set(urlKey, String(value));
   }
+
   return next;
 };
 
@@ -85,14 +91,18 @@ export const updateStructureBranch = (
   const selected = merged.find(
     (item) => item.buildingId === active && item.open,
   );
+
   if (selected) {
     next.set('structureBuildingId', selected.buildingId);
+
     for (const [key, urlKey] of Object.entries(branchKeys)) {
       const value = selected[key as keyof typeof branchKeys];
       if (value !== undefined) next.set(urlKey, String(value));
     }
   }
+
   next.delete('roomPreviewId');
+
   return next;
 };
 
@@ -104,10 +114,12 @@ export const writeStructureBranchParams = (
   updateStructureBranch(source, buildingId, (previous) => {
     const input = parseStructureSearch(params).input;
     const branch: StructureBranch = { buildingId, open: previous.open };
+
     for (const [key, urlKey] of Object.entries(branchKeys)) {
       const value = input[urlKey];
       if (value !== undefined) Object.assign(branch, { [key]: value });
     }
+
     return branch;
   });
 
@@ -122,12 +134,15 @@ export const selectStructureBuilding = (
   Object.values(floorFilterKeys).forEach((key) => next.delete(key));
   next.delete('structureRoomPage');
   next.delete('roomPreviewId');
+
   return next;
 };
+
 export const selectStructureFloor = (source: URLSearchParams, id: string) => {
   const next = canonicalStructureSearch(source).params;
   if (id) next.set('structureFloorId', id);
   else next.delete('structureFloorId');
   next.delete('structureRoomPage');
+
   return next;
 };

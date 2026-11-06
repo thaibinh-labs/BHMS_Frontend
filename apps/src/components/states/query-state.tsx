@@ -15,6 +15,7 @@ export const QueryState = ({
   notificationOnly?: boolean;
 }) => {
   if (pending) return <LoadingState />;
+
   if (error) {
     if (notificationOnly)
       return (
@@ -22,7 +23,9 @@ export const QueryState = ({
           Thử tải lại
         </Button>
       );
+
     return <ApiErrorState error={error as ApiError} onRetry={retry} />;
   }
+
   return null;
 };

@@ -331,6 +331,7 @@ test('leading breadcrumbs collapse earliest ancestors, retain navigable history 
         toJSON: () => ({}),
       };
     });
+
   try {
     view(
       <MemoryRouter>

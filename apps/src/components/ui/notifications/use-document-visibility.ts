@@ -5,6 +5,7 @@ export const useDocumentVisibility = () => {
 
   React.useEffect(() => {
     const synchronize = () => setHidden(document.hidden);
+
     document.addEventListener('visibilitychange', synchronize);
     window.addEventListener('focus', synchronize);
     window.addEventListener('pageshow', synchronize);

@@ -98,8 +98,10 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
       ? available.findIndex((option) => !option.disabled)
       : active;
   const activeOption = available[activeIndex];
+
   const choose = (option: SearchableOption) => {
     if (props.disabled || option.disabled) return;
+
     if (props.mode === 'single') {
       props.onValueChange(option.value);
       setOpen(false);
@@ -112,26 +114,32 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
       );
     }
   };
+
   const move = (direction: number) => {
     const enabled = available
       .map((option, index) => (option.disabled ? -1 : index))
       .filter((index) => index >= 0);
     if (!enabled.length) return;
     const position = enabled.indexOf(activeIndex);
+
     if (position < 0) {
       setActive(direction > 0 ? enabled[0] : enabled[enabled.length - 1]);
+
       return;
     }
+
     setActive(
       enabled[(position + direction + enabled.length) % enabled.length],
     );
   };
+
   React.useEffect(() => {
     if (open)
       list.current
         ?.querySelector<HTMLElement>(`[data-active="true"]`)
         ?.scrollIntoView({ block: 'nearest' });
   }, [active, open, search]);
+
   return (
     <div className="grid min-w-0 gap-2">
       <label id={`${id}-label`} htmlFor={id} className="text-sm font-medium">
@@ -142,6 +150,7 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
         onOpenChange={(next) => {
           setOpen(next);
           props.remote?.onOpenChange(next);
+
           if (next) {
             setSearch('');
             setActive(props.options.findIndex((option) => !option.disabled));
@@ -236,16 +245,19 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
               }
               onKeyDown={(event) => {
                 if (event.nativeEvent.isComposing) return;
+
                 if (event.key === 'Escape') {
                   event.preventDefault();
                   event.stopPropagation();
                   setOpen(false);
                   props.remote?.onOpenChange(false);
                 }
+
                 if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                   event.preventDefault();
                   move(event.key === 'ArrowDown' ? 1 : -1);
                 }
+
                 if (event.key === 'Home' || event.key === 'End') {
                   event.preventDefault();
                   setActive(
@@ -256,6 +268,7 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
                           .lastIndexOf(true),
                   );
                 }
+
                 if (event.key === 'Enter') {
                   event.preventDefault();
                   if (activeOption) choose(activeOption);

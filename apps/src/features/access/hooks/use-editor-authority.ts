@@ -21,6 +21,7 @@ export const useEditorAuthority = (
   latest.current = scope;
   const verify = React.useCallback(async () => {
     const currentScope = latest.current;
+
     const deny = () => {
       throw {
         kind: 'forbidden',
@@ -29,6 +30,7 @@ export const useEditorAuthority = (
         fieldErrors: {},
       } satisfies ApiError;
     };
+
     const unchanged = (actor: CurrentActor | null) =>
       Boolean(
         actor?.isActive &&
@@ -40,6 +42,7 @@ export const useEditorAuthority = (
           latest.current.context.selection.kind ===
             currentScope.context.selection.kind,
       );
+
     if (currentScope.global) {
       const actor = await currentScope.revalidateActor();
       if (
@@ -49,12 +52,14 @@ export const useEditorAuthority = (
         !actor.globalCapabilities.includes(capability)
       )
         return deny();
+
       return {
         global: true,
         capabilities: actor.globalCapabilities,
         access: null,
       };
     }
+
     if (!currentScope.propertyId) return deny();
     const { actor, access } = await currentScope.context.revalidateAuthority({
       errorScope: 'caller',
@@ -67,6 +72,7 @@ export const useEditorAuthority = (
       !access.effectiveCapabilities.includes(capability)
     )
       return deny();
+
     return {
       global: actor.hasGlobalPropertyAccess,
       capabilities: access.effectiveCapabilities,
@@ -91,6 +97,7 @@ export const useEditorAuthority = (
           });
         }
       });
+
     return () => {
       active = false;
     };
@@ -103,12 +110,15 @@ export const useEditorAuthority = (
     verify,
     enabled,
   ]);
+
   const recheck = async () => {
     setChecked(false);
     setError(null);
+
     try {
       await verify();
       setChecked(true);
+
       return true;
     } catch (cause) {
       setError(normalizeFeedbackError(cause));
@@ -116,8 +126,10 @@ export const useEditorAuthority = (
         actorId: scope.actor?.id,
         resource: `authority:${target}:${scope.propertyId ?? 'global'}`,
       });
+
       return false;
     }
   };
+
   return { checked, error, verify, recheck };
 };

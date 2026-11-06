@@ -38,6 +38,7 @@ test('lossless requests retain exact rent and retry with the same parser after a
       attempts++;
       sent = await request.json();
       if (attempts === 1) return new HttpResponse(null, { status: 401 });
+
       return new HttpResponse('{"currentRentalAmount":9223372036854775807}', {
         headers: { 'Content-Type': 'application/json' },
       });
@@ -63,6 +64,7 @@ test('preserves rate-limit timing without retrying a command or refreshing the s
   server.use(
     http.post('*/limited-command', () => {
       requests();
+
       return HttpResponse.json(
         { status: 429 },
         { status: 429, headers: { 'Retry-After': '45' } },
@@ -84,6 +86,7 @@ test('refreshes once and retries a protected request after a 401 response', asyn
   let token = 'expired-token';
   const refreshBearerToken = vi.fn(async () => {
     token = 'refreshed-token';
+
     return token;
   });
 
@@ -92,6 +95,7 @@ test('refreshes once and retries a protected request after a 401 response', asyn
       if (request.headers.get('authorization') === 'Bearer refreshed-token') {
         return HttpResponse.json({ ok: true });
       }
+
       return HttpResponse.json(
         { title: 'Authentication is required.' },
         { status: 401 },
@@ -143,6 +147,7 @@ test('does not refresh a second time when the retried request is still unauthori
   server.use(
     http.get('*/api/v1/users/me', () => {
       requests();
+
       return new HttpResponse(null, { status: 401 });
     }),
   );

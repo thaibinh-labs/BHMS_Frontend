@@ -88,17 +88,22 @@ export const UnsavedChangesProvider = ({
   }, []);
   React.useEffect(() => {
     if (!dirty && !busy) return undefined;
+
     const beforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = '';
     };
+
     window.addEventListener('beforeunload', beforeUnload);
+
     return () => window.removeEventListener('beforeunload', beforeUnload);
   }, [dirty, busy]);
+
   const cancel = () => {
     setAction(null);
     if (blocker.state === 'blocked') blocker.reset();
   };
+
   return (
     <Context.Provider
       value={{
@@ -173,21 +178,26 @@ export const UnsavedChangesProvider = ({
     </Context.Provider>
   );
 };
+
 export const useOptionalUnsavedChanges = () => React.useContext(Context);
+
 /** Only mounted editors can exempt navigation that preserves their complete draft. */
 export const usePreservedNavigation = (predicate: PreserveNavigation) => {
   const register = React.useContext(Context)?.preserveNavigation;
   const id = React.useId();
   React.useEffect(() => {
     register?.(id, predicate);
+
     return () => register?.(id, null);
   }, [register, id, predicate]);
 };
+
 export const useDirtyForm = (dirty: boolean, busy = false) => {
   const register = React.useContext(Context)?.register;
   const id = React.useId();
   React.useLayoutEffect(() => {
     register?.(id, { dirty, busy });
+
     return () => register?.(id, null);
   }, [register, id, dirty, busy]);
 };

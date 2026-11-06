@@ -12,6 +12,7 @@ import { usePropertyContext } from '@/lib/property-context';
 
 import { useStructureBranch } from '../hooks/use-structure-branch';
 import type { Create, Search } from '../structure-types';
+
 export const StructureBuildingContents = ({
   building,
   search,
@@ -78,6 +79,7 @@ export const StructureBuildingContents = ({
       )}
     </>
   ) : null;
+
   return (
     <div className="min-w-0 space-y-3 px-2 pb-4 sm:px-3">
       <StructureFloorSelector

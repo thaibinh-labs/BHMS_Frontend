@@ -4,7 +4,9 @@ import { PageShell } from './page-shell';
 
 const meta: Meta = { title: 'Layouts/Page frame' };
 export default meta;
+
 type Story = StoryObj;
+
 export const StandardPageFrame: Story = {
   render: () => (
     <>

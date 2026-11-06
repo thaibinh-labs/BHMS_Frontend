@@ -54,6 +54,7 @@ export const FloorDetail = ({
       context.can('property.read') && Boolean(parent.data) && !parent.isError,
   });
   const item = query.data;
+
   const open = async (next: 'edit' | 'lifecycle') => {
     if (opening) return;
     setOpening(true);
@@ -61,8 +62,10 @@ export const FloorDetail = ({
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
+
     try {
       const access = await context.revalidate();
+
       if (access?.effectiveCapabilities.includes('property.manage')) {
         await query.refetch({ throwOnError: true });
         setMode(next);
@@ -73,11 +76,13 @@ export const FloorDetail = ({
       setOpening(false);
     }
   };
+
   const back = hierarchyParentReturnHref(
     location.search,
     buildingHref(propertyId, buildingId),
     propertyId,
   );
+
   return (
     <PageShell
       breadcrumbCollapse="leading"

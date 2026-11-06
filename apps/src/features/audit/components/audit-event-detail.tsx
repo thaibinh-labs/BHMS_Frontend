@@ -108,6 +108,7 @@ export const AuditEventDetail = () => {
       range,
       returnTo: location.returnTo,
     });
+
   return (
     <PageShell
       title="Chi tiết sự kiện"

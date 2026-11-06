@@ -32,6 +32,7 @@ export const AppRouteGuard = ({
         description={`Chức năng ${route.label} sẽ được mở khi có hợp đồng API và feature gate tương ứng.`}
       />
     );
+
   return null;
 };
 
@@ -46,6 +47,7 @@ const ModuleEntryRoute = () => {
   const routeId = (match?.handle as RouteHandle | undefined)?.routeId;
   if (!routeId) return null;
   const route = getAppRoute(routeId);
+
   return (
     <PageShell
       title={route.label}

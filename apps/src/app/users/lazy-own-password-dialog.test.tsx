@@ -9,10 +9,13 @@ import { LazyOwnPasswordDialog } from './lazy-own-password-dialog';
 test('retry requires discard confirmation when the underlying workspace has a draft', async () => {
   const reloadPage = vi.fn();
   const load = vi.fn().mockRejectedValue(new Error('download failed'));
+
   const Draft = () => {
     useDirtyForm(true);
+
     return null;
   };
+
   view(
     <RouterProvider
       router={createMemoryRouter([

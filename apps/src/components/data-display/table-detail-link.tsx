@@ -21,6 +21,7 @@ export const TableDetailLink = ({
   const [open, setOpen] = useState(false);
   const keyboardFocused = useRef(false);
   const pointerFocus = useRef(false);
+
   const dismiss = () => {
     keyboardFocused.current = false;
     pointerFocus.current = false;

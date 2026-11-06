@@ -8,6 +8,7 @@ import { propertyRouteContext } from '@/features/properties/navigation/property-
 
 const p = '123e4567-e89b-42d3-a456-426614174000';
 const r = '123e4567-e89b-42d3-a456-426614174001';
+
 test('Room routes preserve Property scope and filters while rejecting conflicting scope', () => {
   const path = `/app/properties/${p}/rooms`;
   const search = `?propertyId=${p}&buildingId=${r}&page=2`;
@@ -37,6 +38,7 @@ test('Room routes preserve Property scope and filters while rejecting conflictin
     ),
   ).toBe('/');
 });
+
 test('Audit returns only to the scoped Room detail', () => {
   const detail = `/app/properties/${p}/rooms/${r}?propertyId=${p}`;
   expect(auditReturnTo(detail, p)).toBe(detail);

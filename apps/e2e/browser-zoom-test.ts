@@ -13,12 +13,14 @@ export const test = base.extend<{
   browserZoom: async ({ baseURL }, use) => {
     const tempRoot = resolve(tmpdir());
     const extension = await mkdtemp(join(tempRoot, 'bhms-zoom-test-'));
+
     if (
       dirname(resolve(extension)) !== tempRoot ||
       !basename(extension).startsWith('bhms-zoom-test-')
     ) {
       throw new Error('Unexpected temporary extension path');
     }
+
     await writeFile(
       join(extension, 'manifest.json'),
       JSON.stringify({
@@ -43,6 +45,7 @@ export const test = base.extend<{
         `--load-extension=${extension}`,
       ],
     });
+
     try {
       const worker =
         context.serviceWorkers()[0] ??

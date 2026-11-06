@@ -9,9 +9,12 @@ import {
   LoadingState,
   UnavailableState,
 } from './state-surface';
+
 const meta: Meta = { title: 'States/StateSurface' };
 export default meta;
+
 type Story = StoryObj;
+
 export const RateLimited: Story = {
   render: () => (
     <ApiErrorState
@@ -25,6 +28,7 @@ export const RateLimited: Story = {
     />
   ),
 };
+
 export const StableApiErrors: Story = {
   render: () => (
     <div className="grid max-w-2xl gap-4 p-6">
@@ -49,6 +53,7 @@ export const StableApiErrors: Story = {
     </div>
   ),
 };
+
 export const VietnameseStates: Story = {
   render: () => (
     <div className="grid max-w-2xl gap-4 p-6">

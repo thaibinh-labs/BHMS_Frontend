@@ -21,6 +21,7 @@ import { server } from '@/testing/mocks/server';
 import { render, screen, userEvent, waitFor } from '@/testing/test-utils';
 
 const NativeRequest = globalThis.Request;
+
 beforeAll(() =>
   vi.stubGlobal(
     'Request',
@@ -31,7 +32,9 @@ beforeAll(() =>
     },
   ),
 );
+
 afterAll(() => vi.stubGlobal('Request', NativeRequest));
+
 beforeEach(() => {
   useNotifications.setState(useNotifications.getInitialState(), true);
   resetMockSession();
@@ -39,11 +42,14 @@ beforeEach(() => {
   tokenStore.clear();
   sessionStorage.clear();
 });
+
 let unmountCurrent: (() => void) | undefined;
+
 afterEach(() => {
   unmountCurrent?.();
   tokenStore.clear();
 });
+
 const mount = async (path: string, role = 'owner') => {
   await createHttpSessionPort().signIn({
     email: `${role}@local`,
@@ -60,14 +66,18 @@ const mount = async (path: string, role = 'owner') => {
     { initialEntries: [path] },
   );
   unmountCurrent = render(<RouterProvider router={router} />).unmount;
+
   return router;
 };
 
 const p = fixtureIds.propertyA;
+
 const createPath = () =>
   `/app/properties/${p}/buildings/${mockBuildings[0].id}/floors/new?propertyId=${p}`;
+
 const path = () =>
   `/app/properties/${p}/buildings/${mockBuildings[0].id}/floors/${mockFloors[0].id}?propertyId=${p}`;
+
 const seed = () =>
   mockFloors.push({
     id: crypto.randomUUID(),
@@ -79,9 +89,11 @@ const seed = () =>
     status: 'active',
     version: 1,
   });
+
 const openAction = async (name: string) => {
   await screen.findByRole('button', { name: 'Chỉnh sửa tầng' });
   const direct = screen.queryByRole('button', { name });
+
   if (direct) await userEvent.click(direct);
   else {
     await userEvent.click(
@@ -90,11 +102,13 @@ const openAction = async (name: string) => {
     await userEvent.click(await screen.findByRole('menuitem', { name }));
   }
 };
+
 test('Floor rejects invalid order without writes; blank sends null and navigates to the returned branch', async () => {
   const router = await mount(createPath(), 'manager');
   await userEvent.type(await screen.findByLabelText('Mã tầng'), 'F1');
   await userEvent.type(screen.getByLabelText('Tên tầng'), 'New floor');
   const order = screen.getByLabelText('Thứ tự hiển thị');
+
   for (const invalid of ['-1', '1.5', '2147483648', '1e3']) {
     await userEvent.clear(order);
     await userEvent.type(order, invalid);
@@ -103,6 +117,7 @@ test('Floor rejects invalid order without writes; blank sends null and navigates
     expect(mockFloors).toHaveLength(0);
     expect(useNotifications.getState().notifications).toHaveLength(0);
   }
+
   await userEvent.clear(order);
   await userEvent.click(screen.getByRole('button', { name: 'Tạo tầng' }));
   await waitFor(() =>
@@ -114,6 +129,7 @@ test('Floor rejects invalid order without writes; blank sends null and navigates
     displayOrder: null,
   });
 });
+
 test('Floor edit clears order to null without altering immutable branch/code', async () => {
   seed();
   mockFloors[0].status = 'inactive';
@@ -134,6 +150,7 @@ test('Floor edit clears order to null without altering immutable branch/code', a
     version: 2,
   });
 });
+
 test('Floor stale draft retains order without inline recovery', async () => {
   seed();
   await mount(path());
@@ -165,9 +182,11 @@ test('Floor stale draft retains order without inline recovery', async () => {
     expect(reopened.getByLabelText('Thứ tự hiển thị')).toHaveValue('7'),
   );
 });
+
 test('Floor lifecycle requires confirmation, changes only the Floor and accepts fresh revisions', async () => {
   seed();
   await mount(path());
+
   for (const name of ['Ngưng hoạt động tầng', 'Kích hoạt lại tầng']) {
     await openAction(name);
     const dialog = within(await screen.findByRole('dialog'));
@@ -180,10 +199,12 @@ test('Floor lifecycle requires confirmation, changes only the Floor and accepts 
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
   }
+
   expect(mockFloors[0]).toMatchObject({ status: 'active', version: 3 });
   expect(mockBuildings[0].version).toBe(1);
   expect(mockProperties[0].version).toBe(1);
 });
+
 test('inactive ancestors block Floor creation and reactivation while reads remain available', async () => {
   mockBuildings[0].status = 'inactive';
   await mount(createPath());
@@ -191,6 +212,7 @@ test('inactive ancestors block Floor creation and reactivation while reads remai
     await screen.findByRole('button', { name: 'Tạo tầng' }),
   ).toBeDisabled();
 });
+
 test('Floor uniqueness is scoped to Building and cross-branch response identity is rejected', async () => {
   seed();
   const second = { ...mockBuildings[0], id: crypto.randomUUID(), code: 'B2' };
@@ -216,6 +238,7 @@ test('Floor uniqueness is scoped to Building and cross-branch response identity 
     floorsApi.detail(p, mockBuildings[0].id, mockFloors[0].id),
   ).rejects.toMatchObject({ kind: 'unexpected' });
 });
+
 test('Floor wire numeric strings normalize without changing server ordering', async () => {
   seed();
   await mount(createPath());

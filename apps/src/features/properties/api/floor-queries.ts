@@ -28,8 +28,10 @@ export const getFloors = async (
   );
   for (const item of result.items)
     parseHierarchy(floorSchema, item, { propertyId, buildingId });
+
   return result;
 };
+
 export const floorsApi = {
   detail: async (
     propertyId: string,

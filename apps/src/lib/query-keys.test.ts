@@ -19,6 +19,7 @@ import {
   usersKeys,
 } from './query-keys';
 import { normalizeRoomQueryFilters } from './room-query-filters';
+
 const actor = { id: 'a', accessVersion: 'v1' };
 
 test('Room false/omitted independent filters share a key without mutating input', () => {
@@ -82,6 +83,7 @@ test('Property cancellation aborts independent queries and hierarchy refresh inv
   const ready = new Promise<void>((resolve) => {
     started = resolve;
   });
+
   try {
     const pending = client
       .fetchQuery({
@@ -89,6 +91,7 @@ test('Property cancellation aborts independent queries and hierarchy refresh inv
         queryFn: ({ signal }) => {
           signal.addEventListener('abort', aborted);
           started();
+
           return new Promise(() => undefined);
         },
       })
@@ -138,9 +141,11 @@ test('paged location caches remain scoped and participate in hierarchy refresh',
     }),
   ).not.toEqual(first.queryKey);
 });
+
 const query = (...parts: unknown[]) => ({
   queryKey: actorQueryKey(actor, ...parts),
 });
+
 test('factories preserve released tuple ordering without caching command inputs', () => {
   expectTypeOf(hierarchyKeys.floor(actor, 'p', 'b', 'f')).toEqualTypeOf<
     ActorQueryKey<readonly ['floor', string, string, string]>
@@ -175,6 +180,7 @@ test('factories preserve released tuple ordering without caching command inputs'
     { page: 1 },
   ]);
 });
+
 test('ordinary refresh policies match revision and parents while authority refresh excludes other actors', () => {
   const hierarchy = hierarchyRefreshPolicy(actor, {
     propertyId: 'p',
@@ -210,6 +216,7 @@ test('ordinary refresh policies match revision and parents while authority refre
 
 const list = { search: 'A', page: 2, pageSize: 20 };
 const hierarchyList = { ...list, status: 'active' as const };
+
 const factories = [
   {
     name: 'properties',
@@ -361,6 +368,7 @@ test('authority refresh includes old and unknown resources but rejects other act
 test('profile refresh includes account lists and target user access across scopes, never member/roles/hierarchy', () => {
   const match = (queryKey: readonly unknown[]) =>
     profileRefreshPolicy(actor, 'u')({ queryKey });
+
   for (const scope of [null, 'p', 'other']) {
     expect(match(accessKeys.users(actor, scope, list))).toBe(true);
     expect(match(accessKeys.user(actor, scope, 'u'))).toBe(true);
@@ -368,6 +376,7 @@ test('profile refresh includes account lists and target user access across scope
     expect(match(accessKeys.member(actor, scope, 'u'))).toBe(false);
     expect(match(accessKeys.roles(actor, scope))).toBe(false);
   }
+
   expect(match(usersKeys.list(actor, list))).toBe(true);
   expect(match(usersKeys.account(actor, 'u'))).toBe(true);
   expect(match(usersKeys.account(actor, 'other'))).toBe(false);
@@ -379,6 +388,7 @@ test('hierarchy refresh preserves its Property/Building dependency sets and Head
     hierarchyRefreshPolicy(actor, { propertyId: 'p', buildingId: 'b' })({
       queryKey,
     });
+
   for (const key of [
     hierarchyKeys.properties(actor, {}),
     hierarchyKeys.propertyOptions(actor),
@@ -413,6 +423,7 @@ test('hierarchy refresh preserves its Property/Building dependency sets and Head
 test('Property cancellation and member-removal skip checks use named resource identities', () => {
   const match = (queryKey: readonly unknown[]) =>
     propertyQueryPolicy(actor, 'p')({ queryKey });
+
   expect(match(accessKeys.member(actor, 'p', 'u'))).toBe(true);
   expect(
     match(usersKeys.onboardingRoles({ ...actor, accessVersion: 'old' }, 'p')),
@@ -460,6 +471,7 @@ test('Structure infinite families isolate cache shapes and participate in actual
   const ready = new Promise<void>((resolve) => {
     started = resolve;
   });
+
   try {
     const pending = client
       .fetchInfiniteQuery({
@@ -468,6 +480,7 @@ test('Structure infinite families isolate cache shapes and participate in actual
         queryFn: ({ signal }) => {
           signal.addEventListener('abort', aborted);
           started();
+
           return new Promise(() => undefined);
         },
         getNextPageParam: () => undefined,
@@ -486,10 +499,12 @@ test('Structure infinite families isolate cache shapes and participate in actual
         buildingId: 'b',
       }),
     });
+
     for (const key of [rooms, buildings, floors]) {
       expect(isAppQueryKey(key)).toBe(true);
       expect(client.getQueryState(key)?.isInvalidated).toBe(true);
     }
+
     expect(client.getQueryData(ordinary)).toEqual({ items: [], totalCount: 0 });
     expect(client.getQueryState(other)?.isInvalidated).toBe(false);
     expect(queryResource({ queryKey: floors })).toEqual({

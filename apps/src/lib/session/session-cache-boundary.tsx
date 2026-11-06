@@ -8,13 +8,17 @@ import { useSession } from './session-provider';
 /** Clear server data as soon as identity or its authorization revision changes. */
 export const SessionCacheBoundary = () => {
   const { actor } = useSession();
+
   const client = useQueryClient();
+
   const actorId = actor?.id;
   const revision = actor?.accessVersion;
   const currentActorId = actor?.id;
+
   const previous = useRef(
     actor ? { actorId: actor.id, revision: actor.accessVersion } : null,
   );
+
   useEffect(() => {
     const identity = actorId && revision ? { actorId, revision } : null;
     if (
@@ -24,6 +28,7 @@ export const SessionCacheBoundary = () => {
       return;
     const oldIdentity = previous.current;
     previous.current = identity;
+
     if (oldIdentity) {
       const { actorId, revision } = oldIdentity;
       const actorReplaced = currentActorId !== actorId;
@@ -37,5 +42,6 @@ export const SessionCacheBoundary = () => {
         .then(() => client.removeQueries(filters));
     }
   }, [client, actorId, revision, currentActorId]);
+
   return null;
 };

@@ -25,10 +25,13 @@ export const PageBreadcrumb = ({
   useLayoutEffect(() => {
     const element = root.current;
     const measurements = samples.current;
+
     if (collapse !== 'leading' || !element || !measurements) {
       setHiddenCount(0);
+
       return;
     }
+
     const measure = () => {
       const width = element.getBoundingClientRect().width;
       if (!width) return;
@@ -40,15 +43,19 @@ export const PageBreadcrumb = ({
         widths.reduce((sum, value) => sum + value, 0) +
         Math.max(0, widths.length - 1) * 20;
       let count = 0;
+
       if (total > width && widths.length > 1) {
         total += 44 + 20;
+
         while (total > width && count < widths.length - 1) {
           total -= widths[count] + 20;
           count++;
         }
       }
+
       setHiddenCount(count);
     };
+
     measure();
     const observer =
       typeof ResizeObserver === 'undefined'
@@ -58,6 +65,7 @@ export const PageBreadcrumb = ({
     for (const child of Array.from(measurements.children))
       observer?.observe(child);
     window.addEventListener('resize', measure);
+
     return () => {
       observer?.disconnect();
       window.removeEventListener('resize', measure);
@@ -68,6 +76,7 @@ export const PageBreadcrumb = ({
       ? Math.min(hiddenCount, Math.max(0, items.length - 1))
       : 0;
   if (!items.length) return null;
+
   return (
     <nav ref={root} aria-label="Đường dẫn trang" className="relative min-w-0">
       {collapse === 'leading' && (
@@ -137,6 +146,7 @@ export const PageBreadcrumb = ({
         )}
         {items.slice(hidden).map((item, visibleIndex) => {
           const index = visibleIndex + hidden;
+
           return (
             <Fragment key={index}>
               {index > 0 && (

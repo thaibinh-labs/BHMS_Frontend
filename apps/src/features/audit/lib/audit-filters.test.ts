@@ -14,6 +14,7 @@ const location: AuditLocation = {
   filters: {},
   range: 'recent',
 };
+
 test('Vietnamese custom input preserves inclusive/exclusive offset-aware instants', () => {
   const draft = {
     ...auditDraft(location),
@@ -36,6 +37,7 @@ test('Vietnamese custom input preserves inclusive/exclusive offset-aware instant
     toUtc: '2026-10-21T07:00:00+07:00',
   });
 });
+
 test('thirty days materializes custom boundaries while exact-target history stays unbounded', () => {
   const next = auditDraftLocation(
     { ...auditDraft(location), period: 'month' },
@@ -58,6 +60,7 @@ test('thirty days materializes custom boundaries while exact-target history stay
     ).filters.fromUtc,
   ).toBeUndefined();
 });
+
 test('entry reset keeps its target and period but drops incidental filters', () => {
   expect(
     auditEntryFilters({

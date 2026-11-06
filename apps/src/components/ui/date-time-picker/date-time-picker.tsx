@@ -14,20 +14,25 @@ import { cn } from '@/utils/cn';
 import { TimeWheel, type TimeWheelHandle } from './time-wheel';
 
 const dayKey = (date: Date) => date.toISOString().slice(0, 10);
+
 const dateAt = (year: number, month: number, day: number) => {
   const date = new Date(0);
   date.setUTCFullYear(year, month, day);
+
   return date;
 };
+
 const readDay = (value: string) => {
   const key = value.slice(0, 10);
   const date = new Date(`${key}T00:00:00Z`);
+
   return /^\d{4}-\d{2}-\d{2}$/.test(key) &&
     Number.isFinite(date.getTime()) &&
     dayKey(date) === key
     ? date
     : null;
 };
+
 const dayLabel = (date: Date) =>
   new Intl.DateTimeFormat('vi-VN', {
     dateStyle: 'full',
@@ -46,6 +51,7 @@ const clockIn = (timeZone?: string) => {
   }).formatToParts(new Date());
   const part = (type: string) =>
     Number(parts.find((item) => item.type === type)?.value);
+
   return {
     date: dateAt(part('year'), part('month') - 1, part('day')),
     time: `${String(part('hour')).padStart(2, '0')}:${String(part('minute')).padStart(2, '0')}`,
@@ -109,11 +115,13 @@ export const DateTimePicker = ({
       setFocusDay(false);
     }
   }, [open, active, focusDay]);
+
   const move = (next: Date) => {
     if (next.getUTCFullYear() < 1 || next.getUTCFullYear() > 9999) return;
     setActive(next);
     setFocusDay(true);
   };
+
   const browse = (nextYear: number, nextMonth: number) => {
     const next = dateAt(
       nextYear,
@@ -126,12 +134,14 @@ export const DateTimePicker = ({
     if (next.getUTCFullYear() >= 1 && next.getUTCFullYear() <= 9999)
       setActive(next);
   };
+
   const navigateMonth = (delta: number) => {
     if (mode === 'years')
       setYearPage((page) => Math.max(0, Math.min(9996, page + delta * 12)));
     else if (mode === 'months') browse(year + delta, month);
     else browse(year, month + delta);
   };
+
   const chooseCurrent = (now: boolean) => {
     const clock = clockIn(timeZone);
     setActive(clock.date);
@@ -142,17 +152,20 @@ export const DateTimePicker = ({
       `${dayKey(clock.date)}T${now ? clock.time : value.slice(11) || '00:00'}`,
     );
   };
+
   const changeTime = (part: 'hour' | 'minute', next: string) => {
     if (selected)
       onValueChange(
         `${dayKey(selected)}T${part === 'hour' ? next : value.slice(11, 13) || '00'}:${part === 'minute' ? next : value.slice(14, 16) || '00'}`,
       );
   };
+
   const flushWheels = () => {
     if (!selected) return;
     const next = `${dayKey(selected)}T${wheels.current.hour?.getValue() ?? value.slice(11, 13)}:${wheels.current.minute?.getValue() ?? value.slice(14, 16)}`;
     if (next !== value) onValueChange(next);
   };
+
   return (
     <div className="relative min-w-0">
       <InputField
@@ -170,11 +183,13 @@ export const DateTimePicker = ({
         open={open}
         onOpenChange={(next) => {
           if (!next) flushWheels();
+
           if (next) {
             setActive(readDay(value) ?? clockIn(timeZone).date);
             setMode('days');
             setPanel('date');
           }
+
           setOpen(next);
         }}
       >
@@ -344,6 +359,7 @@ export const DateTimePicker = ({
                         ? index === month
                         : yearPage + index === year;
                     const nextYear = yearPage + index;
+
                     return (
                       <Button
                         key={index}
@@ -401,6 +417,7 @@ export const DateTimePicker = ({
                         const chosen = Boolean(
                           selected && dayKey(selected) === dayKey(date),
                         );
+
                         return (
                           <div
                             key={weekday}
@@ -438,6 +455,7 @@ export const DateTimePicker = ({
                                   ArrowUp: -7,
                                   ArrowDown: 7,
                                 }[event.key];
+
                                 if (delta !== undefined) {
                                   event.preventDefault();
                                   move(dateAt(year, month, day + delta));

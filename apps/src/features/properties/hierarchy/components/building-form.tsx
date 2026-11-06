@@ -26,6 +26,7 @@ import { usePropertyContext } from '@/lib/property-context';
 
 export const BuildingCreate = ({ propertyId }: { propertyId: string }) => {
   const context = usePropertyContext();
+
   return (
     <PageShell
       breadcrumbCollapse="leading"
@@ -245,6 +246,7 @@ const BuildingForm = ({
     </form>
   );
   if (mode === 'create' && !close) return form;
+
   return (
     <HierarchyFormDialog
       title={title}

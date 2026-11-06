@@ -19,6 +19,7 @@ import { usePropertyContext } from '@/lib/property-context';
 import type { Create } from '../structure-types';
 
 import { StructureBuildingAccordion } from './structure-building-accordion';
+
 export const PropertyStructureWorkspace = ({
   propertyId,
 }: {
@@ -53,22 +54,26 @@ export const PropertyStructureWorkspace = ({
       buildings.ready &&
       opened.every((branch) => branchReady[branch.buildingId]),
   );
+
   const create = (value: Create) => {
     opener.current = document.activeElement as HTMLElement;
     setCreating(value);
   };
+
   const restoreFocus = () => {
     // Restore the opener without moving the preserved scroll position.
     if (opener.current?.isConnected)
       opener.current.focus({ preventScroll: true });
     else restoreHierarchyFocus(opener);
   };
+
   const returnTo = location.pathname + location.search;
   const rows = buildings.items;
   const pinned = opened.filter(
     (branch) => !rows.some((row) => row.id === branch.buildingId),
   );
   if (!readable && context.status === 'ready') return <ForbiddenState />;
+
   return (
     <div
       ref={position.root}

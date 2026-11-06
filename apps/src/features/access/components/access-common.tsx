@@ -65,6 +65,7 @@ export const PermissionPicker = ({
       new Set(
         groups.filter((group) => {
           const items = permissionsInGroup(options, group);
+
           return (
             items.some(
               (item) => value.includes(item.key) || baseline.includes(item.key),
@@ -114,6 +115,7 @@ export const PermissionPicker = ({
                 const label = capabilityLabel(item);
                 const labelId = `${pickerId}-permission-${item.key.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
                 const keyId = `${labelId}-key`;
+
                 return (
                   <div key={item.key}>
                     <label className="flex min-h-11 items-start gap-2 rounded-control p-2 text-sm hover:bg-secondary/60">
@@ -188,6 +190,7 @@ export const PermissionPicker = ({
     </div>
   );
   if (additionalOnly) return renderModules(options);
+
   return (
     <div className="divide-y divide-border">
       {groups.map((group) => {
@@ -195,6 +198,7 @@ export const PermissionPicker = ({
         const selected = items.filter(
           (item) => value.includes(item.key) || baseline.includes(item.key),
         ).length;
+
         return (
           <details
             key={group}
@@ -222,6 +226,7 @@ export const PermissionPicker = ({
     </div>
   );
 };
+
 export const UnknownPermissions = ({ keys }: { keys: readonly string[] }) =>
   keys.length ? (
     <div

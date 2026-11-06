@@ -15,6 +15,7 @@ import {
 
 const LocationDisplay = () => {
   const location = useLocation();
+
   return (
     <output data-testid="location">{`${location.pathname}${location.search}`}</output>
   );
@@ -22,6 +23,7 @@ const LocationDisplay = () => {
 
 const SessionDisplay = () => {
   const { actor, status, refresh } = useSession();
+
   return (
     <>
       <output>{status}</output>

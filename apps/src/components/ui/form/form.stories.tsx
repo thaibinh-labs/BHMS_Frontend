@@ -67,6 +67,7 @@ const MyForm = ({ hideSubmit = false }: { hideSubmit?: boolean }) => (
 
 const meta: Meta = { title: 'UI/Form', component: MyForm };
 export default meta;
+
 type Story = StoryObj<typeof MyForm>;
 
 export const Default: Story = { render: () => <MyForm /> };

@@ -16,6 +16,7 @@ const buildingId = '30000000-0000-4000-8000-000000000001';
 const floorId = '40000000-0000-4000-8000-000000000001';
 const otherFloorId = '40000000-0000-4000-8000-000000000002';
 const nil = '00000000-0000-0000-0000-000000000000';
+
 const input = {
   code: 'NEW',
   typeLabel: 'Standard',
@@ -24,7 +25,9 @@ const input = {
   capacity: 2,
   status: 'available' as const,
 };
+
 const collection = `${env.API_URL}${apiRoutes.rooms.collection(propertyId)}`;
+
 const write = (body: object, id?: string) =>
   fetch(id ? `${collection}/${id}` : collection, {
     method: id ? 'PUT' : 'POST',
@@ -185,6 +188,7 @@ test.each([
   'invalid raw create/update does not mutate fixtures: $location',
   async ({ location, field }) => {
     const before = structuredClone(mockRooms);
+
     for (const target of [undefined, mockRooms[0].id]) {
       const response = await write(
         { ...input, ...location, version: 1 },

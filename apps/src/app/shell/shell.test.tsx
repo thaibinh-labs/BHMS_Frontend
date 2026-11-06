@@ -12,6 +12,7 @@ import { SidebarNav } from './sidebar-nav';
 
 const LocationDisplay = () => {
   const location = useLocation();
+
   return <output data-testid="location">{location.pathname}</output>;
 };
 

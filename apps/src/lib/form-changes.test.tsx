@@ -8,10 +8,12 @@ import {
 } from './form-changes';
 
 type Values = { name: string; grants: string[]; revision: number };
+
 const project = (values: Values) => ({
   name: values.name.trim(),
   grants: [...new Set(values.grants)].sort(),
 });
+
 const original: Values = { name: 'An', grants: ['read', 'write'], revision: 1 };
 
 test('semantic projections ignore key order while retaining array order unless a feature normalizes it', () => {
@@ -71,6 +73,7 @@ test('background props do not replace a baseline; authoritative commit preserves
 test('RHF changes and reset-to-equivalent values share semantic detection and submit guards', () => {
   const { result } = renderHook(() => {
     const form = useForm<Values>({ defaultValues: original });
+
     return { form, changes: useRHFFormChanges(form, project) };
   });
   act(() => result.current.form.setValue('name', 'Bình'));

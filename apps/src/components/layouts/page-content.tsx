@@ -63,6 +63,7 @@ export const PageSection = ({
 }) => {
   const id = useId();
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
+
   return (
     <section
       aria-labelledby={id}

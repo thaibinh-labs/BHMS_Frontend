@@ -16,6 +16,7 @@ import {
 
 const DemoDialog = () => {
   const { close, open, isOpen } = useDisclosure();
+
   const cancelButtonRef = React.useRef(null);
 
   return (
@@ -45,5 +46,7 @@ const DemoDialog = () => {
 
 const meta: Meta = { title: 'UI/Dialog', component: Dialog };
 export default meta;
+
 type Story = StoryObj<typeof Dialog>;
+
 export const Demo: Story = { render: () => <DemoDialog /> };

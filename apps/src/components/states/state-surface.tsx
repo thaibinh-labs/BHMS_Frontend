@@ -120,6 +120,7 @@ const errorCopy: Record<
     icon: <ServerCrash className="size-8" aria-hidden="true" />,
   },
 };
+
 export const ErrorState = ({
   kind = 'system',
   onRetry,
@@ -130,6 +131,7 @@ export const ErrorState = ({
   className?: string;
 }) => {
   const copy = errorCopy[kind];
+
   return (
     <StateSurface
       {...copy}
@@ -191,6 +193,7 @@ export const ApiErrorState = ({
   ) {
     const duplicate = error.kind === 'duplicate-conflict';
     const lifecycle = error.kind === 'lifecycle-conflict';
+
     return (
       <StateSurface
         role="alert"
@@ -223,6 +226,7 @@ export const ApiErrorState = ({
 
   return <ErrorState className={className} kind={kind} onRetry={onRetry} />;
 };
+
 export const ForbiddenState = ({
   title = 'Không có quyền truy cập',
   description = 'Bạn không có capability cần thiết để xem nội dung này.',

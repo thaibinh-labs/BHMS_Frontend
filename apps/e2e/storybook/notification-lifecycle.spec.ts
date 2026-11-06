@@ -11,6 +11,7 @@ const showNotification = async (page: Page, type: string) => {
   await page.getByRole('button', { name: 'Hiển thị thông báo' }).click();
   const toast = page.locator('[data-notification-id]');
   await expectContinuousProgress(toast.locator('[data-notification-progress]'));
+
   return toast;
 };
 

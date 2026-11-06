@@ -61,6 +61,7 @@ export const RoomFilters = ({
     )?.focus();
     pendingFocus.current = null;
   }, [input]);
+
   return (
     <div ref={root} data-room-filters className="space-y-3">
       <ContentActionBar

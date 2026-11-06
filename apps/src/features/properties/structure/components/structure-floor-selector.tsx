@@ -41,6 +41,7 @@ export const StructureFloorSelector = ({
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
+
     return () => observer.disconnect();
   }, []);
   const filtered = Boolean(filters.input.search || filters.input.status);
@@ -97,6 +98,7 @@ export const StructureFloorSelector = ({
       {children}
     </div>
   );
+
   return (
     <div ref={root} data-structure-collection className="min-w-0 space-y-3">
       <QueryState

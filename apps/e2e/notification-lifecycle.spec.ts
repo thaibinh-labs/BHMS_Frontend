@@ -20,6 +20,7 @@ const loginFailure = async (page: Page) => {
   const toast = page.locator('[data-notification-id]');
   await expect(toast).toBeVisible();
   await expect(toast).toHaveAttribute('data-notification-phase', 'visible');
+
   return toast;
 };
 

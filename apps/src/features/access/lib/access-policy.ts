@@ -92,6 +92,7 @@ export const canAssignRole = (role: AccessRole, propertyId: string) =>
   role.isActive &&
   !role.isProtected &&
   (role.propertyId === null || role.propertyId === propertyId);
+
 export const membershipProblem = (
   role: AccessRole | undefined,
   grants: readonly string[],
@@ -105,6 +106,7 @@ export const membershipProblem = (
     return 'Thành viên phải giữ quyền property.read.';
   if (!isGlobal && !fitsCeiling(next, ceiling))
     return 'Quyền sau khi lưu vượt quá quyền của bạn tại khu trọ này.';
+
   return null;
 };
 
@@ -133,5 +135,6 @@ export const capabilityProblem = (
     )
   )
     return 'Chỉ được chọn quyền vận hành hợp lệ trong khu trọ.';
+
   return null;
 };

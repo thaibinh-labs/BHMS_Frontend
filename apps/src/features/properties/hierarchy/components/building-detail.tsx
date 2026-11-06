@@ -41,6 +41,7 @@ export const BuildingDetail = ({
     enabled: context.can('property.read'),
   });
   const item = query.data;
+
   const open = async (next: 'edit' | 'lifecycle') => {
     if (opening) return;
     setOpening(true);
@@ -48,8 +49,10 @@ export const BuildingDetail = ({
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
+
     try {
       const access = await context.revalidate();
+
       if (access?.effectiveCapabilities.includes('property.manage')) {
         await query.refetch({ throwOnError: true });
         setMode(next);
@@ -60,11 +63,13 @@ export const BuildingDetail = ({
       setOpening(false);
     }
   };
+
   const back = hierarchyParentReturnHref(
     location.search,
     propertyHref(propertyId),
     propertyId,
   );
+
   return (
     <PageShell
       breadcrumbCollapse="leading"

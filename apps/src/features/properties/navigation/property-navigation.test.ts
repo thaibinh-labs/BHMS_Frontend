@@ -11,6 +11,7 @@ import {
 import { propertyRouteContext } from '@/features/properties/navigation/property-route-context';
 
 const id = '11111111-1111-4111-8111-111111111111';
+
 test('directory and creation are independent of remembered scope', () => {
   expect(
     propertyRouteContext('/app/properties', '?propertyId=revoked').kind,
@@ -19,6 +20,7 @@ test('directory and creation are independent of remembered scope', () => {
     'create',
   );
 });
+
 test('canonicalize missing scope but reject explicit mismatches before requests', () => {
   expect(propertyRouteContext(`/app/properties/${id}`, '')).toMatchObject({
     kind: 'selected',
@@ -35,6 +37,7 @@ test('canonicalize missing scope but reject explicit mismatches before requests'
     'invalid',
   );
 });
+
 test('retain list return filters and reject external or cross-scope returns', () => {
   expect(
     propertyReturnHref(
@@ -158,6 +161,7 @@ test('Floor details and forms can return to their containing inline Structure li
 
 test('Floor return accepts its open secondary branch while rejecting closed or malformed branch state', () => {
   const parent = buildingHref(id, buildingId);
+
   const target = (open: boolean) => {
     const params = new URLSearchParams({
       propertyId: id,
@@ -165,8 +169,10 @@ test('Floor return accepts its open secondary branch while rejecting closed or m
       structureBuildingId: floorId,
       structureBranches: JSON.stringify([{ buildingId, open, floorId }]),
     });
+
     return `/app/properties/${id}?${params}`;
   };
+
   const workspace = target(true);
   expect(
     hierarchyParentReturnHref(
@@ -194,6 +200,7 @@ test('Floor return accepts its open secondary branch while rejecting closed or m
     ),
   ).toBe(parent);
 });
+
 const selectedSurfaces = [
   { path: `/app/properties/${id}`, target: 'property-detail' },
   { path: `/app/properties/${id}/buildings/new`, target: 'building-create' },

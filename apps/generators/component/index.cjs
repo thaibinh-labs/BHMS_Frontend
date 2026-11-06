@@ -3,6 +3,7 @@ const fs = require('fs');
 const prettier = require('prettier');
 
 const appRoot = path.resolve(__dirname, '../..');
+
 const features = fs
   .readdirSync(path.join(appRoot, 'src/features'), { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
@@ -39,6 +40,7 @@ module.exports = {
       !answers.feature || answers.feature === 'components'
         ? 'src/components/{{folder}}'
         : 'src/features/{{feature}}/components';
+
     return [
       ['index.ts', 'index.ts.hbs'],
       ['{{kebabCase name}}.tsx', 'component.tsx.hbs'],

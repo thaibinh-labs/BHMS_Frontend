@@ -16,6 +16,7 @@ import { useSession } from '@/lib/session/session-provider';
 import type { Create, Search } from '../structure-types';
 
 import { StructureBuildingContents } from './structure-building-contents';
+
 export const StructureBuildingAccordion = ({
   propertyId,
   id,
@@ -56,6 +57,7 @@ export const StructureBuildingAccordion = ({
     if (building.isError) ready(id, true);
   }, [building.isError, id, ready]);
   const display = !building.isError && building.data ? building.data : item;
+
   return (
     <li className="min-w-0 rounded-control border">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-1 p-1">

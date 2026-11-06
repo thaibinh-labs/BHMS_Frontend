@@ -69,6 +69,7 @@ export const useUserCreateCommand = () => {
       setNow(time);
       if (time >= retryAt) window.clearInterval(timer);
     }, 1000);
+
     return () => window.clearInterval(timer);
   }, [retryAt]);
   const retrySeconds = Math.max(0, Math.ceil((retryAt - now) / 1000));
@@ -80,6 +81,7 @@ export const useUserCreateCommand = () => {
   const blocked = locked || retrySeconds > 0;
   const busy =
     phase === 'checking' || phase === 'submitting' || phase === 'saved';
+
   const submit = async (
     input: CreateUserAccount,
     assignments: DraftAssignment[],
@@ -90,6 +92,7 @@ export const useUserCreateCommand = () => {
     setPhase('checking');
     setFailure(undefined);
     let stage: Failure['stage'] = 'preflight';
+
     try {
       const current = await session.revalidateActor();
       if (
@@ -105,6 +108,7 @@ export const useUserCreateCommand = () => {
           title: 'Không có quyền tạo tài khoản',
           fieldErrors: {},
         } satisfies ApiError;
+
       if (!input.access.isGlobalOwner) {
         const lists = await Promise.all(
           assignments.map((row) => getOnboardingRoles(row.propertyId)),
@@ -134,17 +138,21 @@ export const useUserCreateCommand = () => {
             ),
           } satisfies ApiError;
       }
+
       stage = 'create';
       setPhase('submitting');
       let account: UserAccount;
+
       try {
         account = await usersApi.create(input);
       } finally {
         clearSecrets();
       }
+
       // From this point the write is committed. A failed refresh never reopens submission.
       setPhase('saved');
       await feedback.afterSave();
+
       return { account };
     } catch (cause) {
       const error = normalizeFeedbackError(cause);
@@ -160,10 +168,12 @@ export const useUserCreateCommand = () => {
             ? 'forbidden'
             : 'rejected',
       );
+
       if (error.status === 429 && error.retryAfterSeconds) {
         setNow(Date.now());
         setRetryAt(Date.now() + error.retryAfterSeconds * 1000);
       }
+
       if (
         error.kind !== 'unexpected' &&
         !(stage === 'preflight' && error.kind === 'validation')
@@ -174,10 +184,12 @@ export const useUserCreateCommand = () => {
         });
       if (error.status === 403)
         void session.revalidateActor().catch(() => undefined);
+
       return { failure: next };
     } finally {
       running.current = false;
     }
   };
+
   return { phase, failure, retrySeconds, locked, blocked, busy, submit };
 };

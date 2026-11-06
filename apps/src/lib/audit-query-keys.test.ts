@@ -12,12 +12,14 @@ import {
 const actor = { id: 'reader', accessVersion: 'revision' };
 const propertyId = '10000000-0000-4000-8000-000000000001';
 const eventId = '50000000-0000-4000-8000-000000000001';
+
 const keys = [
   auditKeys.events(actor, propertyId, { action: 'Historical.Action' }, 'run-1'),
   auditKeys.actors(actor, propertyId, { search: 'An' }, 'lookup-1'),
   auditKeys.detail(actor, propertyId, eventId),
   auditKeys.filterOptions(actor, propertyId),
 ];
+
 test.each(keys.map((queryKey) => ({ queryKey })))(
   'Audit resource $queryKey decodes into Property ownership',
   ({ queryKey }) => {
@@ -33,6 +35,7 @@ test.each(keys.map((queryKey) => ({ queryKey })))(
     ).toBe(false);
   },
 );
+
 test('global keys, separate search runs, and malformed keys do not alias selected evidence', () => {
   const global = auditKeys.events(actor, null, {}, 'run-1');
   expect(isAppQueryKey(global)).toBe(true);
@@ -56,6 +59,7 @@ test('global keys, separate search runs, and malformed keys do not alias selecte
   ])
     expect(isAppQueryKey(key)).toBe(false);
 });
+
 test('Property cancellation aborts Audit reads and revision removal clears all Audit projections', async () => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -78,6 +82,7 @@ test('Property cancellation aborts Audit reads and revision removal clears all A
         }),
     })
     .catch(() => undefined);
+
   try {
     await ready;
     for (const key of keys.slice(1)) client.setQueryData(key, 'private');

@@ -44,15 +44,18 @@ export const LazyOwnPasswordDialog = ({
         if (active) setFailed(true);
       },
     );
+
     return () => {
       active = false;
     };
   }, [load]);
   if (Component) return <Component close={close} restoreFocus={restoreFocus} />;
+
   const reload = () => {
     if (guard) guard.requestAction(reloadPage);
     else reloadPage();
   };
+
   return (
     <FormDialog
       title="Đổi mật khẩu"

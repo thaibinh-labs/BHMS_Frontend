@@ -11,6 +11,7 @@ test('account detail returns to its validated global list with search and page',
     '/app/users?scope=all&q=login&page=2',
   );
 });
+
 test.each([
   'https://example.com/app/users?scope=all',
   '//example.com/app/users?scope=all',
@@ -29,6 +30,7 @@ const location = (
   pathname = '/app/users/00000000-0000-4000-8000-000000000002',
   hash = '',
 ) => ({ pathname, search, hash });
+
 test('tab-only navigation preserves an exact global user workspace', () => {
   expect(
     isUserTabNavigation(
@@ -43,6 +45,7 @@ test('tab-only navigation preserves an exact global user workspace', () => {
     ),
   ).toBe(true);
 });
+
 test.each([
   location('?scope=all&tab=access&q=other'),
   location('?scope=all&tab=access&propertyId=other'),
@@ -57,6 +60,7 @@ test.each([
 ])('other navigation retains the discard guard: %j', (next) => {
   expect(isUserTabNavigation(location('?scope=all'), next)).toBe(false);
 });
+
 test('global Access return preserves only allowlisted list state', () => {
   const search = new URLSearchParams({
     returnTo: '/app/access?scope=all&tab=users&q=staff&page=2',
@@ -65,6 +69,7 @@ test('global Access return preserves only allowlisted list state', () => {
     '/app/access?scope=all&tab=users&q=staff&page=2',
   );
 });
+
 test.each([
   '/app/access?propertyId=other&tab=users',
   '/app/access?scope=all&scope=all',

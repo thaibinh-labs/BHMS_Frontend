@@ -20,9 +20,11 @@ const scope = vi.hoisted(() => ({
   authorize: vi.fn(),
   revalidate: vi.fn(),
 }));
+
 vi.mock('@/lib/session/session-provider', () => ({
   useSession: () => ({ actor: scope.actor, revalidateActor: scope.revalidate }),
 }));
+
 vi.mock('@/lib/property-context', () => ({
   usePropertyContext: () => ({
     can: () => true,
@@ -30,14 +32,17 @@ vi.mock('@/lib/property-context', () => ({
     revalidateAuthority: scope.authorize,
   }),
 }));
+
 vi.mock('@/features/properties/shared/hooks/use-room-locations', () => ({
   useRoomLocations: () => ({}),
 }));
+
 vi.mock('@/features/properties/api/properties', () => ({
   getProperty: vi.fn(),
 }));
 
 const propertyId = scope.propertyId;
+
 const room: RoomRead = {
   id: '20000000-0000-4000-8000-000000000001',
   propertyId,
@@ -58,24 +63,30 @@ const room: RoomRead = {
   floorName: null,
   currentOccupantCount: null,
 };
+
 const deferred = <T,>() => {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>((done) => {
     resolve = done;
   });
+
   return { promise, resolve };
 };
+
 const event = { preventDefault: () => undefined, nativeEvent: {} } as FormEvent;
+
 const mount = (props: Partial<RoomFormProps> = {}) => {
   const client = createAppQueryClient();
   client.setDefaultOptions({ queries: { retry: false, staleTime: 60000 } });
   const close = vi.fn();
   const onCreated = vi.fn();
+
   const wrapper = ({ children }: PropsWithChildren) => (
     <QueryClientProvider client={client}>
       <MemoryRouter>{children}</MemoryRouter>
     </QueryClientProvider>
   );
+
   const view = renderHook(
     () =>
       useRoomForm({
@@ -88,8 +99,10 @@ const mount = (props: Partial<RoomFormProps> = {}) => {
       }),
     { wrapper },
   );
+
   return { ...view, client, close, onCreated };
 };
+
 beforeEach(() => {
   vi.restoreAllMocks();
   scope.actor = { id: 'actor', accessVersion: 'v1', isActive: true };
@@ -113,6 +126,7 @@ beforeEach(() => {
   vi.spyOn(roomsApi, 'detail').mockResolvedValue(room);
   useNotifications.getState().clearNotifications();
 });
+
 const fill = (hook: ReturnType<typeof mount>) =>
   act(() =>
     hook.result.current.setValues({
@@ -311,6 +325,7 @@ test('failed active refreshes emit one committed warning without individual read
         throw { status: 503 };
       },
     });
+
     return observer.subscribe(() => undefined);
   });
   vi.mocked(roomsApi.detail).mockRejectedValue({ status: 503 });

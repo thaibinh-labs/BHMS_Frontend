@@ -9,6 +9,7 @@ const Harness = () => {
   const filters = useHierarchyFilters();
   const location = useLocation();
   const navigate = useNavigate();
+
   return (
     <>
       <HierarchyFilters filters={filters} label="khu trọ" />
@@ -22,13 +23,16 @@ const Harness = () => {
     </>
   );
 };
+
 const mount = () =>
   render(
     <MemoryRouter initialEntries={['/app/properties?page=2']}>
       <Harness />
     </MemoryRouter>,
   );
+
 const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
@@ -81,6 +85,7 @@ test('another hierarchy list cannot cancel an uncommitted search draft', () => {
     const buildings = useHierarchyFilters();
     const floors = useHierarchyFilters(floorFilterKeys, 'building');
     const location = useLocation();
+
     return (
       <>
         <HierarchyFilters label="tầng" filters={floors} />
@@ -91,6 +96,7 @@ test('another hierarchy list cannot cancel an uncommitted search draft', () => {
       </>
     );
   };
+
   render(
     <MemoryRouter>
       <Independent />

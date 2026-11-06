@@ -18,6 +18,7 @@ import {
 
 const detail = auditFixtureDetails[1];
 const propertyId = fixtureIds.propertyA;
+
 const page = {
   items: [detail.event],
   hasMore: false,
@@ -59,6 +60,7 @@ test('list serializes only contract filters, normalizes exact codes, and validat
   server.use(
     http.get(`*${apiRoutes.audit.collection}`, ({ request }) => {
       requests.push(new URL(request.url));
+
       return HttpResponse.json(page);
     }),
   );
@@ -74,6 +76,7 @@ test('list serializes only contract filters, normalizes exact codes, and validat
   ).rejects.toThrow();
   expect(requests).toHaveLength(1);
 });
+
 test('continuation transmits opaque cursor once and sends no repeated filters', async () => {
   const cursor = 'token+/=%2F';
   server.use(
@@ -81,6 +84,7 @@ test('continuation transmits opaque cursor once and sends no repeated filters', 
       expect(Object.fromEntries(new URL(request.url).searchParams)).toEqual({
         Cursor: cursor,
       });
+
       return HttpResponse.json(page);
     }),
   );
@@ -88,6 +92,7 @@ test('continuation transmits opaque cursor once and sends no repeated filters', 
     page,
   );
 });
+
 test.each([
   {
     ...detail,
@@ -133,6 +138,7 @@ test.each([
     expect(JSON.stringify(failure)).not.toContain('private reason');
   },
 );
+
 test('rejects a wrong-Property list even on cursor-only continuation', async () => {
   server.use(
     http.get(`*${apiRoutes.audit.collection}`, () =>
@@ -154,6 +160,7 @@ test('rejects a wrong-Property list even on cursor-only continuation', async () 
     auditApi.list({ cursor: 'opaque' }, { propertyId }),
   ).rejects.toMatchObject({ code: 'invalid_response' });
 });
+
 test('actors and metadata have dedicated consumers with nullable/empty fields retained', async () => {
   server.use(
     http.get(`*${apiRoutes.audit.actors}`, ({ request }) => {
@@ -162,6 +169,7 @@ test('actors and metadata have dedicated consumers with nullable/empty fields re
         Limit: '20',
         PropertyId: propertyId,
       });
+
       return HttpResponse.json({
         ...page,
         items: [
@@ -189,6 +197,7 @@ test('actors and metadata have dedicated consumers with nullable/empty fields re
     auditApi.detail(detail.event.id, { propertyId }),
   ).resolves.toEqual(detail);
 });
+
 test.each([400, 401, 403, 404, 429, 500])(
   'preserves normalized HTTP failure %s',
   async (status) => {
@@ -207,6 +216,7 @@ test.each([400, 401, 403, 404, 429, 500])(
     });
   },
 );
+
 test('aborted reads retain cancellation semantics', async () => {
   const controller = new AbortController();
   controller.abort();
@@ -214,6 +224,7 @@ test('aborted reads retain cancellation semantics', async () => {
     auditApi.list({}, { signal: controller.signal }),
   ).rejects.toMatchObject({ code: 'ERR_CANCELED' });
 });
+
 test('response schemas distinguish redaction, absence, and inconsistent cursor pages', () => {
   const redacted = auditFixtureDetails[4];
   expect(auditDetailSchema.parse(redacted)).toEqual(redacted);

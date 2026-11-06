@@ -5,6 +5,7 @@ import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 import { useRoomCommand } from './use-room-command';
+
 export const synchronizeRoom = async ({
   propertyId,
   id,
@@ -21,12 +22,15 @@ export const synchronizeRoom = async ({
   accept: (read: RoomRead) => void;
 }) => {
   const read = await roomsApi.detail(propertyId, id).catch(() => null);
+
   if (!current()) {
     // A known commit still invalidates its captured scope, but must not seed
     // obsolete session data or invoke callbacks in a newer editor.
     await command.refresh().catch(() => undefined);
+
     return null;
   }
+
   if (!read) {
     // The write is known to be committed even if enriched detail cannot load.
     // Refresh ownership suppresses individual read-error toasts; warn once below.
@@ -38,9 +42,12 @@ export const synchronizeRoom = async ({
       actorId: actor?.id,
       resource: 'properties:command',
     });
+
     return null;
   }
+
   command.client.setQueryData(hierarchyKeys.room(actor, propertyId, id), read);
   accept(read);
+
   return read;
 };

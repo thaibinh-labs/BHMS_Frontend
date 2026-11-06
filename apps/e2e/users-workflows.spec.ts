@@ -5,12 +5,14 @@ test.use({ trace: 'off', video: 'off', screenshot: 'off' });
 const manager = '00000000-0000-4000-8000-000000000002';
 const owner = '00000000-0000-4000-8000-000000000001';
 const P = '10000000-0000-4000-8000-000000000001';
+
 const signIn = async (page: Page, path: string, account = 'owner') => {
   await page.goto(path);
   await page.getByLabel('Email', { exact: true }).fill(`${account}@local`);
   await page.getByLabel('Mật khẩu', { exact: true }).fill('demo');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
 };
+
 const reason = async (page: Page, text = 'Synthetic administration check') =>
   page.getByLabel('Lý do', { exact: true }).fill(text);
 
@@ -82,6 +84,7 @@ test('stale profile preserves draft without inline recovery', async ({
       };
       const url = `/api/v1/users/${id}`;
       const account = await (await fetch(url, { headers })).json();
+
       return (
         await fetch(url, {
           method: 'PUT',
@@ -383,6 +386,7 @@ for (const width of [375, 768, 1440, 1920]) {
     const indicators = page.locator('[data-slot="stepper-indicator"]');
     const connectors = page.locator('[data-slot="wizard-connector"]');
     await expect(connectors).toHaveCount(2);
+
     for (let index = 0; index < 2; index++) {
       const first = await indicators.nth(index).boundingBox();
       const next = await indicators.nth(index + 1).boundingBox();
@@ -411,6 +415,7 @@ for (const width of [375, 768, 1440, 1920]) {
         Math.abs(line![axis.along] + line![axis.length] - next![axis.along]),
       ).toBeLessThanOrEqual(1);
     }
+
     await page.screenshot({
       path: testInfo.outputPath(`account-${width}.png`),
       fullPage: true,
@@ -523,6 +528,7 @@ for (const width of [375, 768, 1440, 1920]) {
         const footer = await page
           .getByRole('group', { name: 'Thao tác biểu mẫu', exact: true })
           .boundingBox();
+
         return Boolean(
           field &&
             footer &&
@@ -557,6 +563,7 @@ for (const width of [375, 768, 1440, 1920]) {
       fullPage: true,
       animations: 'disabled',
     });
+
     if (width === 1440) {
       await page.setViewportSize({ width: 720, height: 450 });
       expect(

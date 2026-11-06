@@ -5,10 +5,12 @@ import { useRoomFilters } from '@/features/properties/rooms/hooks/use-room-filte
 
 const propertyId = '10000000-0000-4000-8000-000000000001';
 const previewId = '50000000-0000-4000-8000-000000000001';
+
 const Harness = () => {
   const filters = useRoomFilters({ kind: 'property', propertyId });
   const location = useLocation();
   const navigate = useNavigate();
+
   return (
     <>
       <input
@@ -40,14 +42,17 @@ const Harness = () => {
     </>
   );
 };
+
 const mount = () =>
   render(
     <MemoryRouter initialEntries={['/?roomQ=applied&roomPage=2']}>
       <Harness />
     </MemoryRouter>,
   );
+
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
+
 const advance = () => act(() => vi.advanceTimersByTime(1000));
 
 test.each(['Preview', 'Scope'])(

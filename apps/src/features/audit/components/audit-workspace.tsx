@@ -79,6 +79,7 @@ export const AuditWorkspace = () => {
       workspace.current
         ?.closest('[data-page-frame]')
         ?.scrollIntoView({ block: 'start' });
+
     return () => {
       const active = document.activeElement;
       listPosition.current = {
@@ -106,6 +107,7 @@ export const AuditWorkspace = () => {
         : {},
     [history.error, history.cursorFailed],
   );
+
   const remove = (key: keyof Filters | 'period') => {
     const chips = Array.from(
       workspace.current?.querySelectorAll<HTMLButtonElement>(
@@ -140,9 +142,11 @@ export const AuditWorkspace = () => {
       range = 'recent';
     commit({ propertyId: location.propertyId, filters, range });
   };
+
   const refresh = () => {
     history.restart();
   };
+
   const filterValue = (key: string, value: string) => {
     if (key === 'actorId')
       return names[value] && !uuidSchema.safeParse(names[value]).success
@@ -160,8 +164,10 @@ export const AuditWorkspace = () => {
             : key === 'outcome'
               ? 'outcomes'
               : undefined;
+
     return type ? auditLabel(history.metadata.data, type, value) : value;
   };
+
   const appliedFilters = Object.entries(location.filters).filter(
     ([key, value]) =>
       value !== undefined &&
@@ -177,6 +183,7 @@ export const AuditWorkspace = () => {
         location.filters.resourceId,
       )
     : undefined;
+
   return (
     <PageShell
       title="Nhật ký"

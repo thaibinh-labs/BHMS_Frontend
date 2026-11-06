@@ -4,6 +4,7 @@ import { chooseStructureFloor } from './structure-test-helpers';
 const P = '10000000-0000-4000-8000-000000000001';
 const B = '30000000-0000-4000-8000-000000000001';
 const F = '40000000-0000-4000-8000-000000000001';
+
 const overflow = async (page: Page) =>
   expect(
     await page.evaluate(

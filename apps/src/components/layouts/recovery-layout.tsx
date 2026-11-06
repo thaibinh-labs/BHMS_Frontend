@@ -12,9 +12,11 @@ export const RecoveryLayout = ({
 }) => {
   const headingId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
+
   useEffect(() => {
     heading.current?.focus();
   }, [title]);
+
   return (
     <main
       aria-labelledby={headingId}

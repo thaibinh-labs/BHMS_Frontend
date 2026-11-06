@@ -4,6 +4,7 @@ const P = '10000000-0000-4000-8000-000000000001';
 const manager = '00000000-0000-4000-8000-000000000002';
 const delegate = '00000000-0000-4000-8000-000000000004';
 const localRole = '20000000-0000-4000-8000-000000000004';
+
 const signIn = async (page: Page, path: string, account = 'owner') => {
   await page.goto(path);
   await page.getByLabel('Email', { exact: true }).fill(`${account}@local`);
@@ -56,6 +57,7 @@ test('Owner replacement preserves untouched Property assignment and loaded revis
   await page.mouse.move(0, 0);
   await expect(toast).toHaveCount(0, { timeout: 4_000 });
 });
+
 for (const width of [375, 1280]) {
   test(`login failure notification remains keyboard-accessible at ${width}px`, async ({
     page,
@@ -86,6 +88,7 @@ for (const width of [375, 1280]) {
     await expect
       .poll(async () => {
         const box = (await toast.boundingBox())!;
+
         return box.x + box.width;
       })
       .toBeLessThanOrEqual(width - 8);
@@ -106,6 +109,7 @@ for (const width of [375, 1280]) {
     );
   });
 }
+
 test('delegate discovery, local role create/edit/deactivate and immutable name', async ({
   page,
 }) => {
@@ -139,6 +143,7 @@ test('delegate discovery, local role create/edit/deactivate and immutable name',
     page.getByRole('switch', { name: 'Vai trò hoạt động' }),
   ).toHaveAttribute('aria-checked', 'false');
 });
+
 test('conflict notification retains the draft and blocks replay without recovery controls', async ({
   page,
 }) => {
@@ -175,6 +180,7 @@ test('conflict notification retains the draft and blocks replay without recovery
           extraCapabilities: current.extraCapabilities,
         }),
       });
+
       return response.status;
     },
     { propertyId: P, userId: manager },
@@ -205,6 +211,7 @@ test('conflict notification retains the draft and blocks replay without recovery
   await expect(save).toBeDisabled();
   expect(writes).toBe(1);
 });
+
 test('self access is protected and global routes cannot be reached by a delegate', async ({
   page,
 }) => {
@@ -222,6 +229,7 @@ test('self access is protected and global routes cannot be reached by a delegate
   await signIn(page, `/app/access/users/${manager}?scope=all`, 'delegate');
   await expect(page.getByText('Không tìm thấy dữ liệu')).toBeVisible();
 });
+
 test('keyboard context switch from dirty detail returns to list and removes target', async ({
   page,
 }) => {
@@ -247,6 +255,7 @@ test('keyboard context switch from dirty detail returns to list and removes targ
     page.getByRole('table', { name: 'Danh sách người dùng' }),
   ).toBeVisible();
 });
+
 for (const width of [375, 768, 1024, 1440]) {
   for (const legacyDark of [false, true]) {
     test(`access editor and long Property labels at ${width}px ${legacyDark ? 'legacy dark preference' : 'light'}`, async ({
@@ -260,6 +269,7 @@ for (const width of [375, 768, 1024, 1440]) {
       await expect(
         page.getByRole('switch', { name: 'Vai trò hoạt động' }),
       ).toBeEnabled();
+
       if (legacyDark) {
         await page.evaluate(() =>
           localStorage.setItem('bhms.ui.theme.v1', 'dark'),
@@ -276,6 +286,7 @@ for (const width of [375, 768, 1024, 1440]) {
         ).toBeEnabled();
         await expect(page.locator('html')).not.toHaveClass(/dark/);
       }
+
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

@@ -17,8 +17,10 @@ import type { AuditDetail } from '../api/audit-contracts';
 
 const metadataFor = (key: string) =>
   localCapabilityMetadata.find((item) => item.key === key);
+
 const labelFor = (key: string) => {
   const metadata = metadataFor(key);
+
   return metadata ? capabilityLabel(metadata) : key;
 };
 
@@ -29,6 +31,7 @@ export const AuditAccessSnapshot = ({ detail }: { detail: AuditDetail }) => {
   ];
   const required = detail.requiredCapability;
   const requiredModule = required ? metadataFor(required)?.module : undefined;
+
   return (
     <div className="inline-flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
       <Sheet key={detail.event.id}>

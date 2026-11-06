@@ -38,6 +38,7 @@ export const FormDialog = ({
   const descriptionId = useId();
   const opener = useRef<HTMLElement | null>(null);
   const openerForm = useRef<HTMLFormElement | null>(null);
+
   return (
     <Dialog open={open} onOpenChange={(next) => !next && !busy && close()}>
       <DialogContent

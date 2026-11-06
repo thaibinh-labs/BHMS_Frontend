@@ -19,6 +19,7 @@ export const resolveActionLayout = (
   const direct = new Set<string>();
   if (anchor) direct.add(anchor.id);
   const second = eligible.find((action) => action.id !== anchor?.id);
+
   if (anchor && second) {
     const needsMenu = visible.length > 2;
     const required =
@@ -28,6 +29,7 @@ export const resolveActionLayout = (
       (needsMenu ? menuWidth + gap : 0);
     if (available > 0 && available >= required) direct.add(second.id);
   }
+
   return {
     direct: visible.filter((action) => direct.has(action.id)),
     overflow: visible.filter((action) => !direct.has(action.id)),

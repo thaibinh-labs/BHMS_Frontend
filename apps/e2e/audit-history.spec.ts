@@ -15,10 +15,12 @@ const signIn = async (page: Page, path = '/app/audit?scope=all') => {
     content: '.tsqd-parent-container { display: none !important; }',
   });
 };
+
 const selectAudit = async (page: Page, label: string, option: string) => {
   await page.getByRole('combobox', { name: label, exact: true }).click();
   await page.getByRole('option', { name: option, exact: true }).click();
 };
+
 const searchCode = async (page: Page, label: string, value: string) => {
   await page.getByRole('combobox', { name: label, exact: true }).click();
   await page
@@ -81,6 +83,7 @@ for (const width of [375, 1440]) {
         },
         { type: 'Role', id: role, propertyId: q, current: null },
       ];
+
       return record.event.id as string;
     });
     const lookups: string[] = [];
@@ -224,6 +227,7 @@ for (const [width, mode] of [
     await signIn(page);
     const form = page.getByRole('form', { name: 'Bộ lọc nhật ký' });
     const advanced = form.getByRole('button', { name: /Bộ lọc nâng cao/ });
+
     const capture = async (state: string, headers = [advanced]) => {
       await page.evaluate(() => window.scrollTo(0, 0));
       expect(
@@ -231,6 +235,7 @@ for (const [width, mode] of [
           () => document.documentElement.scrollWidth <= window.innerWidth,
         ),
       ).toBe(true);
+
       for (const header of headers) {
         const box = await header.boundingBox();
         expect(box!.height).toBeGreaterThanOrEqual(44);
@@ -240,11 +245,13 @@ for (const [width, mode] of [
           ),
         ).toBe(true);
       }
+
       await page.screenshot({
         path: testInfo.outputPath(`audit-panels-${width}-${state}.png`),
         fullPage: true,
       });
     };
+
     await expect(advanced).toHaveAttribute('aria-expanded', 'false');
     await capture('collapsed');
     await advanced.click();
@@ -300,6 +307,7 @@ for (const [width, mode] of [
     await expect(
       form.getByRole('button', { name: 'Tác nhân Chọn tác nhân', exact: true }),
     ).toBeVisible();
+
     for (const label of ['Áp dụng bộ lọc', 'Xóa bộ lọc']) {
       const button = form.getByRole('button', { name: label, exact: true });
       await expect(button.locator('svg[aria-hidden="true"]')).toHaveCount(1);
@@ -312,6 +320,7 @@ for (const [width, mode] of [
         ),
       ).toBe(true);
     }
+
     await form
       .getByRole('combobox', { name: 'Hành động', exact: true })
       .click();
@@ -765,6 +774,7 @@ const pageAction = async (page: Page, label: string) => {
   await page
     .getByRole('button', { name: 'Thêm thao tác trang', exact: true })
     .click();
+
   return direct.or(page.getByRole('menuitem', { name: label, exact: true }));
 };
 
@@ -1113,6 +1123,7 @@ const openWheelInvestigation = async (page: Page) => {
   await page
     .getByRole('button', { name: 'Chọn từ thời điểm', exact: true })
     .click();
+
   return page.getByRole('listbox', { name: 'Giờ (24 giờ)', exact: true });
 };
 
@@ -1179,6 +1190,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
           )!.style.transform;
           const position =
             -Number(transform.match(/translateY\((-?[\d.]+)px\)/)![1]) / 30;
+
           return Math.abs(position - Math.round(position));
         }),
       )

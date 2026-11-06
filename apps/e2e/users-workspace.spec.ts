@@ -3,12 +3,14 @@ import { expect, test, type Page } from './mock-test';
 test.use({ trace: 'off', video: 'off', screenshot: 'off' });
 const target = '00000000-0000-4000-8000-000000000002';
 const url = `/app/users/${target}?scope=all`;
+
 const signIn = async (page: Page, path = url, account = 'owner') => {
   await page.goto(path);
   await page.getByLabel('Email', { exact: true }).fill(`${account}@local`);
   await page.getByLabel('Mật khẩu', { exact: true }).fill('demo');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
 };
+
 const profile = async (page: Page, name = 'Retained profile draft') => {
   await page
     .getByRole('button', { name: 'Chỉnh sửa hồ sơ', exact: true })
@@ -18,17 +20,22 @@ const profile = async (page: Page, name = 'Retained profile draft') => {
     .getByLabel('Lý do chỉnh sửa', { exact: true })
     .fill('Synthetic workspace test');
 };
+
 const tab = async (page: Page, name: string) => {
   const trigger = page.getByRole('tab', { name, exact: true });
   await trigger.click();
   await expect(trigger).toHaveAttribute('aria-selected', 'true');
 };
+
 const owner = (page: Page) =>
   page.getByRole('checkbox', { name: 'Owner toàn hệ thống', exact: true });
+
 const accessSave = (page: Page) =>
   page.getByRole('button', { name: 'Lưu thay đổi', exact: true });
+
 const discard = (page: Page) =>
   page.getByRole('button', { name: 'Bỏ thay đổi', exact: true }).click();
+
 const faults = async (
   page: Page,
   method: 'get' | 'post',
@@ -53,6 +60,7 @@ const faults = async (
     { method, path, status },
   );
 };
+
 const clearFaults = (page: Page) =>
   page.evaluate(async () => {
     const browserModule = '/src/testing/mocks/browser.ts';
@@ -501,6 +509,7 @@ test('pending Access preflight blocks sibling profile writes while tabs preserve
         '*/api/v1/properties/10000000-0000-4000-8000-000000000001/roles',
         async () => {
           await gate;
+
           return HttpResponse.json(
             mockRoles.filter(
               (role: { isProtected: boolean; propertyId: string | null }) =>

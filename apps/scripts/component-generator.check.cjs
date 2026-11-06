@@ -15,6 +15,7 @@ const withTemporaryWorkspace = async (run) => {
   );
   const previousDirectory = process.cwd();
   const dependencyLink = path.join(root, 'node_modules');
+
   try {
     // Reproduce source configuration, including path-sensitive boundary rules.
     for (const filename of [
@@ -37,10 +38,12 @@ const withTemporaryWorkspace = async (run) => {
     // Never recurse through the dependency link or outside our own temp directory.
     assert.equal(path.dirname(root), path.resolve(os.tmpdir()));
     assert.ok(path.basename(root).startsWith('bhms-component-generator-'));
+
     if (fs.existsSync(dependencyLink)) {
       assert.ok(fs.lstatSync(dependencyLink).isSymbolicLink());
       fs.unlinkSync(dependencyLink);
     }
+
     fs.rmSync(root, { recursive: true, force: true });
   }
 };
@@ -64,6 +67,7 @@ const check = async () => {
       { name: 'fallback-panel', folder: 'data-display' },
     ];
     const files = [];
+
     for (const answers of cases) {
       const generated = await generator.runActions(answers);
       assert.deepEqual(generated.failures, [], 'Generator actions failed.');
@@ -73,6 +77,7 @@ const check = async () => {
         !answers.feature || answers.feature === 'components'
           ? path.join('src/components', answers.folder, name)
           : path.join('src/features', answers.feature, 'components', name);
+
       for (const filename of [
         'index.ts',
         `${name}.tsx`,

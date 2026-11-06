@@ -17,6 +17,7 @@ export const roomIdentifierSchema = uuidSchema.refine(
 const hasNoControls = (value: string) =>
   Array.from(value).every((character) => {
     const code = character.charCodeAt(0);
+
     return code > 31 && (code < 127 || code > 159);
   });
 
@@ -51,6 +52,7 @@ export const roomAreaSchema = decimalString
     if (!/^(0|[1-9]\d*)(\.\d{1,2})?$/.test(value)) return false;
     const [whole, fraction = ''] = value.split('.');
     const cents = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
+
     return cents > 0n && cents <= 9999999999n;
   }, 'Diện tích không hợp lệ.')
   .nullable();

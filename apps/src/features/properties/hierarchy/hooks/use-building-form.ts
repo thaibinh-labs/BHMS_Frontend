@@ -98,16 +98,21 @@ export const useBuildingForm = ({
         : snapshot?.status === 'active'
           ? 'Ngưng hoạt động tòa nhà'
           : 'Kích hoạt lại tòa nhà';
+
   const leave = (path?: string) => {
     const action = () => {
       close?.();
       if (path) navigate(path);
     };
+
     if (busy) return;
+
     if (close && !path) {
       action();
+
       return;
     }
+
     if (guard)
       guard.requestAction(action, { afterDialogClose: Boolean(close) });
     else action();
@@ -137,12 +142,15 @@ export const useBuildingForm = ({
               version: snapshot!.version,
             });
     if (!input) return;
+
     if (mode === 'lifecycle' && !confirmed) {
       command.setErrors({
         confirmation: 'Xác nhận thao tác trước khi tiếp tục.',
       });
+
       return;
     }
+
     const result = await command.run(async () => {
       const parent = await getProperty(propertyId);
       client.setQueryData(hierarchyKeys.property(actor, propertyId), parent);
@@ -153,6 +161,7 @@ export const useBuildingForm = ({
           title: 'Khu trọ phải đang hoạt động.',
           fieldErrors: {},
         };
+
       return mode === 'create'
         ? buildingsApi.create(propertyId, buildingCreateSchema.parse(input))
         : mode === 'edit'
@@ -173,6 +182,7 @@ export const useBuildingForm = ({
       result,
     );
     acceptCommitted(result, mode === 'create');
+
     if (await command.finish()) {
       if (mode === 'create') onCreated?.(result);
       if (mode === 'create' && !close) {
@@ -185,6 +195,7 @@ export const useBuildingForm = ({
   };
 
   const cancel = () => leave(close ? undefined : back);
+
   return {
     cancel,
     values,

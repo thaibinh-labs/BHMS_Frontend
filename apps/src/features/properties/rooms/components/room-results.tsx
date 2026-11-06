@@ -53,6 +53,7 @@ export const RoomResults = ({
       </Tooltip>
     </TooltipProvider>
   );
+
   return (
     <>
       <div className="hidden lg:block">

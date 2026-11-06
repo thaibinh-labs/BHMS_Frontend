@@ -48,14 +48,17 @@ const RoleForm = ({ initial }: { initial: AccessRole | null }) => {
     submit,
     allowedMetadata,
   } = useRoleEditor({ initial });
+
   return (
     <form
       aria-label="Chỉnh sửa vai trò"
       onSubmit={(event) => {
         if (disabled || (initial && !changes.changed)) {
           event.preventDefault();
+
           return;
         }
+
         void submit(event);
       }}
       className="min-w-0 max-w-full space-y-4"
@@ -233,6 +236,7 @@ const RoleForm = ({ initial }: { initial: AccessRole | null }) => {
     </form>
   );
 };
+
 export const RoleEditor = () => {
   const { roleId = '' } = useParams();
   const scope = useAccessScope();
@@ -252,6 +256,7 @@ export const RoleEditor = () => {
     ![403, 404].includes((query.error as ApiError | null)?.status ?? 0)
       ? query.data?.find((item) => item.id === roleId)
       : undefined;
+
   return (
     <AccessPage
       title={create ? 'Tạo vai trò' : role?.name ?? 'Thông tin vai trò'}

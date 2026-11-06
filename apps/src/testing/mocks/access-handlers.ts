@@ -26,6 +26,7 @@ type Fault = {
   code: string;
   errors?: Record<string, string[]>;
 };
+
 const fail = (
   status: number,
   code: string,
@@ -40,9 +41,11 @@ const fail = (
       : undefined,
   } satisfies Fault;
 };
+
 const validate = (condition: boolean, field: string, message: string) => {
   if (!condition) fail(400, 'validation_failed', field, message);
 };
+
 const revision = () => crypto.randomUUID();
 
 /** Deliberate MSW simulation; these handlers do not establish backend enforcement. */
@@ -69,6 +72,7 @@ export const createAccessHandlers = (
         );
       } catch (cause) {
         const fault = cause as Fault;
+
         return HttpResponse.json(
           {
             type: 'about:blank',
@@ -85,31 +89,39 @@ export const createAccessHandlers = (
         );
       }
     };
+
   const actor = (request: Request) => {
     const name = authenticate(request);
     if (!name) return fail(401, 'authentication_required');
+
     return fixtureActor(name);
   };
+
   const authorize = (
     request: Request,
     propertyId: string | null,
     capability: string,
   ) => {
     const current = actor(request);
+
     if (!propertyId) {
       if (
         !current.hasGlobalPropertyAccess ||
         !current.globalCapabilities.includes(capability)
       )
         return fail(403, 'forbidden');
+
       return { actor: current, capabilities: current.globalCapabilities };
     }
+
     const access = mockPropertyAccess(current.id, propertyId);
     if (!access) return fail(404, 'resource_not_found');
     if (!access.effectiveCapabilities.includes(capability))
       return fail(403, 'forbidden');
+
     return { actor: current, capabilities: access.effectiveCapabilities };
   };
+
   const roleList = (request: Request, propertyId: string | null) => {
     if (propertyId) {
       const access = mockPropertyAccess(actor(request).id, propertyId);
@@ -121,6 +133,7 @@ export const createAccessHandlers = (
       )
         return fail(403, 'forbidden');
     } else authorize(request, null, 'access.roles.manage');
+
     return mockRoles.filter((role) =>
       propertyId
         ? !role.isProtected &&
@@ -128,6 +141,7 @@ export const createAccessHandlers = (
         : role.propertyId === null,
     );
   };
+
   const paged = <T>(
     request: Request,
     items: T[],
@@ -148,6 +162,7 @@ export const createAccessHandlers = (
     );
     validate(search.length <= 100, 'search', 'Từ khóa tối đa 100 ký tự.');
     const filtered = items.filter((item) => matches(item, search));
+
     return {
       items: filtered.slice((page - 1) * pageSize, page * pageSize),
       totalCount: filtered.length,
@@ -155,13 +170,16 @@ export const createAccessHandlers = (
       pageSize,
     };
   };
+
   const getTarget = (id: string, version?: string) => {
     const target = mockAccess[id];
     if (!target) return fail(404, 'resource_not_found');
     if (version && version !== target.accessVersion)
       return fail(409, 'concurrency_conflict');
+
     return target;
   };
+
   const validateAssignment = (
     propertyId: string,
     roleId: string,
@@ -198,6 +216,7 @@ export const createAccessHandlers = (
     )
       return fail(403, 'forbidden');
   };
+
   const listUsers = (request: Request, propertyId: string | null) => {
     authorize(request, propertyId, 'access.users.manage');
     const users = Object.values(mockAccounts)
@@ -214,12 +233,14 @@ export const createAccessHandlers = (
         isActive: user.isActive,
         isGlobalOwner: mockAccess[user.id].isGlobalOwner,
       }));
+
     return paged(request, users, (user, search) =>
       `${user.displayName} ${mockAccounts[user.id].loginIdentifier}`
         .toLocaleLowerCase()
         .includes(search),
     );
   };
+
   const updateRole = async (
     request: Request,
     id: string,
@@ -258,6 +279,7 @@ export const createAccessHandlers = (
     const own = propertyId
       ? mockPropertyAccess(current.actor.id, propertyId)
       : null;
+
     if (!current.actor.hasGlobalPropertyAccess && own?.roleId === id) {
       const next = [
         ...new Set([...body.capabilities, ...own.extraCapabilities]),
@@ -269,12 +291,14 @@ export const createAccessHandlers = (
       )
         return fail(403, 'forbidden');
     }
+
     const nextAssignments = Object.values(mockAccess).map((user) => ({
       user,
       assignments: body.isActive
         ? user.assignments
         : user.assignments.filter((item) => item.roleId !== id),
     }));
+
     for (const { user, assignments } of nextAssignments) {
       if (
         mockAccounts[user.userId]?.isActive &&
@@ -289,6 +313,7 @@ export const createAccessHandlers = (
             item.roleId === id
               ? body.capabilities
               : assignedRole?.capabilities ?? [];
+
           return (
             assignedRole?.isActive &&
             [...keys, ...item.extraCapabilities].includes('property.read')
@@ -301,6 +326,7 @@ export const createAccessHandlers = (
         );
       }
     }
+
     for (const { user, assignments } of nextAssignments) {
       if (
         user.assignments.some((item) => item.roleId === id) ||
@@ -310,13 +336,16 @@ export const createAccessHandlers = (
         user.accessVersion = revision();
       }
     }
+
     Object.assign(role, {
       capabilities: body.capabilities,
       isActive: body.isActive,
       version: revision(),
     });
+
     return role;
   };
+
   return [
     http.get(
       `*${apiRoutes.properties.collection}`,
@@ -329,6 +358,7 @@ export const createAccessHandlers = (
           )?.effectiveCapabilities.includes('property.read'),
         );
         const status = new URL(request.url).searchParams.get('status');
+
         return paged(
           request,
           visible.filter((property) => !status || property.status === status),
@@ -344,6 +374,7 @@ export const createAccessHandlers = (
       handle((request, params) => {
         const id = String(params.propertyId);
         authorize(request, id, 'property.read');
+
         return (
           mockProperties.find((property) => property.id === id) ??
           fail(404, 'resource_not_found')
@@ -372,6 +403,7 @@ export const createAccessHandlers = (
       `*${apiRoutes.users.access(':userId')}`,
       handle((request, params) => {
         authorize(request, null, 'access.users.manage');
+
         return getTarget(String(params.userId));
       }),
     ),
@@ -433,6 +465,7 @@ export const createAccessHandlers = (
           assignments: body.assignments,
           accessVersion: revision(),
         });
+
         return target;
       }),
     ),
@@ -440,6 +473,7 @@ export const createAccessHandlers = (
       `*${apiRoutes.properties.memberAccess(':propertyId', ':userId')}`,
       handle((request, params) => {
         authorize(request, String(params.propertyId), 'access.users.manage');
+
         return (
           mockPropertyAccess(
             String(params.userId),
@@ -466,6 +500,7 @@ export const createAccessHandlers = (
         const other = target.assignments.filter(
           (item) => item.propertyId !== propertyId,
         );
+
         if (body.roleId) {
           validateAssignment(
             propertyId,
@@ -496,8 +531,10 @@ export const createAccessHandlers = (
             'Người dùng phải giữ ít nhất một khu trọ có thể đọc.',
           );
         }
+
         target.assignments = other;
         target.accessVersion = revision();
+
         return (
           mockPropertyAccess(id, propertyId) ?? {
             propertyId,
@@ -573,6 +610,7 @@ export const createAccessHandlers = (
           version: revision(),
         };
         mockRoles.push(role);
+
         return role;
       }),
     ),
@@ -580,6 +618,7 @@ export const createAccessHandlers = (
       `*${apiRoutes.capabilities}`,
       handle((request) => {
         authorize(request, null, 'access.roles.manage');
+
         return localCapabilityMetadata;
       }),
     ),

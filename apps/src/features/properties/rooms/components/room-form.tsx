@@ -9,10 +9,13 @@ import {
 import { HierarchyFormDialog } from '@/features/properties/shared/components/hierarchy-form-dialog';
 
 import { RoomEditorBody } from './room-editor-body';
+
 export const RoomForm = (props: RoomFormProps) => {
   const { mode, close, onNestedCreateChange } = props;
   const presentation = props.embedded ? 'embedded' : close ? 'dialog' : 'page';
+
   const [creatingFloor, setCreatingFloor] = React.useState(false);
+
   const restoreFloor = () => {
     window.requestAnimationFrame(() =>
       window.requestAnimationFrame(() =>
@@ -20,10 +23,13 @@ export const RoomForm = (props: RoomFormProps) => {
       ),
     );
   };
+
   React.useEffect(() => {
     onNestedCreateChange?.(creatingFloor);
+
     return () => onNestedCreateChange?.(false);
   }, [creatingFloor, onNestedCreateChange]);
+
   const childOpen = React.useRef(false);
   const roomOpener = React.useRef(
     document.activeElement instanceof HTMLElement
@@ -31,14 +37,18 @@ export const RoomForm = (props: RoomFormProps) => {
       : null,
   );
   const [createdFloor, setCreatedFloor] = React.useState<Floor>();
+
   const controller = useRoomForm(props);
+
   const { values, busy, title, leave, formRef } = controller;
+
   React.useEffect(() => {
     if (props.embedded)
       formRef.current
         ?.querySelector<HTMLInputElement>('input:not([readonly])')
         ?.focus();
   }, [props.embedded, formRef]);
+
   const form = (
     <RoomEditorBody
       props={props}
@@ -66,6 +76,7 @@ export const RoomForm = (props: RoomFormProps) => {
         restoreFocus={restoreFloor}
       />
     );
+
   return presentation === 'dialog' ? (
     <HierarchyFormDialog
       title={title}

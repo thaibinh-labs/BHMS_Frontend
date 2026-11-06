@@ -22,6 +22,7 @@ export type AuditReadOptions = {
   signal?: AbortSignal;
   propertyId?: string | null;
 };
+
 const expectedProperty = (
   input: AuditEventRequest | AuditActorRequest,
   options: AuditReadOptions,
@@ -35,6 +36,7 @@ const expectedProperty = (
     requested !== options.propertyId
   )
     throw new Error('Conflicting Audit Property.');
+
   return options.propertyId ?? requested;
 };
 
@@ -50,6 +52,7 @@ export const auditApi = {
         ? { ...parsed, propertyId: options.propertyId }
         : parsed;
     const propertyId = expectedProperty(request, options);
+
     return parseContract(
       auditPageSchema(auditSummarySchema).refine(
         (page) =>
@@ -68,6 +71,7 @@ export const auditApi = {
     auditIdSchema.parse(id);
     if (options.propertyId !== undefined && options.propertyId !== null)
       auditIdSchema.parse(options.propertyId);
+
     return parseContract(
       auditDetailSchema.refine(
         (detail) =>
@@ -90,6 +94,7 @@ export const auditApi = {
       !('cursor' in parsed) && options.propertyId
         ? { ...parsed, propertyId: options.propertyId }
         : parsed;
+
     return parseContract(
       auditPageSchema(auditActorSchema),
       await api.get<unknown>(apiRoutes.audit.actors, {

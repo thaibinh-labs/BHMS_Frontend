@@ -59,9 +59,11 @@ export const UserCreate = () => {
   const { focus } = draft;
   useEffect(() => {
     if (!focus.sequence) return;
+
     if (focus.field) focusInvalidField(focus.field);
     else {
       const heading = content.current?.querySelector('h2');
+
       if (heading) {
         heading.tabIndex = -1;
         heading.focus();
@@ -69,46 +71,61 @@ export const UserCreate = () => {
     }
   }, [focus]);
   useDirtyForm(draft.dirty, command.busy);
+
   const showErrors = (errors: FormErrors, step: number) => {
     draft.go(step);
     draft.showErrors(errors);
   };
+
   const validateBefore = (target: number) => {
     if (target >= 1) {
       const invalid = draft.validateAccount();
+
       if (Object.keys(invalid).length) {
         showErrors(invalid, 0);
+
         return false;
       }
     }
+
     if (target >= 2 && Object.keys(accessInvalid).length) {
       showErrors(accessInvalid, 1);
+
       return false;
     }
+
     return true;
   };
+
   const navigateStep = (target: number) => {
     if (command.busy || command.locked) return;
     if (target > draft.step && !validateBefore(target)) return;
     draft.setReturnToReview(false);
     draft.go(target);
   };
+
   const submit = async () => {
     if (command.busy || command.blocked) return;
+
     if (draft.step < 2) {
       const target = draft.returnToReview ? 2 : draft.step + 1;
       if (!validateBefore(target)) return;
       draft.setErrors({});
       draft.setReturnToReview(false);
       draft.go(target);
+
       return;
     }
+
     if (!validateBefore(2)) return;
     const invalidReason = draft.validateReason();
+
     if (Object.keys(invalidReason).length) {
       draft.showErrors(invalidReason);
+
       return;
     }
+
     const parsed = createUserAccountSchema.safeParse({
       profile: {
         loginIdentifier: draft.account.login,
@@ -129,6 +146,7 @@ export const UserCreate = () => {
       },
       reason: draft.reason,
     });
+
     if (!parsed.success) {
       showErrors(
         {
@@ -137,13 +155,16 @@ export const UserCreate = () => {
         },
         1,
       );
+
       return;
     }
+
     const result = await command.submit(
       parsed.data,
       draft.assignments,
       draft.clearSecrets,
     );
+
     if (result?.account) {
       const go = () =>
         navigate(
@@ -168,6 +189,7 @@ export const UserCreate = () => {
       showErrors(fields, target);
     }
   };
+
   const disabledReason =
     command.retrySeconds > 0
       ? `Chờ ${command.retrySeconds} giây trước khi thử lại.`
@@ -176,6 +198,7 @@ export const UserCreate = () => {
         : command.locked
           ? 'Không thể tiếp tục. Kiểm tra quyền hoặc tải lại trang.'
           : undefined;
+
   return (
     <PageShell
       title="Thiết lập tài khoản"
@@ -326,6 +349,7 @@ const CreateFeedback = ({
       </Alert>
     );
   if (!command.failure) return null;
+
   return (
     <Alert variant={command.phase === 'forbidden' ? 'destructive' : 'warning'}>
       <AlertTitle>

@@ -21,8 +21,10 @@ const failure = toApiError(500, {
   title: 'RAW SERVER TITLE',
   detail: 'RAW SERVER DETAIL',
 });
+
 const clients: QueryClient[] = [];
 const subscriptions: (() => void)[] = [];
+
 const notifications = () => useNotifications.getState().notifications;
 
 const deferred = <T>() => {
@@ -32,6 +34,7 @@ const deferred = <T>() => {
     resolve = done;
     reject = fail;
   });
+
   return { promise, resolve, reject };
 };
 
@@ -42,6 +45,7 @@ const flushReactions = () =>
 const createClient = () => {
   const client = createAppQueryClient();
   clients.push(client);
+
   return client;
 };
 
@@ -63,6 +67,7 @@ const observe = (
     ...options,
   });
   subscriptions.push(observer.subscribe(() => undefined));
+
   return observer;
 };
 
@@ -87,6 +92,7 @@ test('retries a failed query once using the shared query convention', async () =
       queryFn: async () => {
         attempts += 1;
         if (attempts === 1) throw { status: null };
+
         return 'recovered';
       },
     }),
@@ -292,6 +298,7 @@ test('cancelQueries aborts a pending active fetch without a false failure toast'
   const queryFn = vi.fn(
     ({ signal: requestSignal }: { signal: AbortSignal }) => {
       signal = requestSignal;
+
       return new Promise<string>(() => undefined);
     },
   );
@@ -440,9 +447,11 @@ test.each(['success', 'failure'])(
         );
         expect(notifications()).toEqual([]);
         if (outcome === 'failure') throw failure;
+
         return 'aggregate handled';
       },
     );
+
     if (outcome === 'failure') {
       await expect(owned).rejects.toBe(failure);
     } else {
@@ -596,8 +605,10 @@ test.each([
       'addNotification',
     );
     const settled = vi.fn();
+
     const predicate = (query: { queryKey: QueryKey }) =>
       query.queryKey[0] === 'owned-refresh';
+
     const pending = withQueryFeedbackOwner(client, predicate, () =>
       invalidateQueriesAndWait(client, predicate),
     );

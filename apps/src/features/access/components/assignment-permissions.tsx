@@ -40,6 +40,7 @@ export const AssignmentPermissions = ({
   const additionalKeys = [...new Set(additional)];
   const effective = new Set([...roleKeys, ...additionalKeys]);
   const overlaps = additionalKeys.filter((key) => roleKeys.includes(key));
+
   return (
     <div className="min-w-0 space-y-3">
       <p className="text-metadata text-muted-foreground">

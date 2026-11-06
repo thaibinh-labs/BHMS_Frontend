@@ -33,6 +33,7 @@ import { useAccessScope } from './use-access-scope';
 import { useCapabilities } from './use-capabilities';
 import { useEditorAuthority } from './use-editor-authority';
 import { useMutationFeedback } from './use-mutation-feedback';
+
 const schema = z
   .object({
     accessVersion: uuidSchema,
@@ -67,6 +68,7 @@ const schema = z
         message: 'Mỗi khu trọ chỉ được phân quyền một lần.',
       });
   });
+
 export const useUserAccessEditor = ({
   initial,
   active = true,
@@ -122,6 +124,7 @@ export const useUserAccessEditor = ({
   const mutation = useMutation({
     mutationFn: async (input: UserAccessWrite) => {
       await authority.verify();
+
       // Validate every assignment, including untouched rows, using its own Property roles.
       for (const assignment of input.assignments) {
         const roles = await accessApi.roles(assignment.propertyId);
@@ -140,6 +143,7 @@ export const useUserAccessEditor = ({
             fieldErrors: { assignments: [problem] },
           } as ApiError;
       }
+
       return accessApi.writeUser(initial.userId, input);
     },
     onSuccess: async (result) => {
@@ -172,6 +176,7 @@ export const useUserAccessEditor = ({
     onBusyChange?.(
       mutation.isPending || feedback.refreshFailed || feedback.isRecovering,
     );
+
     return () => onBusyChange?.(false);
   }, [
     mutation.isPending,
@@ -212,9 +217,11 @@ export const useUserAccessEditor = ({
       )
         feedback.setError(null);
     };
+
     if (changes.changed && guard) guard.requestAction(discard);
     else discard();
   };
+
   const disabled =
     unknown.length > 0 ||
     !active ||
@@ -236,6 +243,7 @@ export const useUserAccessEditor = ({
     (input) => {
       if (disabled || !changes.changed) return;
       feedback.setError(null);
+
       if (!input.isGlobalOwner) {
         for (const [index, assignment] of input.assignments.entries()) {
           const role = assignmentRoles[index]?.data?.find(
@@ -254,6 +262,7 @@ export const useUserAccessEditor = ({
                   [],
                   true,
                 ));
+
           if (problem) {
             const field = `assignments.${index}.roleId` as const;
             form.setError(field, { type: 'validate', message: problem });
@@ -266,10 +275,12 @@ export const useUserAccessEditor = ({
               },
               { inlineOnly: true },
             );
+
             return;
           }
         }
       }
+
       const payload: UserAccessWrite = {
         accessVersion: input.accessVersion,
         isGlobalOwner: input.isGlobalOwner,
@@ -285,6 +296,7 @@ export const useUserAccessEditor = ({
     },
     { inlineOnly: true },
   );
+
   return {
     scope,
     metadata,

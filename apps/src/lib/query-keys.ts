@@ -96,6 +96,7 @@ export const hierarchyKeys = {
     floorId: string,
   ) => actorQueryKey(actor, 'floor', propertyId, buildingId, floorId),
 };
+
 export const usersKeys = {
   list: (actor: QueryActor, input: Readonly<ListInput>) =>
     actorQueryKey(actor, 'users', input),
@@ -104,6 +105,7 @@ export const usersKeys = {
   onboardingRoles: (actor: QueryActor, propertyId: string) =>
     actorQueryKey(actor, 'onboarding-roles', propertyId),
 };
+
 export const accessKeys = {
   users: (
     actor: QueryActor,
@@ -121,9 +123,11 @@ export const accessKeys = {
     actorQueryKey(actor, 'access', propertyId ?? 'global', 'roles'),
   capabilities: (actor: QueryActor) => actorQueryKey(actor, 'capabilities'),
 };
+
 export type HierarchyQueryKey = ReturnType<
   (typeof hierarchyKeys)[keyof typeof hierarchyKeys]
 >;
+
 export const auditKeys = {
   events: (
     actor: QueryActor,
@@ -151,6 +155,7 @@ export const auditKeys = {
   filterOptions: (actor: QueryActor, propertyId: string | null) =>
     actorQueryKey(actor, 'audit', propertyId, 'filter-options'),
 };
+
 export type AuditQueryKey = ReturnType<
   (typeof auditKeys)[keyof typeof auditKeys]
 >;
@@ -178,6 +183,7 @@ const isListInput = (value: unknown, hierarchy = false): boolean => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const prototype = Object.getPrototypeOf(value);
   if (prototype !== Object.prototype && prototype !== null) return false;
+
   return Object.entries(value).every(([key, item]) => {
     if (item === undefined)
       return [
@@ -188,6 +194,7 @@ const isListInput = (value: unknown, hierarchy = false): boolean => {
       ].includes(key);
     if (key === 'search') return typeof item === 'string';
     if (key === 'page' || key === 'pageSize') return typeof item === 'number';
+
     return (
       hierarchy &&
       key === 'status' &&
@@ -204,6 +211,7 @@ const isRoomFilters = (value: unknown): boolean => {
     Object.getPrototypeOf(value) !== Object.prototype
   )
     return false;
+
   return Object.entries(value).every(([key, item]) => {
     if (
       ![
@@ -233,6 +241,7 @@ const isRoomFilters = (value: unknown): boolean => {
       return ['available', 'inactive', 'occupied', 'pending_move_in'].includes(
         item as string,
       );
+
     return typeof item === 'string';
   });
 };
@@ -242,6 +251,7 @@ export const isAppQueryKey = (key: readonly unknown[]): key is AppQueryKey => {
   if (!actorQueryIdentity({ queryKey: key })) return false;
   const parent = typeof key[4] === 'string';
   const child = typeof key[5] === 'string';
+
   switch (key[3]) {
     case 'audit': {
       if (key[4] !== null && !parent) return false;
@@ -265,12 +275,14 @@ export const isAppQueryKey = (key: readonly unknown[]): key is AppQueryKey => {
           : key[5] === 'actors'
             ? auditActorFiltersSchema.safeParse(key[6])
             : undefined;
+
       return Boolean(
         parsed?.success &&
           (parsed.data.propertyId === undefined ||
             parsed.data.propertyId === key[4]),
       );
     }
+
     case 'properties':
       return (
         key.length === 5 &&
@@ -311,6 +323,7 @@ export const isAppQueryKey = (key: readonly unknown[]): key is AppQueryKey => {
       if (!parent) return false;
       if (key[5] === 'roles') return key.length === 6;
       if (key[5] === 'users') return key.length === 7 && isListInput(key[6]);
+
       return (
         key.length === 7 &&
         (key[5] === 'user' || key[5] === 'member') &&
@@ -323,6 +336,7 @@ export const isAppQueryKey = (key: readonly unknown[]): key is AppQueryKey => {
 
 export const queryResource = ({ queryKey: key }: KeyedQuery) => {
   if (!isAppQueryKey(key)) return undefined;
+
   switch (key[3]) {
     case 'structure-rooms':
       return { resource: 'rooms', propertyId: key[4] } as const;
@@ -378,8 +392,10 @@ export const queryResource = ({ queryKey: key }: KeyedQuery) => {
       } as const;
   }
 };
+
 export const actorRefreshPolicy = (actor: QueryActor) => (query: KeyedQuery) =>
   Boolean(actor && actorQueryIdentity(query)?.actorId === actor.id);
+
 export const actorRevisionPolicy = (actor: QueryActor) => (query: KeyedQuery) =>
   actorRefreshPolicy(actor)(query) &&
   actorQueryIdentity(query)?.revision === actor?.accessVersion;
@@ -387,26 +403,31 @@ export const actorRevisionPolicy = (actor: QueryActor) => (query: KeyedQuery) =>
 export const propertyQueryPolicy =
   (actor: QueryActor, propertyId: string) => (query: KeyedQuery) => {
     const key = queryResource(query);
+
     return (
       actorRefreshPolicy(actor)(query) &&
       Boolean(key && 'propertyId' in key && key.propertyId === propertyId)
     );
   };
+
 export const accessMemberQuery = (
   queryKey: readonly unknown[],
   userId: string,
 ) => {
   const key = queryResource({ queryKey });
+
   return (
     key?.resource === 'access' &&
     key.target === 'member' &&
     key.userId === userId
   );
 };
+
 export const profileRefreshPolicy =
   (actor: QueryActor, userId: string) => (query: KeyedQuery) => {
     if (!actorRevisionPolicy(actor)(query)) return false;
     const key = queryResource(query);
+
     return (
       key?.resource === 'users' ||
       (key?.resource === 'user-account' && key.userId === userId) ||
@@ -415,6 +436,7 @@ export const profileRefreshPolicy =
           (key.target === 'user' && key.userId === userId)))
     );
   };
+
 export const hierarchyRefreshPolicy =
   (actor: QueryActor, scope?: { propertyId: string; buildingId?: string }) =>
   (query: KeyedQuery) => {
@@ -439,6 +461,7 @@ export const hierarchyRefreshPolicy =
     if (!scope || key.resource === 'properties') return true;
     if (!('propertyId' in key) || key.propertyId !== scope.propertyId)
       return false;
+
     return (
       !scope.buildingId ||
       (key.resource !== 'floors' && key.resource !== 'floor') ||
@@ -449,9 +472,11 @@ export const hierarchyRefreshPolicy =
 /** Room writes also affect the Property's recorded event history. */
 export const roomRefreshPolicy = (actor: QueryActor, propertyId: string) => {
   const hierarchy = hierarchyRefreshPolicy(actor, { propertyId });
+
   return (query: KeyedQuery) => {
     if (hierarchy(query)) return true;
     const key = queryResource(query);
+
     return (
       actorRevisionPolicy(actor)(query) &&
       key?.resource === 'audit' &&

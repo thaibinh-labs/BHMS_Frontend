@@ -33,6 +33,7 @@ for (const width of [375, 768, 1440]) {
     );
     await submit.click();
     await expect(dialog.getByRole('alert')).toContainText('Mã đã được sử dụng');
+
     for (const [index, control] of controls.entries()) {
       const after = await control.boundingBox();
       expect(after).not.toBeNull();
@@ -41,6 +42,7 @@ for (const width of [375, 768, 1440]) {
         Math.abs(after!.height - before[index]!.height),
       ).toBeLessThanOrEqual(1);
     }
+
     expect(Math.abs(before[0]!.y - before[1]!.y) <= 1).toBe(width >= 640);
     await expect(name).toHaveValue('Draft building');
   });

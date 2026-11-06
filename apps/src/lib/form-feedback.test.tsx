@@ -75,7 +75,9 @@ test('an identical failed submit after dismissal produces a new notification and
   const { result } = renderHook(() => useForm({ defaultValues: { name: '' } }));
   result.current.register('name', { required: 'Nhập tên.' });
   const focus = vi.spyOn(result.current, 'setFocus');
+
   const submit = () => handleSubmitWithFeedback(result.current, vi.fn())();
+
   await act(async () => {
     await submit();
   });

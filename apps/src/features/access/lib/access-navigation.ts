@@ -6,6 +6,7 @@ export const accessDetailHref = (
 ) => {
   const params = new URLSearchParams(contextSearch);
   params.set('returnTo', `/app/access${listSearch ? `?${listSearch}` : ''}`);
+
   return `${pathname}?${params.toString()}`;
 };
 
@@ -13,6 +14,7 @@ export const accessListHref = (detailSearch: string, contextSearch: string) => {
   const fallback = `/app/access${contextSearch}`;
   const returnTo = new URLSearchParams(detailSearch).get('returnTo');
   if (!returnTo) return fallback;
+
   try {
     const url = new URL(returnTo, 'https://bhms.local');
     const scope = new URLSearchParams(contextSearch);
@@ -35,6 +37,7 @@ export const accessListHref = (detailSearch: string, contextSearch: string) => {
       )
     )
       return fallback;
+
     return `${url.pathname}${url.search}`;
   } catch {
     return fallback;

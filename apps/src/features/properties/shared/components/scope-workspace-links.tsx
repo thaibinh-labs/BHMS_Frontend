@@ -18,6 +18,7 @@ export const WorkspaceRoomLink = ({
   const location = useLocation();
   const source = location.pathname + location.search;
   const href = workspaceRoomsHref(scope, location.search, source);
+
   return (
     <Button asChild variant="link" className="min-h-11 px-1">
       <Link to={href ?? scopedRoomsHref(scope, '', source)!}>
@@ -35,6 +36,7 @@ export const ScopeWorkspaceLinks = ({
   const location = useLocation();
   const source = location.pathname + location.search;
   const rooms = scopedRoomsHref(scope, location.search, source);
+
   return (
     <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-2">
       {rooms ? (

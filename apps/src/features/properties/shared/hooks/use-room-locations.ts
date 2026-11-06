@@ -24,14 +24,17 @@ const useLocationOptions = (
     setSearch('');
     setApplied('');
     setOpen(false);
+
     return () => clearTimeout(timer.current);
   }, [propertyId, branch]);
+
   const change = (value: string) => {
     setSearch(value);
     clearTimeout(timer.current);
     if (!composing.current)
       timer.current = setTimeout(() => setApplied(value), 350);
   };
+
   const query = useHierarchyLocationPages(
     propertyId,
     branch,
@@ -42,6 +45,7 @@ const useLocationOptions = (
   const blocked = [401, 403, 404].includes(
     (query.error as { status?: number } | null)?.status ?? 0,
   );
+
   return {
     ...query,
     blocked,
@@ -63,6 +67,7 @@ const useLocationOptions = (
       },
       onOpenChange: (next: boolean) => {
         setOpen(next);
+
         if (!next) {
           clearTimeout(timer.current);
           setSearch('');
@@ -126,6 +131,7 @@ export const useRoomLocations = (
       floorsApi.detail(propertyId, buildingId, options.floorId!, signal),
     enabled: readable && validBuilding && validFloor,
   });
+
   return {
     buildings: {
       ...buildings,

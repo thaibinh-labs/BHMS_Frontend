@@ -6,11 +6,13 @@ import { useSession } from '@/lib/session/session-provider';
 export const useAccessScope = () => {
   const context = usePropertyContext();
   const session = useSession();
+
   const propertyId =
     context.selection.kind === 'property' ? context.selection.propertyId : null;
   const global =
     context.selection.kind === 'all' &&
     Boolean(session.actor?.hasGlobalPropertyAccess);
+
   return {
     context,
     ...session,

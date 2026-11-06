@@ -1,1 +1,10 @@
 *.hbs
+node_modules/
+dist/
+storybook-static/
+coverage/
+test-results/
+playwright-report/
+blob-report/
+public/mockServiceWorker.js
+yarn.lock

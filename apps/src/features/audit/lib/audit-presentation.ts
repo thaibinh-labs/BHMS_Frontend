@@ -17,6 +17,7 @@ export const auditLabel = (
   const label =
     message(auditMessages[type], code) ??
     metadata?.[type]?.find((option) => option.code === code)?.label;
+
   return label?.trim() ? label : code;
 };
 
@@ -28,6 +29,7 @@ export const auditActorLabel = (event: AuditSummary) => {
     event.actor.currentDisplayName?.trim()
   )
     return event.actor.currentDisplayName;
+
   return event.actor.id
     ? `ID: ${event.actor.id}`
     : 'Không ghi nhận ID tác nhân';
@@ -69,6 +71,7 @@ export const recordedAuditValue = (value: string | null) =>
 const changeMessage = (event: AuditSummary, name: string) => {
   if (!Object.hasOwn(auditChangeMessages, event.action)) return undefined;
   const operation = auditChangeMessages[event.action];
+
   return operation.resourceType === event.resource.type &&
     Object.hasOwn(operation.fields, name)
     ? operation.fields[name]
@@ -88,5 +91,6 @@ export const auditChangeValue = (
   const value = change[side];
   if (value === null || value === '') return recordedAuditValue(value);
   const values = changeMessage(event, change.name)?.values;
+
   return (values && message(values, value)) ?? value;
 };

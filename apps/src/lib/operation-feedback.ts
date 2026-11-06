@@ -20,16 +20,20 @@ export const useOperationFeedback = ({
   const [isRecovering, setIsRecovering] = React.useState(false);
   const recovering = React.useRef(false);
   const context = { actorId, resource };
+
   const fail = (cause: unknown) => {
     setError(normalizeFeedbackError(cause));
     notifyApiError(cause, context);
   };
+
   const afterSave = async () => {
     setError(null);
+
     try {
       await refresh();
       setRefreshFailed(false);
       notify({ type: 'success', title: 'Đã lưu thay đổi.', ...context });
+
       return true;
     } catch {
       setRefreshFailed(true);
@@ -40,13 +44,16 @@ export const useOperationFeedback = ({
           'Không thể xác thực lại dữ liệu và quyền truy cập. Hãy tải lại trước khi tiếp tục.',
         ...context,
       });
+
       return false;
     }
   };
+
   const recover = async () => {
     if (recovering.current) return;
     recovering.current = true;
     setIsRecovering(true);
+
     try {
       await refresh();
       setError(null);
@@ -59,6 +66,7 @@ export const useOperationFeedback = ({
       setIsRecovering(false);
     }
   };
+
   return {
     error,
     setError,

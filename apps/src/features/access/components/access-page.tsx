@@ -30,6 +30,7 @@ export const AccessPage = ({
   const { context } = useAccessScope();
   const { search } = useLocation();
   const list = accessListHref(search, context.contextSearch);
+
   return (
     <PageShell
       title={title}

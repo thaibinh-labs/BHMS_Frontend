@@ -7,6 +7,7 @@ export { PermissionDetails } from '@/features/access/onboarding';
 
 const metadataFor = (key: string) =>
   localCapabilityMetadata.find((item) => item.key === key);
+
 export const EffectiveAccess = ({
   inherited,
   additional,
@@ -16,6 +17,7 @@ export const EffectiveAccess = ({
 }) => {
   const effective = [...new Set([...inherited, ...additional])].sort();
   const overlaps = additional.filter((key) => inherited.includes(key));
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">

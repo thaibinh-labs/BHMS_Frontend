@@ -18,12 +18,16 @@ export const PermissionDetails = ({
 }) => {
   const metadataFor = (key: string) =>
     metadata.find((item) => item.key === key);
+
   const labelFor = (key: string) => {
     const item = metadataFor(key);
+
     return item ? capabilityLabel(item) : key;
   };
+
   const moduleFor = (key: string) => metadataFor(key)?.module ?? 'unknown';
   const modules = [...new Set(keys.map(moduleFor))];
+
   return (
     <details className="group min-w-0 rounded-control border">
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-control px-3 py-2 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:text-primary-active">

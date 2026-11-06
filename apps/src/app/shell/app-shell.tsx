@@ -57,6 +57,7 @@ export const AppShell = ({
 
   const handleSignOut = async () => {
     setIsSigningOut(true);
+
     try {
       await signOut();
       navigate(paths.auth.login.getHref(), { replace: true });

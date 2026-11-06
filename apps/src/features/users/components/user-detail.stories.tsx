@@ -12,6 +12,7 @@ import { AccountFacts } from './account-facts';
 
 const meta: Meta = { title: 'Users/Account detail' };
 export default meta;
+
 type Story = StoryObj;
 
 /** Production fact renderer with synthetic data; no session, writes or transport. */

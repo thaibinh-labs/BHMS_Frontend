@@ -13,6 +13,7 @@ import {
 
 const propertyId = '123e4567-e89b-42d3-a456-426614174000';
 const id = '123e4567-e89b-42d3-a456-426614174001';
+
 const item = {
   id,
   propertyId,
@@ -75,6 +76,7 @@ describe('Room contracts', () => {
 const buildingId = '30000000-0000-4000-8000-000000000001';
 const floorId = '40000000-0000-4000-8000-000000000001';
 const nil = '00000000-0000-0000-0000-000000000000';
+
 const enriched = {
   ...item,
   propertyCode: 'P',
@@ -109,6 +111,7 @@ test.each([
         expect.objectContaining({ path: ['floorId'] }),
       );
   }
+
   expect(roomMutationSchema.safeParse({ ...item, ...location }).success).toBe(
     false,
   );
@@ -134,10 +137,12 @@ test.each(['', nil, 'not-a-uuid'])(
             expect.objectContaining({ path: [field] }),
           );
       }
+
       expect(roomListInputSchema.safeParse({ [field]: invalid }).success).toBe(
         false,
       );
     }
+
     for (const field of ['id', 'propertyId', 'buildingId', 'floorId']) {
       expect(
         roomMutationSchema.safeParse({ ...item, [field]: invalid }).success,
@@ -155,6 +160,7 @@ test('omitted write locations clear both IDs, while response fields remain requi
       ([key]) => !['buildingId', 'floorId'].includes(key),
     ),
   );
+
   for (const schema of [roomCreateSchema, roomUpdateSchema]) {
     expect(schema.parse(withoutLocation)).toMatchObject({
       buildingId: null,
@@ -167,6 +173,7 @@ test('omitted write locations clear both IDs, while response fields remain requi
       false,
     );
   }
+
   expect(roomMutationSchema.safeParse(withoutLocation).success).toBe(false);
   expect(
     roomReadSchema.safeParse({ ...enriched, floorId: undefined }).success,

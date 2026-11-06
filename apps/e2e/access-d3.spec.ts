@@ -3,6 +3,7 @@ import { expect, test, type Page } from './mock-test';
 const P = '10000000-0000-4000-8000-000000000001';
 const manager = '00000000-0000-4000-8000-000000000002';
 const ownerRole = '20000000-0000-4000-8000-000000000001';
+
 const signIn = async (page: Page, path: string) => {
   await page.goto(path);
   await page.getByLabel('Email', { exact: true }).fill('owner@local');
@@ -101,6 +102,7 @@ test('role filters remain local and survive editor return', async ({
   await expect(
     page.getByRole('combobox', { name: 'Trạng thái vai trò', exact: true }),
   ).toHaveText('Hoạt động');
+
   for (const width of [375, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     const input = await page

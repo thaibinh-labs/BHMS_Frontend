@@ -32,8 +32,10 @@ const PropertiesRoute = () => {
     return <PropertyList key={actor?.id} />;
   if (!denied && route.kind === 'create')
     return <PropertyCreate key={actor?.id} />;
+
   if (route.kind === 'selected' && route.canonical) {
     const key = `${actor?.id}:${route.propertyId}`;
+
     switch (route.target) {
       case 'room-list':
         return <RoomList key={key} propertyId={route.propertyId} />;
@@ -78,6 +80,7 @@ const PropertiesRoute = () => {
         );
     }
   }
+
   return (
     <PageShell
       title="Quản lý khu trọ"
@@ -100,4 +103,5 @@ const PropertiesRoute = () => {
     </PageShell>
   );
 };
+
 export default PropertiesRoute;

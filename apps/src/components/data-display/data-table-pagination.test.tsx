@@ -142,10 +142,12 @@ test('normalizes empty pagination consistently for labels, current page, and cal
   expect(screen.getByRole('link', { current: 'page' })).toHaveAccessibleName(
     'Trang 1',
   );
+
   for (const name of ['Trang trước', 'Trang sau']) {
     const control = screen.getByRole('link', { name });
     expect(control).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(control);
   }
+
   expect(onPageChange).not.toHaveBeenCalled();
 });

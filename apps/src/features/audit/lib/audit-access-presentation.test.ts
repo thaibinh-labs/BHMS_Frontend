@@ -8,6 +8,7 @@ const P = '11111111-1111-4111-8111-111111111111';
 const Q = '22222222-2222-4222-8222-222222222222';
 const R = '33333333-3333-4333-8333-333333333333';
 const base = auditFixtureDetails[0].event;
+
 const event = (
   action: string,
   type = 'User',
@@ -19,6 +20,7 @@ const event = (
   property: propertyId ? { id: propertyId, current: null } : null,
   resource: { ...base.resource, type, id: R },
 });
+
 const references: AuditReference[] = [
   {
     type: 'Property',
@@ -46,6 +48,7 @@ const references: AuditReference[] = [
     current: { code: null, name: 'Current user name' },
   },
 ];
+
 const change = (
   name: string,
   before: string | null,
@@ -245,6 +248,7 @@ test('masked and unsupported evidence contributes no technical values or current
   });
   expect(hidden.technicalRows).toEqual([]);
   expect(hidden.hasCurrentLabels).toBe(false);
+
   for (const summary of [
     event('future.action'),
     event('access.user.replace', 'Role'),

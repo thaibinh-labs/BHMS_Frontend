@@ -34,6 +34,7 @@ const tokensFor = (role: FixtureRole) => ({
 
 const authenticatedRole = (request: Request) => {
   const authorization = request.headers.get('authorization');
+
   return currentFixtureRole &&
     fixtureActor(currentFixtureRole).isActive &&
     sessionRevision === fixtureActor(currentFixtureRole).accessVersion &&
@@ -51,6 +52,7 @@ export const resetMockSession = () => {
 export const handlers = [
   http.get(`*${apiRoutes.session.currentUser}`, ({ request }) => {
     const role = authenticatedRole(request);
+
     return role
       ? HttpResponse.json(fixtureActor(role))
       : HttpResponse.json(
@@ -64,6 +66,7 @@ export const handlers = [
   http.post(`*${apiRoutes.session.login}`, async ({ request }) => {
     const input = (await request.json()) as SignInInput;
     const role = demoRoles[input.email.trim().toLowerCase()];
+
     if (!role || !fixtureActor(role).isActive || input.password !== 'demo') {
       return HttpResponse.json(
         { title: 'Thông tin đăng nhập không hợp lệ.' },
@@ -73,11 +76,13 @@ export const handlers = [
 
     currentFixtureRole = role;
     sessionRevision = fixtureActor(role).accessVersion;
+
     return HttpResponse.json(tokensFor(role));
   }),
   http.post(`*${apiRoutes.session.refresh}`, async ({ request }) => {
     const body = (await request.json()) as { refreshToken?: string };
     const role = currentFixtureRole;
+
     return role &&
       sessionRevision === fixtureActor(role).accessVersion &&
       body.refreshToken === tokensFor(role).refreshToken
@@ -100,7 +105,9 @@ export const handlers = [
         { status: 401 },
       );
     }
+
     resetMockSession();
+
     return HttpResponse.json({});
   }),
   ...createAccessHandlers(authenticatedRole),
@@ -108,6 +115,7 @@ export const handlers = [
     const role = authenticatedRole(request);
     if (!role) return null;
     const actor = fixtureActor(role);
+
     return {
       id: actor.id,
       accessVersion: actor.accessVersion,

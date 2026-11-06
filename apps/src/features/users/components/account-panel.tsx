@@ -87,6 +87,7 @@ export const AccountPanel = ({
         feedback.refreshFailed ||
         feedback.isRecovering,
     );
+
     return () => onBusyChange(false);
   }, [
     command.busy,
@@ -95,6 +96,7 @@ export const AccountPanel = ({
     feedback.isRecovering,
     onBusyChange,
   ]);
+
   const accept = (next: UserAccount, fromWrite = false) => {
     setAccount(next);
     setName(next.displayName);
@@ -103,6 +105,7 @@ export const AccountPanel = ({
     else changes.acceptReload(next);
     command.clear();
   };
+
   React.useEffect(() => {
     if (
       initial.accessVersion !== account.accessVersion &&
@@ -124,12 +127,15 @@ export const AccountPanel = ({
       if (!command.blocked) command.clear();
       setEditing(false);
     };
+
     if (dirty && guard) guard.requestAction(discard);
     else discard();
   };
+
   const blocked =
     command.blocked || feedback.refreshFailed || stale || siblingBusy;
   const self = actor?.id === account.id;
+
   return (
     <div className="space-y-section">
       {command.error?.kind === 'forbidden' && (
@@ -180,6 +186,7 @@ export const AccountPanel = ({
                 const result = await changes.guardSubmit(() =>
                   command.run(() => usersApi.update(account.id, input)),
                 )({ displayName: name });
+
                 if (result) {
                   accept(result.value, true);
                   committed(result.value);

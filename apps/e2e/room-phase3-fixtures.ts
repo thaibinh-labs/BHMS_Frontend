@@ -47,6 +47,7 @@ export const prepareRoomWorkspace = async (
         status: 'available',
         version: 1,
       });
+
       if (many) {
         const base = fixtures.mockBuildings[0];
         fixtures.mockBuildings.push(

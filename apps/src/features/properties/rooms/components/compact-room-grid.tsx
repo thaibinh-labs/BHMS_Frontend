@@ -26,6 +26,7 @@ export const CompactRoomGrid = ({
   };
 }) => {
   const id = useId();
+
   return (
     <ul className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,8rem),9rem))] justify-start gap-2">
       {create && (
@@ -48,6 +49,7 @@ export const CompactRoomGrid = ({
       )}
       {items.map((room) => {
         const type = room.typeLabel?.trim() || 'Chưa có dữ liệu';
+
         return (
           <li key={room.id} className="min-w-0">
             <Link

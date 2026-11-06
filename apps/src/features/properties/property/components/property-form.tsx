@@ -169,6 +169,7 @@ const PropertyCreateForm = ({
         {form}
       </HierarchyFormDialog>
     );
+
   return (
     <PageShell
       breadcrumbCollapse="leading"

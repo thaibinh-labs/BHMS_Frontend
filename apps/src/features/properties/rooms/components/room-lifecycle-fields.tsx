@@ -6,6 +6,7 @@ import {
 import { FieldError } from '@/components/ui/form/field-error';
 import { InputField } from '@/components/ui/form/input-field';
 import { useRoomForm } from '@/features/properties/rooms/hooks/use-room-form';
+
 export const RoomLifecycleFields = ({
   controller,
 }: {
@@ -21,6 +22,7 @@ export const RoomLifecycleFields = ({
     committed,
     snapshot,
   } = controller;
+
   return (
     <>
       <p>Xác nhận thay đổi trạng thái phòng {snapshot?.code}.</p>

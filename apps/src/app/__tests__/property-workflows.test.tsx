@@ -19,6 +19,7 @@ import { server } from '@/testing/mocks/server';
 import { render, screen, userEvent, waitFor } from '@/testing/test-utils';
 
 const NativeRequest = globalThis.Request;
+
 beforeAll(() =>
   vi.stubGlobal(
     'Request',
@@ -29,7 +30,9 @@ beforeAll(() =>
     },
   ),
 );
+
 afterAll(() => vi.stubGlobal('Request', NativeRequest));
+
 beforeEach(() => {
   useNotifications.setState(useNotifications.getInitialState(), true);
   resetMockSession();
@@ -37,7 +40,9 @@ beforeEach(() => {
   tokenStore.clear();
   sessionStorage.clear();
 });
+
 let unmountCurrent: (() => void) | undefined;
+
 afterEach(async () => {
   unmountCurrent?.();
   unmountCurrent = undefined;
@@ -47,6 +52,7 @@ afterEach(async () => {
   await new Promise<void>((resolve) => setTimeout(resolve, 0));
   await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 });
+
 const mount = async (path: string, role = 'owner') => {
   await createHttpSessionPort().signIn({
     email: `${role}@local`,
@@ -63,25 +69,32 @@ const mount = async (path: string, role = 'owner') => {
     { initialEntries: [path] },
   );
   unmountCurrent = render(<RouterProvider router={router} />).unmount;
+
   return router;
 };
 
 const detail = (id = fixtureIds.propertyA) =>
   `/app/properties/${id}?propertyId=${id}`;
+
 const lifecycleAction = async (name = 'Ngưng hoạt động khu trọ') => {
   await screen.findByRole('button', { name: 'Thêm thao tác trang' });
   const button = screen.queryByRole('button', { name });
+
   if (button) {
     await userEvent.click(button);
+
     return;
   }
+
   await userEvent.click(
     screen.getByRole('button', { name: 'Thêm thao tác trang' }),
   );
   await userEvent.click(await screen.findByRole('menuitem', { name }));
 };
+
 const openEdit = async () => {
   await lifecycleAction('Chỉnh sửa khu trọ');
+
   return await screen.findByRole('dialog', { name: 'Chỉnh sửa khu trọ' });
 };
 
@@ -231,6 +244,7 @@ test('malformed create response blocks duplicate submission without recovery act
   server.use(
     http.post(`*${apiRoutes.properties.collection}`, () => {
       writes();
+
       return HttpResponse.json({ id: 'invalid' }, { status: 201 });
     }),
   );
@@ -273,6 +287,7 @@ test('committed edit with failed refresh stays recoverable without a second writ
         const input = await request.json();
         Object.assign(mockProperties[0], input, { version: 2 });
         committed = true;
+
         return HttpResponse.json(mockProperties[0]);
       },
     ),

@@ -50,6 +50,7 @@ afterEach(() => {
   unmount?.();
   tokenStore.clear();
 });
+
 const mount = async (path: string, actor = 'owner') => {
   await createHttpSessionPort().signIn({
     email: `${actor}@local`,
@@ -83,6 +84,7 @@ const mount = async (path: string, actor = 'owner') => {
       </SessionProvider>
     </QueryClientProvider>,
   ).unmount;
+
   return { client, router, user: userEvent.setup() };
 };
 
@@ -104,10 +106,12 @@ test.each([
     server.use(
       http.post('*/api/v1/users', () => {
         writes();
+
         return new HttpResponse(null, { status: 500 });
       }),
       http.put(`*/api/v1/users/${manager}`, () => {
         writes();
+
         return new HttpResponse(null, { status: 500 });
       }),
     );
@@ -178,6 +182,7 @@ test('unchanged, reason-only, and change-and-revert profile submits send zero wr
   server.use(
     http.put(`*/api/v1/users/${manager}`, () => {
       writes();
+
       return new HttpResponse(null, { status: 500 });
     }),
   );
@@ -270,6 +275,7 @@ const ownerCreateReview = async () => {
     screen.getByLabelText('Lý do tạo tài khoản'),
     'Synthetic onboarding',
   );
+
   return mounted;
 };
 
@@ -326,6 +332,7 @@ test('unknown create outcome keeps persistent verification and blocks replay', a
   server.use(
     http.post('*/api/v1/users', () => {
       writes();
+
       return HttpResponse.error();
     }),
   );
@@ -350,6 +357,7 @@ test('password 429 obeys Retry-After, clears secrets, and does not retry', async
   server.use(
     http.post('*/api/v1/users/change-password', () => {
       requests();
+
       return HttpResponse.json(
         {},
         { status: 429, headers: { 'Retry-After': '60' } },
@@ -382,6 +390,7 @@ test('own-password cancel immediately clears failed input and reopening starts c
   server.use(
     http.post('*/api/v1/users/change-password', () => {
       requests();
+
       return HttpResponse.json(
         { errors: { currentPassword: ['Wrong password'] } },
         { status: 400 },
@@ -507,6 +516,7 @@ const staffCreateReview = async () => {
     screen.getByLabelText('Lý do tạo tài khoản'),
     'Phân công vận hành',
   );
+
   return mounted;
 };
 
@@ -515,6 +525,7 @@ test('validation starts on Continue, revalidates corrections, and visibility nev
   server.use(
     http.post('*/api/v1/users', () => {
       writes();
+
       return HttpResponse.error();
     }),
   );
@@ -567,6 +578,7 @@ test('reason validation waits for Submit and continues revalidating after correc
   server.use(
     http.post('*/api/v1/users', () => {
       writes();
+
       return HttpResponse.error();
     }),
   );
@@ -615,6 +627,7 @@ test('role preflight read failure keeps secrets and permits explicit retry witho
     ),
     http.post('*/api/v1/users', () => {
       writes();
+
       return HttpResponse.error();
     }),
   );
@@ -665,6 +678,7 @@ test('a changed role at final preflight requires renewed permission review befor
   server.use(
     http.post('*/api/v1/users', () => {
       writes();
+
       return HttpResponse.error();
     }),
   );
@@ -687,6 +701,7 @@ test('Owner submission excludes retained property assignments from the request',
   server.use(
     http.post('*/api/v1/users', async ({ request }) => {
       payloads.push(await request.json());
+
       return HttpResponse.json({ code: 'duplicate_resource' }, { status: 409 });
     }),
   );
@@ -702,6 +717,7 @@ test('creation cooldown clears submitted secrets, allows draft correction, and n
   server.use(
     http.post('*/api/v1/users', () => {
       writes();
+
       return HttpResponse.json(
         {},
         { status: 429, headers: { 'Retry-After': '1' } },

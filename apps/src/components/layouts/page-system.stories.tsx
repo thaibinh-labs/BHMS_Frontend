@@ -6,16 +6,21 @@ import { PageShell } from './page-shell';
 
 const meta: Meta = { title: 'Layouts/Page system' };
 export default meta;
+
 type Story = StoryObj;
 
 export const Reference: Story = { render: () => <PageSystemExample /> };
+
 export const NoPrimary: Story = {
   render: () => <PageSystemExample noPrimary />,
 };
+
 export const EmptyActions: Story = {
   render: () => <PageSystemExample empty />,
 };
+
 export const Pending: Story = { render: () => <PageSystemExample pending /> };
+
 export const WidthModes: Story = {
   render: () => (
     <>

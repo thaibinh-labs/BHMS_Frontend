@@ -8,5 +8,6 @@ export const enableMocking = (): Promise<void> => {
   mockingStartup ??= import('./browser')
     .then(({ worker }) => worker.start({ quiet: true }))
     .then(() => undefined);
+
   return mockingStartup;
 };

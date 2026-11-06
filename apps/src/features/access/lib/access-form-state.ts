@@ -26,17 +26,21 @@ export const useAccessFormState = <T extends FieldValues>({
   project: (value: T) => SemanticValue;
 }) => {
   const [baseline, setBaseline] = React.useState(initial);
+
   const changes = useRHFFormChanges(form, project);
+
   const acceptCommitted = (data: T) => {
     form.reset(data);
     setBaseline(data);
     changes.acceptCommitted(data);
   };
+
   const acceptReload = (data: T) => {
     form.reset(data);
     setBaseline(data);
     changes.acceptReload(data);
   };
+
   React.useEffect(() => {
     if (
       revision(initial) !== revision(baseline) &&
@@ -48,7 +52,9 @@ export const useAccessFormState = <T extends FieldValues>({
       changes.acceptReload(initial);
     }
   }, [initial, baseline, changes, pending, revision, form]);
+
   useDirtyForm(changes.changed, pending);
+
   return {
     ...changes,
     baseline,

@@ -3,6 +3,7 @@ import { usePropertyContext } from '@/lib/property-context';
 
 export const AuditUnavailable = () => {
   const { property } = usePropertyContext();
+
   return (
     <>
       <p aria-label="Phạm vi nhật ký" className="text-sm text-muted-foreground">

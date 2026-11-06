@@ -51,6 +51,7 @@ test('invalid response errors contain no private response body', () => {
   expect(() =>
     parseContract(propertyAccessSchema, { password: 'private-value' }),
   ).toThrowError();
+
   try {
     parseContract(propertyAccessSchema, { password: 'private-value' });
   } catch (error) {
@@ -118,6 +119,7 @@ test('sends typed query parameters and PUT payloads with bearer injection', asyn
       expect(url.searchParams.get('page')).toBe('2');
       expect(url.searchParams.has('search')).toBe(false);
       expect(request.headers.get('authorization')).toBe('Bearer test');
+
       return HttpResponse.json(await request.json());
     }),
   );

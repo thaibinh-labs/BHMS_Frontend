@@ -69,6 +69,7 @@ test('global directory retains the released endpoint, search, pagination, and re
   server.use(
     http.get('*/api/v1/users', ({ request }) => {
       requests.push(new URL(request.url));
+
       return HttpResponse.json(response);
     }),
   );
@@ -110,6 +111,7 @@ test('account text rejects controls before trimming, while surrounding spaces ar
   expect(createUserAccountSchema.parse(normal).profile.displayName).toBe(
     'New user',
   );
+
   for (const value of ['\nNew user', 'New user\t', 'New\u0085user']) {
     expect(
       createUserAccountSchema.safeParse({

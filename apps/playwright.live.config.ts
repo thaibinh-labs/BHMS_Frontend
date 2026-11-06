@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const port = Number(process.env.BHMS_E2E_PORT ?? 3000);
 const baseURL = `http://localhost:${port}`;
+
 export default defineConfig({
   testDir: './e2e/live',
   fullyParallel: false,

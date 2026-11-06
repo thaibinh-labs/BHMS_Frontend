@@ -45,6 +45,7 @@ export const AccountAction = ({
   const command = useUserCommand(`users:${account.id}:${action}`);
   React.useEffect(() => {
     onBusyChange?.(command.busy);
+
     return () => onBusyChange?.(false);
   }, [command.busy, onBusyChange]);
   const [reason, setReason] = React.useState('');
@@ -60,10 +61,12 @@ export const AccountAction = ({
       : snapshot.isActive
         ? 'Ngưng tài khoản'
         : 'Kích hoạt lại';
+
   const clearSecrets = () => {
     setPassword('');
     setConfirmation('');
   };
+
   const requestClose = () => {
     if (command.busy) return;
     clearSecrets();
@@ -72,6 +75,7 @@ export const AccountAction = ({
     command.clear();
     close();
   };
+
   useDirtyForm(
     Boolean(reason || password || confirmation || confirmed),
     command.busy,
@@ -99,12 +103,15 @@ export const AccountAction = ({
         onSubmit={async (event) => {
           event.preventDefault();
           if (!active || !confirmed || command.busy || blocked) return;
+
           if (action === 'password' && password !== confirmation) {
             command.setErrors({
               confirmation: 'Mật khẩu xác nhận không khớp.',
             });
+
             return;
           }
+
           const input = validateInput(
             action === 'password' ? resetUserPasswordSchema : userStatusSchema,
             {

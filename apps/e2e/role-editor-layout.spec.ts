@@ -169,6 +169,7 @@ for (const { width, zoom } of [
         const bounds = (await last.boundingBox())!;
         const header = (await page.locator('header').boundingBox())!;
         const bar = (await footer.boundingBox())!;
+
         return (
           bounds.y >= header.y + header.height &&
           bounds.y + bounds.height <= bar.y

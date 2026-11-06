@@ -9,15 +9,18 @@ import { useAccessScope } from './use-access-scope';
 
 export const useCapabilities = () => {
   const { actor } = useAccessScope();
+
   const canCatalog = Boolean(
     actor?.hasGlobalPropertyAccess &&
       actor.globalCapabilities.includes('access.roles.manage'),
   );
+
   const query = useQuery({
     queryKey: accessKeys.capabilities(actor),
     queryFn: ({ signal }) => accessApi.capabilities(signal),
     enabled: canCatalog,
   });
+
   return {
     ...query,
     metadata: canCatalog ? query.data ?? [] : localCapabilityMetadata,
