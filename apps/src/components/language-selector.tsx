@@ -3,12 +3,17 @@ import { useTranslation } from 'react-i18next';
 import { selectLanguage, useTranslate } from '@/lib/i18n/instance';
 import { normalizeLanguage } from '@/lib/i18n/language';
 
-export const LanguageSelector = () => {
+// compact: the app header has no room for full language names at 320px.
+export const LanguageSelector = ({
+  compact = false,
+}: {
+  compact?: boolean;
+}) => {
   const t = useTranslate();
   const { i18n } = useTranslation();
 
   return (
-    <label className="inline-flex items-center gap-2 text-sm">
+    <label className="inline-flex shrink-0 items-center gap-2 text-sm">
       <span className="sr-only">{t('common:language')}</span>
       <select
         aria-label={t('common:language')}
@@ -19,8 +24,12 @@ export const LanguageSelector = () => {
           if (language) void selectLanguage(language, i18n);
         }}
       >
-        <option value="vi">Tiếng Việt</option>
-        <option value="en">English</option>
+        <option value="vi" title="Tiếng Việt">
+          {compact ? 'VI' : 'Tiếng Việt'}
+        </option>
+        <option value="en" title="English">
+          {compact ? 'EN' : 'English'}
+        </option>
       </select>
     </label>
   );
