@@ -198,7 +198,9 @@ export const parseRoom = <S extends z.ZodTypeAny>(
 ): z.output<S> =>
   parseContract(
     schema.refine((value) =>
-      Object.entries(expected).every(([key, id]) => value[key] === id),
+      Object.entries(expected).every(
+        ([key, id]) => (value as Record<string, unknown>)[key] === id,
+      ),
     ),
     response,
   );

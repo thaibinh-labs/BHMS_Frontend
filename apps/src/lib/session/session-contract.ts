@@ -10,12 +10,12 @@ export type CurrentActor = {
 };
 
 const currentActorSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   displayName: z.string(),
   isActive: z.boolean(),
   hasGlobalPropertyAccess: z.boolean(),
   globalCapabilities: z.array(z.string()),
-  accessVersion: z.string().uuid(),
+  accessVersion: z.guid(),
 });
 
 export const parseCurrentActor = (response: unknown): CurrentActor => {

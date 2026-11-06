@@ -107,13 +107,14 @@ export const createHttpClient = (
     },
   );
 
+  // The response interceptor unwraps data, which Axios's result type cannot express.
   return {
     get: <T>(url: string, options?: RequestOptions) =>
-      client.get<T, T>(url, requestOptions(options)),
+      client.get<T, unknown>(url, requestOptions(options)) as Promise<T>,
     post: <T>(url: string, body?: unknown, options?: RequestOptions) =>
-      client.post<T, T>(url, body, requestOptions(options)),
+      client.post<T, unknown>(url, body, requestOptions(options)) as Promise<T>,
     put: <T>(url: string, body: unknown, options?: RequestOptions) =>
-      client.put<T, T>(url, body, requestOptions(options)),
+      client.put<T, unknown>(url, body, requestOptions(options)) as Promise<T>,
   };
 };
 

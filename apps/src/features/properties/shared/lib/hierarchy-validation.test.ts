@@ -21,7 +21,7 @@ test.each(['vi', 'en'] as const)(
     const t = translatorFor(createAppI18n(language));
     const result = propertyCreateSchema.safeParse(
       { code: '', name: '', address: null, description: null },
-      { errorMap: validationErrorMap(t) },
+      { error: validationErrorMap(t) },
     );
     expect(result.success).toBe(false);
     if (result.success) return;
@@ -35,14 +35,14 @@ test.each(['vi', 'en'] as const)(
         : 'This information is required.',
     );
     const room = roomCreateSchema.parse(validRoom, {
-      errorMap: validationErrorMap(t),
+      error: validationErrorMap(t),
     });
     expect(room.currentRentalAmount).toBe('9223372036854775807');
     expect(room.buildingId).toBeNull();
     expect(room.floorId).toBeNull();
     const invalidRoom = roomCreateSchema.safeParse(
       { ...validRoom, code: '' },
-      { errorMap: validationErrorMap(t) },
+      { error: validationErrorMap(t) },
     );
     expect(invalidRoom.success).toBe(false);
     if (!invalidRoom.success)
@@ -64,7 +64,7 @@ test('custom issues preserve paired location semantics and hide submitted values
         buildingId: '11111111-1111-4111-8111-111111111111',
         floorId: null,
       },
-      { errorMap: validationErrorMap(translatorFor(createAppI18n(language))) },
+      { error: validationErrorMap(translatorFor(createAppI18n(language))) },
     );
     expect(result.success).toBe(false);
     if (result.success) continue;
@@ -92,7 +92,7 @@ test('numeric predicates remain identical under both UI languages', () => {
       floorCreateSchema.safeParse(
         { code: 'F1', name: 'Floor', displayOrder },
         {
-          errorMap: validationErrorMap(translatorFor(createAppI18n(language))),
+          error: validationErrorMap(translatorFor(createAppI18n(language))),
         },
       ),
     );

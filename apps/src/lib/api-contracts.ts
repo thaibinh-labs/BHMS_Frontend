@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const uuidSchema = z.string().uuid();
+export const uuidSchema = z.guid();
 
 export const integerSchema = z
   .union([z.number(), z.string().regex(/^-?\d+$/)])

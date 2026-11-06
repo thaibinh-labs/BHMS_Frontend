@@ -66,7 +66,7 @@ export const accountErrors = (account: AccountDraft): FormErrors => {
 
   if (!result.success)
     for (const issue of result.error.issues) {
-      const key = `profile.${issue.path[0]}`;
+      const key = `profile.${String(issue.path[0])}`;
       if (errors[key]) continue;
       const email = issue.path[0] === 'loginIdentifier';
       errors[key] =
@@ -76,7 +76,7 @@ export const accountErrors = (account: AccountDraft): FormErrors => {
             ? message('users:enterAtMostValueCharacters', {
                 v0: email ? 256 : 200,
               })
-            : issue.code === 'invalid_string'
+            : issue.code === 'invalid_format'
               ? message('users:enterAValidEmailAddressForExampleNameCompanyCom')
               : email
                 ? message('users:enterALoginEmail')

@@ -120,7 +120,7 @@ const branches = z
     }
 
     context.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       message: 'Invalid Structure branches',
     });
 
