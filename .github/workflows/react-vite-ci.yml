@@ -1,6 +1,7 @@
 name: BHMS Frontend CI
 on:
   push:
+    branches: [main]
     paths:
       - 'apps/**'
       - '.github/workflows/**'
@@ -58,6 +59,8 @@ jobs:
   e2e:
     timeout-minutes: 60
     runs-on: ubuntu-latest
+    # Browsers and system packages are preinstalled; keep the tag equal to the locked @playwright/test version.
+    container: mcr.microsoft.com/playwright:v1.59.1-noble
     defaults:
       run:
         working-directory: ./apps
@@ -74,21 +77,6 @@ jobs:
         run: cp .env.example-e2e .env
       - name: Install dependencies
         run: yarn install --frozen-lockfile
-      - name: Read Playwright version
-        id: playwright
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      - name: Install Playwright Chromium
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: yarn playwright install chromium --only-shell --with-deps
-      - name: Install Playwright system dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: yarn playwright install-deps chromium
       - name: Run Playwright tests
         run: yarn test-e2e
       - name: Build Storybook
