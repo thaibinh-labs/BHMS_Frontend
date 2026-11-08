@@ -12,6 +12,7 @@ import { useLocation, useSearchParams } from 'react-router';
 import { PageShell, backToListAction } from '@/components/layouts';
 import { QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
+import { notifyApiError } from '@/components/ui/notifications';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { auditEntry } from '@/config/audit-entry';
 import { getProperty } from '@/features/properties/api/properties';
@@ -25,6 +26,7 @@ import {
 } from '@/features/properties/shared/components/hierarchy-detail-presentation';
 import { PropertyStatus } from '@/features/properties/shared/components/property-status';
 import { PropertyStructureWorkspace } from '@/features/properties/structure/components/property-structure-workspace';
+import { createApiError } from '@/lib/api-error';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { parseRoomPreview } from '@/lib/property-workspace-search';
@@ -84,7 +86,9 @@ export const PropertyDetail = ({ id }: { id: string }) => {
     setOpening(true);
 
     try {
-      const { actor: current, access } = await context.revalidateAuthority();
+      const { actor: current, access } = await context.revalidateAuthority({
+        errorScope: 'caller',
+      });
       const allowed =
         next === 'edit'
           ? access?.effectiveCapabilities.includes('property.manage')
@@ -98,9 +102,13 @@ export const PropertyDetail = ({ id }: { id: string }) => {
         });
         setSnapshot(current);
         setMode(next);
-      }
-    } catch {
-      /* Provider supplies persistent recovery. */
+      } else throw createApiError('forbidden', { status: 403 });
+    } catch (error) {
+      notifyApiError(
+        error,
+        { actorId: actor?.id, resource: `property:${id}` },
+        t,
+      );
     } finally {
       setOpening(false);
     }

@@ -354,3 +354,26 @@ test('closing and reopening a conflicted editor loads the latest revision', asyn
   );
   expect(reopened.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
 });
+
+test('a failed authority check while opening the editor shows an error instead of doing nothing', async () => {
+  await mount(detail());
+  await screen.findByRole('button', { name: 'Thêm thao tác trang' });
+  server.use(
+    http.get('*/api/v1/properties/:propertyId/access', () =>
+      HttpResponse.json({ code: 'unexpected_error' }, { status: 500 }),
+    ),
+  );
+
+  await lifecycleAction('Chỉnh sửa khu trọ');
+
+  await waitFor(() =>
+    expect(
+      useNotifications
+        .getState()
+        .notifications.some((item) => item.type === 'error'),
+    ).toBe(true),
+  );
+  expect(
+    screen.queryByRole('dialog', { name: 'Chỉnh sửa khu trọ' }),
+  ).not.toBeInTheDocument();
+});
