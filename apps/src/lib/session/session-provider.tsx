@@ -3,6 +3,7 @@ import * as React from 'react';
 import { useNotifications } from '@/components/ui/notifications';
 import { api } from '@/lib/api-client';
 import type { CapabilityKey } from '@/lib/capabilities';
+import { clearRememberedProperties } from '@/lib/property-context';
 
 import { createHttpSessionPort } from './http-session-port';
 import type {
@@ -97,6 +98,7 @@ export const SessionProvider = ({
       endLocalSession: (reason) => {
         generation.current += 1;
         setSessionEndReason(reason ?? null);
+        clearRememberedProperties();
         tokenStore.clear();
         setActor(null);
         setStatus('anonymous');
@@ -154,6 +156,7 @@ export const SessionProvider = ({
         try {
           await port.signOut();
         } finally {
+          clearRememberedProperties();
           setActor(null);
           setStatus('anonymous');
         }

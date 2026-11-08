@@ -57,7 +57,7 @@ export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
       <Navigate
         to={
           sessionEndReason === 'password-changed'
-            ? '/login?passwordChanged=1'
+            ? paths.auth.login.getHref()
             : paths.auth.login.getHref(
                 `${location.pathname}${location.search}${location.hash}`,
               )

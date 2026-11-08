@@ -140,7 +140,7 @@ export const OwnPasswordDialog = ({
                 title: t('users:passwordChangedSignInAgain'),
                 resource: 'users:own-password',
               });
-              navigate('/login?passwordChanged=1', { replace: true });
+              navigate('/login', { replace: true });
             };
 
             if (guard) guard.approved(finish);

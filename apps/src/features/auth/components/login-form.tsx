@@ -1,5 +1,4 @@
 import * as React from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
 import * as z from 'zod';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -44,8 +43,6 @@ export const getSafeRedirectTo = (redirectTo: string | null) =>
 export const LoginForm = () => {
   const t = useTranslate();
   const { signIn } = useSession();
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
 
   const [isPending, setIsPending] = React.useState(false);
   const [isRateLimited, setIsRateLimited] = React.useState(false);
@@ -66,10 +63,8 @@ export const LoginForm = () => {
     setIsPending(true);
 
     try {
+      // The login route redirects once the session has an actor.
       await signIn(values);
-      navigate(getSafeRedirectTo(searchParams.get('redirectTo')), {
-        replace: true,
-      });
     } catch (cause) {
       const error = normalizeFeedbackError(cause, t);
       if (error.kind === 'rate-limited') {

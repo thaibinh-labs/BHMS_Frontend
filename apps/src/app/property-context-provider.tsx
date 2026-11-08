@@ -19,6 +19,7 @@ import {
   type AuthorityRevalidationOptions,
   type PropertyContextValue,
   type PropertySelection,
+  rememberedPropertyKey,
 } from '@/lib/property-context';
 import { propertyQueryPolicy, hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
@@ -110,7 +111,7 @@ export const PropertyContextProvider = ({
     staleTime: 0,
   });
 
-  const storageKey = actor ? `bhms.property.${actor.id}` : null;
+  const storageKey = actor ? rememberedPropertyKey(actor.id) : null;
 
   React.useEffect(() => {
     if (management.kind === 'other' || management.kind === 'invalid') return;

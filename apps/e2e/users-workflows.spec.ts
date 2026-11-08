@@ -300,7 +300,7 @@ test('all active accounts can change own password, errors clear secrets, and 204
   await page
     .getByRole('button', { name: 'Xác nhận đổi mật khẩu', exact: true })
     .click();
-  await expect(page).toHaveURL(/\/login\?passwordChanged=1$/);
+  await expect(page).toHaveURL(/\/login$/);
   await expect(
     page.getByText('Đã đổi mật khẩu. Vui lòng đăng nhập lại.'),
   ).toBeVisible();

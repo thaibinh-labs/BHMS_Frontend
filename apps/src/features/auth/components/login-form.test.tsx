@@ -1,9 +1,14 @@
-import { MemoryRouter, useLocation } from 'react-router';
+import {
+  MemoryRouter,
+  Navigate,
+  useLocation,
+  useSearchParams,
+} from 'react-router';
 
 import { Notifications } from '@/components/ui/notifications';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import type { SessionPort } from '@/lib/session/session-contract';
-import { SessionProvider } from '@/lib/session/session-provider';
+import { SessionProvider, useSession } from '@/lib/session/session-provider';
 import { screen, userEvent, view, waitFor } from '@/testing/test-utils';
 
 import { LoginForm, getSafeRedirectTo } from './login-form';
@@ -12,6 +17,17 @@ const LocationDisplay = () => {
   const location = useLocation();
 
   return <output data-testid="location">{location.pathname}</output>;
+};
+
+// Mirrors the login route, which owns the post-sign-in redirect.
+const RedirectWhenSignedIn = () => {
+  const { actor } = useSession();
+  const [searchParams] = useSearchParams();
+  const { pathname } = useLocation();
+
+  return actor && pathname === '/login' ? (
+    <Navigate replace to={getSafeRedirectTo(searchParams.get('redirectTo'))} />
+  ) : null;
 };
 
 const createPort = (overrides: Partial<SessionPort> = {}): SessionPort => ({
@@ -28,6 +44,7 @@ const renderLogin = (port: SessionPort, entry = '/login') =>
       <SessionProvider port={port}>
         <Notifications />
         <LoginForm />
+        <RedirectWhenSignedIn />
         <LocationDisplay />
       </SessionProvider>
     </MemoryRouter>,
@@ -61,7 +78,9 @@ test('signs in through the session port and uses a safe internal redirect', asyn
       expect.any(Function),
     ),
   );
-  expect(screen.getByTestId('location')).toHaveTextContent('/app/properties');
+  await waitFor(() =>
+    expect(screen.getByTestId('location')).toHaveTextContent('/app/properties'),
+  );
 });
 
 test.each([

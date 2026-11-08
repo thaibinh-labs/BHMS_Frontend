@@ -68,3 +68,20 @@ export const usePropertyContext = () => {
 
   return context;
 };
+
+const rememberedPropertyPrefix = 'bhms.property.';
+
+/** sessionStorage key for the Property an actor last opened. */
+export const rememberedPropertyKey = (actorId: string) =>
+  `${rememberedPropertyPrefix}${actorId}`;
+
+/** Forgets every remembered Property, so the next account in this tab starts clean. */
+export const clearRememberedProperties = () => {
+  try {
+    Object.keys(sessionStorage)
+      .filter((key) => key.startsWith(rememberedPropertyPrefix))
+      .forEach((key) => sessionStorage.removeItem(key));
+  } catch {
+    /* Storage is optional. */
+  }
+};
