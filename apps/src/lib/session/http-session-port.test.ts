@@ -6,6 +6,7 @@ import { server } from '@/testing/mocks/server';
 
 import {
   createHttpSessionPort,
+  createTokenRefresher,
   type SessionHttpClient,
 } from './http-session-port';
 import { normalizeBearerTokens, tokenStore } from './token-store';
@@ -84,7 +85,7 @@ test('normalizes login tokens before storage', async () => {
   expect(tokenStore.read()).toEqual(tokens);
 });
 
-test.each(['restore', 'getCurrentActor', 'refresh'] as const)(
+test.each(['restore', 'getCurrentActor'] as const)(
   '%s loads the current actor and access revision',
   async (method) => {
     const revisedActor = {
@@ -113,7 +114,7 @@ const invalidActors = [
   { ...actor, isActive: false },
 ];
 
-test.each(['signIn', 'restore', 'getCurrentActor', 'refresh'] as const)(
+test.each(['signIn', 'restore', 'getCurrentActor'] as const)(
   '%s rejects malformed or inactive actors and clears credentials',
   async (method) => {
     for (const invalidActor of invalidActors) {
@@ -153,12 +154,12 @@ test('invalid login tokens clear old credentials without loading the actor', asy
 test.each(['request failure', 'malformed response'] as const)(
   'refresh clears credentials after %s',
   async (failure) => {
-    const { client, anonymousClient, port } = createClients();
+    const { client, anonymousClient } = createClients();
     tokenStore.write(tokens);
     if (failure === 'request failure')
       vi.mocked(anonymousClient.post).mockRejectedValue({ status: 401 });
     else vi.mocked(anonymousClient.post).mockResolvedValue({});
-    await expect(port.refresh()).resolves.toBeNull();
+    await expect(createTokenRefresher(anonymousClient)()).resolves.toBeNull();
     expect(client.get).not.toHaveBeenCalled();
     expect(tokenStore.read()).toBeNull();
   },
@@ -167,11 +168,11 @@ test.each(['request failure', 'malformed response'] as const)(
 test.each([null, 429, 500, 503])(
   'refresh keeps credentials and reports the failure after status %s',
   async (status) => {
-    const { client, anonymousClient, port } = createClients();
+    const { client, anonymousClient } = createClients();
     tokenStore.write(tokens);
     const failure = { status };
     vi.mocked(anonymousClient.post).mockRejectedValue(failure);
-    await expect(port.refresh()).rejects.toBe(failure);
+    await expect(createTokenRefresher(anonymousClient)()).rejects.toBe(failure);
     expect(client.get).not.toHaveBeenCalled();
     expect(tokenStore.read()).toEqual(tokens);
   },
@@ -196,7 +197,8 @@ test('a transient refresh failure during an HTTP 401 retry keeps credentials', a
 });
 
 test('concurrent refreshes share a single token request and persist rotated tokens', async () => {
-  const { anonymousClient, port } = createClients();
+  const { anonymousClient } = createClients();
+  const refresh = createTokenRefresher(anonymousClient);
   tokenStore.write(tokens);
   const rotatedResponse = {
     ...tokenResponse,
@@ -209,18 +211,21 @@ test('concurrent refreshes share a single token request and persist rotated toke
       resolveRefresh = resolve;
     }),
   );
-  const first = port.refresh();
-  const second = port.refresh();
+  const first = refresh();
+  const second = refresh();
   expect(anonymousClient.post).toHaveBeenCalledTimes(1);
   expect(anonymousClient.post).toHaveBeenCalledWith('/api/v1/users/refresh', {
     refreshToken: tokens.refreshToken,
   });
   resolveRefresh(rotatedResponse);
-  await expect(Promise.all([first, second])).resolves.toEqual([actor, actor]);
+  await expect(Promise.all([first, second])).resolves.toEqual([
+    'rotated-access',
+    'rotated-access',
+  ]);
   expect(tokenStore.read()).toEqual(normalizeBearerTokens(rotatedResponse));
 });
 
-test('the default port and HTTP 401 retry share the same refresh request', async () => {
+test('concurrent HTTP 401 retries share the same refresh request', async () => {
   tokenStore.write(tokens);
   let resolveRefresh!: () => void;
   const refreshStarted = vi.fn();
@@ -246,7 +251,7 @@ test('the default port and HTTP 401 retry share the same refresh request', async
   const port = createHttpSessionPort();
   const currentActor = port.getCurrentActor();
   await vi.waitFor(() => expect(refreshStarted).toHaveBeenCalledTimes(1));
-  const refreshedActor = port.refresh();
+  const refreshedActor = port.getCurrentActor();
   resolveRefresh();
   await expect(Promise.all([currentActor, refreshedActor])).resolves.toEqual([
     actor,
@@ -256,7 +261,7 @@ test('the default port and HTTP 401 retry share the same refresh request', async
 });
 
 test('a pending refresh cannot restore credentials after local password-change cleanup', async () => {
-  const { anonymousClient, client, port } = createClients();
+  const { anonymousClient, client } = createClients();
   tokenStore.write(tokens);
   let resolveRefresh!: (value: unknown) => void;
   vi.mocked(anonymousClient.post).mockReturnValue(
@@ -264,7 +269,7 @@ test('a pending refresh cannot restore credentials after local password-change c
       resolveRefresh = resolve;
     }),
   );
-  const refreshing = port.refresh();
+  const refreshing = createTokenRefresher(anonymousClient)();
   tokenStore.clear();
   resolveRefresh(tokenResponse);
   await expect(refreshing).resolves.toBeNull();
@@ -273,7 +278,7 @@ test('a pending refresh cannot restore credentials after local password-change c
 });
 
 test('failure of an obsolete refresh cannot clear replacement-session credentials', async () => {
-  const { anonymousClient, port } = createClients();
+  const { anonymousClient } = createClients();
   tokenStore.write(tokens);
   let rejectRefresh!: (cause: Error) => void;
   vi.mocked(anonymousClient.post).mockReturnValue(
@@ -281,7 +286,7 @@ test('failure of an obsolete refresh cannot clear replacement-session credential
       rejectRefresh = reject;
     }),
   );
-  const refreshing = port.refresh();
+  const refreshing = createTokenRefresher(anonymousClient)();
   const replacement = { ...tokens, accessToken: 'replacement-session' };
   tokenStore.write(replacement);
   rejectRefresh(new Error('Obsolete refresh failed'));

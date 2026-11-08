@@ -47,7 +47,6 @@ const mount = (
     getCurrentActor: getActor,
     signIn: async () => actor,
     signOut: async () => undefined,
-    refresh: getActor,
   };
   unmountCurrent = view(
     <QueryClientProvider client={client}>

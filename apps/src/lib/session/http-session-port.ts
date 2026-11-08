@@ -29,7 +29,7 @@ const isTransientFailure = (error: unknown) => {
   return status === null || status === 429 || (status ?? 0) >= 500;
 };
 
-const createTokenRefresher = (client: SessionHttpClient) => {
+export const createTokenRefresher = (client: SessionHttpClient) => {
   let refreshInFlight: Promise<string | null> | null = null;
 
   return () => {
@@ -80,12 +80,6 @@ export const createHttpSessionPort = (
   client: SessionHttpClient = api,
   unauthenticatedClient: SessionHttpClient = anonymousApi,
 ): SessionPort => {
-  // The default port and HTTP retry share a single refresh request.
-  const refreshToken =
-    unauthenticatedClient === anonymousApi
-      ? refreshBearerToken
-      : createTokenRefresher(unauthenticatedClient);
-
   const loadCurrentActor = async () => {
     let response: unknown;
 
@@ -142,11 +136,6 @@ export const createHttpSessionPort = (
         if (isCurrent()) tokenStore.clear();
         throw error;
       }
-    },
-    refresh: async () => {
-      const token = await refreshToken();
-
-      return token ? loadCurrentActor() : null;
     },
     signOut: async () => {
       try {

@@ -20,7 +20,6 @@ type SessionState = {
   can: (capability: CapabilityKey) => boolean;
   canAny: (capabilities: readonly CapabilityKey[]) => boolean;
   signIn: (input: SignInInput) => Promise<CurrentActor>;
-  refresh: () => Promise<void>;
   revalidateActor: () => Promise<CurrentActor | null>;
   signOut: () => Promise<void>;
   endLocalSession: (reason?: 'password-changed') => void;
@@ -119,25 +118,6 @@ export const SessionProvider = ({
           return signedInActor;
         } catch (error) {
           if (generation.current === requestGeneration) {
-            setActor(null);
-            setStatus('anonymous');
-          }
-
-          throw error;
-        }
-      },
-      refresh: async () => {
-        const requestGeneration = generation.current;
-
-        try {
-          const refreshedActor = await port.refresh();
-          if (generation.current !== requestGeneration) return;
-          setActor(refreshedActor);
-          setStatus(refreshedActor ? 'authenticated' : 'anonymous');
-        } catch (error) {
-          if (generation.current !== requestGeneration) throw error;
-
-          if (!tokenStore.read()) {
             setActor(null);
             setStatus('anonymous');
           }

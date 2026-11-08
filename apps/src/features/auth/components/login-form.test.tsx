@@ -17,7 +17,6 @@ const LocationDisplay = () => {
 const createPort = (overrides: Partial<SessionPort> = {}): SessionPort => ({
   restore: vi.fn().mockResolvedValue(null),
   signIn: vi.fn().mockResolvedValue(fixtureActors.Owner),
-  refresh: vi.fn().mockResolvedValue(null),
   signOut: vi.fn().mockResolvedValue(undefined),
   getCurrentActor: vi.fn().mockResolvedValue(null),
   ...overrides,

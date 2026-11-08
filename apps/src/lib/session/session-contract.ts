@@ -42,7 +42,6 @@ export interface SessionPort {
   restore(): Promise<CurrentActor | null>;
   /** Stores the session only while `isCurrent` still returns true. */
   signIn(input: SignInInput, isCurrent?: () => boolean): Promise<CurrentActor>;
-  refresh(): Promise<CurrentActor | null>;
   signOut(): Promise<void>;
   getCurrentActor(): Promise<CurrentActor | null>;
 }
