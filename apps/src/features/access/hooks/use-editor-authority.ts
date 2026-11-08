@@ -4,7 +4,7 @@ import {
   normalizeFeedbackError,
   notifyApiError,
 } from '@/components/ui/notifications';
-import type { ApiError } from '@/lib/api-error';
+import { createApiError, type ApiError } from '@/lib/api-error';
 import { useTranslate } from '@/lib/i18n/instance';
 import type { CurrentActor } from '@/lib/session/session-contract';
 
@@ -33,12 +33,10 @@ export const useEditorAuthority = (
     const currentScope = latest.current;
 
     const deny = () => {
-      throw {
-        kind: 'forbidden',
+      throw createApiError('forbidden', {
         status: 403,
         title: currentTranslate.current('common:actionNotPermitted'),
-        fieldErrors: {},
-      } satisfies ApiError;
+      });
     };
 
     const unchanged = (actor: CurrentActor | null) =>

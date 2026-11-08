@@ -4,7 +4,7 @@ import { useFieldArray, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { uuidSchema } from '@/lib/api-contracts';
-import type { ApiError } from '@/lib/api-error';
+import { createApiError, type ApiError } from '@/lib/api-error';
 import { useRHFFormChanges } from '@/lib/form-changes';
 import {
   handleSubmitWithFeedback,
@@ -146,7 +146,12 @@ export const useUserAccessEditor = ({
 
       // Validate every assignment, including untouched rows, using its own Property roles.
       for (const assignment of input.assignments) {
-        const roles = await accessApi.roles(assignment.propertyId);
+        // Cached per Property, so rows sharing a Property cost one request.
+        const roles = await client.fetchQuery({
+          queryKey: accessKeys.roles(scope.actor, assignment.propertyId),
+          queryFn: ({ signal }) =>
+            accessApi.roles(assignment.propertyId, signal),
+        });
         const role = roles.find((item) => item.id === assignment.roleId);
         const problem = membershipProblem(
           role,
@@ -155,12 +160,11 @@ export const useUserAccessEditor = ({
           true,
         );
         if (problem)
-          throw {
-            kind: 'validation',
+          throw createApiError('validation', {
             status: 400,
             title: t('common:invalidInformation'),
             fieldErrors: { assignments: [t(problem)] },
-          } as ApiError;
+          });
       }
 
       return accessApi.writeUser(initial.userId, input);

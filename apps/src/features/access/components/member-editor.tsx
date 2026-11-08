@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { uuidSchema } from '@/lib/api-contracts';
-import type { ApiError } from '@/lib/api-error';
+import { createApiError, type ApiError } from '@/lib/api-error';
 import {
   handleSubmitWithFeedback,
   reportInvalidForm,
@@ -132,12 +132,11 @@ const MemberForm = ({
           fresh.global,
         );
         if (problem)
-          throw {
-            kind: 'validation',
+          throw createApiError('validation', {
             status: 400,
             title: t('common:invalidInformation'),
             fieldErrors: { roleId: [t(problem)] },
-          } as ApiError;
+          });
       }
 
       return accessApi.writeMember(scope.propertyId!, userId, input);
