@@ -227,5 +227,7 @@
   "valueSelectedItems_other": "{{count}} selected items",
   "valueSelectedItems_one": "{{count}} selected item",
   "referenceValue": "Reference: {{v0}}",
-  "pageValue": "Page <0>{{v0}}</0>"
+  "pageValue": "Page <0>{{v0}}</0>",
+  "propertyValue": "Property {{v0}}",
+  "pageNumber": "Page {{v0}}"
 }

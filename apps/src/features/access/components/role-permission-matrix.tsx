@@ -150,8 +150,7 @@ export const RolePermissionMatrix = ({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm text-muted-foreground" aria-live="polite">
-            {filteredCount}
-            {' ' + t('access:capabilities')}
+            {t('access:capabilitiesCount', { v0: filteredCount })}
           </span>
           <label
             htmlFor="role-show-codes"

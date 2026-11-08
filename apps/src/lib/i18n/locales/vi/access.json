@@ -113,5 +113,7 @@
   "theResultingPermissionsExceedYourPermissionsAtThisProperty": "Quyền sau khi lưu vượt quá quyền của bạn tại khu trọ này.",
   "eachCapabilityCanOnlyBeSelectedOnce": "Mỗi quyền chỉ được chọn một lần.",
   "someCapabilitiesAreUnrecognizedSynchronizeTheCapabilityCatalogBeforeSaving": "Có quyền chưa được nhận diện. Cần đồng bộ danh mục quyền trước khi lưu.",
-  "onlyValidPropertyLevelCapabilitiesMayBeSelected": "Chỉ được chọn quyền vận hành hợp lệ trong khu trọ."
+  "onlyValidPropertyLevelCapabilitiesMayBeSelected": "Chỉ được chọn quyền vận hành hợp lệ trong khu trọ.",
+  "memberWillLoseAccess": "Người dùng <0>{{v0}}</0> sẽ mất vai trò và toàn bộ quyền bổ sung tại khu trọ này. Quyền tại khu trọ khác được giữ nguyên.",
+  "capabilitiesCount": "{{v0}} quyền"
 }

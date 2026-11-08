@@ -113,5 +113,7 @@
   "theResultingPermissionsExceedYourPermissionsAtThisProperty": "The resulting permissions exceed your permissions at this property.",
   "eachCapabilityCanOnlyBeSelectedOnce": "Each capability can only be selected once.",
   "someCapabilitiesAreUnrecognizedSynchronizeTheCapabilityCatalogBeforeSaving": "Some capabilities are unrecognized. Synchronize the capability catalog before saving.",
-  "onlyValidPropertyLevelCapabilitiesMayBeSelected": "Only valid property-level capabilities may be selected."
+  "onlyValidPropertyLevelCapabilitiesMayBeSelected": "Only valid property-level capabilities may be selected.",
+  "memberWillLoseAccess": "User <0>{{v0}}</0> will lose their role and all extra capabilities at this property. Access at other properties is preserved.",
+  "capabilitiesCount": "{{v0}} capabilities"
 }

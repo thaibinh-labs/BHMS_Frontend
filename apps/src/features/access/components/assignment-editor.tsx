@@ -64,8 +64,7 @@ export const AssignmentEditor = ({
       className="relative min-w-0 rounded-card border p-card"
     >
       <legend className="max-w-full px-1 text-sm font-medium [overflow-wrap:anywhere]">
-        {t('common:property') + ' '}
-        {index + 1}
+        {t('common:propertyValue', { v0: index + 1 })}
       </legend>
       <div className="absolute right-4 top-0">
         <Button

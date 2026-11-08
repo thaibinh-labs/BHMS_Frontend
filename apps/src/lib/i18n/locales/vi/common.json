@@ -225,5 +225,7 @@
   "valueRecords_other": "{{count}} bản ghi",
   "valueSelectedItems_other": "{{count}} mục đã chọn",
   "referenceValue": "Mã tham chiếu: {{v0}}",
-  "pageValue": "Trang <0>{{v0}}</0>"
+  "pageValue": "Trang <0>{{v0}}</0>",
+  "propertyValue": "Khu trọ {{v0}}",
+  "pageNumber": "Trang {{v0}}"
 }

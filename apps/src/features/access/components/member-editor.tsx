@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { UserMinus } from 'lucide-react';
 import * as React from 'react';
 import { useForm } from 'react-hook-form';
+import { Trans } from 'react-i18next';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { z } from 'zod';
 
@@ -443,11 +444,12 @@ const MemberForm = ({
             v0: scope.context.property?.name ?? t('common:property2'),
           })}
           description={
-            <>
-              {t('common:users') + ' '}
-              <span className="break-all">{userId}</span>
-              {' ' + t('access:willLoseTheirRoleAndAllExtraCapabilitiesAtThis')}
-            </>
+            <Trans
+              ns="access"
+              i18nKey="memberWillLoseAccess"
+              values={{ v0: userId }}
+              components={[<span key="user" className="break-all" />]}
+            />
           }
           onCancel={() => setConfirmation(null)}
           onConfirm={() => {
