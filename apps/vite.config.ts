@@ -63,8 +63,8 @@ export default defineConfig({
           "default-src 'self'",
           "script-src 'self'",
           // UI libraries inject style elements at runtime.
-          "style-src 'self' 'unsafe-inline' https://rsms.me",
-          "font-src 'self' https://rsms.me",
+          "style-src 'self' 'unsafe-inline'",
+          "font-src 'self'",
           "img-src 'self' data:",
           `connect-src 'self' ${new URL(apiUrl).origin}`,
           "object-src 'none'",

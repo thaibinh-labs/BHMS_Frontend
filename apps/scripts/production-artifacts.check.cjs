@@ -15,6 +15,12 @@ const csp = fs
 
 assert.ok(csp, 'index.html needs a Content Security Policy.');
 assert.match(csp, /script-src 'self'(;|$)/, 'Only own scripts may run.');
+assert.doesNotMatch(csp, /rsms\.me/, 'Fonts are self-hosted.');
+assert.doesNotMatch(
+  fs.readFileSync(path.join(root, 'index.html'), 'utf8'),
+  /(?:src|href)="https?:\/\//,
+  'index.html must not load third-party resources.',
+);
 
 const hostConfigPath = path.join(root, 'staticwebapp.config.json');
 assert.ok(

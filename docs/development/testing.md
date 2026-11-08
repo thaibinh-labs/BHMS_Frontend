@@ -46,9 +46,8 @@ yarn playwright test --config playwright.storybook.config.ts --reporter=line
 
 Use unused ports to preserve existing servers. Mock browsers use Vite development
 mode/MSW; Storybook serves its separate build. Neither validates a production API.
-Mock browser specs share e2e/mock-test.ts, which blocks the external rsms.me font
-provider. Layout/focus checks therefore use fallback fonts and cannot certify
-production Inter font rendering or font-network performance.
+The Inter font is self-hosted (`@fontsource-variable/inter`), so browser checks
+render the production font without a third-party request.
 Synchronize controlled tabs/debounced URLs before subsequent commands; do not
 replace assertions with sleeps or force-click overlays.
 

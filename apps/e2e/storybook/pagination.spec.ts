@@ -5,7 +5,6 @@ for (const width of [375, 1280]) {
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.route('https://rsms.me/**', (route) => route.abort());
     await page.goto(
       '/iframe.html?id=data-display-datatable--pagination-boundaries&viewMode=story',
     );

@@ -51,7 +51,6 @@ export const test = base.extend<{
         context.serviceWorkers()[0] ??
         (await context.waitForEvent('serviceworker'));
       const page = await context.newPage();
-      await page.route('https://rsms.me/**', (route) => route.abort());
       await page.addInitScript(() => {
         if (!localStorage.getItem('bhms.ui.language'))
           localStorage.setItem('bhms.ui.language', 'vi');

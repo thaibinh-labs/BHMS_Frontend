@@ -4,6 +4,9 @@ import { I18nextProvider } from 'react-i18next';
 
 import { appI18n, initializeLanguage } from '@/lib/i18n/instance';
 
+// Self-hosted Inter: no third-party font request, so the CSP stays first-party.
+import '@fontsource-variable/inter';
+
 import './index.css';
 import { App } from './app';
 

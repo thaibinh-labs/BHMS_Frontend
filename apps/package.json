@@ -29,6 +29,7 @@
     "format:write": "prettier --config .prettierrc --write \"src/**/*.{ts,tsx,css,json}\" \"e2e/**/*.{ts,tsx}\" \".storybook/**/*.{ts,tsx,json}\" \".vscode/*.json\" \"*.{ts,cjs,json}\" \"scripts/**/*.cjs\" \"generators/**/*.cjs\" .prettierrc ../package.json \"../.github/workflows/*.{yml,yaml}\""
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5",
     "@hookform/resolvers": "^5.0.0",
     "@ncdai/react-wheel-picker": "1.2.3",
     "@radix-ui/react-alert-dialog": "1.1.23",
