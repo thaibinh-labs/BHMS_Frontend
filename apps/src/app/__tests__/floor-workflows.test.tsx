@@ -18,7 +18,13 @@ import {
 } from '@/testing/mocks/access-fixtures';
 import { resetMockSession } from '@/testing/mocks/handlers';
 import { server } from '@/testing/mocks/server';
-import { render, screen, userEvent, waitFor } from '@/testing/test-utils';
+import {
+  choosePageAction,
+  render,
+  screen,
+  userEvent,
+  waitFor,
+} from '@/testing/test-utils';
 
 const NativeRequest = globalThis.Request;
 
@@ -96,10 +102,7 @@ const openAction = async (name: string) => {
 
   if (direct) await userEvent.click(direct);
   else {
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Thêm thao tác trang' }),
-    );
-    await userEvent.click(await screen.findByRole('menuitem', { name }));
+    await choosePageAction(name);
   }
 };
 
