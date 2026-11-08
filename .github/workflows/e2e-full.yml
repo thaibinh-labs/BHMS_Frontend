@@ -1,0 +1,72 @@
+name: BHMS Frontend full e2e
+# Every e2e test plus the Storybook browser checks. Runs after merge, nightly,
+# on demand, and on PRs labelled `full-e2e`.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/**'
+      - '.github/**'
+      - 'package.json'
+      - '.node-version'
+  pull_request:
+    types: [labeled, synchronize, reopened]
+  schedule:
+    - cron: '0 19 * * *' # 02:00 in Vietnam (UTC+7)
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: ./apps
+jobs:
+  e2e:
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-e2e')
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.59.1-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          env-file: .env.example-e2e
+      - name: Run e2e tests (shard ${{ matrix.shard }}/4)
+        run: yarn test-e2e --shard=${{ matrix.shard }}/4
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-${{ matrix.shard }}
+          path: |
+            apps/playwright-report/
+            apps/test-results/
+          retention-days: 14
+
+  storybook:
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-e2e')
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.59.1-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          env-file: .env.example-e2e
+      - name: Build Storybook
+        run: yarn build-storybook
+      - name: Run Storybook browser checks
+        run: yarn playwright test --config playwright.storybook.config.ts
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: storybook-report
+          path: |
+            apps/playwright-report/
+            apps/test-results/
+          retention-days: 14

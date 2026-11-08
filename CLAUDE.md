@@ -27,7 +27,7 @@ yarn build
 yarn check-production
 ```
 
-CI also runs `yarn format:check`, Storybook build and Playwright.
+PR CI also runs `yarn format:check`, unit tests in 3 shards and the `@smoke` Playwright tests. Every e2e test and the Storybook browser checks run in `e2e-full.yml` after merge to `main`, nightly, on demand, or on a PR labelled `full-e2e`. Tag a test `@smoke` only when it covers a critical flow not already in the smoke set; use `smokeAt(width, 1440)` from `e2e/mock-test.ts` for viewport loops.
 
 Single tests:
 

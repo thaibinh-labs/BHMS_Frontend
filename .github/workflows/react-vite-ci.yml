@@ -1,84 +1,81 @@
 name: BHMS Frontend CI
+# Fast feedback for every PR. The full e2e and Storybook suites run in e2e-full.yml.
 on:
   push:
+    branches: [main]
     paths:
       - 'apps/**'
-      - '.github/workflows/**'
+      - '.github/**'
       - 'package.json'
       - '.node-version'
       - 'docs/integration/contracts/**'
   pull_request:
     paths:
       - 'apps/**'
-      - '.github/workflows/**'
+      - '.github/**'
       - 'package.json'
       - '.node-version'
       - 'docs/integration/contracts/**'
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: ./apps
 jobs:
-  all-cli-checks:
+  static:
+    timeout-minutes: 15
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./apps
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .node-version
-      - name: Install Yarn
-        run: npm install --global yarn@1.22.22
-      - name: Set environment variables
-        run: cp .env.example .env
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
+      - uses: ./.github/actions/setup
       - name: Check types
         run: yarn check-types
       - name: Check formatting
         run: yarn format:check
-      - name: Enforce BHMS dependency boundaries
+      - name: Lint and enforce dependency boundaries
         run: yarn lint
       - name: Verify boundary enforcement
         run: yarn check-boundaries
       - name: Verify component generator
         run: yarn check-generator
-      - name: Run tests
-        run: yarn test:ci
       - name: Build application
         run: yarn build
       - name: Verify production artifacts
         run: yarn check-production
-      - name: Build Storybook
-        run: yarn build-storybook
-  e2e:
-    timeout-minutes: 60
+
+  unit:
+    timeout-minutes: 15
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./apps
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/setup
+      - name: Run unit tests (shard ${{ matrix.shard }}/3)
+        run: yarn test:ci --shard=${{ matrix.shard }}/3
+
+  e2e-smoke:
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    # Browsers and system packages are preinstalled; keep the tag equal to the locked @playwright/test version.
+    container: mcr.microsoft.com/playwright:v1.59.1-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
         with:
-          node-version-file: .node-version
-      - name: Install Yarn
-        run: npm install --global yarn@1.22.22
-      - name: Set environment variables
-        run: cp .env.example-e2e .env
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
-      - name: Install Playwright Chromium
-        run: yarn playwright install chromium --with-deps
-      - name: Run Playwright tests
-        run: yarn test-e2e
-      - name: Build Storybook
-        run: yarn build-storybook
-      - name: Run Storybook browser checks
-        run: yarn playwright test --config playwright.storybook.config.ts
+          env-file: .env.example-e2e
+      - name: Run smoke e2e tests
+        run: yarn test-e2e --grep @smoke
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: failure()
         with:
-          name: playwright-report
+          name: playwright-smoke-report
           path: |
             apps/playwright-report/
             apps/test-results/
-          retention-days: 30
+          retention-days: 14

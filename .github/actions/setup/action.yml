@@ -1,0 +1,25 @@
+name: Set up frontend
+description: Install Node, Yarn and the app dependencies with a warm cache.
+inputs:
+  env-file:
+    description: Example env file copied to apps/.env
+    default: .env.example
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version-file: .node-version
+        cache: yarn
+        cache-dependency-path: apps/yarn.lock
+    - name: Install Yarn
+      shell: bash
+      run: npm install --global yarn@1.22.22
+    - name: Set environment variables
+      shell: bash
+      working-directory: ./apps
+      run: cp ${{ inputs.env-file }} .env
+    - name: Install dependencies
+      shell: bash
+      working-directory: ./apps
+      run: yarn install --frozen-lockfile
