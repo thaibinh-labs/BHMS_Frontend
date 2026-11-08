@@ -118,17 +118,28 @@ export const createHttpSessionPort = (
       return loadCurrentActor();
     },
     getCurrentActor: loadCurrentActor,
-    signIn: async (input: SignInInput) => {
+    signIn: async (input: SignInInput, isCurrent = () => true) => {
       try {
-        const response = await unauthenticatedClient.post<unknown>(
-          apiRoutes.session.login,
-          input,
+        const tokens = normalizeBearerTokens(
+          await unauthenticatedClient.post<unknown>(
+            apiRoutes.session.login,
+            input,
+          ),
         );
-        tokenStore.write(normalizeBearerTokens(response));
+        // Load the actor with the new token directly, so a slower overlapping
+        // sign-in never overwrites the stored session of a newer one.
+        const actor = parseCurrentActor(
+          await unauthenticatedClient.get<unknown>(
+            apiRoutes.session.currentUser,
+            { headers: { Authorization: `Bearer ${tokens.accessToken}` } },
+          ),
+        );
+        if (!isCurrent()) throw new Error('Session changed.');
+        tokenStore.write(tokens);
 
-        return await loadCurrentActor();
+        return actor;
       } catch (error) {
-        tokenStore.clear();
+        if (isCurrent()) tokenStore.clear();
         throw error;
       }
     },

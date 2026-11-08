@@ -38,7 +38,8 @@ export type SignInInput = {
  */
 export interface SessionPort {
   restore(): Promise<CurrentActor | null>;
-  signIn(input: SignInInput): Promise<CurrentActor>;
+  /** Stores the session only while `isCurrent` still returns true. */
+  signIn(input: SignInInput, isCurrent?: () => boolean): Promise<CurrentActor>;
   refresh(): Promise<CurrentActor | null>;
   signOut(): Promise<void>;
   getCurrentActor(): Promise<CurrentActor | null>;

@@ -27,7 +27,7 @@ test('signs in with backend credentials, stores tokens, then loads the actor', a
     post: vi.fn(),
   };
   const anonymousClient: SessionHttpClient = {
-    get: vi.fn(),
+    get: vi.fn().mockResolvedValue(actor),
     post: vi.fn().mockResolvedValue(tokens),
   };
   const port = createHttpSessionPort(client, anonymousClient);
@@ -40,7 +40,10 @@ test('signs in with backend credentials, stores tokens, then loads the actor', a
     email: 'owner@local',
     password: 'demo',
   });
-  expect(client.get).toHaveBeenCalledWith('/api/v1/users/me');
+  expect(anonymousClient.get).toHaveBeenCalledWith('/api/v1/users/me', {
+    headers: { Authorization: 'Bearer access-token' },
+  });
+  expect(client.get).not.toHaveBeenCalled();
   expect(tokenStore.read()).toEqual(tokens);
 });
 
@@ -64,7 +67,7 @@ const createClients = (response: unknown = actor) => {
     post: vi.fn().mockResolvedValue(undefined),
   };
   const anonymousClient: SessionHttpClient = {
-    get: vi.fn(),
+    get: vi.fn().mockResolvedValue(response),
     post: vi.fn().mockResolvedValue(tokenResponse),
   };
 
@@ -143,6 +146,7 @@ test('invalid login tokens clear old credentials without loading the actor', asy
     'Invalid bearer token response.',
   );
   expect(client.get).not.toHaveBeenCalled();
+  expect(anonymousClient.get).not.toHaveBeenCalled();
   expect(tokenStore.read()).toBeNull();
 });
 
@@ -298,3 +302,14 @@ test.each([false, true])(
     expect(tokenStore.read()).toBeNull();
   },
 );
+
+test('T5: an older sign-in that finishes last leaves the newer session stored', async () => {
+  const newer = { ...tokens, accessToken: 'newer-token' };
+  const { port } = createClients();
+  tokenStore.write(newer);
+
+  await expect(port.signIn(input, () => false)).rejects.toThrow(
+    'Session changed.',
+  );
+  expect(tokenStore.read()).toEqual(newer);
+});

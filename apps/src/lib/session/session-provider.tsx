@@ -106,7 +106,10 @@ export const SessionProvider = ({
         const requestGeneration = ++generation.current;
 
         try {
-          const signedInActor = await port.signIn(input);
+          const signedInActor = await port.signIn(
+            input,
+            () => generation.current === requestGeneration,
+          );
           if (generation.current !== requestGeneration)
             throw new Error('Session changed.');
           setActor(signedInActor);

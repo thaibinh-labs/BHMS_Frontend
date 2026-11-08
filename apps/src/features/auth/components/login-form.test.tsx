@@ -57,10 +57,10 @@ test('signs in through the session port and uses a safe internal redirect', asyn
   await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
 
   await waitFor(() =>
-    expect(port.signIn).toHaveBeenCalledWith({
-      email: 'owner@local',
-      password: 'demo',
-    }),
+    expect(port.signIn).toHaveBeenCalledWith(
+      { email: 'owner@local', password: 'demo' },
+      expect.any(Function),
+    ),
   );
   expect(screen.getByTestId('location')).toHaveTextContent('/app/properties');
 });
