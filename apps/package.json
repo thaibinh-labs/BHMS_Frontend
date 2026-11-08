@@ -23,8 +23,8 @@
     "check-production": "node scripts/production-artifacts.check.cjs",
     "check-types:app": "tsc --project tsconfig.json --pretty --noEmit",
     "check-types:tooling": "tsc --project tsconfig.tooling.json --pretty --noEmit",
-    "lint:app": "eslint src --ignore-path .gitignore",
-    "lint:tooling": "eslint e2e .storybook *.ts *.cjs scripts generators --ext .ts,.tsx,.cjs --ignore-path .gitignore",
+    "lint:app": "eslint src --ignore-path .gitignore --max-warnings 0",
+    "lint:tooling": "eslint e2e .storybook *.ts *.cjs scripts generators --ext .ts,.tsx,.cjs --ignore-path .gitignore --max-warnings 0",
     "format:check": "prettier --config .prettierrc --check \"src/**/*.{ts,tsx,css,json}\" \"e2e/**/*.{ts,tsx}\" \".storybook/**/*.{ts,tsx,json}\" \".vscode/*.json\" \"*.{ts,cjs,json}\" \"scripts/**/*.cjs\" \"generators/**/*.cjs\" .prettierrc ../package.json \"../.github/workflows/*.{yml,yaml}\"",
     "format:write": "prettier --config .prettierrc --write \"src/**/*.{ts,tsx,css,json}\" \"e2e/**/*.{ts,tsx}\" \".storybook/**/*.{ts,tsx,json}\" \".vscode/*.json\" \"*.{ts,cjs,json}\" \"scripts/**/*.cjs\" \"generators/**/*.cjs\" .prettierrc ../package.json \"../.github/workflows/*.{yml,yaml}\""
   },

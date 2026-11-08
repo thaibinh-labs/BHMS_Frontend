@@ -1,3 +1,5 @@
+import type { Locator } from '@playwright/test';
+
 import { expect, test } from './mock-test';
 import {
   prepareRoomWorkspace,
@@ -373,6 +375,17 @@ for (const width of [375, 768, 1440]) {
   });
 }
 
+// Mobile stacks Room code and type; wider layouts put them side by side.
+const expectRoomFieldLayout = (codeY: number, typeY: number, width: number) => {
+  if (width === 375) expect(typeY).toBeGreaterThan(codeY);
+  else expect(typeY).toBeCloseTo(codeY, 0);
+};
+
+const expectWideRoomDialog = async (dialog: Locator, width: number) => {
+  if (width !== 1440) return;
+  expect((await dialog.boundingBox())!.width).toBeGreaterThan(768);
+};
+
 for (const width of [375, 768, 1440]) {
   test(`Room creation layout, validation and scrolling at ${width}px`, async ({
     page,
@@ -403,10 +416,8 @@ for (const width of [375, 768, 1440]) {
     const type = await dialog
       .getByLabel('Loại phòng', { exact: true })
       .boundingBox();
-    if (width === 375) expect(type!.y).toBeGreaterThan(code!.y);
-    else expect(type!.y).toBeCloseTo(code!.y, 0);
-    if (width === 1440)
-      expect((await dialog.boundingBox())!.width).toBeGreaterThan(768);
+    expectRoomFieldLayout(code!.y, type!.y, width);
+    await expectWideRoomDialog(dialog, width);
     await expect(
       dialog.getByRole('button', { name: 'Hủy', exact: true }),
     ).toBeInViewport();

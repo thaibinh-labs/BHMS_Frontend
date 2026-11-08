@@ -6,6 +6,15 @@ import {
   roomFloorId,
 } from './room-phase3-fixtures';
 
+// Only the widest layout fits every filter on one row.
+const expectFiltersOnOneRow = (
+  boxes: ({ y: number } | null)[],
+  width: number,
+) => {
+  if (width !== 1440) return;
+  for (const box of boxes) expect(box!.y).toBeCloseTo(boxes[0]!.y, 0);
+};
+
 for (const width of [375, 768, 1440]) {
   test(`full-width dropdown filters, chips and history at ${width}px`, async ({
     page,
@@ -81,8 +90,7 @@ for (const width of [375, 768, 1440]) {
         page.getByLabel('Loại phòng', { exact: true }),
       ].map((node) => node.boundingBox()),
     );
-    if (width === 1440)
-      for (const box of boxes) expect(box!.y).toBeCloseTo(boxes[0]!.y, 0);
+    expectFiltersOnOneRow(boxes, width);
     await expectNoRoomOverflow(page);
     await page.screenshot({
       path: info.outputPath(`rooms-fullwidth-${width}.png`),

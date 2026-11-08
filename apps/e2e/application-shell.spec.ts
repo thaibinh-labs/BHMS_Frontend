@@ -36,6 +36,35 @@ const signIn = async (page: Page, account = 'owner') => {
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
 };
 
+// Wide layouts collapse the sidebar in place; narrow ones open it as a drawer.
+const checkNavigationControls = async (page: Page, width: number) => {
+  if (width >= 1024) {
+    await page
+      .getByRole('button', { name: 'Thu gọn thanh điều hướng' })
+      .click();
+    await expect(
+      page.getByRole('button', { name: 'Mở rộng thanh điều hướng' }),
+    ).toBeVisible();
+    await expect(
+      page.getByLabel('Điều hướng ứng dụng', { exact: true }),
+    ).toHaveCSS('width', '72px');
+    await page
+      .getByRole('button', { name: 'Mở rộng thanh điều hướng' })
+      .click();
+    await expect(
+      page.getByLabel('Điều hướng ứng dụng', { exact: true }),
+    ).toHaveCSS('width', '240px');
+  } else {
+    await page.getByRole('button', { name: 'Mở điều hướng' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'Mở điều hướng' }),
+    ).toBeFocused();
+  }
+};
+
 test.describe('Mock access and application shell', () => {
   test(
     'redirects an anonymous visitor through login and into the requested module',
@@ -200,31 +229,7 @@ test.describe('Mock access and application shell', () => {
           ),
         ).toBe(true);
 
-        if (width >= 1024) {
-          await page
-            .getByRole('button', { name: 'Thu gọn thanh điều hướng' })
-            .click();
-          await expect(
-            page.getByRole('button', { name: 'Mở rộng thanh điều hướng' }),
-          ).toBeVisible();
-          await expect(
-            page.getByLabel('Điều hướng ứng dụng', { exact: true }),
-          ).toHaveCSS('width', '72px');
-          await page
-            .getByRole('button', { name: 'Mở rộng thanh điều hướng' })
-            .click();
-          await expect(
-            page.getByLabel('Điều hướng ứng dụng', { exact: true }),
-          ).toHaveCSS('width', '240px');
-        } else {
-          await page.getByRole('button', { name: 'Mở điều hướng' }).click();
-          await expect(page.getByRole('dialog')).toBeVisible();
-          await page.keyboard.press('Escape');
-          await expect(page.getByRole('dialog')).toHaveCount(0);
-          await expect(
-            page.getByRole('button', { name: 'Mở điều hướng' }),
-          ).toBeFocused();
-        }
+        await checkNavigationControls(page, width);
 
         await page.screenshot({
           path: testInfo.outputPath(`shell-${width}.png`),

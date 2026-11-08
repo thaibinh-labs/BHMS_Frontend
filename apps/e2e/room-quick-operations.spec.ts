@@ -1,4 +1,6 @@
-import { expect, smokeAt, test } from './mock-test';
+import type { Locator } from '@playwright/test';
+
+import { expect, smokeAt, test, type Page } from './mock-test';
 import {
   prepareRoomWorkspace,
   expectNoRoomOverflow,
@@ -38,6 +40,28 @@ for (const width of [375, 1440]) {
   });
 }
 
+// Wide tables show quick view as one icon-only button with a tooltip.
+const checkWideQuickAction = async (
+  page: Page,
+  quick: Locator,
+  width: number,
+) => {
+  if (width < 1024) return;
+  const actions = page
+    .getByRole('row')
+    .filter({ has: quick })
+    .getByRole('cell')
+    .last();
+  await expect(actions.getByRole('button')).toHaveCount(1);
+  await expect(actions.getByRole('link')).toHaveCount(0);
+  await expect(quick).toHaveText('');
+  await expect(quick.locator('svg')).toHaveCount(1);
+  await quick.hover();
+  await expect(
+    page.getByRole('tooltip', { name: 'Xem nhanh', exact: true }),
+  ).toBeVisible();
+};
+
 for (const width of [375, 768, 1024, 1440]) {
   test(
     `preview, embedded edit, lifecycle and focus return at ${width}px`,
@@ -50,21 +74,7 @@ for (const width of [375, 768, 1024, 1440]) {
       });
       const background = page.url();
 
-      if (width >= 1024) {
-        const actions = page
-          .getByRole('row')
-          .filter({ has: quick })
-          .getByRole('cell')
-          .last();
-        await expect(actions.getByRole('button')).toHaveCount(1);
-        await expect(actions.getByRole('link')).toHaveCount(0);
-        await expect(quick).toHaveText('');
-        await expect(quick.locator('svg')).toHaveCount(1);
-        await quick.hover();
-        await expect(
-          page.getByRole('tooltip', { name: 'Xem nhanh', exact: true }),
-        ).toBeVisible();
-      }
+      await checkWideQuickAction(page, quick, width);
 
       await quick.click();
       await expect(page).toHaveURL(
