@@ -16,6 +16,8 @@ test(
   'Owner replacement preserves untouched Property assignment and loaded revision',
   { tag: '@smoke' },
   async ({ page }) => {
+    // A controlled clock lets the test pass the notification timeout without sleeping.
+    await page.clock.install();
     await signIn(page, `/app/access/users/${manager}?scope=all`);
     await expect(
       page.getByRole('button', { name: 'Lưu thay đổi' }),
@@ -53,7 +55,7 @@ test(
       .toBeLessThan(initialWidth);
     await toast.hover();
     await page.screenshot({ path: 'test-results/notification-desktop.png' });
-    await page.waitForTimeout(3_100);
+    await page.clock.runFor(3_100);
     await expect(toast).toBeVisible();
     await page.mouse.move(0, 0);
     await expect(toast).toHaveCount(0, { timeout: 4_000 });
@@ -65,6 +67,7 @@ for (const width of [375, 1280]) {
     page,
   }) => {
     await page.setViewportSize({ width, height: 800 });
+    await page.clock.install();
     await page.route('**/api/v1/users/login', (route) =>
       route.fulfill({
         status: 401,
@@ -99,7 +102,7 @@ for (const width of [375, 1280]) {
     await page.bringToFront();
     await close.focus();
     await expect(close).toBeFocused();
-    await page.waitForTimeout(3_100);
+    await page.clock.runFor(3_100);
     await expect(close).toBeFocused();
     await page.screenshot({
       path: `test-results/notification-login-${width}.png`,
@@ -265,9 +268,34 @@ test('keyboard context switch from dirty detail returns to list and removes targ
   ).toBeVisible();
 });
 
+const signInAgain = async (page: Page) => {
+  await page.getByLabel('Email', { exact: true }).fill('owner@local');
+  await page.getByLabel('Mật khẩu', { exact: true }).fill('demo');
+  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+};
+
+// The legacy dark preference must be ignored: the app has a single light theme.
+const applyLegacyDarkPreference = async (page: Page) => {
+  await page.evaluate(() => localStorage.setItem('bhms.ui.theme.v1', 'dark'));
+  await page.reload();
+  await signInAgain(page);
+  await expect(
+    page.getByRole('button', { name: 'Lưu thay đổi' }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole('switch', { name: 'Vai trò hoạt động' }),
+  ).toBeEnabled();
+  await expect(page.locator('html')).not.toHaveClass(/dark/);
+};
+
+const themes = {
+  light: async () => {},
+  'legacy dark preference': applyLegacyDarkPreference,
+};
+
 for (const width of [375, 768, 1024, 1440]) {
-  for (const legacyDark of [false, true]) {
-    test(`access editor and long Property labels at ${width}px ${legacyDark ? 'legacy dark preference' : 'light'}`, async ({
+  for (const [theme, applyTheme] of Object.entries(themes)) {
+    test(`access editor and long Property labels at ${width}px ${theme}`, async ({
       page,
     }, testInfo) => {
       await page.setViewportSize({ width, height: 900 });
@@ -279,22 +307,7 @@ for (const width of [375, 768, 1024, 1440]) {
         page.getByRole('switch', { name: 'Vai trò hoạt động' }),
       ).toBeEnabled();
 
-      if (legacyDark) {
-        await page.evaluate(() =>
-          localStorage.setItem('bhms.ui.theme.v1', 'dark'),
-        );
-        await page.reload();
-        await page.getByLabel('Email', { exact: true }).fill('owner@local');
-        await page.getByLabel('Mật khẩu', { exact: true }).fill('demo');
-        await page.getByRole('button', { name: 'Đăng nhập' }).click();
-        await expect(
-          page.getByRole('button', { name: 'Lưu thay đổi' }),
-        ).toBeDisabled();
-        await expect(
-          page.getByRole('switch', { name: 'Vai trò hoạt động' }),
-        ).toBeEnabled();
-        await expect(page.locator('html')).not.toHaveClass(/dark/);
-      }
+      await applyTheme(page);
 
       expect(
         await page.evaluate(
@@ -302,7 +315,9 @@ for (const width of [375, 768, 1024, 1440]) {
         ),
       ).toBe(true);
       await page.screenshot({
-        path: testInfo.outputPath(`editor-${width}-${legacyDark}.png`),
+        path: testInfo.outputPath(
+          `editor-${width}-${theme.replaceAll(' ', '-')}.png`,
+        ),
         fullPage: true,
       });
       const trigger = page.getByRole('combobox', { name: /Phạm vi khu trọ:/ });

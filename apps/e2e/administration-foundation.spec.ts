@@ -69,26 +69,33 @@ for (const width of [375, 768, 1440]) {
       fullPage: true,
     });
 
-    // Match the existing role-editor check: browser zoom reduces the CSS viewport;
-    // CSS zoom does not update responsive media queries and is not equivalent.
-    if (width === 1440) {
-      await page.setViewportSize({ width: 720, height: 450 });
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= innerWidth,
-        ),
-      ).toBe(true);
-      await page.screenshot({
-        path: testInfo.outputPath('users-200-percent-reflow.png'),
-        fullPage: true,
-      });
-    }
-
     await expect(
       page.getByRole('heading', { name: 'Người dùng', exact: true }),
     ).toBeVisible();
   });
 }
+
+// Match the existing role-editor check: browser zoom reduces the CSS viewport;
+// CSS zoom does not update responsive media queries and is not equivalent.
+test('Users reflows without horizontal scroll at 200% zoom of a 1440px screen', async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page, '/app/users?scope=all');
+  await expect(
+    page.getByRole('heading', { name: 'Người dùng', exact: true }),
+  ).toBeVisible();
+  await page.setViewportSize({ width: 720, height: 450 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: testInfo.outputPath('users-200-percent-reflow.png'),
+    fullPage: true,
+  });
+});
 
 test('Property delegate is denied all global Users entry paths', async ({
   page,

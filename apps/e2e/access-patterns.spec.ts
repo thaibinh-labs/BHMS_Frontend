@@ -50,12 +50,44 @@ const submitWithoutButton = (page: Page) =>
     .last()
     .evaluate((form) => (form as HTMLFormElement).requestSubmit());
 
-for (const scope of ['global', 'property']) {
+const expectNoRoleCreation = (page: Page) =>
+  expect(
+    page.getByRole('link', { name: 'Tạo vai trò', exact: true }),
+  ).toHaveCount(0);
+
+const openAndLeaveRoleCreation = async (page: Page) => {
+  const create = page.getByRole('link', { name: 'Tạo vai trò', exact: true });
+  await expect(create).toBeVisible();
+  await expect(create).toHaveText('Tạo');
+  await create.click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Tạo vai trò' }),
+  ).toBeVisible();
+  await page.getByRole('link', { name: 'Quay lại danh sách' }).click();
+  await expect(page).toHaveURL(/tab=roles/);
+  await expect(page).toHaveURL(/q=manager/);
+};
+
+// Global roles are fixed; only a Property scope offers role creation.
+const scopes = [
+  {
+    scope: 'global',
+    context: 'scope=all',
+    detail: 'users',
+    roleCreation: expectNoRoleCreation,
+  },
+  {
+    scope: 'property',
+    context: `propertyId=${propertyId}`,
+    detail: 'members',
+    roleCreation: openAndLeaveRoleCreation,
+  },
+];
+
+for (const { scope, context, detail: detailPath, roleCreation } of scopes) {
   test(`${scope} Access list retains query state and contextual creation`, async ({
     page,
   }) => {
-    const context =
-      scope === 'global' ? 'scope=all' : `propertyId=${propertyId}`;
     await signIn(page, `/app/access?${context}&q=manager&page=1`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     await expect(
@@ -70,9 +102,7 @@ for (const scope of ['global', 'property']) {
     });
     await expect(detail).toHaveAttribute(
       'href',
-      new RegExp(
-        `/app/access/${scope === 'global' ? 'users' : 'members'}/${memberId}`,
-      ),
+      new RegExp(`/app/access/${detailPath}/${memberId}`),
     );
     await detail.click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
@@ -82,25 +112,30 @@ for (const scope of ['global', 'property']) {
       new RegExp(`\\/app\\/access\\?${context}&q=manager&page=1$`),
     );
     await page.getByRole('tab', { name: 'Vai trò', exact: true }).click();
-    const create = page.getByRole('link', { name: 'Tạo vai trò', exact: true });
-
-    if (scope === 'global') await expect(create).toHaveCount(0);
-    else {
-      await expect(create).toBeVisible();
-      await expect(create).toHaveText('Tạo');
-      await create.click();
-      await expect(
-        page.getByRole('heading', { level: 1, name: 'Tạo vai trò' }),
-      ).toBeVisible();
-      await page.getByRole('link', { name: 'Quay lại danh sách' }).click();
-      await expect(page).toHaveURL(/tab=roles/);
-      await expect(page).toHaveURL(/q=manager/);
-    }
+    await roleCreation(page);
   });
 }
 
-for (const kind of ['role', 'member'] as const) {
-  const target = kind === 'role' ? `roles/${roleId}` : `members/${memberId}`;
+const openExtraGrants = (page: Page) =>
+  page.getByText(/^Quyền bổ sung \(\d+\)$/).click();
+
+// Member editors fold extra grants away; role editors show them directly.
+const kinds = [
+  {
+    kind: 'role',
+    target: `roles/${roleId}`,
+    showGrants: async () => {},
+    refreshPath: `/api/v1/properties/${propertyId}/roles`,
+  },
+  {
+    kind: 'member',
+    target: `members/${memberId}`,
+    showGrants: openExtraGrants,
+    refreshPath: `/api/v1/properties/${propertyId}/users/${memberId}/access`,
+  },
+];
+
+for (const { kind, target, showGrants, refreshPath } of kinds) {
   test(`${kind} no-op submit and cancel preserve the revision without writes`, async ({
     page,
   }) => {
@@ -113,8 +148,7 @@ for (const kind of ['role', 'member'] as const) {
       `/app/access/${target}?propertyId=${propertyId}`,
       'delegate',
     );
-    if (kind === 'member')
-      await page.getByText(/^Quyền bổ sung \(\d+\)$/).click();
+    await showGrants(page);
     await expect(grant(page)).toBeEnabled();
     await expect(saveButton(page)).toBeDisabled();
     await expect(saveButton(page)).toBeDisabled();
@@ -155,17 +189,10 @@ for (const kind of ['role', 'member'] as const) {
       `/app/access/${target}?propertyId=${propertyId}`,
       'delegate',
     );
-    if (kind === 'member')
-      await page.getByText(/^Quyền bổ sung \(\d+\)$/).click();
+    await showGrants(page);
     await expect(grant(page)).toBeEnabled();
     await grant(page).check();
-    await faults(
-      page,
-      'get',
-      kind === 'role'
-        ? `/api/v1/properties/${propertyId}/roles`
-        : `/api/v1/properties/${propertyId}/users/${memberId}/access`,
-    );
+    await faults(page, 'get', refreshPath);
     await saveButton(page).click();
     await expect(
       page.getByRole('region', { name: 'Khôi phục dữ liệu' }),
