@@ -11,11 +11,13 @@ import {
 import { propertyRouteContext } from '@/features/properties/navigation/property-route-context';
 import { uuidSchema } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
+import type { CapabilityKey } from '@/lib/capabilities';
 import { useTranslate } from '@/lib/i18n/instance';
 import {
   PropertyContext,
   type PropertyContextAccess,
   type AuthorityRevalidationOptions,
+  type PropertyContextValue,
   type PropertySelection,
 } from '@/lib/property-context';
 import { propertyQueryPolicy, hierarchyKeys } from '@/lib/query-keys';
@@ -80,6 +82,12 @@ export const PropertyContextProvider = ({
                 : { kind: 'invalid' }
               : { kind: 'none' };
   const id = selection.kind === 'property' ? selection.propertyId : null;
+  // Recompute the object only when the selection actually changes.
+  const stableSelection = React.useMemo(
+    () => selection,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- kind and id fully describe a selection.
+    [selection.kind, id],
+  );
 
   const discovery = useQuery({
     queryKey: hierarchyKeys.properties(actor, { page: 1, pageSize: 20 }),
@@ -275,12 +283,15 @@ export const PropertyContextProvider = ({
     access.data.accessVersion === actor?.accessVersion
       ? access.data
       : null;
-  const invalidError: ApiError = {
-    kind: 'not-found',
-    status: 404,
-    title: t('app:invalidScope'),
-    fieldErrors: {},
-  };
+  const invalidError = React.useMemo<ApiError>(
+    () => ({
+      kind: 'not-found',
+      status: 404,
+      title: t('app:invalidScope'),
+      fieldErrors: {},
+    }),
+    [t],
+  );
   const scopeIdentity = `${actor?.id}:${id}`;
   const error =
     (revalidationError?.scope === scopeIdentity
@@ -400,36 +411,72 @@ export const PropertyContextProvider = ({
     }
   };
 
-  const revalidate = async (): Promise<PropertyContextAccess | null> =>
-    (await revalidateAuthority()).access;
+  // Consumers get stable functions that always run the latest closure.
+  const latest = React.useRef({ switchTo, revalidateAuthority });
+  latest.current = { switchTo, revalidateAuthority };
+  const stableSwitchTo = React.useCallback(
+    (nextId: string | null) => latest.current.switchTo(nextId),
+    [],
+  );
+  const stableRevalidateAuthority = React.useCallback(
+    (options?: AuthorityRevalidationOptions) =>
+      latest.current.revalidateAuthority(options),
+    [],
+  );
+  const revalidate = React.useCallback(
+    async (): Promise<PropertyContextAccess | null> =>
+      (await latest.current.revalidateAuthority()).access,
+    [],
+  );
+
+  const usesGlobalCapabilities =
+    selection.kind === 'all' ||
+    Boolean(detached && actor?.hasGlobalPropertyAccess);
+  const can = React.useCallback(
+    (capability: CapabilityKey) =>
+      status === 'ready' &&
+      (usesGlobalCapabilities
+        ? Boolean(
+            actor?.hasGlobalPropertyAccess &&
+              actor.globalCapabilities.includes(capability),
+          )
+        : Boolean(validatedAccess?.effectiveCapabilities.includes(capability))),
+    [status, usesGlobalCapabilities, actor, validatedAccess],
+  );
+  const isValidating = validating || access.isFetching;
+  const value = React.useMemo<PropertyContextValue>(
+    () => ({
+      selection: stableSelection,
+      status,
+      property: property.data ?? null,
+      access: validatedAccess,
+      error: error ?? null,
+      contextSearch,
+      navigationSearch,
+      switchTo: stableSwitchTo,
+      revalidate,
+      revalidateAuthority: stableRevalidateAuthority,
+      isValidating,
+      can,
+    }),
+    [
+      stableSelection,
+      status,
+      property.data,
+      validatedAccess,
+      error,
+      contextSearch,
+      navigationSearch,
+      stableSwitchTo,
+      revalidate,
+      stableRevalidateAuthority,
+      isValidating,
+      can,
+    ],
+  );
 
   return (
-    <PropertyContext.Provider
-      value={{
-        selection,
-        status,
-        property: property.data ?? null,
-        access: validatedAccess,
-        error: error ?? null,
-        contextSearch,
-        navigationSearch,
-        switchTo,
-        revalidate,
-        revalidateAuthority,
-        isValidating: validating || access.isFetching,
-        can: (capability) =>
-          status === 'ready' &&
-          (selection.kind === 'all' ||
-          (detached && actor?.hasGlobalPropertyAccess)
-            ? Boolean(
-                actor?.hasGlobalPropertyAccess &&
-                  actor.globalCapabilities.includes(capability),
-              )
-            : Boolean(
-                validatedAccess?.effectiveCapabilities.includes(capability),
-              )),
-      }}
-    >
+    <PropertyContext.Provider value={value}>
       {children}
     </PropertyContext.Provider>
   );
