@@ -46,6 +46,12 @@ deferred work and the live acceptance boundary.
 Application structure and architectural decisions.
 
 - [adr-001-retain-react-vite-architecture](architecture/adr-001-retain-react-vite-architecture.md)
+- [adr-002-keep-tokens-in-session-storage](architecture/adr-002-keep-tokens-in-session-storage.md)
+- [adr-003-host-on-azure-static-web-apps](architecture/adr-003-host-on-azure-static-web-apps.md)
+- [adr-004-feature-local-command-hooks](architecture/adr-004-feature-local-command-hooks.md)
+- [adr-005-correlation-id-then-application-insights](architecture/adr-005-correlation-id-then-application-insights.md)
+- [adr-006-rhf-zod-forms-for-new-modules](architecture/adr-006-rhf-zod-forms-for-new-modules.md)
+- [adr-007-scoped-query-keys-for-new-modules](architecture/adr-007-scoped-query-keys-for-new-modules.md)
 - [api-layer](architecture/api-layer.md)
 - [application-overview](architecture/application-overview.md)
 - [frontend-localization](architecture/frontend-localization.md) — language, validation, formatting, and extension policy.
