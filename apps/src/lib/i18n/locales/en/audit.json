@@ -174,5 +174,6 @@
   "valueAdvancedFiltersSelected_other": "{{count}} advanced filters selected",
   "valueAdvancedFiltersSelected_one": "{{count}} advanced filter selected",
   "valueEventsInThisPage_other": "{{count}} events in this page",
-  "valueEventsInThisPage_one": "{{count}} event in this page"
+  "valueEventsInThisPage_one": "{{count}} event in this page",
+  "clearValue": "Clear {{v0}}"
 }

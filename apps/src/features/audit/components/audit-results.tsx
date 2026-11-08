@@ -90,9 +90,8 @@ export const AuditResults = ({
               <StatusBadge {...auditOutcome(event.outcome, t)} />
               {event.reasonCode && (
                 <p className="text-xs text-muted-foreground">
-                  <span className="sr-only">
-                    {t('audit:reasonCode2') + ' '}
-                  </span>
+                  {/* A label and value pair, so the order never depends on grammar. */}
+                  <span className="sr-only">{t('audit:reasonCode2')} </span>
                   {event.reasonCode}
                 </p>
               )}

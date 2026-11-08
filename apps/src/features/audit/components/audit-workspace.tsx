@@ -276,8 +276,11 @@ export const AuditWorkspace = () => {
                             </span>
                             <X aria-hidden="true" className="size-3 shrink-0" />
                             <span className="sr-only">
-                              {t('audit:clear') + ' '}
-                              {auditFilterLabels(t)[key as keyof Filters]}
+                              {t('audit:clearValue', {
+                                v0:
+                                  auditFilterLabels(t)[key as keyof Filters] ??
+                                  key,
+                              })}
                             </span>
                           </Button>
                         ),

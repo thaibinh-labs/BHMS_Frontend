@@ -172,5 +172,6 @@
   "changeContentIsHidden": "Nội dung thay đổi được ẩn.",
   "hidden": "Được ẩn",
   "valueAdvancedFiltersSelected_other": "{{count}} bộ lọc nâng cao đã chọn",
-  "valueEventsInThisPage_other": "{{count}} sự kiện trong lượt hiển thị"
+  "valueEventsInThisPage_other": "{{count}} sự kiện trong lượt hiển thị",
+  "clearValue": "Xóa {{v0}}"
 }
