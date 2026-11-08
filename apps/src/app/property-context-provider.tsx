@@ -160,99 +160,82 @@ export const PropertyContextProvider = ({
     );
   }, [globalUsers, actor?.hasGlobalPropertyAccess, params, setParams]);
 
+  const needsSelection =
+    !globalUsers &&
+    management.kind === 'other' &&
+    selection.kind === 'none' &&
+    Boolean(actor);
+
   React.useEffect(() => {
-    if (
-      globalUsers ||
-      management.kind !== 'other' ||
-      selection.kind !== 'none' ||
-      !actor
-    )
-      return;
+    if (!needsSelection || !actor?.hasGlobalPropertyAccess) return;
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.set('scope', 'all');
 
-    if (actor.hasGlobalPropertyAccess) {
-      setParams(
-        (current) => {
-          const next = new URLSearchParams(current);
-          next.set('scope', 'all');
+        return next;
+      },
+      { replace: true },
+    );
+  }, [needsSelection, actor?.hasGlobalPropertyAccess, setParams]);
 
-          return next;
-        },
-        { replace: true },
-      );
+  // Without global access, reopen the remembered Property while it's still readable.
+  const needsRestore = needsSelection && !actor?.hasGlobalPropertyAccess;
+  let remembered: string | null = null;
 
-      return;
-    }
+  try {
+    const stored = storageKey ? sessionStorage.getItem(storageKey) : null;
+    if (uuidSchema.safeParse(stored).success) remembered = stored;
+  } catch {
+    /* Storage is optional. */
+  }
 
-    if (!discovery.data) return;
-    let cancelled = false;
+  const checkRemembered = needsRestore && remembered !== null;
+  const rememberedProperty = useQuery({
+    queryKey: hierarchyKeys.property(actor, remembered),
+    queryFn: ({ signal }) => getProperty(remembered!, signal),
+    enabled: checkRemembered,
+    meta: { feedback: 'silent' },
+    retry: false,
+    staleTime: 0,
+  });
+  const rememberedAccess = useQuery({
+    queryKey: hierarchyKeys.access(actor, remembered),
+    queryFn: ({ signal }) => getPropertyAccess(remembered!, signal),
+    enabled: checkRemembered,
+    meta: { feedback: 'silent' },
+    retry: false,
+    staleTime: 0,
+  });
+  const rememberedCheck: RememberedCheck = !checkRemembered
+    ? 'none'
+    : rememberedProperty.isError || rememberedAccess.isError
+      ? 'revoked'
+      : rememberedProperty.isSuccess && rememberedAccess.isSuccess
+        ? 'available'
+        : 'pending';
+  const restored =
+    needsRestore && discovery.data
+      ? resolvePropertySelection({
+          discovered: discovery.data.items,
+          remembered,
+          rememberedCheck,
+        })
+      : undefined;
 
-    const restoreSelection = async () => {
-      let remembered: string | null = null;
+  React.useEffect(() => {
+    if (!restored) return;
+    setParams(
+      (current) => {
+        if (current.has('propertyId') || current.has('scope')) return current;
+        const next = new URLSearchParams(current);
+        next.set('propertyId', restored);
 
-      try {
-        remembered = sessionStorage.getItem(storageKey!);
-      } catch {
-        /* Storage is optional. */
-      }
-
-      let rememberedCheck: RememberedCheck = 'none';
-
-      if (uuidSchema.safeParse(remembered).success) {
-        try {
-          await Promise.all([
-            client.fetchQuery({
-              queryKey: hierarchyKeys.property(actor, remembered),
-              meta: { feedback: 'silent' },
-              queryFn: ({ signal }) => getProperty(remembered!, signal),
-              staleTime: 0,
-            }),
-            client.fetchQuery({
-              queryKey: hierarchyKeys.access(actor, remembered),
-              meta: { feedback: 'silent' },
-              queryFn: ({ signal }) => getPropertyAccess(remembered!, signal),
-              staleTime: 0,
-            }),
-          ]);
-          rememberedCheck = 'available';
-        } catch {
-          rememberedCheck = 'revoked';
-        }
-      }
-
-      const restored = resolvePropertySelection({
-        discovered: discovery.data.items,
-        remembered,
-        rememberedCheck,
-      });
-
-      if (cancelled || !restored) return;
-      setParams(
-        (current) => {
-          if (current.has('propertyId') || current.has('scope')) return current;
-          const next = new URLSearchParams(current);
-          next.set('propertyId', restored!);
-
-          return next;
-        },
-        { replace: true },
-      );
-    };
-
-    void restoreSelection();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    globalUsers,
-    management.kind,
-    selection.kind,
-    actor,
-    discovery.data,
-    storageKey,
-    setParams,
-    client,
-  ]);
+        return next;
+      },
+      { replace: true },
+    );
+  }, [restored, setParams]);
 
   React.useEffect(() => {
     if (!storageKey || !id || !property.data || !access.data) return;
