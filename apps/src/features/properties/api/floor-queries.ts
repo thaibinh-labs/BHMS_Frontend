@@ -1,5 +1,6 @@
 import { api } from '@/lib/api-client';
 import { apiRoutes } from '@/lib/api-routes';
+import { sendCreate } from '@/lib/idempotency';
 
 import {
   floorSchema,
@@ -58,7 +59,7 @@ export const floorsApi = {
   ) =>
     parseHierarchy(
       floorSchema,
-      await api.post<unknown>(
+      await sendCreate(
         apiRoutes.floors.collection(propertyId, buildingId),
         floorCreateSchema.parse(input),
       ),

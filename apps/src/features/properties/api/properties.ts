@@ -1,6 +1,7 @@
 import { api } from '@/lib/api-client';
 import { parseContract, type HierarchyListInput } from '@/lib/api-contracts';
 import { apiRoutes } from '@/lib/api-routes';
+import { sendCreate } from '@/lib/idempotency';
 
 import {
   parseHierarchy,
@@ -37,7 +38,7 @@ export const propertiesApi = {
   create: async (input: PropertyCreate) =>
     parseHierarchy(
       propertySchema,
-      await api.post<unknown>(
+      await sendCreate(
         apiRoutes.properties.collection,
         propertyCreateSchema.parse(input),
       ),

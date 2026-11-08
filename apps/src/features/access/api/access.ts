@@ -1,6 +1,7 @@
 import { api } from '@/lib/api-client';
 import { parseContract, type ListInput } from '@/lib/api-contracts';
 import { apiRoutes } from '@/lib/api-routes';
+import { sendCreate } from '@/lib/idempotency';
 
 import {
   accessPageSchema,
@@ -90,10 +91,7 @@ export const accessApi = {
       ),
     ),
   createRole: async (propertyId: string, input: RoleCreate) =>
-    parseContract(
-      roleSchema,
-      await api.post<unknown>(rolesPath(propertyId), input),
-    ),
+    parseContract(roleSchema, await sendCreate(rolesPath(propertyId), input)),
   capabilities: async (signal?: AbortSignal) =>
     parseContract(
       capabilitiesSchema,

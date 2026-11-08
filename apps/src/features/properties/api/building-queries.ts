@@ -1,5 +1,6 @@
 import { api } from '@/lib/api-client';
 import { apiRoutes } from '@/lib/api-routes';
+import { sendCreate } from '@/lib/idempotency';
 
 import {
   buildingPageSchema,
@@ -52,7 +53,7 @@ export const buildingsApi = {
   ) =>
     parseHierarchy(
       buildingSchema,
-      await api.post<unknown>(
+      await sendCreate(
         apiRoutes.buildings.collection(propertyId),
         buildingCreateSchema.parse(input),
       ),
