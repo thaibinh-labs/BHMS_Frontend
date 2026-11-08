@@ -22,6 +22,7 @@ import {
 import { env } from '@/config/env';
 import { paths } from '@/config/paths';
 import { useTranslate } from '@/lib/i18n/instance';
+import { parseAppPath } from '@/lib/safe-url';
 import { useSession } from '@/lib/session/session-provider';
 
 export const loginInputSchema = z.object({
@@ -34,15 +35,11 @@ export const loginInputSchema = z.object({
 
 type LoginInput = z.infer<typeof loginInputSchema>;
 
-export const getSafeRedirectTo = (redirectTo: string | null) => {
-  if (!redirectTo || !redirectTo.startsWith('/') || redirectTo.startsWith('//'))
-    return paths.app.root.getHref();
-  const target = new URL(redirectTo, 'http://bhms.local');
-  if (target.pathname !== '/app' && !target.pathname.startsWith('/app/'))
-    return paths.app.root.getHref();
-
-  return `${target.pathname}${target.search}${target.hash}`;
-};
+export const getSafeRedirectTo = (redirectTo: string | null) =>
+  parseAppPath(
+    redirectTo,
+    (pathname) => pathname === '/app' || pathname.startsWith('/app/'),
+  ) ?? paths.app.root.getHref();
 
 export const LoginForm = () => {
   const t = useTranslate();
