@@ -12,7 +12,7 @@ let outputDirectory: string;
 let apiUrl: string | undefined;
 
 export default defineConfig({
-  base: './',
+  base: '/',
   plugins: [
     react(),
     viteTsconfigPaths(),
@@ -77,10 +77,8 @@ export default defineConfig({
       include: ['src/**'],
     },
   },
-  optimizeDeps: { exclude: ['fsevents'] },
   build: {
     rollupOptions: {
-      external: ['fs/promises'],
       output: {
         experimentalMinChunkSize: 3500,
         // Vendors change rarely, so app releases keep them cached in the browser.
