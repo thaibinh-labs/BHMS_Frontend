@@ -105,6 +105,8 @@ export default defineConfig({
     exclude: ['**/node_modules/**', '**/e2e/**'],
     coverage: {
       include: ['src/**'],
+      // The L0 baseline (2026-11-08), rounded down. Raise these as coverage grows.
+      thresholds: { lines: 87, statements: 87, branches: 89, functions: 84 },
     },
   },
   build: {
