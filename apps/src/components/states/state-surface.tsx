@@ -49,8 +49,7 @@ const StateSurface = ({
       </p>
       {referenceCode && (
         <p className="mt-2 text-xs text-muted-foreground">
-          {t('common:reference') + ' '}
-          {referenceCode}
+          {t('common:referenceValue', { v0: referenceCode })}
         </p>
       )}
       {action && <div className="mt-4">{action}</div>}

@@ -1,5 +1,6 @@
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import * as React from 'react';
+import { Trans } from 'react-i18next';
 
 import {
   Pagination,
@@ -54,10 +55,12 @@ export const DataTablePagination = ({
         className="min-w-32 flex-1 text-sm text-muted-foreground"
       >
         {totalRecords === undefined ? (
-          <>
-            {t('common:page') + ' '}
-            <span className="text-foreground">{currentPage}</span>
-          </>
+          <Trans
+            ns="common"
+            i18nKey="pageValue"
+            values={{ v0: currentPage }}
+            components={[<span key="page" className="text-foreground" />]}
+          />
         ) : (
           t('common:valueRecords', { count: totalRecords })
         )}

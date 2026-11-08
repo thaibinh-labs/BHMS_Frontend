@@ -34,7 +34,7 @@ export const FormFieldLabel = ({
       {required && (
         <>
           <RequiredIndicator />
-          <span className="sr-only">{' ' + t('common:required')}</span>
+          <span className="sr-only"> {t('common:required')}</span>
         </>
       )}
     </span>
