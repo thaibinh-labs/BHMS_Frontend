@@ -1,5 +1,7 @@
 import * as React from 'react';
 
+import type { CapabilityKey } from '@/lib/capabilities';
+
 import type { ApiError } from './api-error';
 import type { CurrentActor } from './session/session-contract';
 
@@ -39,7 +41,7 @@ export type PropertyContextValue = {
   property: PropertyContextProperty | null;
   access: PropertyContextAccess | null;
   error: ApiError | null;
-  can: (capability: string) => boolean;
+  can: (capability: CapabilityKey) => boolean;
   switchTo: (propertyId: string | null) => void;
   revalidateAuthority: (options?: AuthorityRevalidationOptions) => Promise<{
     actor: CurrentActor;

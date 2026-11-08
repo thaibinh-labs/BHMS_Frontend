@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import type { CapabilityKey } from '@/lib/capabilities';
+
 export type CurrentActor = {
   id: string;
   displayName: string;
@@ -47,10 +49,10 @@ export interface SessionPort {
 
 export const can = (
   actor: CurrentActor | null | undefined,
-  capability: string,
+  capability: CapabilityKey,
 ) => Boolean(actor?.isActive && actor.globalCapabilities.includes(capability));
 
 export const canAny = (
   actor: CurrentActor | null | undefined,
-  capabilities: readonly string[],
+  capabilities: readonly CapabilityKey[],
 ) => capabilities.some((capability) => can(actor, capability));

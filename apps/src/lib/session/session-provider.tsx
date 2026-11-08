@@ -2,6 +2,7 @@ import * as React from 'react';
 
 import { useNotifications } from '@/components/ui/notifications';
 import { api } from '@/lib/api-client';
+import type { CapabilityKey } from '@/lib/capabilities';
 
 import { createHttpSessionPort } from './http-session-port';
 import type {
@@ -16,8 +17,8 @@ type SessionState = {
   actor: CurrentActor | null;
   status: 'loading' | 'authenticated' | 'anonymous' | 'unavailable';
   retryRestore: () => void;
-  can: (capability: string) => boolean;
-  canAny: (capabilities: readonly string[]) => boolean;
+  can: (capability: CapabilityKey) => boolean;
+  canAny: (capabilities: readonly CapabilityKey[]) => boolean;
   signIn: (input: SignInInput) => Promise<CurrentActor>;
   refresh: () => Promise<void>;
   revalidateActor: () => Promise<CurrentActor | null>;
