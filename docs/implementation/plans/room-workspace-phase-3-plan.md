@@ -12,16 +12,16 @@ Source inspection confirms these foundations:
 
 | Current implementation | Consequence for Phase 3 |
 | --- | --- |
-| [RoomWorkspace](../../../apps/src/features/properties/components/room-list-section.tsx) owns filters, the Room query and contextual creation | Extend this owner; do not introduce a second Room directory/controller |
-| [RoomResults](../../../apps/src/features/properties/components/room-results.tsx) uses dedicated-detail links in table/cards | Preserve these links; add a distinct quick-view action |
-| [RoomDetail](../../../apps/src/features/properties/components/room-pages.tsx) contains Room facts and fresh-read entry to edit/lifecycle dialogs | Extract reusable facts and editor-entry behavior for both surfaces |
-| [RoomForm/useRoomForm](../../../apps/src/features/properties/hooks/use-room-form.ts) supports workspace completion and committed-write/read recovery | Extend presentation and completion intent; retain this mutation pipeline |
-| [useRoomLocations](../../../apps/src/features/properties/hooks/use-room-locations.ts) provides 50-item infinite pages and separate selected-entity reads | Reuse the page loader for hierarchy navigation; do not preload every branch |
+| `RoomWorkspace` owns filters, the Room query and contextual creation | Extend this owner; do not introduce a second Room directory/controller |
+| [RoomResults](../../../apps/src/features/properties/rooms/components/room-results.tsx) uses dedicated-detail links in table/cards | Preserve these links; add a distinct quick-view action |
+| [RoomDetail](../../../apps/src/features/properties/rooms/components/room-pages.tsx) contains Room facts and fresh-read entry to edit/lifecycle dialogs | Extract reusable facts and editor-entry behavior for both surfaces |
+| [RoomForm/useRoomForm](../../../apps/src/features/properties/rooms/hooks/use-room-form.ts) supports workspace completion and committed-write/read recovery | Extend presentation and completion intent; retain this mutation pipeline |
+| [useRoomLocations](../../../apps/src/features/properties/shared/hooks/use-room-locations.ts) provides 50-item infinite pages and separate selected-entity reads | Reuse the page loader for hierarchy navigation; do not preload every branch |
 | [Sheet](../../../apps/src/components/ui/sheet/sheet.tsx) is built on Radix Dialog | Reuse its modal/focus primitives; no new drawer package |
 | [FormDrawer](../../../apps/src/components/ui/form/form-drawer.tsx) owns trigger/local-open state and success dismissal | Its ownership does not fit a URL-driven Room preview; use Sheet directly |
 | Building/Floor list contracts contain entity facts and paginated `totalCount` | No Room counts or complete hierarchy are supplied for navigation nodes |
-| [useRoomPosition](../../../apps/src/features/properties/hooks/use-room-position.ts) normalizes the entire current search string | Preview state must be excluded from the background-list position identity |
-| [useRoomFilters](../../../apps/src/features/properties/hooks/use-room-filters.ts) observes location changes for draft/debounce cancellation | Coordinate preview transitions with drafts; an independent URL writer can lose pending text |
+| [useRoomPosition](../../../apps/src/features/properties/rooms/hooks/use-room-position.ts) normalizes the entire current search string | Preview state must be excluded from the background-list position identity |
+| [useRoomFilters](../../../apps/src/features/properties/rooms/hooks/use-room-filters.ts) observes location changes for draft/debounce cancellation | Coordinate preview transitions with drafts; an independent URL writer can lose pending text |
 
 The [Phase 1–2 verification record](../../evidence/room-workspace-verification.md) records local/mock checks. Those checks were not rerun during this planning task. They do not establish authenticated backend or production acceptance.
 

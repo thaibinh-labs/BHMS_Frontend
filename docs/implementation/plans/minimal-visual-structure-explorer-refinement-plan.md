@@ -53,13 +53,13 @@ The previous record reports 1,086 unit tests and 48 Chromium scenarios passing. 
 
 Core source owners:
 
-- [PropertyStructureWorkspace](../../../apps/src/features/properties/components/property-structure-workspace.tsx): composition, Building/Floor reads, creation and inline notice.
-- [StructureRoomSection](../../../apps/src/features/properties/components/structure-room-section.tsx): paginated Room query, repeated headings/counts, empty states and footer actions.
-- [CompactRoomGrid](../../../apps/src/features/properties/components/compact-room-grid.tsx): shared Room Detail links and tile geometry.
-- [StructureFloorSelector](../../../apps/src/features/properties/components/structure-floor-selector.tsx): adaptive selection, remote-search input and separate pagination.
-- [useHierarchyLocationPages](../../../apps/src/features/properties/hooks/use-hierarchy-location-pages.ts): existing infinite-query precedent used by Room selectors/navigation; it uses 50-item pages and its own cache shape.
+- [PropertyStructureWorkspace](../../../apps/src/features/properties/structure/components/property-structure-workspace.tsx): composition, Building/Floor reads, creation and inline notice.
+- [StructureRoomSection](../../../apps/src/features/properties/structure/components/structure-room-section.tsx): paginated Room query, repeated headings/counts, empty states and footer actions.
+- [CompactRoomGrid](../../../apps/src/features/properties/rooms/components/compact-room-grid.tsx): shared Room Detail links and tile geometry.
+- [StructureFloorSelector](../../../apps/src/features/properties/structure/components/structure-floor-selector.tsx): adaptive selection, remote-search input and separate pagination.
+- [useHierarchyLocationPages](../../../apps/src/features/properties/shared/hooks/use-hierarchy-location-pages.ts): existing infinite-query precedent used by Room selectors/navigation; it uses 50-item pages and its own cache shape.
 - [query-keys](../../../apps/src/lib/query-keys.ts): key decoding, actor/Property scope, cancellation and hierarchy invalidation.
-- [useStructureSearch](../../../apps/src/features/properties/hooks/use-structure-search.ts), [workspace search](../../../apps/src/lib/property-workspace-search.ts), [Structure position](../../../apps/src/features/properties/hooks/use-structure-position.ts): URL and restoration ownership.
+- [useStructureSearch](../../../apps/src/features/properties/structure/hooks/use-structure-search.ts), [workspace search](../../../apps/src/lib/property-workspace-search.ts), [Structure position](../../../apps/src/features/properties/structure/hooks/use-structure-position.ts): URL and restoration ownership.
 
 ## 3. Visual decisions
 
