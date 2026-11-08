@@ -1,7 +1,7 @@
 # Deploying the BHMS frontend
 
 The supported build is a static SPA served from the origin root (`/`). The package
-is `apps`; build explicitly sets `--base=/`. Subpath hosting requires separate
+is `apps`; `vite.config.ts` sets `base: '/'`. Subpath hosting requires separate
 routing/base-path design and acceptance.
 
 ## Build and publish
@@ -19,8 +19,9 @@ routing/base-path design and acceptance.
 ## Host and API configuration
 
 - Return `index.html` for application navigation, including nested direct loads
-  and refreshes. `public/_redirects` expresses this for compatible hosts;
-  configure the equivalent on the actual server.
+  and refreshes. The build writes `dist/staticwebapp.config.json` for Azure Static
+  Web Apps with this fallback and the security headers (ADR-003); configure the
+  equivalent on any other server.
 - Serve hashed `/assets/*` with correct MIME types and long-lived
   `Cache-Control: public, max-age=31536000, immutable`. Missing assets must return
   404 rather than HTML.

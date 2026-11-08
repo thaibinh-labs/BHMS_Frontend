@@ -1,7 +1,7 @@
 /// <reference types="vitest" />
 /// <reference types="vite/client" />
 
-import { rm } from 'node:fs/promises';
+import { rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 import react from '@vitejs/plugin-react';
@@ -10,6 +10,22 @@ import viteTsconfigPaths from 'vite-tsconfig-paths';
 
 let outputDirectory: string;
 let apiUrl: string | undefined;
+let contentSecurityPolicy: string | undefined;
+
+// Azure Static Web Apps serves these headers; the CSP matches the page's meta tag.
+const staticWebAppConfig = (policy: string) => ({
+  navigationFallback: {
+    rewrite: '/index.html',
+    exclude: ['/assets/*', '/brand/*'],
+  },
+  globalHeaders: {
+    // frame-ancestors is ignored in a meta tag, so only the header can set it.
+    'Content-Security-Policy': `${policy}; frame-ancestors 'none'`,
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+  },
+});
 
 export default defineConfig({
   base: '/',
@@ -43,27 +59,36 @@ export default defineConfig({
               '(copy .env.example to .env). The Content Security Policy needs its origin.',
           );
 
+        contentSecurityPolicy = [
+          "default-src 'self'",
+          "script-src 'self'",
+          // UI libraries inject style elements at runtime.
+          "style-src 'self' 'unsafe-inline' https://rsms.me",
+          "font-src 'self' https://rsms.me",
+          "img-src 'self' data:",
+          `connect-src 'self' ${new URL(apiUrl).origin}`,
+          "object-src 'none'",
+          "base-uri 'self'",
+          "form-action 'self'",
+        ].join('; ');
+
         return [
           {
             tag: 'meta',
             injectTo: 'head-prepend',
             attrs: {
               'http-equiv': 'Content-Security-Policy',
-              content: [
-                "default-src 'self'",
-                "script-src 'self'",
-                // UI libraries inject style elements at runtime.
-                "style-src 'self' 'unsafe-inline' https://rsms.me",
-                "font-src 'self' https://rsms.me",
-                "img-src 'self' data:",
-                `connect-src 'self' ${new URL(apiUrl).origin}`,
-                "object-src 'none'",
-                "base-uri 'self'",
-                "form-action 'self'",
-              ].join('; '),
+              content: contentSecurityPolicy,
             },
           },
         ];
+      },
+      async closeBundle() {
+        if (!contentSecurityPolicy) return;
+        await writeFile(
+          resolve(outputDirectory, 'staticwebapp.config.json'),
+          `${JSON.stringify(staticWebAppConfig(contentSecurityPolicy), null, 2)}\n`,
+        );
       },
     },
   ],

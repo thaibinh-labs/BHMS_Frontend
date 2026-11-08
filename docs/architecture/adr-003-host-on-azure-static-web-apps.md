@@ -12,14 +12,14 @@ Netlify and a container running nginx.
 
 ## Decision
 
-Host the built SPA on Azure Static Web Apps at base path `/`. Configure it with
-`public/staticwebapp.config.json`: a navigation fallback to `/index.html` that excludes
+Host the built SPA on Azure Static Web Apps at base path `/`. The build generates
+`dist/staticwebapp.config.json` with a navigation fallback to `/index.html` that excludes
 static assets, and response headers for the CSP (including `frame-ancestors 'none'`),
 `Strict-Transport-Security`, `X-Content-Type-Options: nosniff` and `Referrer-Policy`.
 
 ## Consequences
 
 - `_redirects` is removed. `check-production` requires `staticwebapp.config.json` in `dist`.
-- The header CSP must match the meta CSP injected at build time. Change both together.
+- The header CSP is generated from the same policy as the meta CSP, so they can't drift.
 - `frame-ancestors` only works as a header, so clickjacking protection depends on this host.
 - The deploy pipeline itself is separate work.
