@@ -28,6 +28,23 @@ export const actorQueryKey = <const Parts extends readonly unknown[]>(
   ...parts,
 ];
 
+export type QueryScope = { propertyId: string | null };
+
+/**
+ * Keys for new domains: the scope object sits at a fixed slot, so Property
+ * policies match them without a per-domain decoder. Existing domains keep their keys.
+ */
+export const scopedQueryKey = <const Parts extends readonly unknown[]>(
+  actor: QueryActor,
+  domain: string,
+  scope: QueryScope,
+  ...parts: Parts
+) => actorQueryKey(actor, domain, { propertyId: scope.propertyId }, ...parts);
+
+export type ScopedQueryKey = ReturnType<
+  typeof scopedQueryKey<readonly unknown[]>
+>;
+
 export const hierarchyKeys = {
   structureRooms: (
     actor: QueryActor,
@@ -169,7 +186,15 @@ export type AppQueryKey =
   | HierarchyQueryKey
   | UsersQueryKey
   | AccessQueryKey
-  | AuditQueryKey;
+  | AuditQueryKey
+  | ScopedQueryKey;
+
+const isQueryScope = (value: unknown): value is QueryScope =>
+  Boolean(value) &&
+  typeof value === 'object' &&
+  Object.keys(value as object).length === 1 &&
+  ((value as QueryScope).propertyId === null ||
+    typeof (value as QueryScope).propertyId === 'string');
 
 /** Identity matching stays broad so authority changes also clear older/unknown resources. */
 export const actorQueryIdentity = ({ queryKey }: KeyedQuery) =>
@@ -330,7 +355,7 @@ export const isAppQueryKey = (key: readonly unknown[]): key is AppQueryKey => {
         typeof key[6] === 'string'
       );
     default:
-      return false;
+      return typeof key[3] === 'string' && isQueryScope(key[4]);
   }
 };
 
@@ -390,8 +415,27 @@ export const queryResource = ({ queryKey: key }: KeyedQuery) => {
         target: key[5],
         userId: key[5] === 'user' || key[5] === 'member' ? key[6] : undefined,
       } as const;
+    default:
+      return {
+        resource: key[3] as string,
+        propertyId: (key[4] as QueryScope).propertyId,
+      } as const;
   }
 };
+
+/** Refreshes one new domain's queries, optionally only for one Property. */
+export const moduleRefreshPolicy =
+  (actor: QueryActor, domain: string, propertyId?: string | null) =>
+  (query: KeyedQuery) => {
+    if (!actorRevisionPolicy(actor)(query)) return false;
+    const key = queryResource(query);
+
+    return (
+      key?.resource === domain &&
+      (propertyId === undefined ||
+        ('propertyId' in key && key.propertyId === propertyId))
+    );
+  };
 
 export const actorRefreshPolicy = (actor: QueryActor) => (query: KeyedQuery) =>
   Boolean(actor && actorQueryIdentity(query)?.actorId === actor.id);
