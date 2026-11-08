@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './mock-test';
+import { expect, smokeAt, test, type Page } from './mock-test';
 
 const allowedSessionRequests = [
   'POST /api/v1/users/login',
@@ -37,64 +37,72 @@ const signIn = async (page: Page, account = 'owner') => {
 };
 
 test.describe('Mock access and application shell', () => {
-  test('redirects an anonymous visitor through login and into the requested module', async ({
-    page,
-  }) => {
-    await page.goto('/app/properties');
+  test(
+    'redirects an anonymous visitor through login and into the requested module',
+    { tag: '@smoke' },
+    async ({ page }) => {
+      await page.goto('/app/properties');
 
-    await expect(
-      page.getByRole('heading', { name: 'Đăng nhập', exact: true }),
-    ).toBeVisible();
-    await expect(
-      page
-        .getByText('Dữ liệu mô phỏng - chỉ dùng để xem giao diện.', {
-          exact: true,
-        })
-        .first(),
-    ).toBeVisible();
-    await expect(page.getByRole('banner')).toHaveCount(0);
-    await signIn(page);
+      await expect(
+        page.getByRole('heading', { name: 'Đăng nhập', exact: true }),
+      ).toBeVisible();
+      await expect(
+        page
+          .getByText('Dữ liệu mô phỏng - chỉ dùng để xem giao diện.', {
+            exact: true,
+          })
+          .first(),
+      ).toBeVisible();
+      await expect(page.getByRole('banner')).toHaveCount(0);
+      await signIn(page);
 
-    await expect(page).toHaveURL(/\/app\/properties(?:\?|$)/);
-    await expect(page.getByRole('img', { name: 'BHMS' }).first()).toBeVisible();
-    await expect(
-      page.getByRole('navigation', { name: 'Điều hướng chính' }),
-    ).toBeVisible();
-    await expect(
-      page
-        .getByRole('navigation', { name: 'Đường dẫn trang' })
-        .locator('[aria-current="page"]'),
-    ).toHaveText('Khu trọ và phòng');
-    await expect(
-      page.getByRole('table', { name: 'Danh sách khu trọ' }),
-    ).toBeVisible();
-  });
+      await expect(page).toHaveURL(/\/app\/properties(?:\?|$)/);
+      await expect(
+        page.getByRole('img', { name: 'BHMS' }).first(),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('navigation', { name: 'Điều hướng chính' }),
+      ).toBeVisible();
+      await expect(
+        page
+          .getByRole('navigation', { name: 'Đường dẫn trang' })
+          .locator('[aria-current="page"]'),
+      ).toHaveText('Khu trọ và phòng');
+      await expect(
+        page.getByRole('table', { name: 'Danh sách khu trọ' }),
+      ).toBeVisible();
+    },
+  );
 
-  test('signs out to login and remains anonymous after a refresh', async ({
-    page,
-  }) => {
-    await page.goto('/app');
-    await signIn(page);
+  test(
+    'signs out to login and remains anonymous after a refresh',
+    { tag: '@smoke' },
+    async ({ page }) => {
+      await page.goto('/app');
+      await signIn(page);
 
-    await page.getByRole('button', { name: 'Tài khoản: Chủ hệ thống' }).click();
-    await expect(
-      page.getByRole('menu').getByText('Chủ hệ thống', { exact: true }),
-    ).toBeVisible();
-    await page.getByRole('menuitem', { name: 'Đăng xuất' }).click();
+      await page
+        .getByRole('button', { name: 'Tài khoản: Chủ hệ thống' })
+        .click();
+      await expect(
+        page.getByRole('menu').getByText('Chủ hệ thống', { exact: true }),
+      ).toBeVisible();
+      await page.getByRole('menuitem', { name: 'Đăng xuất' }).click();
 
-    await expect(page).toHaveURL(/\/login(?:\?|$)/);
-    expect([...(apiRequestsByPage.get(page) ?? [])]).toEqual(
-      expect.arrayContaining([
-        'POST /api/v1/users/login',
-        'GET /api/v1/users/me',
-        'POST /api/v1/users/logout',
-      ]),
-    );
-    await page.reload();
-    await expect(
-      page.getByRole('heading', { name: 'Đăng nhập', exact: true }),
-    ).toBeVisible();
-  });
+      await expect(page).toHaveURL(/\/login(?:\?|$)/);
+      expect([...(apiRequestsByPage.get(page) ?? [])]).toEqual(
+        expect.arrayContaining([
+          'POST /api/v1/users/login',
+          'GET /api/v1/users/me',
+          'POST /api/v1/users/logout',
+        ]),
+      );
+      await page.reload();
+      await expect(
+        page.getByRole('heading', { name: 'Đăng nhập', exact: true }),
+      ).toBeVisible();
+    },
+  );
 
   for (const [account, displayName] of [
     ['manager', 'Quản lý khu trọ'],
@@ -153,75 +161,77 @@ test.describe('Mock access and application shell', () => {
   });
 
   for (const width of [1440, 1024, 768, 375]) {
-    test(`keeps login and the shell usable at ${width}px`, async ({
-      page,
-    }, testInfo) => {
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto('/app/properties');
-      await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
-      await expect(
-        page.getByRole('button', { name: 'Đăng nhập' }),
-      ).toBeInViewport();
-      await expect(page.getByRole('button', { name: 'Đăng nhập' })).toHaveCSS(
-        'background-color',
-        'rgb(2, 62, 138)',
-      );
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= window.innerWidth,
-        ),
-      ).toBe(true);
-      await page.screenshot({
-        path: testInfo.outputPath(`login-${width}.png`),
-        fullPage: true,
-      });
+    test(
+      `keeps login and the shell usable at ${width}px`,
+      { tag: smokeAt(width, 375) },
+      async ({ page }, testInfo) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('/app/properties');
+        await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
+        await expect(
+          page.getByRole('button', { name: 'Đăng nhập' }),
+        ).toBeInViewport();
+        await expect(page.getByRole('button', { name: 'Đăng nhập' })).toHaveCSS(
+          'background-color',
+          'rgb(2, 62, 138)',
+        );
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= window.innerWidth,
+          ),
+        ).toBe(true);
+        await page.screenshot({
+          path: testInfo.outputPath(`login-${width}.png`),
+          fullPage: true,
+        });
 
-      await signIn(page);
-      await expect(
-        page
-          .getByRole('navigation', { name: 'Đường dẫn trang' })
-          .locator('[aria-current="page"]'),
-      ).toHaveText('Khu trọ và phòng');
-      await expect(
-        page.getByRole('button', { name: 'Tài khoản: Chủ hệ thống' }),
-      ).toHaveCSS('height', width < 768 ? '44px' : '40px');
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= window.innerWidth,
-        ),
-      ).toBe(true);
+        await signIn(page);
+        await expect(
+          page
+            .getByRole('navigation', { name: 'Đường dẫn trang' })
+            .locator('[aria-current="page"]'),
+        ).toHaveText('Khu trọ và phòng');
+        await expect(
+          page.getByRole('button', { name: 'Tài khoản: Chủ hệ thống' }),
+        ).toHaveCSS('height', width < 768 ? '44px' : '40px');
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= window.innerWidth,
+          ),
+        ).toBe(true);
 
-      if (width >= 1024) {
-        await page
-          .getByRole('button', { name: 'Thu gọn thanh điều hướng' })
-          .click();
-        await expect(
-          page.getByRole('button', { name: 'Mở rộng thanh điều hướng' }),
-        ).toBeVisible();
-        await expect(
-          page.getByLabel('Điều hướng ứng dụng', { exact: true }),
-        ).toHaveCSS('width', '72px');
-        await page
-          .getByRole('button', { name: 'Mở rộng thanh điều hướng' })
-          .click();
-        await expect(
-          page.getByLabel('Điều hướng ứng dụng', { exact: true }),
-        ).toHaveCSS('width', '240px');
-      } else {
-        await page.getByRole('button', { name: 'Mở điều hướng' }).click();
-        await expect(page.getByRole('dialog')).toBeVisible();
-        await page.keyboard.press('Escape');
-        await expect(page.getByRole('dialog')).toHaveCount(0);
-        await expect(
-          page.getByRole('button', { name: 'Mở điều hướng' }),
-        ).toBeFocused();
-      }
+        if (width >= 1024) {
+          await page
+            .getByRole('button', { name: 'Thu gọn thanh điều hướng' })
+            .click();
+          await expect(
+            page.getByRole('button', { name: 'Mở rộng thanh điều hướng' }),
+          ).toBeVisible();
+          await expect(
+            page.getByLabel('Điều hướng ứng dụng', { exact: true }),
+          ).toHaveCSS('width', '72px');
+          await page
+            .getByRole('button', { name: 'Mở rộng thanh điều hướng' })
+            .click();
+          await expect(
+            page.getByLabel('Điều hướng ứng dụng', { exact: true }),
+          ).toHaveCSS('width', '240px');
+        } else {
+          await page.getByRole('button', { name: 'Mở điều hướng' }).click();
+          await expect(page.getByRole('dialog')).toBeVisible();
+          await page.keyboard.press('Escape');
+          await expect(page.getByRole('dialog')).toHaveCount(0);
+          await expect(
+            page.getByRole('button', { name: 'Mở điều hướng' }),
+          ).toBeFocused();
+        }
 
-      await page.screenshot({
-        path: testInfo.outputPath(`shell-${width}.png`),
-        fullPage: true,
-      });
-    });
+        await page.screenshot({
+          path: testInfo.outputPath(`shell-${width}.png`),
+          fullPage: true,
+        });
+      },
+    );
   }
 
   test('ignores a legacy dark preference across reloads', async ({ page }) => {

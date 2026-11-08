@@ -69,11 +69,21 @@ interception, live backend, and hosted deployment evidence remain distinct.
 
 ## CLI CI
 
-The [workflow](../../.github/workflows/react-vite-ci.yml) runs frozen installs,
-aggregate types/lint, boundary and generator checks, serial Vitest, production
-build/artifact checks and Storybook build. Its browser job runs the full mock suite
-and Storybook browser checks. Live scenarios are typechecked/linted but require a
-separate, explicitly configured live run. No Git hook invokes these commands.
+Two workflows split fast PR feedback from full coverage. Both share the
+[setup action](../../.github/actions/setup/action.yml) and run browser jobs in the
+Playwright image whose tag must match the locked `@playwright/test` version.
+
+- [PR checks](../../.github/workflows/react-vite-ci.yml) run on every PR and on
+  `main`: types, format, lint, boundary and generator checks, production
+  build/artifact checks, serial Vitest split into 3 shards, and the `@smoke` mock
+  browser tests (one critical path per area).
+- [Full e2e](../../.github/workflows/e2e-full.yml) runs the whole mock suite in 4
+  shards plus the Storybook build and browser checks, after merge to `main`,
+  nightly, on demand, and on PRs labelled `full-e2e`. Add the label to PRs that
+  change layout, responsive behavior or shared UI.
+
+Live scenarios are typechecked/linted but require a separate, explicitly configured
+live run. No Git hook invokes these commands.
 
 ## Localization acceptance
 

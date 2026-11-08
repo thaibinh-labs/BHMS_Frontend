@@ -163,51 +163,55 @@ for (const width of [375, 1440]) {
   });
 }
 
-test('current actor names and Vietnamese labels work before actor selection', async ({
-  page,
-}) => {
-  const lookups: string[] = [];
-  page.on('request', (request) => {
-    const path = new URL(request.url()).pathname;
-    if (path === '/api/v1/audit-events/actors' || path === '/api/v1/users')
-      lookups.push(path);
-  });
-  await signIn(page);
-  const table = page.getByRole('table', { name: 'Lịch sử thao tác' });
-  await expect(
-    table.getByRole('columnheader', { name: 'Mã lý do', exact: true }),
-  ).toHaveCount(0);
-  const deniedRow = table
-    .getByRole('row')
-    .filter({ hasText: 'insufficient_capability' });
-  await expect(
-    deniedRow.getByRole('cell').filter({ hasText: 'Bị từ chối' }),
-  ).toContainText('insufficient_capability');
-  await expect(
-    table.getByText('Nguyễn Minh An', { exact: true }),
-  ).toBeVisible();
-  await expect(
-    table.getByText('Chủ hệ thống', { exact: true }).first(),
-  ).toBeVisible();
-  await selectAudit(page, 'Hành động', 'Cập nhật khu trọ');
-  await page.getByRole('button', { name: 'Áp dụng bộ lọc' }).click();
-  await expect(page).toHaveURL(/action=property.update/);
-  await expect(
-    page.getByRole('button', { name: /Hành động: Cập nhật khu trọ/ }),
-  ).toBeVisible();
-  expect(lookups).toEqual([]);
-  await table
-    .getByRole('link', { name: /Xem chi tiết sự kiện/ })
-    .first()
-    .click();
-  const detail = page.getByRole('region', { name: 'Chi tiết sự kiện' });
-  await expect(
-    detail.getByRole('definition').filter({ hasText: 'Chủ hệ thống' }),
-  ).toBeVisible();
-  await expect(detail.getByText('Địa chỉ', { exact: true })).toBeVisible();
-  await expect(detail.getByText('Có ghi nhận', { exact: true })).toBeVisible();
-  expect(lookups).toEqual([]);
-});
+test(
+  'current actor names and Vietnamese labels work before actor selection',
+  { tag: '@smoke' },
+  async ({ page }) => {
+    const lookups: string[] = [];
+    page.on('request', (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path === '/api/v1/audit-events/actors' || path === '/api/v1/users')
+        lookups.push(path);
+    });
+    await signIn(page);
+    const table = page.getByRole('table', { name: 'Lịch sử thao tác' });
+    await expect(
+      table.getByRole('columnheader', { name: 'Mã lý do', exact: true }),
+    ).toHaveCount(0);
+    const deniedRow = table
+      .getByRole('row')
+      .filter({ hasText: 'insufficient_capability' });
+    await expect(
+      deniedRow.getByRole('cell').filter({ hasText: 'Bị từ chối' }),
+    ).toContainText('insufficient_capability');
+    await expect(
+      table.getByText('Nguyễn Minh An', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      table.getByText('Chủ hệ thống', { exact: true }).first(),
+    ).toBeVisible();
+    await selectAudit(page, 'Hành động', 'Cập nhật khu trọ');
+    await page.getByRole('button', { name: 'Áp dụng bộ lọc' }).click();
+    await expect(page).toHaveURL(/action=property.update/);
+    await expect(
+      page.getByRole('button', { name: /Hành động: Cập nhật khu trọ/ }),
+    ).toBeVisible();
+    expect(lookups).toEqual([]);
+    await table
+      .getByRole('link', { name: /Xem chi tiết sự kiện/ })
+      .first()
+      .click();
+    const detail = page.getByRole('region', { name: 'Chi tiết sự kiện' });
+    await expect(
+      detail.getByRole('definition').filter({ hasText: 'Chủ hệ thống' }),
+    ).toBeVisible();
+    await expect(detail.getByText('Địa chỉ', { exact: true })).toBeVisible();
+    await expect(
+      detail.getByText('Có ghi nhận', { exact: true }),
+    ).toBeVisible();
+    expect(lookups).toEqual([]);
+  },
+);
 
 for (const [width, mode] of [
   [375, 'light'],
@@ -954,60 +958,62 @@ test('keyboard-only filters, actor picker and cursor controls remain operable', 
   ).toContainText('Nguyễn Minh An');
 });
 
-test('canonical detail loads without list requests and retains cursor traversal on return', async ({
-  page,
-}) => {
-  let lists = 0;
-  page.on('request', (request) => {
-    if (new URL(request.url()).pathname === '/api/v1/audit-events') lists++;
-  });
-  await signIn(
-    page,
-    '/app/audit/50000000-0000-4000-8000-000000000002?scope=all&limit=1',
-  );
-  await expect(
-    page.getByRole('table', { name: 'Thay đổi của sự kiện' }),
-  ).toBeVisible();
-  expect(lists).toBe(0);
-  await (await pageAction(page, 'Quay lại danh sách')).click();
-  await expect(
-    page.getByRole('table', { name: 'Lịch sử thao tác' }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Tiếp', exact: true }).click();
-  await expect(
-    page.getByRole('button', { name: 'Trước', exact: true }),
-  ).toBeEnabled();
-  await expect.poll(() => lists).toBe(2);
-  const opener = page.getByRole('link', { name: /^Xem chi tiết sự kiện/ });
-  const eventHref = await opener.getAttribute('href');
-  await opener.scrollIntoViewIfNeeded();
-  const tableScroller = page.getByRole('region', {
-    name: 'Lịch sử thao tác — cuộn ngang',
-    exact: true,
-  });
-  const horizontalScroll = await tableScroller.evaluate(
-    (element) => element.scrollLeft,
-  );
-  await opener.click();
-  await expect(page).toHaveURL(eventHref!);
-  await expect(
-    page.getByRole('region', { name: 'Chi tiết sự kiện' }),
-  ).toBeVisible();
-  await (await pageAction(page, 'Quay lại danh sách')).click();
-  await expect(
-    page.getByRole('button', { name: 'Trước', exact: true }),
-  ).toBeEnabled();
-  await expect(opener).toBeFocused();
-  expect(await tableScroller.evaluate((element) => element.scrollLeft)).toBe(
-    horizontalScroll,
-  );
-  expect(lists).toBe(2);
-  await page.getByRole('combobox', { name: /Phạm vi khu trọ:/ }).click();
-  await page.getByRole('option', { name: /Khu trọ An Bình/ }).click();
-  await expect(page).toHaveURL(
-    /\/app\/audit\?propertyId=10000000-0000-4000-8000-000000000001$/,
-  );
-});
+test(
+  'canonical detail loads without list requests and retains cursor traversal on return',
+  { tag: '@smoke' },
+  async ({ page }) => {
+    let lists = 0;
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname === '/api/v1/audit-events') lists++;
+    });
+    await signIn(
+      page,
+      '/app/audit/50000000-0000-4000-8000-000000000002?scope=all&limit=1',
+    );
+    await expect(
+      page.getByRole('table', { name: 'Thay đổi của sự kiện' }),
+    ).toBeVisible();
+    expect(lists).toBe(0);
+    await (await pageAction(page, 'Quay lại danh sách')).click();
+    await expect(
+      page.getByRole('table', { name: 'Lịch sử thao tác' }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Tiếp', exact: true }).click();
+    await expect(
+      page.getByRole('button', { name: 'Trước', exact: true }),
+    ).toBeEnabled();
+    await expect.poll(() => lists).toBe(2);
+    const opener = page.getByRole('link', { name: /^Xem chi tiết sự kiện/ });
+    const eventHref = await opener.getAttribute('href');
+    await opener.scrollIntoViewIfNeeded();
+    const tableScroller = page.getByRole('region', {
+      name: 'Lịch sử thao tác — cuộn ngang',
+      exact: true,
+    });
+    const horizontalScroll = await tableScroller.evaluate(
+      (element) => element.scrollLeft,
+    );
+    await opener.click();
+    await expect(page).toHaveURL(eventHref!);
+    await expect(
+      page.getByRole('region', { name: 'Chi tiết sự kiện' }),
+    ).toBeVisible();
+    await (await pageAction(page, 'Quay lại danh sách')).click();
+    await expect(
+      page.getByRole('button', { name: 'Trước', exact: true }),
+    ).toBeEnabled();
+    await expect(opener).toBeFocused();
+    expect(await tableScroller.evaluate((element) => element.scrollLeft)).toBe(
+      horizontalScroll,
+    );
+    expect(lists).toBe(2);
+    await page.getByRole('combobox', { name: /Phạm vi khu trọ:/ }).click();
+    await page.getByRole('option', { name: /Khu trọ An Bình/ }).click();
+    await expect(page).toHaveURL(
+      /\/app\/audit\?propertyId=10000000-0000-4000-8000-000000000001$/,
+    );
+  },
+);
 
 for (const width of [375, 768, 1024, 1440]) {
   test(`custom Audit calendar matches the workspace at ${width}px`, async ({

@@ -16,52 +16,56 @@ const signIn = async (page: Page, path: string, account = 'owner') => {
 const reason = async (page: Page, text = 'Synthetic administration check') =>
   page.getByLabel('Lý do', { exact: true }).fill(text);
 
-test('list search, profile no-op, successful edit, and list return state', async ({
-  page,
-}) => {
-  const writes: string[] = [];
-  page.on('request', (request) => {
-    if (request.method() === 'PUT')
-      writes.push(new URL(request.url()).pathname);
-  });
-  await signIn(page, '/app/users?scope=all&q=Quản');
-  const table = page.getByRole('table', { name: 'Danh sách tài khoản' });
-  const primary = table.getByRole('link', { name: /^Quản lý khu trọ/ });
-  const eyeAction = table.getByRole('link', {
-    name: 'Xem tài khoản Quản lý khu trọ',
-    exact: true,
-  });
-  const href = await primary.getAttribute('href');
-  await expect(eyeAction).toHaveAttribute('href', href!);
-  await primary.click();
-  await expect(page.getByText('manager@local', { exact: true })).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Chỉnh sửa hồ sơ', exact: true })
-    .click();
-  await expect(
-    page.getByRole('button', { name: 'Lưu thông tin', exact: true }),
-  ).toBeDisabled();
-  await page.getByLabel('Lý do chỉnh sửa').fill('Reason only');
-  await expect(
-    page.getByRole('button', { name: 'Lưu thông tin', exact: true }),
-  ).toBeDisabled();
-  await page
-    .getByRole('form', { name: 'Chỉnh sửa hồ sơ' })
-    .evaluate((form: HTMLFormElement) => form.requestSubmit());
-  expect(writes).toHaveLength(0);
-  await page.getByLabel('Tên hiển thị').fill('Updated synthetic manager');
-  await page
-    .getByRole('button', { name: 'Lưu thông tin', exact: true })
-    .click();
-  await expect(
-    page.getByRole('button', { name: 'Chỉnh sửa hồ sơ', exact: true }),
-  ).toBeVisible();
-  expect(writes).toEqual([`/api/v1/users/${manager}`]);
-  await page
-    .getByRole('link', { name: 'Quay lại danh sách', exact: true })
-    .click();
-  await expect(page).toHaveURL(/\/app\/users\?scope=all&q=Qu%E1%BA%A3n$/);
-});
+test(
+  'list search, profile no-op, successful edit, and list return state',
+  { tag: '@smoke' },
+  async ({ page }) => {
+    const writes: string[] = [];
+    page.on('request', (request) => {
+      if (request.method() === 'PUT')
+        writes.push(new URL(request.url()).pathname);
+    });
+    await signIn(page, '/app/users?scope=all&q=Quản');
+    const table = page.getByRole('table', { name: 'Danh sách tài khoản' });
+    const primary = table.getByRole('link', { name: /^Quản lý khu trọ/ });
+    const eyeAction = table.getByRole('link', {
+      name: 'Xem tài khoản Quản lý khu trọ',
+      exact: true,
+    });
+    const href = await primary.getAttribute('href');
+    await expect(eyeAction).toHaveAttribute('href', href!);
+    await primary.click();
+    await expect(
+      page.getByText('manager@local', { exact: true }),
+    ).toBeVisible();
+    await page
+      .getByRole('button', { name: 'Chỉnh sửa hồ sơ', exact: true })
+      .click();
+    await expect(
+      page.getByRole('button', { name: 'Lưu thông tin', exact: true }),
+    ).toBeDisabled();
+    await page.getByLabel('Lý do chỉnh sửa').fill('Reason only');
+    await expect(
+      page.getByRole('button', { name: 'Lưu thông tin', exact: true }),
+    ).toBeDisabled();
+    await page
+      .getByRole('form', { name: 'Chỉnh sửa hồ sơ' })
+      .evaluate((form: HTMLFormElement) => form.requestSubmit());
+    expect(writes).toHaveLength(0);
+    await page.getByLabel('Tên hiển thị').fill('Updated synthetic manager');
+    await page
+      .getByRole('button', { name: 'Lưu thông tin', exact: true })
+      .click();
+    await expect(
+      page.getByRole('button', { name: 'Chỉnh sửa hồ sơ', exact: true }),
+    ).toBeVisible();
+    expect(writes).toEqual([`/api/v1/users/${manager}`]);
+    await page
+      .getByRole('link', { name: 'Quay lại danh sách', exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/app\/users\?scope=all&q=Qu%E1%BA%A3n$/);
+  },
+);
 
 test('stale profile preserves draft without inline recovery', async ({
   page,
@@ -193,53 +197,57 @@ test('self profile remains editable and self lifecycle/reset actions are absent'
   ).toHaveCount(0);
 });
 
-test('staff onboarding uses scoped roles and a secret-free review, with one final create', async ({
-  page,
-}) => {
-  let creates = 0;
-  page.on('request', (request) => {
-    if (
-      request.method() === 'POST' &&
-      new URL(request.url()).pathname === '/api/v1/users'
-    )
-      creates++;
-  });
-  await signIn(page, '/app/users/new?scope=all');
-  await page.getByLabel('Email đăng nhập').fill('synthetic-new@example.test');
-  await page.getByLabel('Tên hiển thị').fill('Synthetic staff');
-  await page
-    .getByLabel('Mật khẩu ban đầu', { exact: true })
-    .fill('Synthetic-New-123!');
-  await page
-    .getByLabel('Xác nhận mật khẩu', { exact: true })
-    .fill('Synthetic-New-123!');
-  await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
-  await page.getByRole('button', { name: 'Thêm khu trọ', exact: true }).click();
-  await page.getByLabel('Khu trọ 1', { exact: true }).click();
-  await page.getByRole('button', { name: /AN-BINH|An Bình/ }).click();
-  await page.getByLabel('Vai trò tại khu trọ 1', { exact: true }).click();
-  await page.getByRole('option', { name: 'Manager', exact: true }).click();
-  await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
-  await expect(
-    page.getByText('Xác nhận tài khoản mới', { exact: true }),
-  ).toBeVisible();
-  await expect(page.locator('input[type=password]')).toHaveCount(0);
-  await expect(
-    page.getByText('Synthetic-New-123!', { exact: true }),
-  ).toHaveCount(0);
-  expect(creates).toBe(0);
-  await page.getByLabel('Lý do tạo tài khoản').fill('Synthetic onboarding');
-  await page
-    .getByRole('button', { name: 'Tạo tài khoản', exact: true })
-    .dblclick();
-  await expect(
-    page.getByText('synthetic-new@example.test', { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('heading', { name: 'Synthetic staff', exact: true }),
-  ).toBeVisible();
-  expect(creates).toBe(1);
-});
+test(
+  'staff onboarding uses scoped roles and a secret-free review, with one final create',
+  { tag: '@smoke' },
+  async ({ page }) => {
+    let creates = 0;
+    page.on('request', (request) => {
+      if (
+        request.method() === 'POST' &&
+        new URL(request.url()).pathname === '/api/v1/users'
+      )
+        creates++;
+    });
+    await signIn(page, '/app/users/new?scope=all');
+    await page.getByLabel('Email đăng nhập').fill('synthetic-new@example.test');
+    await page.getByLabel('Tên hiển thị').fill('Synthetic staff');
+    await page
+      .getByLabel('Mật khẩu ban đầu', { exact: true })
+      .fill('Synthetic-New-123!');
+    await page
+      .getByLabel('Xác nhận mật khẩu', { exact: true })
+      .fill('Synthetic-New-123!');
+    await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
+    await page
+      .getByRole('button', { name: 'Thêm khu trọ', exact: true })
+      .click();
+    await page.getByLabel('Khu trọ 1', { exact: true }).click();
+    await page.getByRole('button', { name: /AN-BINH|An Bình/ }).click();
+    await page.getByLabel('Vai trò tại khu trọ 1', { exact: true }).click();
+    await page.getByRole('option', { name: 'Manager', exact: true }).click();
+    await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
+    await expect(
+      page.getByText('Xác nhận tài khoản mới', { exact: true }),
+    ).toBeVisible();
+    await expect(page.locator('input[type=password]')).toHaveCount(0);
+    await expect(
+      page.getByText('Synthetic-New-123!', { exact: true }),
+    ).toHaveCount(0);
+    expect(creates).toBe(0);
+    await page.getByLabel('Lý do tạo tài khoản').fill('Synthetic onboarding');
+    await page
+      .getByRole('button', { name: 'Tạo tài khoản', exact: true })
+      .dblclick();
+    await expect(
+      page.getByText('synthetic-new@example.test', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Synthetic staff', exact: true }),
+    ).toBeVisible();
+    expect(creates).toBe(1);
+  },
+);
 
 test('all active accounts can change own password, errors clear secrets, and 204 requires login', async ({
   page,
