@@ -223,5 +223,6 @@
   "pagination": "Phân trang",
   "morePages": "Các trang khác",
   "valueRecords_other": "{{count}} bản ghi",
-  "valueSelectedItems_other": "{{count}} mục đã chọn"
+  "valueSelectedItems_other": "{{count}} mục đã chọn",
+  "referenceValue": "Mã tham chiếu: {{v0}}"
 }

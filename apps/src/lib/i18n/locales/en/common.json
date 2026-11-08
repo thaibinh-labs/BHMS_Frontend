@@ -225,5 +225,6 @@
   "valueRecords_other": "{{count}} records",
   "valueRecords_one": "{{count}} record",
   "valueSelectedItems_other": "{{count}} selected items",
-  "valueSelectedItems_one": "{{count}} selected item"
+  "valueSelectedItems_one": "{{count}} selected item",
+  "referenceValue": "Reference: {{v0}}"
 }

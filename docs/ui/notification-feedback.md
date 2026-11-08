@@ -10,8 +10,8 @@ components.
   success, warning, and informational outcomes.
 - `notifyApiError(error, context?)` uses normalized error kinds/codes and safe
   selected-language copy. Raw server `title`/`detail` are not displayed. Validation field
-  messages remain available; correlation IDs are display-only and do not defeat
-  semantic deduplication.
+  messages remain available. A correlation ID is appended as "Reference: …" so
+  support can trace the failure (ADR-005); it does not defeat semantic deduplication.
 - `handleSubmitWithFeedback(form, onValid, context?)` reports invalid submits
   once, focuses the first invalid field, and retains normal React Hook Form
   validation. `reportInvalidForm` also handles application-level validation.

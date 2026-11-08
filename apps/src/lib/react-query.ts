@@ -29,7 +29,8 @@ export const queryConfig = {
   queries: {
     refetchOnWindowFocus: false,
     retry: retryTransientRead,
-    retryDelay: 0,
+    // One retry after a short pause, so a brief outage can recover.
+    retryDelay: (attempt: number) => Math.min(500 * 2 ** attempt, 4000),
     staleTime: 1000 * 60,
   },
   mutations: { retry: false },
