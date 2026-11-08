@@ -31,9 +31,13 @@ const isTransientFailure = (error: unknown) => {
 
 export const createTokenRefresher = (client: SessionHttpClient) => {
   let refreshInFlight: Promise<string | null> | null = null;
+  // After a 429, wait out Retry-After instead of sending more refreshes.
+  let rateLimited: { error: ApiError; until: number } | null = null;
 
   return () => {
     if (refreshInFlight) return refreshInFlight;
+    if (rateLimited && Date.now() < rateLimited.until)
+      return Promise.reject(rateLimited.error);
     const tokens = tokenStore.read();
     if (!tokens) return Promise.resolve(null);
     // Local password-change cleanup must win over an already pending refresh.
@@ -54,6 +58,12 @@ export const createTokenRefresher = (client: SessionHttpClient) => {
       })
       .catch((error: unknown) => {
         if (sessionChanged) return null;
+        const { status, retryAfterSeconds } = error as Partial<ApiError>;
+        if (status === 429 && retryAfterSeconds)
+          rateLimited = {
+            error: error as ApiError,
+            until: Date.now() + retryAfterSeconds * 1000,
+          };
         if (isTransientFailure(error)) throw error;
         tokenStore.clear();
 

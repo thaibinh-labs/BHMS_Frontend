@@ -318,3 +318,26 @@ test('T5: an older sign-in that finishes last leaves the newer session stored', 
   );
   expect(tokenStore.read()).toEqual(newer);
 });
+
+test('a rate-limited refresh is not retried until Retry-After passes', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+
+  try {
+    const { anonymousClient } = createClients();
+    const refresh = createTokenRefresher(anonymousClient);
+    tokenStore.write(tokens);
+    const limited = { status: 429, retryAfterSeconds: 30 };
+    vi.mocked(anonymousClient.post).mockRejectedValue(limited);
+
+    await expect(refresh()).rejects.toBe(limited);
+    await expect(refresh()).rejects.toBe(limited);
+    expect(anonymousClient.post).toHaveBeenCalledTimes(1);
+    expect(tokenStore.read()).toEqual(tokens);
+
+    vi.setSystemTime(Date.now() + 31_000);
+    await expect(refresh()).rejects.toBe(limited);
+    expect(anonymousClient.post).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.useRealTimers();
+  }
+});

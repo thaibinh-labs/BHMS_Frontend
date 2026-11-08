@@ -149,3 +149,29 @@ test.each([
 ])('allows only internal application redirects', (candidate, expected) => {
   expect(getSafeRedirectTo(candidate)).toBe(expected);
 });
+
+test('keeps sign-in disabled until the Retry-After window passes', async () => {
+  const port = createPort({
+    signIn: vi.fn().mockRejectedValue({
+      kind: 'rate-limited',
+      status: 429,
+      fieldErrors: {},
+      retryAfterSeconds: 1,
+    }),
+  });
+  const user = userEvent.setup();
+  renderLogin(port);
+
+  await user.type(screen.getByLabelText('Email'), 'owner@local');
+  await user.type(screen.getByLabelText('Mật khẩu'), 'demo');
+  await user.click(screen.getByRole('button', { name: /Đăng nhập/ }));
+
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: /Đăng nhập/ })).toBeDisabled(),
+  );
+  await waitFor(
+    () =>
+      expect(screen.getByRole('button', { name: /Đăng nhập/ })).toBeEnabled(),
+    { timeout: 2000 },
+  );
+});

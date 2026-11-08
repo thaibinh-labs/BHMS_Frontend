@@ -48,6 +48,19 @@ export const LoginForm = () => {
   const [searchParams] = useSearchParams();
 
   const [isPending, setIsPending] = React.useState(false);
+  const [isRateLimited, setIsRateLimited] = React.useState(false);
+  const retryAfterMs = React.useRef(0);
+
+  React.useEffect(() => {
+    if (!isRateLimited) return undefined;
+    // Re-enable sign-in once the server's Retry-After window has passed.
+    const timer = window.setTimeout(
+      () => setIsRateLimited(false),
+      retryAfterMs.current,
+    );
+
+    return () => window.clearTimeout(timer);
+  }, [isRateLimited]);
 
   const onSubmit = async (values: LoginInput) => {
     setIsPending(true);
@@ -59,9 +72,11 @@ export const LoginForm = () => {
       });
     } catch (cause) {
       const error = normalizeFeedbackError(cause, t);
-      if (error.kind === 'rate-limited')
+      if (error.kind === 'rate-limited') {
         notifyApiError(error, { resource: 'auth:login' }, t);
-      else
+        retryAfterMs.current = (error.retryAfterSeconds ?? 0) * 1000;
+        setIsRateLimited(retryAfterMs.current > 0);
+      } else
         notify({
           type: 'error',
           title: t('auth:signInFailed'),
@@ -123,7 +138,7 @@ export const LoginForm = () => {
           />
           <Button
             className="h-touch w-full"
-            disabled={isPending}
+            disabled={isPending || isRateLimited}
             isLoading={isPending}
             type="submit"
           >
