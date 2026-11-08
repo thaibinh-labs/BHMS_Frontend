@@ -25,6 +25,10 @@ import { useSession } from '@/lib/session/session-provider';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 import { propertyScopeSwitchHref } from './property-scope-navigation';
+import {
+  resolvePropertySelection,
+  type RememberedCheck,
+} from './property-selection';
 import { isUsersRoute } from './route-catalog';
 
 export const PropertyContextProvider = ({
@@ -191,7 +195,7 @@ export const PropertyContextProvider = ({
         /* Storage is optional. */
       }
 
-      let restored = discovery.data.items[0]?.id;
+      let rememberedCheck: RememberedCheck = 'none';
 
       if (uuidSchema.safeParse(remembered).success) {
         try {
@@ -209,11 +213,17 @@ export const PropertyContextProvider = ({
               staleTime: 0,
             }),
           ]);
-          restored = remembered!;
+          rememberedCheck = 'available';
         } catch {
-          /* A revoked remembered choice falls back to server discovery. */
+          rememberedCheck = 'revoked';
         }
       }
+
+      const restored = resolvePropertySelection({
+        discovered: discovery.data.items,
+        remembered,
+        rememberedCheck,
+      });
 
       if (cancelled || !restored) return;
       setParams(
