@@ -1,4 +1,3 @@
-/* eslint-disable react/display-name, jsx-a11y/heading-has-content, jsx-a11y/label-has-associated-control */
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { X } from 'lucide-react';
@@ -24,6 +23,7 @@ const SheetOverlay = React.forwardRef<
     {...props}
   />
 ));
+SheetOverlay.displayName = 'SheetOverlay';
 
 const sheetVariants = cva(
   'fixed z-overlay gap-4 bg-card p-card shadow-raised transition duration-standard ease-standard data-[state=open]:animate-in data-[state=closed]:animate-out',
@@ -86,6 +86,7 @@ const SheetContent = React.forwardRef<
     </SheetPortal>
   ),
 );
+SheetContent.displayName = 'SheetContent';
 
 const SheetHeader = ({
   className,
@@ -96,6 +97,7 @@ const SheetHeader = ({
     {...props}
   />
 );
+SheetHeader.displayName = 'SheetHeader';
 
 const SheetFooter = ({
   className,
@@ -109,6 +111,7 @@ const SheetFooter = ({
     {...props}
   />
 );
+SheetFooter.displayName = 'SheetFooter';
 
 const SheetTitle = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Title>,
@@ -120,6 +123,7 @@ const SheetTitle = React.forwardRef<
     {...props}
   />
 ));
+SheetTitle.displayName = 'SheetTitle';
 
 const SheetDescription = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Description>,
@@ -131,6 +135,7 @@ const SheetDescription = React.forwardRef<
     {...props}
   />
 ));
+SheetDescription.displayName = 'SheetDescription';
 
 export {
   Sheet,
