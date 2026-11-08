@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import { normalizeFeedbackError } from '@/components/ui/notifications';
 import type { Property } from '@/features/properties/api/property-contracts';
+import { createApiError } from '@/lib/api-error';
 import { normalizeFieldPath } from '@/lib/form-feedback';
 import {
   useControlledErrors,
@@ -129,12 +130,10 @@ export const usePropertyCommand = ({
         ? !canCreateProperty(current)
         : !access?.effectiveCapabilities.includes('property.manage'))
     )
-      throw {
-        kind: 'forbidden',
+      throw createApiError('forbidden', {
         status: 403,
         title: t('common:actionNotPermitted'),
-        fieldErrors: {},
-      };
+      });
   };
 
   const blocked =
