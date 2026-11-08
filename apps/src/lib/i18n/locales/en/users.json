@@ -128,5 +128,11 @@
   "propertyReadAccessIsRequiredChooseAnotherRoleOrAdd": "Property read access is required. Choose another role or add View property.",
   "someCapabilitiesDoNotFitThePropertyScopeReviewThe": "Some capabilities do not fit the property scope. Review the role and extra capabilities.",
   "addAtLeastOnePropertyAndSelectARole": "Add at least one property and select a role.",
-  "thisPropertyIsAlreadyAssignedInAnotherRow": "This property is already assigned in another row."
+  "thisPropertyIsAlreadyAssignedInAnotherRow": "This property is already assigned in another row.",
+  "confirmActionForAccount": "I confirm {{v0}} for this account.",
+  "roleAtPropertyValue": "Role at property {{v0}}",
+  "capabilitiesGrantedByRoleValue": "Capabilities granted by role {{v0}}",
+  "removedValue": "Removed {{v0}}.",
+  "effectiveCapabilitiesCount": "{{v0}} effective capabilities at property",
+  "stepProgress": "Step {{v0}}/{{v1}}: {{v2}}"
 }

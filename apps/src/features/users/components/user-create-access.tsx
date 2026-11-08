@@ -173,8 +173,9 @@ export const UserCreateAccess = ({
                 className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
               >
                 <span>
-                  {t('users:removed') + ' '}
-                  {removed.row.propertyLabel ?? t('common:property2')}.
+                  {t('users:removedValue', {
+                    v0: removed.row.propertyLabel ?? t('common:property2'),
+                  })}
                 </span>
                 <Button
                   type="button"

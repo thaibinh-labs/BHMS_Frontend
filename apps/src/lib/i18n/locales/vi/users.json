@@ -128,5 +128,11 @@
   "propertyReadAccessIsRequiredChooseAnotherRoleOrAdd": "Cần quyền xem khu trọ. Chọn vai trò khác hoặc bổ sung quyền Xem khu trọ.",
   "someCapabilitiesDoNotFitThePropertyScopeReviewThe": "Có quyền không phù hợp với phạm vi khu trọ. Kiểm tra lại vai trò và quyền bổ sung.",
   "addAtLeastOnePropertyAndSelectARole": "Thêm ít nhất một khu trọ và chọn vai trò.",
-  "thisPropertyIsAlreadyAssignedInAnotherRow": "Khu trọ này đã được phân quyền ở dòng khác."
+  "thisPropertyIsAlreadyAssignedInAnotherRow": "Khu trọ này đã được phân quyền ở dòng khác.",
+  "confirmActionForAccount": "Tôi xác nhận {{v0}} cho tài khoản này.",
+  "roleAtPropertyValue": "Vai trò tại khu trọ {{v0}}",
+  "capabilitiesGrantedByRoleValue": "Quyền được cấp từ vai trò {{v0}}",
+  "removedValue": "Đã gỡ {{v0}}.",
+  "effectiveCapabilitiesCount": "{{v0}} quyền hiệu lực tại khu trọ",
+  "stepProgress": "Bước {{v0}}/{{v1}}: {{v2}}"
 }

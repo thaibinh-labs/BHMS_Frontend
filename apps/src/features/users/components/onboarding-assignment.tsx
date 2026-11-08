@@ -119,8 +119,7 @@ export const AssignmentRow = ({
             className="block text-sm font-medium"
             htmlFor={`field-${propertyField}`}
           >
-            {t('common:property') + ' '}
-            {index + 1}
+            {t('common:propertyValue', { v0: index + 1 })}
           </label>
           <PropertyPicker
             id={`field-${propertyField}`}
@@ -148,8 +147,7 @@ export const AssignmentRow = ({
             className="block text-sm font-medium"
             htmlFor={`field-${roleField}`}
           >
-            {t('users:roleAtProperty') + ' '}
-            {index + 1}
+            {t('users:roleAtPropertyValue', { v0: index + 1 })}
           </label>
           <Select
             value={row.roleId || SELECT_EMPTY_VALUE}
@@ -263,8 +261,7 @@ export const AssignmentRow = ({
       {row.role && (
         <div className="space-y-4 border-t pt-4">
           <p className="text-sm font-medium">
-            {t('users:capabilitiesGrantedByRole') + ' '}
-            {row.role.name}
+            {t('users:capabilitiesGrantedByRoleValue', { v0: row.role.name })}
           </p>
           <AssignmentPermissions
             inherited={state.inherited}

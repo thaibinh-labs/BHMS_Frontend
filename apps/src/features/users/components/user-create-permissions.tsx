@@ -25,8 +25,7 @@ export const EffectiveAccess = ({
     <div className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
         <p className="font-medium">
-          {effective.length}
-          {' ' + t('users:effectiveCapabilitiesAtProperty')}
+          {t('users:effectiveCapabilitiesCount', { v0: effective.length })}
         </p>
       </div>
       {overlaps.length > 0 && (

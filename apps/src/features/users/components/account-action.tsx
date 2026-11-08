@@ -183,9 +183,9 @@ export const AccountAction = ({
                 checked={confirmed}
                 onChange={(event) => setConfirmed(event.target.checked)}
               />
-              {t('users:iConfirm') + ' '}
-              {title.toLocaleLowerCase('vi-VN')}
-              {' ' + t('users:forThisAccount')}
+              {t('users:confirmActionForAccount', {
+                v0: title.toLocaleLowerCase('vi-VN'),
+              })}
             </label>
           </fieldset>
         </FormDialogBody>

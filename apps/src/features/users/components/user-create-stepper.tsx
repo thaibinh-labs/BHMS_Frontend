@@ -56,8 +56,11 @@ export const UserCreateStepper = ({
       className="min-w-0 space-y-6 sm:space-y-8"
     >
       <p className="sr-only" aria-live="polite" aria-atomic="true">
-        {t('users:step') + ' '}
-        {step + 1}/{userCreateSteps(t).length}: {userCreateSteps(t)[step].title}
+        {t('users:stepProgress', {
+          v0: step + 1,
+          v1: userCreateSteps(t).length,
+          v2: userCreateSteps(t)[step].title,
+        })}
       </p>
       <StepperNav
         aria-label={t('users:accountCreationSteps')}
