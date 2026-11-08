@@ -231,3 +231,20 @@ test('authentication retry reads the current language and retains correlation id
   expect(received[0].correlation).toBeTruthy();
   expect(received[1].correlation).toBe(received[0].correlation);
 });
+
+// jsdom's intercepted XHR ignores timeouts, so this drives the same no-response failure a timeout produces.
+test('a refresh that ends without a response fails waiting requests as transient', async () => {
+  server.use(
+    http.get('*/stalled-read', () => new HttpResponse(null, { status: 401 })),
+    http.post('*/stalled-refresh', () => HttpResponse.error()),
+  );
+  const refreshClient = createHttpClient();
+  const client = createHttpClient({
+    refreshBearerToken: () => refreshClient.post('/stalled-refresh'),
+  });
+
+  await expect(client.get('/stalled-read')).rejects.toMatchObject({
+    status: null,
+    kind: 'unexpected',
+  });
+});

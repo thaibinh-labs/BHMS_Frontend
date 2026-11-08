@@ -47,12 +47,18 @@ const requestOptions = (options?: RequestOptions): AxiosRequestConfig => {
     : config;
 };
 
+// A stalled request, including a refresh every other request waits on, must end.
+const requestTimeoutMs = 30_000;
+
 export const createHttpClient = (
   session: SessionAccessPort = {},
   language: () => Language = getLanguage,
   t: Translate = translate,
 ) => {
-  const client = Axios.create({ baseURL: env.API_URL });
+  const client = Axios.create({
+    baseURL: env.API_URL,
+    timeout: requestTimeoutMs,
+  });
   client.interceptors.request.use(
     async (config: InternalAxiosRequestConfig) => {
       config.headers.Accept = 'application/json';
