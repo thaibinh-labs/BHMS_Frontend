@@ -112,3 +112,43 @@ const parseRetryAfter = (value?: string): number | undefined => {
     ? Math.max(0, Math.ceil((timestamp - Date.now()) / 1000))
     : undefined;
 };
+
+const apiErrorKinds: readonly ApiErrorKind[] = [
+  'validation',
+  'authentication-required',
+  'forbidden',
+  'not-found',
+  'duplicate-or-lifecycle-conflict',
+  'duplicate-conflict',
+  'lifecycle-conflict',
+  'concurrency-conflict',
+  'rate-limited',
+  'unexpected',
+];
+
+/** Builds an ApiError for failures the client detects itself, such as an invalid response. */
+export const createApiError = (
+  kind: ApiErrorKind,
+  fields: Partial<Omit<ApiError, 'kind'>> = {},
+  t: Translate = translate,
+): ApiError => ({
+  status: null,
+  title: t('common:couldNotCompleteRequest'),
+  fieldErrors: {},
+  ...fields,
+  kind,
+});
+
+/** Use this guard instead of `as ApiError` when handling unknown errors. */
+export const isApiError = (value: unknown): value is ApiError => {
+  if (!value || typeof value !== 'object') return false;
+  const candidate = value as Partial<ApiError>;
+
+  return (
+    apiErrorKinds.includes(candidate.kind as ApiErrorKind) &&
+    (candidate.status === null || typeof candidate.status === 'number') &&
+    typeof candidate.title === 'string' &&
+    typeof candidate.fieldErrors === 'object' &&
+    candidate.fieldErrors !== null
+  );
+};
