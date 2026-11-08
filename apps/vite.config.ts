@@ -83,6 +83,23 @@ export default defineConfig({
       external: ['fs/promises'],
       output: {
         experimentalMinChunkSize: 3500,
+        // Vendors change rarely, so app releases keep them cached in the browser.
+        manualChunks: (id) => {
+          const name = /node_modules\/((?:@[^/]+\/)?[^/]+)/.exec(
+            id.replaceAll('\\', '/'),
+          )?.[1];
+          if (!name) return undefined;
+          if (
+            ['react', 'react-dom', 'react-router', 'scheduler'].includes(name)
+          )
+            return 'vendor-react';
+          if (['i18next', 'react-i18next'].includes(name)) return 'vendor-i18n';
+          if (name === 'zod') return 'vendor-zod';
+          if (['axios', '@tanstack/react-query'].includes(name))
+            return 'vendor-data';
+
+          return undefined;
+        },
       },
     },
   },

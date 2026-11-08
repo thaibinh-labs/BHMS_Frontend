@@ -14,7 +14,8 @@ import { tokenStore } from './token-store';
 
 type SessionState = {
   actor: CurrentActor | null;
-  status: 'loading' | 'authenticated' | 'anonymous';
+  status: 'loading' | 'authenticated' | 'anonymous' | 'unavailable';
+  retryRestore: () => void;
   can: (capability: string) => boolean;
   canAny: (capabilities: readonly string[]) => boolean;
   signIn: (input: SignInInput) => Promise<CurrentActor>;
@@ -61,7 +62,8 @@ export const SessionProvider = ({
     } catch {
       if (generation.current !== requestGeneration) return;
       setActor(null);
-      setStatus('anonymous');
+      // The port clears tokens it knows are invalid, so remaining tokens mean a transient failure.
+      setStatus(tokenStore.read() ? 'unavailable' : 'anonymous');
     }
   }, [port]);
 
@@ -86,6 +88,10 @@ export const SessionProvider = ({
       actor,
       status,
       sessionEndReason,
+      retryRestore: () => {
+        setStatus('loading');
+        void restore();
+      },
       can: (capability) => can(actor, capability),
       canAny: (capabilities) => canAny(actor, capabilities),
       endLocalSession: (reason) => {
@@ -126,8 +132,12 @@ export const SessionProvider = ({
           setStatus(refreshedActor ? 'authenticated' : 'anonymous');
         } catch (error) {
           if (generation.current !== requestGeneration) throw error;
-          setActor(null);
-          setStatus('anonymous');
+
+          if (!tokenStore.read()) {
+            setActor(null);
+            setStatus('anonymous');
+          }
+
           throw error;
         }
       },
@@ -165,7 +175,7 @@ export const SessionProvider = ({
         }
       },
     }),
-    [actor, port, status, sessionEndReason],
+    [actor, port, restore, status, sessionEndReason],
   );
 
   return (

@@ -21,7 +21,7 @@ const isMessageKey = (value: unknown): value is MessageKey => {
 };
 
 export const formatValidationIssue = (
-  issue: z.ZodIssueOptionalMessage,
+  issue: z.core.$ZodRawIssue | z.core.$ZodIssue,
   t: Translate = translate,
 ): string => {
   if (issue.code === 'custom' && isMessageKey(issue.params?.validationKey))
@@ -30,35 +30,37 @@ export const formatValidationIssue = (
   switch (issue.code) {
     case 'invalid_type':
       return t(
-        issue.received === 'undefined' || issue.received === 'null'
+        issue.input === undefined || issue.input === null
           ? 'validation:required'
-          : issue.expected === 'integer'
+          : issue.expected === 'int'
             ? 'validation:integer'
             : 'validation:invalid',
       );
     case 'too_small':
-      if (issue.type === 'string' && issue.minimum === 1)
+      if (issue.origin === 'string' && issue.minimum === 1)
         return t('validation:required');
 
       return t(
-        issue.type === 'string'
+        issue.origin === 'string'
           ? 'validation:textMinimum'
           : 'validation:minimum',
         { minimum: String(issue.minimum) },
       );
     case 'too_big':
       return t(
-        issue.type === 'string'
+        issue.origin === 'string'
           ? 'validation:textMaximum'
           : 'validation:maximum',
         { maximum: String(issue.maximum) },
       );
-    case 'invalid_string':
+    case 'invalid_format':
       return t(
-        issue.validation === 'email' ? 'validation:email' : 'validation:format',
+        issue.format === 'email' ? 'validation:email' : 'validation:format',
       );
-    case 'invalid_enum_value':
-      return t('validation:selection');
+    case 'invalid_value':
+      return t(
+        issue.values.length > 1 ? 'validation:selection' : 'validation:invalid',
+      );
     default:
       return t('validation:invalid');
   }
@@ -68,10 +70,10 @@ export const validationErrorMap =
   (t: Translate = translate): z.ZodErrorMap =>
   (issue) => ({ message: formatValidationIssue(issue, t) });
 
-export const localizedResolver = <Schema extends z.ZodTypeAny>(
-  schema: Schema,
+export const localizedResolver = <Input extends FieldValues, Output>(
+  schema: z.ZodType<Output, Input>,
   t: Translate = translate,
-) => zodResolver(schema, { errorMap: validationErrorMap(t) });
+) => zodResolver(schema, { error: validationErrorMap(t) });
 
 /** Reword displayed client errors only. No submit, focus, reset, or server-error replacement. */
 export const useLocalizedFormErrors = <T extends FieldValues>(
@@ -91,7 +93,7 @@ export const useLocalizedFormErrors = <T extends FieldValues>(
     if (!existing.length) return;
     // Shipped form schemas are synchronous. Only refresh messages whose issue still exists.
     const result = schema.safeParse(form.getValues(), {
-      errorMap: validationErrorMap(t),
+      error: validationErrorMap(t),
     });
 
     for (const error of existing) {

@@ -28,7 +28,7 @@
     "format:write": "prettier --config .prettierrc --write \"src/**/*.{ts,tsx,css,json}\" \"e2e/**/*.{ts,tsx}\" \".storybook/**/*.{ts,tsx,json}\" \".vscode/*.json\" \"*.{ts,cjs,json}\" \"scripts/**/*.cjs\" \"generators/**/*.cjs\" .prettierrc ../package.json \"../.github/workflows/*.{yml,yaml}\""
   },
   "dependencies": {
-    "@hookform/resolvers": "^3.3.4",
+    "@hookform/resolvers": "^5.0.0",
     "@ncdai/react-wheel-picker": "1.2.3",
     "@radix-ui/react-alert-dialog": "1.1.23",
     "@radix-ui/react-avatar": "^1.1.10",
@@ -46,23 +46,22 @@
     "@stepperize/react": "^8.0.1",
     "@tanstack/react-query": "^5.32.0",
     "@tanstack/react-query-devtools": "^5.32.0",
-    "axios": "^1.6.8",
+    "axios": "^1.21.0",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
-    "eslint-plugin-check-file": "^2.8.0",
     "i18next": "26.7.1",
     "lossless-json": "^4.3.3",
     "lucide-react": "^0.378.0",
-    "nanoid": "^5.0.7",
+    "nanoid": "^5.1.16",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-error-boundary": "^4.0.13",
-    "react-hook-form": "^7.51.3",
+    "react-hook-form": "^7.55.0",
     "react-i18next": "17.1.12",
-    "react-router": "^7.0.2",
+    "react-router": "^7.18.5",
     "tailwind-merge": "^2.3.0",
     "tailwindcss-animate": "^1.0.7",
-    "zod": "^3.23.4",
+    "zod": "^4.6.7",
     "zustand": "^4.5.2"
   },
   "devDependencies": {
@@ -89,6 +88,7 @@
     "eslint": "8",
     "eslint-config-prettier": "^9.1.0",
     "eslint-import-resolver-typescript": "^3.6.1",
+    "eslint-plugin-check-file": "^2.8.0",
     "eslint-plugin-import": "^2.29.1",
     "eslint-plugin-jest-dom": "^5.4.0",
     "eslint-plugin-jsx-a11y": "^6.8.0",
@@ -116,6 +116,7 @@
     "workerDirectory": "public"
   },
   "resolutions": {
+    "@babel/runtime": "^7.29.7",
     "aria-hidden": "1.2.6"
   }
 }

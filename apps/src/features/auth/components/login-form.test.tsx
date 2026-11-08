@@ -65,25 +65,51 @@ test('signs in through the session port and uses a safe internal redirect', asyn
   expect(screen.getByTestId('location')).toHaveTextContent('/app/properties');
 });
 
-test('keeps typed credentials and shows a safe failure message', async () => {
-  const port = createPort({
-    signIn: vi.fn().mockRejectedValue(new Error('do not expose this')),
-  });
-  const user = userEvent.setup();
-  renderLogin(port);
+test.each([
+  [
+    'rejected credentials',
+    { kind: 'authentication-required', status: 401, fieldErrors: {} },
+    'Đăng nhập không thành công. Hãy kiểm tra lại thông tin và thử lại.',
+  ],
+  [
+    'a rate limit',
+    {
+      kind: 'rate-limited',
+      status: 429,
+      fieldErrors: {},
+      retryAfterSeconds: 30,
+    },
+    'Hãy chờ 30 giây trước khi thử lại.',
+  ],
+  [
+    'a server outage',
+    { kind: 'unexpected', status: 503, fieldErrors: {} },
+    'Hiện không thể đăng nhập. Hãy thử lại sau ít phút.',
+  ],
+  [
+    'an unknown failure',
+    new Error('do not expose this'),
+    'Hiện không thể đăng nhập. Hãy thử lại sau ít phút.',
+  ],
+])(
+  'keeps typed credentials and explains %s',
+  async (_name, failure, message) => {
+    const port = createPort({
+      signIn: vi.fn().mockRejectedValue(failure),
+    });
+    const user = userEvent.setup();
+    renderLogin(port);
 
-  await user.type(screen.getByLabelText('Email'), 'owner@local');
-  await user.type(screen.getByLabelText('Mật khẩu'), 'incorrect');
-  await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
+    await user.type(screen.getByLabelText('Email'), 'owner@local');
+    await user.type(screen.getByLabelText('Mật khẩu'), 'incorrect');
+    await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
 
-  expect(
-    await screen.findByText(
-      'Đăng nhập không thành công. Hãy kiểm tra lại thông tin và thử lại.',
-    ),
-  ).toBeInTheDocument();
-  expect(screen.getByLabelText('Email')).toHaveValue('owner@local');
-  expect(screen.getByLabelText('Mật khẩu')).toHaveValue('incorrect');
-});
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.queryByText(/do not expose/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Email')).toHaveValue('owner@local');
+    expect(screen.getByLabelText('Mật khẩu')).toHaveValue('incorrect');
+  },
+);
 
 test('prevents duplicate submit while a sign-in request is pending', async () => {
   let resolveSignIn:

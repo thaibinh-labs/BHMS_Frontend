@@ -27,7 +27,10 @@ export const validateInput = <T,>(
   setErrors: (errors: MessageMap) => void,
   t: Translate = translate,
 ): T | null => {
-  const result = schema.safeParse(value, { errorMap: validationErrorMap(t) });
+  const result = schema.safeParse(value, {
+    error: validationErrorMap(t),
+    reportInput: true,
+  });
 
   if (result.success) {
     setErrors({});

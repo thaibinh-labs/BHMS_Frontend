@@ -112,7 +112,9 @@ export const parseHierarchy = <Schema extends z.ZodTypeAny>(
   } = {},
 ): z.output<Schema> => {
   const identitySchema = schema.refine((value) =>
-    Object.entries(expected).every(([key, id]) => value[key] === id),
+    Object.entries(expected).every(
+      ([key, id]) => (value as Record<string, unknown>)[key] === id,
+    ),
   );
 
   return parseContract(identitySchema, response);

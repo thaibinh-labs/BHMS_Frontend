@@ -7,6 +7,7 @@ import {
   LoginForm,
   getSafeRedirectTo,
 } from '@/features/auth/components/login-form';
+import { SessionUnavailable } from '@/lib/auth';
 import { useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
 
@@ -29,6 +30,8 @@ const LoginRoute = () => {
       </AuthLayout>
     );
   }
+
+  if (status === 'unavailable') return <SessionUnavailable />;
 
   if (actor)
     return (

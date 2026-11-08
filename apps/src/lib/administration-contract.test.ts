@@ -134,7 +134,7 @@ test.each([
   ['FloorLifecycleRequest', hierarchyLifecycleSchema],
 ] as const)(
   'account schema %s exposes exactly the frozen required fields',
-  (name, schema: z.AnyZodObject) => {
+  (name, schema: z.ZodObject) => {
     const schemas = contract.components.schemas as Record<
       string,
       { required?: string[] }

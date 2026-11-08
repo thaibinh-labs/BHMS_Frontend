@@ -97,7 +97,10 @@ export const usePropertyCommand = ({
     schema: Schema,
     value: unknown,
   ): z.output<Schema> | null => {
-    const result = schema.safeParse(value, { errorMap: validationErrorMap(t) });
+    const result = schema.safeParse(value, {
+      error: validationErrorMap(t),
+      reportInput: true,
+    });
     setErrors(
       result.success
         ? {}

@@ -6,7 +6,7 @@ import {
   useState,
   type SetStateAction,
 } from 'react';
-import type { ZodIssue } from 'zod';
+import type { z } from 'zod';
 
 import { focusInvalidField } from '@/lib/form-feedback';
 
@@ -31,7 +31,10 @@ export const messageText = (
     ? value
     : t(value.key, value.values);
 
-export const describeValidationIssue = (issue: ZodIssue): MessageDescriptor => {
+/** Parse with `reportInput: true`, which separates a missing value from a wrong one. */
+export const describeValidationIssue = (
+  issue: z.core.$ZodIssue,
+): MessageDescriptor => {
   let descriptor: MessageDescriptor = message('validation:invalid');
   formatValidationIssue(issue, (key, values) => {
     descriptor = message(key, values);

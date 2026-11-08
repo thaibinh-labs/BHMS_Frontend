@@ -16,7 +16,13 @@ import {
 } from '@/testing/mocks/access-fixtures';
 import { resetMockSession } from '@/testing/mocks/handlers';
 import { server } from '@/testing/mocks/server';
-import { render, screen, userEvent, waitFor } from '@/testing/test-utils';
+import {
+  choosePageAction,
+  render,
+  screen,
+  userEvent,
+  waitFor,
+} from '@/testing/test-utils';
 
 const roomId = '123e4567-e89b-42d3-a456-426614174001';
 const NativeRequest = globalThis.Request;
@@ -487,12 +493,7 @@ test('Structure opens Floor Detail for versioned edit/lifecycle and preserves it
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
   );
   expect(mockFloors[0]).toMatchObject({ name: 'Edited floor', version: 2 });
-  await userEvent.click(
-    screen.getByRole('button', { name: 'Thêm thao tác trang' }),
-  );
-  await userEvent.click(
-    await screen.findByRole('menuitem', { name: 'Ngưng hoạt động tầng' }),
-  );
+  await choosePageAction('Ngưng hoạt động tầng');
   const lifecycle = within(
     await screen.findByRole('dialog', { name: 'Ngưng hoạt động tầng' }),
   );
