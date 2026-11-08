@@ -163,19 +163,18 @@ test('does not refresh a second time when the retried request is still unauthori
   expect(requests).toHaveBeenCalledTimes(2);
 });
 
-test.each([
-  '/api/v1/users/login',
-  '/api/v1/users/refresh',
-  '/api/v1/users/logout',
-])('does not attempt token recovery for %s', async (path) => {
-  const refreshBearerToken = vi.fn();
-  server.use(
-    http.post(`*${path}`, () => new HttpResponse(null, { status: 401 })),
-  );
-  const client = createHttpClient({ refreshBearerToken });
-  await expect(client.post(path, {})).rejects.toMatchObject({ status: 401 });
-  expect(refreshBearerToken).not.toHaveBeenCalled();
-});
+test.each(['/api/v1/users/login', '/api/v1/users/refresh'])(
+  'does not attempt token recovery for %s',
+  async (path) => {
+    const refreshBearerToken = vi.fn();
+    server.use(
+      http.post(`*${path}`, () => new HttpResponse(null, { status: 401 })),
+    );
+    const client = createHttpClient({ refreshBearerToken });
+    await expect(client.post(path, {})).rejects.toMatchObject({ status: 401 });
+    expect(refreshBearerToken).not.toHaveBeenCalled();
+  },
+);
 
 test('each dispatch reads the selected language for anonymous and authenticated clients', async () => {
   let language: Language = 'vi';
@@ -320,4 +319,50 @@ test('T2: a 401 after rotation retries with the new token and refreshes once', a
   await expect(second).resolves.toBe('ok');
   expect(refreshBearerToken).toHaveBeenCalledTimes(1);
   expect(seen).toContain('second Bearer token-y');
+});
+
+test('T3: logout with an expired access token refreshes once and ends the server session', async () => {
+  let logouts = 0;
+  server.use(
+    http.post('*/api/v1/users/logout', () =>
+      ++logouts === 1
+        ? new HttpResponse(null, { status: 401 })
+        : new HttpResponse(null, { status: 204 }),
+    ),
+  );
+  const refreshBearerToken = vi.fn(async () => 'fresh-token');
+  const client = createHttpClient({ refreshBearerToken });
+
+  await expect(client.post('/api/v1/users/logout', {})).resolves.toBeFalsy();
+  expect(refreshBearerToken).toHaveBeenCalledTimes(1);
+  expect(logouts).toBe(2);
+});
+
+test('T3: logout rejects when the refresh also fails, so the shell can warn', async () => {
+  server.use(
+    http.post(
+      '*/api/v1/users/logout',
+      () => new HttpResponse(null, { status: 401 }),
+    ),
+  );
+  const client = createHttpClient({ refreshBearerToken: async () => null });
+
+  await expect(client.post('/api/v1/users/logout', {})).rejects.toMatchObject({
+    status: 401,
+  });
+});
+
+test('session routes skip refresh even with a query string', async () => {
+  server.use(
+    http.post('*/api/v1/users/login', () =>
+      HttpResponse.json({ code: 'authentication_required' }, { status: 401 }),
+    ),
+  );
+  const refreshBearerToken = vi.fn();
+  const client = createHttpClient({ refreshBearerToken });
+
+  await expect(
+    client.post('/api/v1/users/login?useCookies=false', {}),
+  ).rejects.toMatchObject({ status: 401 });
+  expect(refreshBearerToken).not.toHaveBeenCalled();
 });

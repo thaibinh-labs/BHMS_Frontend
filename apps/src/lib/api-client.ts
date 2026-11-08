@@ -82,7 +82,7 @@ export const createHttpClient = (
     async (error) => {
       if (Axios.isCancel(error)) return Promise.reject(error);
       const config = error.config as AuthenticatedRequestConfig | undefined;
-      const requestPath = config?.url ?? '';
+      const requestPath = (config?.url ?? '').split('?')[0];
       const canRefresh =
         error.response?.status === 401 &&
         config &&
