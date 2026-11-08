@@ -1,3 +1,4 @@
+import { clickDirectOrFromMenu } from './dialog.helpers';
 import { expect, smokeAt, test, type Page } from './mock-test';
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' });
@@ -113,15 +114,11 @@ for (const width of [375, 768, 1440]) {
         exact: true,
       });
 
-      if (await directoryLink.isVisible()) await directoryLink.click();
-      else {
-        await breadcrumb
-          .getByRole('button', { name: 'Hiển thị các cấp trước' })
-          .click();
-        await page
-          .getByRole('menuitem', { name: 'Khu trọ và phòng', exact: true })
-          .click();
-      }
+      await clickDirectOrFromMenu(
+        directoryLink,
+        breadcrumb.getByRole('button', { name: 'Hiển thị các cấp trước' }),
+        page.getByRole('menuitem', { name: 'Khu trọ và phòng', exact: true }),
+      );
 
       await expect(
         page.getByRole('heading', { name: 'Khu trọ và phòng', exact: true }),

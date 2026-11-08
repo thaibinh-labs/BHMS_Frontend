@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export type Dismissal = 'cancel' | 'close' | 'escape' | 'outside';
 
@@ -25,13 +25,22 @@ export const dismiss = async (
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
 };
 
-/** Clicks a page action, opening the overflow menu when the viewport hides it. */
-export const clickPageAction = async (page: Page, name: string) => {
-  const direct = page.getByRole('button', { name, exact: true });
+/** Clicks `direct` when the viewport shows it, otherwise opens `menu` and clicks `item`. */
+export const clickDirectOrFromMenu = async (
+  direct: Locator,
+  menu: Locator,
+  item: Locator,
+) => {
   if (await direct.isVisible()) return direct.click();
-  await page
-    .getByRole('button', { name: 'Thêm thao tác trang', exact: true })
-    .click();
+  await menu.click();
 
-  return page.getByRole('menuitem', { name, exact: true }).click();
+  return item.click();
 };
+
+/** Clicks a page action, opening the overflow menu when the viewport hides it. */
+export const clickPageAction = (page: Page, name: string) =>
+  clickDirectOrFromMenu(
+    page.getByRole('button', { name, exact: true }),
+    page.getByRole('button', { name: 'Thêm thao tác trang', exact: true }),
+    page.getByRole('menuitem', { name, exact: true }),
+  );

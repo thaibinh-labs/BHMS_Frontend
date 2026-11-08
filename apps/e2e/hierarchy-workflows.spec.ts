@@ -1,3 +1,4 @@
+import { clickDirectOrFromMenu } from './dialog.helpers';
 import { expect, smokeAt, test, type Page } from './mock-test';
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' });
@@ -186,13 +187,11 @@ for (const width of [375, 768, 1440]) {
         exact: true,
       });
 
-      if (await back.isVisible()) await back.click();
-      else {
-        await page.getByRole('button', { name: 'Thêm thao tác trang' }).click();
-        await page
-          .getByRole('menuitem', { name: 'Quay lại danh sách', exact: true })
-          .click();
-      }
+      await clickDirectOrFromMenu(
+        back,
+        page.getByRole('button', { name: 'Thêm thao tác trang' }),
+        page.getByRole('menuitem', { name: 'Quay lại danh sách', exact: true }),
+      );
 
       await expect(page.getByLabel('Tìm tầng', { exact: true })).toHaveValue(
         'Browser',
