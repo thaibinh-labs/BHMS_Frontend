@@ -24,6 +24,9 @@ export const BHMSLogo = ({
       alt=""
       className={cn('block size-10 shrink-0 object-contain', markClassName)}
       src="/brand/bhms-logo.png"
+      // The 80px asset covers the largest 40px rendering at 2x density.
+      width={80}
+      height={80}
     />
     {showName && (
       <span
