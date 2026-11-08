@@ -41,7 +41,6 @@
   "ownerAccessIsManagedAtSystemScope": "Owner được quản trị trong phạm vi toàn hệ thống.",
   "validPermissionsAndCurrentDataAreRequiredBeforeSaving": "Cần quyền hợp lệ và dữ liệu hiện tại trước khi lưu.",
   "removeMemberFromValue": "Gỡ thành viên khỏi {{v0}}?",
-  "willLoseTheirRoleAndAllExtraCapabilitiesAtThis": "sẽ mất vai trò và toàn bộ quyền bổ sung tại khu trọ này. Quyền tại khu trọ khác được giữ nguyên.",
   "unlabelledCapabilities": "Quyền chưa có nhãn",
   "noCapabilities": "Không có quyền.",
   "findAPropertyToAssignAccess": "Tìm khu trọ để phân quyền",
@@ -70,7 +69,6 @@
   "roleInformation": "Thông tin vai trò",
   "roleHistory": "Lịch sử vai trò",
   "roleCapabilities2": "Quyền vai trò",
-  "capabilities": "quyền",
   "showCapabilityCodes": "Hiện mã quyền",
   "searchByCapabilityNameOrCode": "Tìm theo tên hoặc mã quyền",
   "exampleManageOrTenantManage": "Ví dụ: Quản lý hoặc tenant.manage",
@@ -115,5 +113,6 @@
   "someCapabilitiesAreUnrecognizedSynchronizeTheCapabilityCatalogBeforeSaving": "Có quyền chưa được nhận diện. Cần đồng bộ danh mục quyền trước khi lưu.",
   "onlyValidPropertyLevelCapabilitiesMayBeSelected": "Chỉ được chọn quyền vận hành hợp lệ trong khu trọ.",
   "memberWillLoseAccess": "Người dùng <0>{{v0}}</0> sẽ mất vai trò và toàn bộ quyền bổ sung tại khu trọ này. Quyền tại khu trọ khác được giữ nguyên.",
-  "capabilitiesCount": "{{v0}} quyền"
+  "capabilitiesCount": "{{v0}} quyền",
+  "view": "Xem"
 }

@@ -35,7 +35,7 @@ export const permissionGroupModules: Record<string, readonly string[]> = {
 
 const actionLabels = (t: Translate = translate): Record<string, string> => ({
   create: t('common:create'),
-  read: 'Xem',
+  read: t('access:view'),
   manage: t('access:manage'),
   record: t('access:record'),
   correct: t('access:correct'),

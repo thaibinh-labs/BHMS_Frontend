@@ -74,7 +74,6 @@
   "contentActions": "Content actions",
   "actionsForValue": "Actions for {{v0}}",
   "retryLoading": "Retry loading",
-  "reference": "Reference:",
   "loadingData": "Loading data…",
   "noDataYet": "No data yet",
   "noMatchingDataToDisplay": "No matching data to display.",
@@ -109,7 +108,6 @@
   "previousYear": "Previous year",
   "previousMonth": "Previous month",
   "selectMonth": "Select month",
-  "month": "Month",
   "selectYear": "Select year",
   "monthValueValue": "Month {{v0}}, {{v1}}",
   "next12Years": "Next 12 years",
@@ -212,7 +210,6 @@
   "stay": "Stay",
   "discardChanges": "Discard changes",
   "language": "Language",
-  "page": "Page",
   "nextPage": "Next page",
   "next": "Next",
   "done": "Done",
@@ -229,5 +226,6 @@
   "referenceValue": "Reference: {{v0}}",
   "pageValue": "Page <0>{{v0}}</0>",
   "propertyValue": "Property {{v0}}",
-  "pageNumber": "Page {{v0}}"
+  "pageNumber": "Page {{v0}}",
+  "email": "Email"
 }

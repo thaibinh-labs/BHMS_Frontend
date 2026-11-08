@@ -115,7 +115,6 @@
   "activityHistoryLookupIsNotSupportedYetChangesAreStill": "Activity history lookup is not supported yet. Changes are still recorded by the system.",
   "backToResource": "Back to resource",
   "appliedFilters": "Applied filters",
-  "clear": "Clear",
   "timeRangeCustom": "Time range: Custom",
   "clearCustomTimeRange": "Clear custom time range",
   "auditResults": "Audit results",

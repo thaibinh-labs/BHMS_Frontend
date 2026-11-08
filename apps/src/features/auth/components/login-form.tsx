@@ -110,7 +110,7 @@ export const LoginForm = () => {
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Email</FormLabel>
+                <FormLabel>{t('common:email')}</FormLabel>
                 <FormControl>
                   <Input autoComplete="email" disabled={isPending} {...field} />
                 </FormControl>
