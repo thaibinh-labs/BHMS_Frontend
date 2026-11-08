@@ -5,11 +5,8 @@ import { PropertyContextProvider } from '@/app/property-context-provider';
 import { PropertySwitcher } from '@/app/property-switcher';
 import { AppShell } from '@/app/shell/app-shell';
 import { LazyOwnPasswordDialog } from '@/app/users/lazy-own-password-dialog';
-import { RouteErrorFallback } from '@/components/errors/main';
 import { useSession } from '@/lib/session/session-provider';
 import { UnsavedChangesProvider } from '@/lib/unsaved-changes';
-
-export const ErrorBoundary = RouteErrorFallback;
 
 const AppRoot = () => (
   <UnsavedChangesProvider>

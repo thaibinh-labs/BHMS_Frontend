@@ -63,11 +63,13 @@ export const createAppRoutes = (queryClient: QueryClient): RouteObject[] => [
     path: paths.home.path,
     handle: { page: dedicatedPageContracts.home },
     lazy: () => import('./routes/landing').then(convert(queryClient)),
+    ErrorBoundary: RouteErrorFallback,
   },
   {
     path: paths.auth.login.path,
     handle: { page: dedicatedPageContracts.login },
     lazy: () => import('./routes/auth/login').then(convert(queryClient)),
+    ErrorBoundary: RouteErrorFallback,
   },
   {
     path: paths.app.root.path,
@@ -80,30 +82,37 @@ export const createAppRoutes = (queryClient: QueryClient): RouteObject[] => [
         ),
       })),
     ErrorBoundary: RouteErrorFallback,
-    children: appRouteCatalog.flatMap(({ id }): RouteObject[] => {
-      const { page: loadPage, layout: loadLayout } = appRouteModules[id];
-      const pages: RouteObject[] = appPageCatalog
-        .filter(({ routeId }) => routeId === id)
-        .map(({ path, routeId, page }) => ({
-          path,
-          handle: { routeId, page },
-          lazy: () => loadPage().then(convert(queryClient)),
-        }));
+    children: appRouteCatalog
+      .flatMap(({ id }): RouteObject[] => {
+        const { page: loadPage, layout: loadLayout } = appRouteModules[id];
+        const pages: RouteObject[] = appPageCatalog
+          .filter(({ routeId }) => routeId === id)
+          .map(({ path, routeId, page }) => ({
+            path,
+            handle: { routeId, page },
+            lazy: () => loadPage().then(convert(queryClient)),
+          }));
 
-      return loadLayout
-        ? [
-            {
-              lazy: () => loadLayout().then(convert(queryClient)),
-              children: pages,
-            },
-          ]
-        : pages;
-    }),
+        return loadLayout
+          ? [
+              {
+                lazy: () => loadLayout().then(convert(queryClient)),
+                children: pages,
+              },
+            ]
+          : pages;
+      })
+      .concat({
+        path: '*',
+        handle: { page: dedicatedPageContracts.notFound },
+        lazy: () => import('./routes/app/not-found').then(convert(queryClient)),
+      }),
   },
   {
     path: '*',
     handle: { page: dedicatedPageContracts.notFound },
     lazy: () => import('./routes/not-found').then(convert(queryClient)),
+    ErrorBoundary: RouteErrorFallback,
   },
 ];
 
