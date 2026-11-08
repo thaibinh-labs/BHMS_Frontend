@@ -45,6 +45,8 @@ jobs:
         run: yarn build
       - name: Verify production artifacts
         run: yarn check-production
+      - name: Audit runtime dependencies
+        run: yarn audit --groups dependencies
 
   unit:
     timeout-minutes: 15
