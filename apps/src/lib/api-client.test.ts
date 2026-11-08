@@ -248,3 +248,76 @@ test('a refresh that ends without a response fails waiting requests as transient
     kind: 'unexpected',
   });
 });
+
+const tokenSession = (initial: string) => {
+  const store = { token: initial as string | null };
+
+  return {
+    store,
+    getBearerToken: async () => store.token,
+  };
+};
+
+const deferred = <T>() => {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => (resolve = done));
+
+  return { promise, resolve };
+};
+
+test('T1: a stale 401 after another sign-in keeps the new session', async () => {
+  server.use(
+    http.get('*/owned-read', () => new HttpResponse(null, { status: 401 })),
+  );
+  const session = tokenSession('token-a');
+  const refresh = deferred<string | null>();
+  const onAuthenticationLost = vi.fn();
+  const refreshBearerToken = vi.fn(() => refresh.promise);
+  const client = createHttpClient({
+    getBearerToken: session.getBearerToken,
+    refreshBearerToken,
+    onAuthenticationLost,
+  });
+
+  const read = client.get('/owned-read');
+  await vi.waitFor(() => expect(refreshBearerToken).toHaveBeenCalled());
+  session.store.token = 'token-b';
+  refresh.resolve(null);
+
+  await expect(read).rejects.toMatchObject({ status: 401 });
+  expect(session.store.token).toBe('token-b');
+  expect(onAuthenticationLost).not.toHaveBeenCalled();
+});
+
+test('T2: a 401 after rotation retries with the new token and refreshes once', async () => {
+  const rotated = deferred<void>();
+  const seen: string[] = [];
+  server.use(
+    http.get('*/rotating/:name', async ({ params, request }) => {
+      const authorization = request.headers.get('Authorization') ?? '';
+      seen.push(`${params.name} ${authorization}`);
+      if (authorization === 'Bearer token-y') return HttpResponse.json('ok');
+      if (params.name === 'second') await rotated.promise;
+
+      return new HttpResponse(null, { status: 401 });
+    }),
+  );
+  const session = tokenSession('token-x');
+  const refreshBearerToken = vi.fn(async () => {
+    session.store.token = 'token-y';
+
+    return 'token-y';
+  });
+  const client = createHttpClient({
+    getBearerToken: session.getBearerToken,
+    refreshBearerToken,
+  });
+
+  const second = client.get('/rotating/second');
+  await expect(client.get('/rotating/first')).resolves.toBe('ok');
+  rotated.resolve();
+
+  await expect(second).resolves.toBe('ok');
+  expect(refreshBearerToken).toHaveBeenCalledTimes(1);
+  expect(seen).toContain('second Bearer token-y');
+});

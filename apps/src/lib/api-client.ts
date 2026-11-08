@@ -21,6 +21,12 @@ export type QueryParameters = Record<
   string,
   string | number | boolean | undefined
 >;
+type AuthenticatedRequestConfig = InternalAxiosRequestConfig & {
+  _authenticationRetried?: boolean;
+  /** The bearer this attempt sent, so a 401 can tell a stale token from a lost session. */
+  _bearerToken?: string | null;
+};
+
 export type RequestOptions = Pick<AxiosRequestConfig, 'signal' | 'headers'> & {
   params?: QueryParameters;
   lossless?: boolean;
@@ -60,11 +66,12 @@ export const createHttpClient = (
     timeout: requestTimeoutMs,
   });
   client.interceptors.request.use(
-    async (config: InternalAxiosRequestConfig) => {
+    async (config: AuthenticatedRequestConfig) => {
       config.headers.Accept = 'application/json';
       config.headers['Accept-Language'] = language();
       config.headers['X-Correlation-ID'] ??= nanoid();
       const token = await session.getBearerToken?.();
+      config._bearerToken = token ?? null;
       if (token) config.headers.Authorization = `Bearer ${token}`;
 
       return config;
@@ -74,11 +81,7 @@ export const createHttpClient = (
     (response) => response.data,
     async (error) => {
       if (Axios.isCancel(error)) return Promise.reject(error);
-      const config = error.config as
-        | (InternalAxiosRequestConfig & {
-            _authenticationRetried?: boolean;
-          })
-        | undefined;
+      const config = error.config as AuthenticatedRequestConfig | undefined;
       const requestPath = config?.url ?? '';
       const canRefresh =
         error.response?.status === 401 &&
@@ -88,6 +91,12 @@ export const createHttpClient = (
 
       if (canRefresh && session.refreshBearerToken) {
         config._authenticationRetried = true;
+        const current = (await session.getBearerToken?.()) ?? null;
+
+        // Another request already rotated the token: retry with it instead of refreshing again.
+        if (current && current !== config._bearerToken)
+          return client.request(config);
+
         const token = await session.refreshBearerToken();
 
         if (token) {
@@ -98,7 +107,11 @@ export const createHttpClient = (
       }
 
       if (error.response?.status === 401 && config?._authenticationRetried) {
-        session.onAuthenticationLost?.();
+        const current = (await session.getBearerToken?.()) ?? null;
+
+        // A session started after this request belongs to someone else; keep it.
+        if (current === null || current === config._bearerToken)
+          session.onAuthenticationLost?.();
       }
 
       return Promise.reject(
