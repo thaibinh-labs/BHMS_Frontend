@@ -36,7 +36,12 @@ export default defineConfig({
       },
       transformIndexHtml(_html, { filename }) {
         // Storybook builds through this config, and its pages need inline scripts.
-        if (!filename.endsWith('index.html') || !apiUrl) return [];
+        if (!filename.endsWith('index.html')) return [];
+        if (!apiUrl || !/^https?:\/\//.test(apiUrl) || !URL.canParse(apiUrl))
+          throw new Error(
+            'VITE_APP_API_URL must be an absolute URL for the production build ' +
+              '(copy .env.example to .env). The Content Security Policy needs its origin.',
+          );
 
         return [
           {
