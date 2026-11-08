@@ -1,7 +1,7 @@
 # BHMS frontend testing
 
 Use Node 24.16.0 and Yarn Classic 1.22.22. The runnable directory is `apps`;
-root scripts forward type/lint/build/serial-test commands. See [setup](setup.md).
+root scripts forward type/lint/build/test commands. See [setup](setup.md).
 
 ## Required local checks
 
@@ -24,7 +24,7 @@ for a focused run. Build/report/dependency folders and raw generator templates a
 excluded. Unit-test and browser-test lint rules are scoped to their own consumers.
 The generator check separately typechecks/lints rendered template output.
 
-Vitest runs serially for shared MSW fixtures. Pure presentation uses minimal
+`test:ci` uses up to 4 workers: each test file has its own MSW fixtures, and three 4-worker runs on 2026-11-08 were green (about 140 s each). Higher worker counts caused timeouts in the heavy integration files. Pure presentation uses minimal
 providers (`testing/test-utils.view` is bare Testing Library render); workflows
 use application providers. Architecture checks use Node's test runner, not Vitest.
 Artifact checks require a fresh build and reject mock-worker/browser/fixture/demo
@@ -74,7 +74,7 @@ Playwright image whose tag must match the locked `@playwright/test` version.
 
 - [PR checks](../../.github/workflows/react-vite-ci.yml) run on every PR and on
   `main`: types, format, lint, boundary and generator checks, production
-  build/artifact checks, serial Vitest split into 3 shards, and the `@smoke` mock
+  build/artifact checks, Vitest split into 3 shards, and the `@smoke` mock
   browser tests (one critical path per area).
 - [Full e2e](../../.github/workflows/e2e-full.yml) runs the whole mock suite in 4
   shards plus the Storybook build and browser checks, after merge to `main`,
