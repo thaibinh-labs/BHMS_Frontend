@@ -225,5 +225,11 @@
   "noIndependentRoomsYet": "Chưa có phòng độc lập",
   "noRoomsOnThisFloorYet": "Tầng này chưa có phòng",
   "theLocationMustBeActiveToAddARoom": "Vị trí phải đang hoạt động để thêm phòng.",
-  "invalidDataLoadingLocation": "Vị trí tải dữ liệu không hợp lệ."
+  "invalidDataLoadingLocation": "Vị trí tải dữ liệu không hợp lệ.",
+  "floorCreatedValue": "Đã tạo tầng {{v0}}. Hãy chọn tầng để tiếp tục.",
+  "roomCreatedValue": "Đã tạo phòng {{v0}}. Giữ vị trí, loại phòng, diện tích, giá thuê, sức chứa và trạng thái ban đầu. Nhập mã phòng mới để tạo tiếp.",
+  "confirmRoomStatusChangeValue": "Xác nhận thay đổi trạng thái phòng {{v0}}.",
+  "couldNotLoadMoreValue": "Không thể tải thêm {{v0}}. Các vị trí đã tải vẫn được giữ.",
+  "matchingRoomsCount": "{{v0}} phòng phù hợp",
+  "findValue": "Tìm {{v0}}"
 }

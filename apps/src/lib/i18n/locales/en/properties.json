@@ -225,5 +225,11 @@
   "noIndependentRoomsYet": "No independent rooms yet",
   "noRoomsOnThisFloorYet": "No rooms on this floor yet",
   "theLocationMustBeActiveToAddARoom": "The location must be active to add a room.",
-  "invalidDataLoadingLocation": "Invalid data-loading location."
+  "invalidDataLoadingLocation": "Invalid data-loading location.",
+  "floorCreatedValue": "Floor {{v0}} created. Select a floor to continue.",
+  "roomCreatedValue": "Room {{v0}} created. Location, type, area, rent, capacity and initial status are preserved. Enter a new room code to create another.",
+  "confirmRoomStatusChangeValue": "Confirm the status change for room {{v0}}.",
+  "couldNotLoadMoreValue": "Could not load more {{v0}}. Previously loaded locations are preserved.",
+  "matchingRoomsCount": "{{v0}} matching rooms",
+  "findValue": "Find {{v0}}"
 }

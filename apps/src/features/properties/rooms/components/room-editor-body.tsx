@@ -64,13 +64,7 @@ export const RoomEditorBody = ({
       <HierarchyFormBody modal={Boolean(close)}>
         {lastCreated && (
           <div role="status" className="space-y-2 py-3 text-sm">
-            <p>
-              {t('properties:roomCreated') + ' '}
-              {lastCreated.code}
-              {t(
-                'properties:locationTypeAreaRentCapacityAndInitialStatusArePreserved',
-              )}
-            </p>
+            <p>{t('properties:roomCreatedValue', { v0: lastCreated.code })}</p>
           </div>
         )}
         <fieldset

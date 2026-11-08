@@ -87,8 +87,7 @@ export const HierarchyFilters = ({
       >
         <div className="relative min-w-0 flex-1 basis-48 sm:max-w-md">
           <label className="sr-only" htmlFor={`${id}-search`}>
-            {t('properties:find') + ' '}
-            {label}
+            {t('properties:findValue', { v0: label })}
           </label>
           <Search
             className="pointer-events-none absolute left-3 top-3.5 size-4 text-muted-foreground"
@@ -116,8 +115,7 @@ export const HierarchyFilters = ({
         className="grid min-w-0 gap-2 text-sm sm:w-72"
         htmlFor={`${id}-search`}
       >
-        {t('properties:find') + ' '}
-        {label}
+        {t('properties:findValue', { v0: label })}
         {input}
       </label>
       {status}

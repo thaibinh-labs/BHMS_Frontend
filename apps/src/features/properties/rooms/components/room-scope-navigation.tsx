@@ -102,9 +102,7 @@ export const RoomScopeNavigation = ({
       />
       {query.data && query.isError && (
         <p role="alert" className="text-sm text-destructive">
-          {t('properties:couldNotLoadMore') + ' '}
-          {label}
-          {t('properties:previouslyLoadedLocationsArePreserved')}
+          {t('properties:couldNotLoadMoreValue', { v0: label })}
         </p>
       )}
       {(query.hasNextPage || (query.data && query.isError)) && (
