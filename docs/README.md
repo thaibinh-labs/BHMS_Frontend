@@ -139,6 +139,7 @@ Dated results and limitations; historical passes do not establish current live a
 - [frontend-architecture-hardening-verification](evidence/frontend-architecture-hardening-verification.md) — AR0 baseline and AR1 delivery checks, contract drift, production requests, and unresolved browser acceptance.
 - [frontend-maintainability-refactor-verification](evidence/frontend-maintainability-refactor-verification.md) — R0/R1 implementation evidence and remaining acceptance boundaries.
 - [refactor-baseline](evidence/refactor-baseline.md) — coverage, bundle sizes, login requests, `act` warnings and code counts before the foundations refactor.
+- [refactor-verification](evidence/refactor-verification.md) — gate, test, coverage and size results after the foundations refactor, against the baseline.
 - [current-ui-verification](evidence/current-ui-verification.md)
 - [hierarchy-detail-ui-verification](evidence/hierarchy-detail-ui-verification.md)
 - [design-migration-verification](evidence/design-migration-verification.md)
