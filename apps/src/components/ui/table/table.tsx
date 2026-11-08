@@ -15,7 +15,7 @@ const TableElement = React.forwardRef<
       role="region"
       aria-label={
         props['aria-label']
-          ? props['aria-label'] + t('common:scrollHorizontally')
+          ? t('common:scrollHorizontally', { v0: props['aria-label'] })
           : t('common:dataTableScrollHorizontally')
       }
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- The named scroll region needs focus for keyboard horizontal scrolling.

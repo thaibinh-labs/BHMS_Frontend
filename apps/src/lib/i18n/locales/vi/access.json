@@ -31,7 +31,7 @@
   "roleCapabilities": "Quyền từ vai trò",
   "extraCapabilities": "Quyền bổ sung (",
   "addOnlyNecessaryCapabilitiesNotAlreadyGrantedByTheRole": "Chỉ thêm quyền cần thiết chưa được vai trò đáp ứng. Thay đổi chỉ áp dụng cho tài khoản này tại khu trọ này.",
-  "extraCapabilitiesAlreadyGrantedByTheRoleRemovingAnExtra": "quyền bổ sung đã có từ vai trò. Gỡ quyền bổ sung vẫn giữ quyền từ vai trò; tổng quyền hiệu lực không tính trùng.",
+  "extraCapabilitiesAlreadyGrantedByTheRoleRemovingAnExtra": "{{v0}} quyền bổ sung đã có từ vai trò. Gỡ quyền bổ sung vẫn giữ quyền từ vai trò; tổng quyền hiệu lực không tính trùng.",
   "selectAnActiveRoleAtThisProperty": "Chọn vai trò đang hoạt động trong khu trọ.",
   "removeMemberFromProperty": "Gỡ thành viên khỏi khu trọ",
   "removeMember": "Gỡ thành viên",

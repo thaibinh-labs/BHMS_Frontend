@@ -144,7 +144,7 @@
   "loadingOptions": "Loading options…",
   "noMatchingOptions": "No matching options.",
   "valueNotSelected": "{{v0}}: not selected",
-  "scrollHorizontally": " — scroll horizontally",
+  "scrollHorizontally": "{{v0}} — scroll horizontally",
   "dataTableScrollHorizontally": "Data table — scroll horizontally",
   "confirm": "Confirm",
   "capabilities": "Capabilities",

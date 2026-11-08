@@ -31,7 +31,7 @@
   "roleCapabilities": "Role capabilities",
   "extraCapabilities": "Extra capabilities (",
   "addOnlyNecessaryCapabilitiesNotAlreadyGrantedByTheRole": "Add only necessary capabilities not already granted by the role. Changes apply only to this account at this property.",
-  "extraCapabilitiesAlreadyGrantedByTheRoleRemovingAnExtra": "extra capabilities already granted by the role. Removing an extra capability keeps the role grant; effective permissions count each capability once.",
+  "extraCapabilitiesAlreadyGrantedByTheRoleRemovingAnExtra": "{{v0}} extra capabilities already granted by the role. Removing an extra capability keeps the role grant; effective permissions count each capability once.",
   "selectAnActiveRoleAtThisProperty": "Select an active role at this property.",
   "removeMemberFromProperty": "Remove member from property",
   "removeMember": "Remove member",

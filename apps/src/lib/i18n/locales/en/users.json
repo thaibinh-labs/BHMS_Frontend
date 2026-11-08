@@ -52,7 +52,7 @@
   "allFieldsAreRequired": "All fields are required.",
   "signInPassword": "Sign-in password",
   "passwordPolicyIsCheckedWhenCreatingTheAccount": "Password policy is checked when creating the account.",
-  "extraCapabilitiesAlreadyGrantedByTheRoleExtraCapabilitiesRemain": "extra capabilities already granted by the role. Extra capabilities remain separate; effective permissions count each capability once.",
+  "extraCapabilitiesAlreadyGrantedByTheRoleExtraCapabilitiesRemain": "{{v0}} extra capabilities already granted by the role. Extra capabilities remain separate; effective permissions count each capability once.",
   "viewRoleCapabilities": "View role capabilities",
   "viewExtraCapabilities": "View extra capabilities",
   "someCapabilitiesHaveNoApplicationLabelCapabilityCodesArePreserved": "Some capabilities have no application label. Capability codes are preserved for reference.",

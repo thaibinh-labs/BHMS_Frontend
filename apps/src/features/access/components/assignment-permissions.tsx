@@ -82,11 +82,10 @@ export const AssignmentPermissions = ({
           </p>
           {overlaps.length > 0 && (
             <p className="text-sm text-muted-foreground">
-              {overlaps.length}
-              {' ' +
-                t(
-                  'access:extraCapabilitiesAlreadyGrantedByTheRoleRemovingAnExtra',
-                )}
+              {t(
+                'access:extraCapabilitiesAlreadyGrantedByTheRoleRemovingAnExtra',
+                { v0: overlaps.length },
+              )}
             </p>
           )}
           <div

@@ -30,11 +30,10 @@ export const EffectiveAccess = ({
       </div>
       {overlaps.length > 0 && (
         <p className="text-sm text-muted-foreground">
-          {overlaps.length}
-          {' ' +
-            t(
-              'users:extraCapabilitiesAlreadyGrantedByTheRoleExtraCapabilitiesRemain',
-            )}
+          {t(
+            'users:extraCapabilitiesAlreadyGrantedByTheRoleExtraCapabilitiesRemain',
+            { v0: overlaps.length },
+          )}
         </p>
       )}
       <PermissionDetails

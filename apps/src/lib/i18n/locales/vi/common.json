@@ -144,7 +144,7 @@
   "loadingOptions": "Đang tải lựa chọn…",
   "noMatchingOptions": "Không có lựa chọn phù hợp.",
   "valueNotSelected": "{{v0}}: chưa chọn",
-  "scrollHorizontally": " — cuộn ngang",
+  "scrollHorizontally": "{{v0}} — cuộn ngang",
   "dataTableScrollHorizontally": "Bảng dữ liệu — cuộn ngang",
   "confirm": "Xác nhận",
   "capabilities": "Quyền",

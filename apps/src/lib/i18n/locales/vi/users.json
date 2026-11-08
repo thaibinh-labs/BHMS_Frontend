@@ -52,7 +52,7 @@
   "allFieldsAreRequired": "Các trường đều bắt buộc.",
   "signInPassword": "Mật khẩu đăng nhập",
   "passwordPolicyIsCheckedWhenCreatingTheAccount": "Chính sách mật khẩu được kiểm tra khi tạo tài khoản.",
-  "extraCapabilitiesAlreadyGrantedByTheRoleExtraCapabilitiesRemain": "quyền bổ sung đã có trong vai trò. Quyền bổ sung vẫn được giữ riêng; tổng quyền hiệu lực không tính trùng.",
+  "extraCapabilitiesAlreadyGrantedByTheRoleExtraCapabilitiesRemain": "{{v0}} quyền bổ sung đã có trong vai trò. Quyền bổ sung vẫn được giữ riêng; tổng quyền hiệu lực không tính trùng.",
   "viewRoleCapabilities": "Xem quyền từ vai trò",
   "viewExtraCapabilities": "Xem quyền bổ sung",
   "someCapabilitiesHaveNoApplicationLabelCapabilityCodesArePreserved": "Một số quyền chưa có nhãn trong ứng dụng. Mã quyền được giữ nguyên để đối chiếu.",
