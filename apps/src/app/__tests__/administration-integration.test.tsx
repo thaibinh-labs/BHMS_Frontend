@@ -300,3 +300,44 @@ test('successful Property role creation preserves its list return context', asyn
     expect(router.state.location.search).toBe(`?${listSearch}`),
   );
 });
+
+test('T9: after an Access save, the cached Users profile saves with the new revision', async () => {
+  const manager = fixtureActors.Manager.id;
+  const { router, user } = await mount(`/app/users/${manager}?scope=all`);
+  await screen.findByRole('button', { name: 'Chỉnh sửa hồ sơ' });
+
+  await act(() => router.navigate(`/app/access/users/${manager}?scope=all`));
+  const owner = await screen.findByRole('checkbox', {
+    name: 'Owner toàn hệ thống',
+  });
+  await waitFor(() => expect(owner).toBeEnabled());
+  const first = screen.getByRole('group', { name: /^Khu trọ 1/ });
+  await user.click(within(first).getByText(/^Quyền bổ sung \(\d+\)$/));
+  await user.click(
+    within(first).getByRole('checkbox', { name: /tenant\.manage/ }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+  await user.click(await screen.findByRole('button', { name: 'Xác nhận' }));
+  await screen.findByText('Đã lưu thay đổi.');
+  const committed = mockAccess[manager].accessVersion;
+
+  let sent: unknown;
+  server.use(
+    http.put(`*/api/v1/users/${manager}`, async ({ request }) => {
+      sent = await request.json();
+
+      return HttpResponse.json(mockAccounts[manager]);
+    }),
+  );
+  await act(() => router.navigate(`/app/users/${manager}?scope=all`));
+  await user.click(
+    await screen.findByRole('button', { name: 'Chỉnh sửa hồ sơ' }),
+  );
+  const name = await screen.findByLabelText('Tên hiển thị');
+  await user.clear(name);
+  await user.type(name, 'Profile after access');
+  await user.type(screen.getByLabelText('Lý do chỉnh sửa'), 'Reason');
+  await user.click(screen.getByRole('button', { name: 'Lưu thông tin' }));
+
+  await waitFor(() => expect(sent).toMatchObject({ accessVersion: committed }));
+});

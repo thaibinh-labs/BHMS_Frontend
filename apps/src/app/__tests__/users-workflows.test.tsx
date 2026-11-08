@@ -779,7 +779,7 @@ test('failed role loading focuses an available status target and can recover wit
   );
   await act(() =>
     client.invalidateQueries({
-      predicate: (query) => query.queryKey.includes('onboarding-roles'),
+      predicate: (query) => query.queryKey.includes('roles'),
     }),
   );
   await screen.findByRole('button', { name: 'Tải lại vai trò' });
