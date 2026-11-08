@@ -158,7 +158,7 @@ integration evidence.
 | GET `/api/v1/users`; GET/PUT `/api/v1/users/{userId}/access` | I2 global users, Owner complete replacement; payload includes untouched assignments |
 | GET `/api/v1/roles`; PUT `/api/v1/roles/{roleId}` | I2 shared defaults / protected Owner; global management only |
 | GET `/api/v1/access/capabilities` | Owner catalog; requires global `access.roles.manage` |
-| GET `/api/v1/properties/{propertyId}/users`; GET/PUT `/users/{userId}/access` below that Property | I2 existing-member administration with contextual `access.users.manage` |
+| GET `/api/v1/properties/{propertyId}/users`; GET/PUT `/users/{userId}/access` below that Property | I2 existing-member administration with contextual `access.users.manage`; responses include the member's `displayName`, shown in the removal confirmation |
 | GET/POST `/api/v1/properties/{propertyId}/roles`; PUT `/roles/{roleId}` below that Property | I2 local roles; reads allow either access administration capability; writes require `access.roles.manage` |
 | POST/PUT Property and POST deactivate/reactivate (4 operations) | Outside implementation |
 | Building 6 / nested Floor 6 operations | Outside implementation; no hierarchy/Room UI unlocked |

@@ -18,6 +18,7 @@ import { tokenStore } from '@/lib/session/token-store';
 import {
   fixtureIds,
   mockAccess,
+  mockAccounts,
   mockPropertyAccess,
   mockRoles,
   resetAccessFixtures,
@@ -460,9 +461,12 @@ test('member removal is an explicit destructive action with a scoped confirmatio
     expect(remove).not.toHaveAttribute('aria-disabled', 'true'),
   );
   await user.click(remove);
-  await screen.findByRole('alertdialog', {
+  const confirmation = await screen.findByRole('alertdialog', {
     name: /Gỡ thành viên khỏi Khu trọ An Bình/,
   });
+  // The confirmation names the member, never their raw id.
+  expect(confirmation).toHaveTextContent(mockAccounts[manager].displayName);
+  expect(confirmation).not.toHaveTextContent(manager);
   await user.click(screen.getByRole('button', { name: 'Xác nhận' }));
   await waitFor(() =>
     expect(

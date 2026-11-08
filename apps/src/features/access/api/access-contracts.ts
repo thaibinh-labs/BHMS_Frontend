@@ -13,6 +13,11 @@ export const propertyAccessSchema = z.object({
   hasGlobalAccess: z.boolean(),
 });
 
+// Member responses add a display name so confirmations never show a raw id.
+export const memberAccessSchema = propertyAccessSchema.extend({
+  displayName: z.string().min(1),
+});
+
 export const assignmentSchema = z.object({
   propertyId: uuidSchema,
   roleId: uuidSchema,
@@ -57,6 +62,7 @@ export const capabilitySchema = z.object({
 export const capabilitiesSchema = z.array(capabilitySchema);
 
 export type PropertyAccess = z.infer<typeof propertyAccessSchema>;
+export type MemberAccess = z.infer<typeof memberAccessSchema>;
 export type Assignment = z.infer<typeof assignmentSchema>;
 export type UserAccess = z.infer<typeof userAccessSchema>;
 export type AccessUser = z.infer<typeof accessUserSchema>;

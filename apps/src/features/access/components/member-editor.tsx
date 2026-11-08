@@ -34,8 +34,8 @@ import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 import { accessApi } from '../api/access';
 import type {
   AccessRole,
+  MemberAccess,
   MemberAccessWrite,
-  PropertyAccess,
 } from '../api/access-contracts';
 import { useAccessScope } from '../hooks/use-access-scope';
 import { useCapabilities } from '../hooks/use-capabilities';
@@ -70,7 +70,7 @@ const MemberForm = ({
   roles,
   userId,
 }: {
-  initial: PropertyAccess;
+  initial: MemberAccess;
   roles: AccessRole[];
   userId: string;
 }) => {
@@ -446,7 +446,7 @@ const MemberForm = ({
             <Trans
               ns="access"
               i18nKey="memberWillLoseAccess"
-              values={{ v0: userId }}
+              values={{ v0: initial.displayName }}
               components={[<span key="user" className="break-all" />]}
             />
           }

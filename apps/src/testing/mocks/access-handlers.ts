@@ -48,6 +48,12 @@ const validate = (condition: boolean, field: string, message: string) => {
 
 const revision = () => crypto.randomUUID();
 
+// Member responses carry the member's display name, as the backend contract does.
+const withMemberName = (userId: string, access: object) => ({
+  ...access,
+  displayName: mockAccounts[userId]?.displayName ?? userId,
+});
+
 /** Deliberate MSW simulation; these handlers do not establish backend enforcement. */
 export const createAccessHandlers = (
   authenticate: (request: Request) => FixtureRole | null,
@@ -474,12 +480,14 @@ export const createAccessHandlers = (
       handle((request, params) => {
         authorize(request, String(params.propertyId), 'access.users.manage');
 
-        return (
-          mockPropertyAccess(
-            String(params.userId),
-            String(params.propertyId),
-          ) ?? fail(404, 'resource_not_found')
+        const access = mockPropertyAccess(
+          String(params.userId),
+          String(params.propertyId),
         );
+
+        return access
+          ? withMemberName(String(params.userId), access)
+          : fail(404, 'resource_not_found');
       }),
     ),
     http.put(
@@ -535,7 +543,8 @@ export const createAccessHandlers = (
         target.assignments = other;
         target.accessVersion = revision();
 
-        return (
+        return withMemberName(
+          id,
           mockPropertyAccess(id, propertyId) ?? {
             propertyId,
             roleId: null,
@@ -545,7 +554,7 @@ export const createAccessHandlers = (
             effectiveCapabilities: [],
             accessVersion: target.accessVersion,
             hasGlobalAccess: false,
-          }
+          },
         );
       }),
     ),

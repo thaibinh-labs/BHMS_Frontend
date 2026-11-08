@@ -6,6 +6,7 @@ import { sendCreate } from '@/lib/idempotency';
 import {
   accessPageSchema,
   capabilitiesSchema,
+  memberAccessSchema,
   propertyAccessSchema,
   rolesSchema,
   roleSchema,
@@ -55,7 +56,7 @@ export const accessApi = {
     ),
   member: async (propertyId: string, id: string, signal?: AbortSignal) =>
     parseContract(
-      propertyAccessSchema,
+      memberAccessSchema,
       await api.get<unknown>(
         apiRoutes.properties.memberAccess(propertyId, id),
         {
@@ -69,7 +70,7 @@ export const accessApi = {
     input: MemberAccessWrite,
   ) =>
     parseContract(
-      propertyAccessSchema,
+      memberAccessSchema,
       await api.put<unknown>(
         apiRoutes.properties.memberAccess(propertyId, id),
         input,
