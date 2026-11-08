@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { matchRoutes } from 'react-router';
+import { matchRoutes, type RouteObject } from 'react-router';
 
 import { appPageCatalog, getAppPages } from '../page-catalog';
 import {
@@ -8,6 +8,12 @@ import {
   getNavigationItems,
 } from '../route-catalog';
 import { createAppRoutes } from '../router';
+
+// Guards and layouts are pathless, so collect the routes that carry a path.
+const pathRoutes = (routes: RouteObject[] = []): RouteObject[] =>
+  routes.flatMap((route) =>
+    route.path !== undefined ? [route] : pathRoutes(route.children),
+  );
 
 test('registers all P1 module entries from the route catalogue', () => {
   const routes = createAppRoutes(new QueryClient());
@@ -18,13 +24,7 @@ test('registers all P1 module entries from the route catalogue', () => {
     '/app',
     '*',
   ]);
-  expect(
-    routes[2]?.children?.flatMap((route) =>
-      route.path !== undefined
-        ? [route.path]
-        : route.children?.map((child) => child.path) ?? [],
-    ),
-  ).toEqual(
+  expect(pathRoutes(routes[2]?.children).map((route) => route.path)).toEqual(
     getAppRoutes()
       .flatMap((route) =>
         route.id === 'audit'
@@ -209,11 +209,9 @@ test('derives base titles and child URL prefixes from a renamed module', async (
 test.each(getAppRoutes().map(({ id }) => id))(
   'lazy-loads the registered module for %s',
   async (routeId) => {
-    const route = createAppRoutes(new QueryClient())[2]
-      .children?.flatMap((child) =>
-        child.path !== undefined ? [child] : child.children ?? [],
-      )
-      .find((child) => child.handle?.routeId === routeId);
+    const route = pathRoutes(
+      createAppRoutes(new QueryClient())[2].children,
+    ).find((child) => child.handle?.routeId === routeId);
     if (typeof route?.lazy !== 'function')
       throw new Error(`Missing lazy route: ${routeId}`);
     const loaded = await route.lazy();

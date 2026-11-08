@@ -12,6 +12,13 @@ import { render, screen } from '@/testing/test-utils';
 
 import { createAppRoutes } from '../router';
 
+// A guard-less stand-in proves the router itself enforces the catalog guard.
+vi.mock('@/app/routes/app/users', () => ({
+  clientLoader: undefined,
+  clientAction: undefined,
+  default: () => <p>Users page content</p>,
+}));
+
 vi.mock('@/app/routes/auth/login', () => ({
   clientLoader: undefined,
   clientAction: undefined,
@@ -89,4 +96,29 @@ test('an unknown /app path renders not-found inside the shell', async () => {
   expect(
     screen.getAllByRole('navigation', { name: /điều hướng/i }).length,
   ).toBeGreaterThan(0);
+});
+
+// Keep the shell and the Users route chain; the guard must stop before the page loads.
+const shellWithUsers = (route: RouteObject): RouteObject =>
+  route.path === '/app'
+    ? ({
+        ...route,
+        children: route.children?.filter((child) =>
+          JSON.stringify(child, (_key, value) =>
+            typeof value === 'function' ? undefined : value,
+          ).includes('"routeId":"users"'),
+        ),
+      } as RouteObject)
+    : route;
+
+test('the catalog guard shows the forbidden state without the capability', async () => {
+  await createHttpSessionPort().signIn({
+    email: 'cashier@local',
+    password: 'demo',
+  });
+  await mount('/app/users?scope=all', shellWithUsers);
+
+  expect(
+    await screen.findByText('Không có quyền truy cập'),
+  ).toBeInTheDocument();
 });

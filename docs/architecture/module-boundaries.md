@@ -109,6 +109,12 @@ typed module map. Each module declares its page loader and an optional layout
 loader. One catalog-driven composition path registers all terminal pages, wrapping
 them in a persistent parent only when that module declares a layout. Module
 layouts compose existing guards and feature state; catalogs remain metadata-only.
+The router wraps every catalog route that is `available` and not `collection` in
+`CatalogGuard`, which runs `canViewAppRoute` with the entry's `requiredCapabilities`
+and handles Property-context loading, errors and empty states. A new module gets it
+by switching its catalog entry to `available`. `property-room` is a `collection`:
+every actor may open the Property directory, and each Property page authorizes
+against that Property's capabilities, so it has no catalog guard.
 `app/property-scope-navigation.ts` owns destinations and URL cleanup for Property
 switches, including dropping Audit investigations and returning Access to its base
 route. PropertyContext retains authority checks and dirty/busy navigation guards.

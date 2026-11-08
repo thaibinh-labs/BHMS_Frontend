@@ -47,6 +47,14 @@ const appRouteModules: Record<AppRouteMetadata['id'], AppRouteModule> = {
   },
 };
 
+// Placeholders show their own unavailable state, and Property collections authorize
+// per Property inside the page, so only available, non-collection routes get the guard.
+const isGuardedByCatalog = ({
+  availability,
+  authorization,
+}: Pick<AppRouteMetadata, 'availability' | 'authorization'>) =>
+  availability === 'available' && authorization !== 'collection';
+
 const convert = (queryClient: QueryClient) => (module: LazyRouteModule) => {
   const { clientLoader, clientAction, default: Component, ...rest } = module;
 
@@ -83,7 +91,8 @@ export const createAppRoutes = (queryClient: QueryClient): RouteObject[] => [
       })),
     ErrorBoundary: RouteErrorFallback,
     children: appRouteCatalog
-      .flatMap(({ id }): RouteObject[] => {
+      .flatMap((entry): RouteObject[] => {
+        const { id } = entry;
         const { page: loadPage, layout: loadLayout } = appRouteModules[id];
         const pages: RouteObject[] = appPageCatalog
           .filter(({ routeId }) => routeId === id)
@@ -93,7 +102,7 @@ export const createAppRoutes = (queryClient: QueryClient): RouteObject[] => [
             lazy: () => loadPage().then(convert(queryClient)),
           }));
 
-        return loadLayout
+        const routes = loadLayout
           ? [
               {
                 lazy: () => loadLayout().then(convert(queryClient)),
@@ -101,6 +110,20 @@ export const createAppRoutes = (queryClient: QueryClient): RouteObject[] => [
               },
             ]
           : pages;
+
+        return isGuardedByCatalog(entry)
+          ? [
+              {
+                lazy: () =>
+                  import('./routes/app/administration-route').then(
+                    ({ CatalogGuard }) => ({
+                      Component: () => <CatalogGuard routeId={id} />,
+                    }),
+                  ),
+                children: routes,
+              },
+            ]
+          : routes;
       })
       .concat({
         path: '*',
