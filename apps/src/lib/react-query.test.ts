@@ -1,6 +1,5 @@
 import {
   CancelledError,
-  isCancelledError,
   QueryClient,
   QueryObserver,
   type QueryKey,
@@ -303,12 +302,11 @@ test('cancelQueries aborts a pending active fetch without a false failure toast'
     },
   );
   const pending = client.fetchQuery({ queryKey, queryFn, staleTime: 0 });
-  const rejection = (async () => {
-    await expect(pending).rejects.toSatisfy(isCancelledError);
-  })();
 
   await client.cancelQueries({ queryKey });
-  await rejection;
+
+  // Cancellation reverts to the previous data instead of rejecting.
+  await expect(pending).resolves.toBe('cached');
 
   expect(signal.aborted).toBe(true);
   expect(queryFn).toHaveBeenCalledTimes(1);
