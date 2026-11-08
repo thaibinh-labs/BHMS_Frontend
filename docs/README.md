@@ -45,6 +45,7 @@ deferred work and the live acceptance boundary.
 
 Application structure and architectural decisions.
 
+- [forms](architecture/forms.md) — the form recipe for new modules.
 - [adr-001-retain-react-vite-architecture](architecture/adr-001-retain-react-vite-architecture.md)
 - [adr-002-keep-tokens-in-session-storage](architecture/adr-002-keep-tokens-in-session-storage.md)
 - [adr-003-host-on-azure-static-web-apps](architecture/adr-003-host-on-azure-static-web-apps.md)

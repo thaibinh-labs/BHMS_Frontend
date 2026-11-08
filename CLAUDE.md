@@ -55,7 +55,7 @@ ESLint enforces these from `apps/architecture-boundaries.cjs`:
 - **API:** only through `lib/api-client.ts`, parsing responses with Zod in `api/`. The client has only get, post and put, so extend it if a new contract needs DELETE. Use `lossless` parsing where money precision matters.
 - **Query keys:** must be actor-scoped with `actorQueryKey` and `actorRefreshPolicy` from `lib/query-keys.ts`. Existing Users, Access and hierarchy factories stay there; new modules own theirs. Tokens never go in keys, caches or notifications.
 - **Mutations:** new modules add a feature-local `use-<name>-command` modeled on `use-property-command`, built on `useOperationFeedback`, re-checking authority before each write. Don't import it from Properties. Access keeps `useMutation` with `use-mutation-feedback`. Don't migrate existing code just for consistency.
-- **Forms:** RHF + Zod through `components/ui/form`, with `lib/form-changes`, `form-feedback` and `unsaved-changes`.
+- **Forms:** new module forms use RHF + Zod through `components/ui/form`, with `lib/form-changes`, `form-feedback` and `unsaved-changes`; follow [docs/architecture/forms.md](docs/architecture/forms.md). Existing `useState` forms in Properties and Users stay until they are reworked.
 - **Errors:** branch on `ApiError` codes from `lib/api-error.ts`, never on message text.
 - **Permissions:** `session.can`, `usePropertyContext().can(...)`, and `requiredCapabilities` in the route catalog.
 - **Text:** add user-facing strings to `lib/i18n/locales/{vi,en}`. Vietnamese is the fallback.
