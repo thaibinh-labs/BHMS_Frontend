@@ -11,6 +11,8 @@ import { useFormChanges } from '@/lib/form-changes';
 import { useSession } from '@/lib/session/session-provider';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
+import { canCreateProperty } from '../../access-reads';
+
 import { project, empty } from './property-form-values';
 
 export const usePropertyCreateForm = (close?: () => void) => {
@@ -20,11 +22,7 @@ export const usePropertyCreateForm = (close?: () => void) => {
   const command = usePropertyCommand({ authority: 'global-property' });
   const { actor } = useSession();
 
-  const permitted = Boolean(
-    actor?.isActive &&
-      actor.hasGlobalPropertyAccess &&
-      actor.globalCapabilities.includes('property.create'),
-  );
+  const permitted = canCreateProperty(actor);
 
   const [values, setValues] = React.useState(empty);
   const [created, setCreated] = React.useState<Property | null>(null);

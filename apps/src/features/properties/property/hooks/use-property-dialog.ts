@@ -14,6 +14,8 @@ import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 import { useDirtyForm } from '@/lib/unsaved-changes';
 
+import { canCreateProperty } from '../../access-reads';
+
 import { project } from './property-form-values';
 
 export const usePropertyDialog = ({
@@ -47,10 +49,7 @@ export const usePropertyDialog = ({
   const stale = context.property?.version !== snapshot.version;
   const permitted =
     mode === 'lifecycle'
-      ? Boolean(
-          actor?.hasGlobalPropertyAccess &&
-            actor.globalCapabilities.includes('property.create'),
-        )
+      ? canCreateProperty(actor)
       : context.can('property.manage');
 
   useDirtyForm(dirty, busy);

@@ -21,6 +21,8 @@ import { useTranslate } from '@/lib/i18n/instance';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
+import { canCreateProperty } from '../../access-reads';
+
 export const PropertyList = () => {
   const t = useTranslate();
   const { actor } = useSession();
@@ -37,10 +39,7 @@ export const PropertyList = () => {
     enabled: Boolean(actor && filters.valid),
   });
 
-  const create = Boolean(
-    actor?.hasGlobalPropertyAccess &&
-      actor.globalCapabilities.includes('property.create'),
-  );
+  const create = canCreateProperty(actor);
   const returnTo = `${location.pathname}${location.search}`;
 
   const getPropertyHref = (item: Property) => propertyHref(item.id, returnTo);

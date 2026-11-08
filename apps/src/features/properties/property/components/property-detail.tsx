@@ -31,6 +31,8 @@ import { parseRoomPreview } from '@/lib/property-workspace-search';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
+import { canCreateProperty } from '../../access-reads';
+
 export const PropertyDetail = ({ id }: { id: string }) => {
   const t = useTranslate();
   const context = usePropertyContext();
@@ -71,11 +73,7 @@ export const PropertyDetail = ({ id }: { id: string }) => {
     await context.revalidate();
   };
 
-  const lifecycle = Boolean(
-    ready &&
-      actor?.hasGlobalPropertyAccess &&
-      actor.globalCapabilities.includes('property.create'),
-  );
+  const lifecycle = Boolean(ready && canCreateProperty(actor));
 
   const open = async (next: 'edit' | 'lifecycle') => {
     if (opening) return;
@@ -86,12 +84,11 @@ export const PropertyDetail = ({ id }: { id: string }) => {
     setOpening(true);
 
     try {
-      const access = await context.revalidate();
+      const { actor: current, access } = await context.revalidateAuthority();
       const allowed =
         next === 'edit'
           ? access?.effectiveCapabilities.includes('property.manage')
-          : access?.hasGlobalAccess &&
-            access.effectiveCapabilities.includes('property.create');
+          : canCreateProperty(current);
 
       if (allowed) {
         const current = await client.fetchQuery({

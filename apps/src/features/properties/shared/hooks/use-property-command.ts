@@ -20,6 +20,8 @@ import {
 } from '@/lib/react-query';
 import { useSession } from '@/lib/session/session-provider';
 
+import { canCreateProperty } from '../../access-reads';
+
 export type PropertyCommandOptions = {
   authority: 'global-property' | 'property-manage';
   scope?: {
@@ -124,8 +126,7 @@ export const usePropertyCommand = ({
       !current.isActive ||
       current.id !== session.actor?.id ||
       (global
-        ? !current.hasGlobalPropertyAccess ||
-          !current.globalCapabilities.includes('property.create')
+        ? !canCreateProperty(current)
         : !access?.effectiveCapabilities.includes('property.manage'))
     )
       throw {
