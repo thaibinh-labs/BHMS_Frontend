@@ -26,20 +26,6 @@ import { server } from '@/testing/mocks/server';
 import { view, screen, userEvent, waitFor } from '@/testing/test-utils';
 
 const manager = fixtureActors.Manager.id;
-const NativeRequest = globalThis.Request;
-
-beforeAll(() =>
-  vi.stubGlobal(
-    'Request',
-    class extends NativeRequest {
-      constructor(input: RequestInfo | URL, init?: RequestInit) {
-        super(input, { ...init, signal: undefined });
-      }
-    },
-  ),
-);
-
-afterAll(() => vi.stubGlobal('Request', NativeRequest));
 let unmount: (() => void) | undefined;
 
 beforeEach(() => {

@@ -27,25 +27,12 @@ vi.mock('@/app/routes/auth/login', () => ({
   },
 }));
 
-// jsdom can't run lazy route Requests, so resolve each lazy module before mounting.
-const eager = async (route: RouteObject): Promise<RouteObject> => {
-  const { lazy, children, ...rest } = route;
-  const resolved =
-    typeof lazy === 'function' ? await lazy() : ({} as Partial<RouteObject>);
-
-  return {
-    ...rest,
-    ...resolved,
-    ...(children ? { children: await Promise.all(children.map(eager)) } : {}),
-  } as RouteObject;
-};
-
 const mount = async (
   path: string,
   pick: (route: RouteObject) => RouteObject,
 ) => {
   const routes = createAppRoutes(new QueryClient()).map(pick);
-  const router = createMemoryRouter(await Promise.all(routes.map(eager)), {
+  const router = createMemoryRouter(routes, {
     initialEntries: [path],
   });
 

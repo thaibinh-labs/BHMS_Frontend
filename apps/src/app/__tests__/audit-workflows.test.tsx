@@ -23,20 +23,6 @@ import { renderAppRoute } from '@/testing/render-app-route';
 import { screen, userEvent, waitFor } from '@/testing/test-utils';
 
 const P = fixtureIds.propertyA;
-const NativeRequest = globalThis.Request;
-
-beforeAll(() =>
-  vi.stubGlobal(
-    'Request',
-    class extends NativeRequest {
-      constructor(input: RequestInfo | URL, init?: RequestInit) {
-        super(input, { ...init, signal: undefined });
-      }
-    },
-  ),
-);
-
-afterAll(() => vi.stubGlobal('Request', NativeRequest));
 let unmount: (() => void) | undefined;
 
 beforeEach(() => {

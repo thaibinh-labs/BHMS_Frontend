@@ -30,22 +30,6 @@ import { render, screen, userEvent, waitFor } from '@/testing/test-utils';
 const { propertyA: P, propertyB: Q, managerRole } = fixtureIds;
 const manager = fixtureActors.Manager.id;
 let unmountCurrent: (() => void) | undefined;
-// JSDOM's AbortSignal is not accepted by Node's Request. This router has no
-// loaders; cancellation of the actual HTTP queries remains exercised by Axios.
-const NativeRequest = globalThis.Request;
-
-beforeAll(() =>
-  vi.stubGlobal(
-    'Request',
-    class extends NativeRequest {
-      constructor(input: RequestInfo | URL, init?: RequestInit) {
-        super(input, { ...init, signal: undefined });
-      }
-    },
-  ),
-);
-
-afterAll(() => vi.stubGlobal('Request', NativeRequest));
 
 const mount = async (path: string, account = 'owner') => {
   let client!: QueryClient;

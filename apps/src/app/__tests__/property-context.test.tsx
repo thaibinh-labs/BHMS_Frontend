@@ -16,21 +16,6 @@ import { resetMockSession } from '@/testing/mocks/handlers';
 import { server } from '@/testing/mocks/server';
 import { render, screen, userEvent, waitFor } from '@/testing/test-utils';
 
-const NativeRequest = globalThis.Request;
-
-beforeAll(() =>
-  vi.stubGlobal(
-    'Request',
-    class extends NativeRequest {
-      constructor(input: RequestInfo | URL, init?: RequestInit) {
-        super(input, { ...init, signal: undefined });
-      }
-    },
-  ),
-);
-
-afterAll(() => vi.stubGlobal('Request', NativeRequest));
-
 beforeEach(() => {
   resetMockSession();
   resetAccessFixtures();
