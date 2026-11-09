@@ -18,6 +18,7 @@ import { tokenStore } from '@/lib/session/token-store';
 import {
   fixtureIds,
   mockAccess,
+  mockAccounts,
   mockPropertyAccess,
   mockRoles,
   resetAccessFixtures,
@@ -29,22 +30,6 @@ import { render, screen, userEvent, waitFor } from '@/testing/test-utils';
 const { propertyA: P, propertyB: Q, managerRole } = fixtureIds;
 const manager = fixtureActors.Manager.id;
 let unmountCurrent: (() => void) | undefined;
-// JSDOM's AbortSignal is not accepted by Node's Request. This router has no
-// loaders; cancellation of the actual HTTP queries remains exercised by Axios.
-const NativeRequest = globalThis.Request;
-
-beforeAll(() =>
-  vi.stubGlobal(
-    'Request',
-    class extends NativeRequest {
-      constructor(input: RequestInfo | URL, init?: RequestInit) {
-        super(input, { ...init, signal: undefined });
-      }
-    },
-  ),
-);
-
-afterAll(() => vi.stubGlobal('Request', NativeRequest));
 
 const mount = async (path: string, account = 'owner') => {
   let client!: QueryClient;
@@ -243,9 +228,22 @@ test('global replacement preserves every untouched assignment and loaded revisio
       });
     }),
   );
+  // T10: before the write, the save validates roles from the editor's cache.
+  let roleReads = 0;
+  let writing = false;
+
+  const countRoleReads = ({ request }: { request: Request }) => {
+    if (request.method === 'PUT') writing = true;
+    else if (!writing && new URL(request.url).pathname.endsWith('/roles'))
+      roleReads += 1;
+  };
+
+  server.events.on('request:start', countRoleReads);
   await user.click(save);
   await user.click(await screen.findByRole('button', { name: 'Xác nhận' }));
   await screen.findByText('Đã lưu thay đổi.');
+  server.events.removeListener('request:start', countRoleReads);
+  expect(roleReads).toBe(0);
   expect(useNotifications.getState().notifications[0].type).toBe('success');
   expect(payload).toMatchObject({
     accessVersion: before.accessVersion,
@@ -447,9 +445,12 @@ test('member removal is an explicit destructive action with a scoped confirmatio
     expect(remove).not.toHaveAttribute('aria-disabled', 'true'),
   );
   await user.click(remove);
-  await screen.findByRole('alertdialog', {
+  const confirmation = await screen.findByRole('alertdialog', {
     name: /Gỡ thành viên khỏi Khu trọ An Bình/,
   });
+  // The confirmation names the member, never their raw id.
+  expect(confirmation).toHaveTextContent(mockAccounts[manager].displayName);
+  expect(confirmation).not.toHaveTextContent(manager);
   await user.click(screen.getByRole('button', { name: 'Xác nhận' }));
   await waitFor(() =>
     expect(

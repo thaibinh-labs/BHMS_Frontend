@@ -80,8 +80,8 @@ export const apiRoutes = {
   capabilities: `${apiV1}/access/capabilities`,
 } as const;
 
+// Logout may refresh once: an expired access token must still end the server session.
 export const sessionRequestsWithoutRefresh = [
   apiRoutes.session.login,
   apiRoutes.session.refresh,
-  apiRoutes.session.logout,
 ] as const;

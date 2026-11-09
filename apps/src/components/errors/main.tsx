@@ -1,5 +1,6 @@
 import { FallbackProps } from 'react-error-boundary';
 
+import { isApiError } from '@/lib/api-error';
 import { useTranslate } from '@/lib/i18n/instance';
 
 import { RecoveryLayout } from '../layouts/recovery-layout';
@@ -7,10 +8,15 @@ import { Button } from '../ui/button';
 
 type ErrorFallbackContentProps = {
   onRetry: () => void;
+  error?: unknown;
 };
 
-const ErrorFallbackContent = ({ onRetry }: ErrorFallbackContentProps) => {
+const ErrorFallbackContent = ({
+  onRetry,
+  error,
+}: ErrorFallbackContentProps) => {
   const t = useTranslate();
+  const correlationId = isApiError(error) ? error.correlationId : undefined;
 
   return (
     <RecoveryLayout title={t('common:anErrorOccurredWhileDisplayingBHMS')}>
@@ -22,7 +28,9 @@ const ErrorFallbackContent = ({ onRetry }: ErrorFallbackContentProps) => {
           {t('common:yourDataIsNotShownInThisMessageTryAgain')}
         </p>
         <p className="text-xs text-muted-foreground">
-          {t('common:referenceBHMSRENDERERROR')}
+          {correlationId
+            ? t('common:referenceValue', { v0: correlationId })
+            : t('common:referenceBHMSRENDERERROR')}
         </p>
         <div className="flex flex-wrap justify-center gap-3">
           <Button onClick={onRetry}>{t('common:tryAgain')}</Button>
@@ -39,8 +47,11 @@ const ErrorFallbackContent = ({ onRetry }: ErrorFallbackContentProps) => {
   );
 };
 
-export const MainErrorFallback = ({ resetErrorBoundary }: FallbackProps) => (
-  <ErrorFallbackContent onRetry={resetErrorBoundary} />
+export const MainErrorFallback = ({
+  error,
+  resetErrorBoundary,
+}: FallbackProps) => (
+  <ErrorFallbackContent error={error} onRetry={resetErrorBoundary} />
 );
 
 export const RouteErrorFallback = () => (

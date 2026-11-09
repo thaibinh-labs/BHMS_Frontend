@@ -1,5 +1,4 @@
 import * as React from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
 import * as z from 'zod';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -22,6 +21,7 @@ import {
 import { env } from '@/config/env';
 import { paths } from '@/config/paths';
 import { useTranslate } from '@/lib/i18n/instance';
+import { parseAppPath } from '@/lib/safe-url';
 import { useSession } from '@/lib/session/session-provider';
 
 export const loginInputSchema = z.object({
@@ -34,37 +34,44 @@ export const loginInputSchema = z.object({
 
 type LoginInput = z.infer<typeof loginInputSchema>;
 
-export const getSafeRedirectTo = (redirectTo: string | null) => {
-  if (!redirectTo || !redirectTo.startsWith('/') || redirectTo.startsWith('//'))
-    return paths.app.root.getHref();
-  const target = new URL(redirectTo, 'http://bhms.local');
-  if (target.pathname !== '/app' && !target.pathname.startsWith('/app/'))
-    return paths.app.root.getHref();
-
-  return `${target.pathname}${target.search}${target.hash}`;
-};
+export const getSafeRedirectTo = (redirectTo: string | null) =>
+  parseAppPath(
+    redirectTo,
+    (pathname) => pathname === '/app' || pathname.startsWith('/app/'),
+  ) ?? paths.app.root.getHref();
 
 export const LoginForm = () => {
   const t = useTranslate();
   const { signIn } = useSession();
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
 
   const [isPending, setIsPending] = React.useState(false);
+  const [isRateLimited, setIsRateLimited] = React.useState(false);
+  const retryAfterMs = React.useRef(0);
+
+  React.useEffect(() => {
+    if (!isRateLimited) return undefined;
+    // Re-enable sign-in once the server's Retry-After window has passed.
+    const timer = window.setTimeout(
+      () => setIsRateLimited(false),
+      retryAfterMs.current,
+    );
+
+    return () => window.clearTimeout(timer);
+  }, [isRateLimited]);
 
   const onSubmit = async (values: LoginInput) => {
     setIsPending(true);
 
     try {
+      // The login route redirects once the session has an actor.
       await signIn(values);
-      navigate(getSafeRedirectTo(searchParams.get('redirectTo')), {
-        replace: true,
-      });
     } catch (cause) {
       const error = normalizeFeedbackError(cause, t);
-      if (error.kind === 'rate-limited')
+      if (error.kind === 'rate-limited') {
         notifyApiError(error, { resource: 'auth:login' }, t);
-      else
+        retryAfterMs.current = (error.retryAfterSeconds ?? 0) * 1000;
+        setIsRateLimited(retryAfterMs.current > 0);
+      } else
         notify({
           type: 'error',
           title: t('auth:signInFailed'),
@@ -103,7 +110,7 @@ export const LoginForm = () => {
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Email</FormLabel>
+                <FormLabel>{t('common:email')}</FormLabel>
                 <FormControl>
                   <Input autoComplete="email" disabled={isPending} {...field} />
                 </FormControl>
@@ -126,7 +133,7 @@ export const LoginForm = () => {
           />
           <Button
             className="h-touch w-full"
-            disabled={isPending}
+            disabled={isPending || isRateLimited}
             isLoading={isPending}
             type="submit"
           >

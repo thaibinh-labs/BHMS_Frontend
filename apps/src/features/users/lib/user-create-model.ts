@@ -1,4 +1,7 @@
-import { localCapabilityMetadata } from '@/features/access/onboarding';
+import {
+  canAssignRole,
+  localCapabilityMetadata,
+} from '@/features/access/onboarding';
 import type {
   AccessRole,
   Assignment,
@@ -40,11 +43,6 @@ export type AssignmentState = {
 
 export const assignmentField = (id: string, field: string) =>
   `assignments.${id}.${field}`;
-
-export const eligible = (role: AccessRole, propertyId: string) =>
-  role.isActive &&
-  !role.isProtected &&
-  (role.propertyId === null || role.propertyId === propertyId);
 
 export const roleSignature = (role: AccessRole) =>
   JSON.stringify([
@@ -116,7 +114,8 @@ export const resolveAssignment = (
   loading: boolean,
   failed: boolean,
 ): AssignmentState => {
-  const options = roles?.filter((role) => eligible(role, row.propertyId)) ?? [];
+  const options =
+    roles?.filter((role) => canAssignRole(role, row.propertyId)) ?? [];
   const currentRole = options.find((role) => role.id === row.roleId);
   const inherited = [...new Set(row.role?.capabilities ?? [])].sort();
   const additional = [...new Set(row.extraCapabilities)].sort();

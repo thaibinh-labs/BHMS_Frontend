@@ -10,6 +10,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
+import type { CapabilityKey } from '@/lib/capabilities';
 import { translate } from '@/lib/i18n/instance';
 import type { Translate, MessageKey } from '@/lib/i18n/resources';
 import type { PropertyContextValue } from '@/lib/property-context';
@@ -36,7 +37,7 @@ export type AppRouteMetadata = {
   navigationSection: NavigationSection;
   icon: LucideIcon;
   breadcrumb: 'root' | 'include';
-  requiredCapabilities: readonly string[];
+  requiredCapabilities: readonly CapabilityKey[];
   propertyScope: PropertyScopeRequirement;
   availability: RouteAvailability;
   authorization: 'global' | 'contextual' | 'placeholder' | 'collection';

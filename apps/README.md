@@ -6,32 +6,25 @@ Package name: `bhms-frontend` (root command facade and runnable application).
 
 [Pinned setup and CI guidance](../docs/development/setup.md)
 
-## Get Started
+## Get started
 
-Prerequisites:
+Prerequisites: Node 24.16.0 (root `.node-version`) and Yarn Classic 1.22.22.
 
-- Node 24.16.0 (root `.node-version`)
-- Yarn Classic 1.22.22
-
-To set up the app execute the following commands.
+From the repository root:
 
 ```bash
-cd BHMS_Frontend/apps
-cp .env.example .env
+cd apps
 yarn install --frozen-lockfile
+cp .env.example-e2e .env
+yarn dev
 ```
 
-##### `yarn dev`
+This starts the app at http://localhost:3000 with mock data (MSW), so no backend
+is needed. Sign in as `owner@local`, `manager@local` or `cashier@local` with the
+password `demo`. To use the real API instead, copy `.env.example` and see
+[backend or mock mode](../docs/development/setup.md#backend-or-mock-mode).
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
-
-##### `yarn build`
-
-Builds the app for production to the `dist` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-See the section about [deployment](https://vitejs.dev/guide/static-deploy) for more information.
+`yarn build` writes the production build to `dist`. It needs `VITE_APP_API_URL`.
 
 ## Production and verification
 

@@ -115,7 +115,6 @@
   "activityHistoryLookupIsNotSupportedYetChangesAreStill": "Activity history lookup is not supported yet. Changes are still recorded by the system.",
   "backToResource": "Back to resource",
   "appliedFilters": "Applied filters",
-  "clear": "Clear",
   "timeRangeCustom": "Time range: Custom",
   "clearCustomTimeRange": "Clear custom time range",
   "auditResults": "Audit results",
@@ -174,5 +173,6 @@
   "valueAdvancedFiltersSelected_other": "{{count}} advanced filters selected",
   "valueAdvancedFiltersSelected_one": "{{count}} advanced filter selected",
   "valueEventsInThisPage_other": "{{count}} events in this page",
-  "valueEventsInThisPage_one": "{{count}} event in this page"
+  "valueEventsInThisPage_one": "{{count}} event in this page",
+  "clearValue": "Clear {{v0}}"
 }

@@ -29,11 +29,15 @@ const isTransientFailure = (error: unknown) => {
   return status === null || status === 429 || (status ?? 0) >= 500;
 };
 
-const createTokenRefresher = (client: SessionHttpClient) => {
+export const createTokenRefresher = (client: SessionHttpClient) => {
   let refreshInFlight: Promise<string | null> | null = null;
+  // After a 429, wait out Retry-After instead of sending more refreshes.
+  let rateLimited: { error: ApiError; until: number } | null = null;
 
   return () => {
     if (refreshInFlight) return refreshInFlight;
+    if (rateLimited && Date.now() < rateLimited.until)
+      return Promise.reject(rateLimited.error);
     const tokens = tokenStore.read();
     if (!tokens) return Promise.resolve(null);
     // Local password-change cleanup must win over an already pending refresh.
@@ -54,6 +58,12 @@ const createTokenRefresher = (client: SessionHttpClient) => {
       })
       .catch((error: unknown) => {
         if (sessionChanged) return null;
+        const { status, retryAfterSeconds } = error as Partial<ApiError>;
+        if (status === 429 && retryAfterSeconds)
+          rateLimited = {
+            error: error as ApiError,
+            until: Date.now() + retryAfterSeconds * 1000,
+          };
         if (isTransientFailure(error)) throw error;
         tokenStore.clear();
 
@@ -80,12 +90,6 @@ export const createHttpSessionPort = (
   client: SessionHttpClient = api,
   unauthenticatedClient: SessionHttpClient = anonymousApi,
 ): SessionPort => {
-  // The default port and HTTP retry share a single refresh request.
-  const refreshToken =
-    unauthenticatedClient === anonymousApi
-      ? refreshBearerToken
-      : createTokenRefresher(unauthenticatedClient);
-
   const loadCurrentActor = async () => {
     let response: unknown;
 
@@ -118,24 +122,30 @@ export const createHttpSessionPort = (
       return loadCurrentActor();
     },
     getCurrentActor: loadCurrentActor,
-    signIn: async (input: SignInInput) => {
+    signIn: async (input: SignInInput, isCurrent = () => true) => {
       try {
-        const response = await unauthenticatedClient.post<unknown>(
-          apiRoutes.session.login,
-          input,
+        const tokens = normalizeBearerTokens(
+          await unauthenticatedClient.post<unknown>(
+            apiRoutes.session.login,
+            input,
+          ),
         );
-        tokenStore.write(normalizeBearerTokens(response));
+        // Load the actor with the new token directly, so a slower overlapping
+        // sign-in never overwrites the stored session of a newer one.
+        const actor = parseCurrentActor(
+          await unauthenticatedClient.get<unknown>(
+            apiRoutes.session.currentUser,
+            { headers: { Authorization: `Bearer ${tokens.accessToken}` } },
+          ),
+        );
+        if (!isCurrent()) throw new Error('Session changed.');
+        tokenStore.write(tokens);
 
-        return await loadCurrentActor();
+        return actor;
       } catch (error) {
-        tokenStore.clear();
+        if (isCurrent()) tokenStore.clear();
         throw error;
       }
-    },
-    refresh: async () => {
-      const token = await refreshToken();
-
-      return token ? loadCurrentActor() : null;
     },
     signOut: async () => {
       try {

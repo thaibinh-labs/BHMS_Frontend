@@ -11,7 +11,7 @@ import type { ApiError } from '@/lib/api-error';
 import { messageText } from '@/lib/i18n/controlled-errors';
 import { useTranslate } from '@/lib/i18n/instance';
 import { useOperationFeedback } from '@/lib/operation-feedback';
-import { actorRefreshPolicy, usersKeys } from '@/lib/query-keys';
+import { accessKeys, actorRefreshPolicy } from '@/lib/query-keys';
 import {
   invalidateQueriesAndWait,
   withQueryFeedbackOwner,
@@ -129,10 +129,7 @@ export const useUserCreateCommand = () => {
         );
         lists.forEach((roles, index) =>
           client.setQueryData<AccessRole[]>(
-            usersKeys.onboardingRoles(
-              session.actor,
-              assignments[index].propertyId,
-            ),
+            accessKeys.roles(session.actor, assignments[index].propertyId),
             roles,
           ),
         );

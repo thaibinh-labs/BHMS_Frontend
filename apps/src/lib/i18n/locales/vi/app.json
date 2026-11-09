@@ -60,5 +60,6 @@
   "userHistory": "Lịch sử về người dùng",
   "userActions": "Thao tác của người dùng",
   "valueAssignedProperties": "{{count}} khu trọ được phân quyền",
-  "valueAssignedProperties_other": "{{count}} khu trọ được phân quyền"
+  "valueAssignedProperties_other": "{{count}} khu trọ được phân quyền",
+  "goToHome": "Về trang chủ"
 }

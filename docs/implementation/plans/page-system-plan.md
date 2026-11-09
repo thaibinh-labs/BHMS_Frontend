@@ -167,15 +167,15 @@ Key source references:
 
 - [Router](../../../apps/src/app/router.tsx) and
   [route catalogue](../../../apps/src/app/route-catalog.ts).
-- [Page frame](../../../apps/src/components/layouts/page-container.tsx),
-  [app shell](../../../apps/src/components/layouts/app-shell.tsx), and
+- `Page frame`,
+  [app shell](../../../apps/src/app/shell/app-shell.tsx), and
   [layout tests](../../../apps/src/components/layouts/layouts.test.tsx).
 - [Users route](../../../apps/src/app/routes/app/users.tsx),
-  [user detail](../../../apps/src/features/users/components/user-detail.tsx), and
+  `user detail`, and
   [user creation](../../../apps/src/features/users/components/user-create.tsx).
 - [Access route](../../../apps/src/app/routes/app/access.tsx),
   [Access composition](../../../apps/src/features/access/components/access-common.tsx),
-  and [editor actions](../../../apps/src/features/access/components/editor-form.tsx).
+  and `editor actions`.
 - [Semantic tokens](../../../apps/src/index.css),
   [Tailwind mapping](../../../apps/tailwind.config.cjs), and
   [operational UI contracts](../../ui/operational-ui-contracts.md).

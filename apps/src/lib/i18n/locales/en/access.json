@@ -31,7 +31,7 @@
   "roleCapabilities": "Role capabilities",
   "extraCapabilities": "Extra capabilities (",
   "addOnlyNecessaryCapabilitiesNotAlreadyGrantedByTheRole": "Add only necessary capabilities not already granted by the role. Changes apply only to this account at this property.",
-  "extraCapabilitiesAlreadyGrantedByTheRoleRemovingAnExtra": "extra capabilities already granted by the role. Removing an extra capability keeps the role grant; effective permissions count each capability once.",
+  "extraCapabilitiesAlreadyGrantedByTheRoleRemovingAnExtra": "{{v0}} extra capabilities already granted by the role. Removing an extra capability keeps the role grant; effective permissions count each capability once.",
   "selectAnActiveRoleAtThisProperty": "Select an active role at this property.",
   "removeMemberFromProperty": "Remove member from property",
   "removeMember": "Remove member",
@@ -41,7 +41,6 @@
   "ownerAccessIsManagedAtSystemScope": "Owner access is managed at system scope.",
   "validPermissionsAndCurrentDataAreRequiredBeforeSaving": "Valid permissions and current data are required before saving.",
   "removeMemberFromValue": "Remove member from {{v0}}?",
-  "willLoseTheirRoleAndAllExtraCapabilitiesAtThis": "will lose their role and all extra capabilities at this property. Access at other properties is preserved.",
   "unlabelledCapabilities": "Unlabelled capabilities",
   "noCapabilities": "No capabilities.",
   "findAPropertyToAssignAccess": "Find a property to assign access",
@@ -70,7 +69,6 @@
   "roleInformation": "Role information",
   "roleHistory": "Role history",
   "roleCapabilities2": "Role capabilities",
-  "capabilities": "capabilities",
   "showCapabilityCodes": "Show capability codes",
   "searchByCapabilityNameOrCode": "Search by capability name or code",
   "exampleManageOrTenantManage": "Example: Manage or tenant.manage",
@@ -113,5 +111,8 @@
   "theResultingPermissionsExceedYourPermissionsAtThisProperty": "The resulting permissions exceed your permissions at this property.",
   "eachCapabilityCanOnlyBeSelectedOnce": "Each capability can only be selected once.",
   "someCapabilitiesAreUnrecognizedSynchronizeTheCapabilityCatalogBeforeSaving": "Some capabilities are unrecognized. Synchronize the capability catalog before saving.",
-  "onlyValidPropertyLevelCapabilitiesMayBeSelected": "Only valid property-level capabilities may be selected."
+  "onlyValidPropertyLevelCapabilitiesMayBeSelected": "Only valid property-level capabilities may be selected.",
+  "memberWillLoseAccess": "User <0>{{v0}}</0> will lose their role and all extra capabilities at this property. Access at other properties is preserved.",
+  "capabilitiesCount": "{{v0}} capabilities",
+  "view": "View"
 }

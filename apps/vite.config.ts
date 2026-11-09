@@ -1,7 +1,7 @@
 /// <reference types="vitest" />
 /// <reference types="vite/client" />
 
-import { rm } from 'node:fs/promises';
+import { rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 import react from '@vitejs/plugin-react';
@@ -10,9 +10,25 @@ import viteTsconfigPaths from 'vite-tsconfig-paths';
 
 let outputDirectory: string;
 let apiUrl: string | undefined;
+let contentSecurityPolicy: string | undefined;
+
+// Azure Static Web Apps serves these headers; the CSP matches the page's meta tag.
+const staticWebAppConfig = (policy: string) => ({
+  navigationFallback: {
+    rewrite: '/index.html',
+    exclude: ['/assets/*', '/brand/*'],
+  },
+  globalHeaders: {
+    // frame-ancestors is ignored in a meta tag, so only the header can set it.
+    'Content-Security-Policy': `${policy}; frame-ancestors 'none'`,
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+  },
+});
 
 export default defineConfig({
-  base: './',
+  base: '/',
   plugins: [
     react(),
     viteTsconfigPaths(),
@@ -36,7 +52,25 @@ export default defineConfig({
       },
       transformIndexHtml(_html, { filename }) {
         // Storybook builds through this config, and its pages need inline scripts.
-        if (!filename.endsWith('index.html') || !apiUrl) return [];
+        if (!filename.endsWith('index.html')) return [];
+        if (!apiUrl || !/^https?:\/\//.test(apiUrl) || !URL.canParse(apiUrl))
+          throw new Error(
+            'VITE_APP_API_URL must be an absolute URL for the production build ' +
+              '(copy .env.example to .env). The Content Security Policy needs its origin.',
+          );
+
+        contentSecurityPolicy = [
+          "default-src 'self'",
+          "script-src 'self'",
+          // UI libraries inject style elements at runtime.
+          "style-src 'self' 'unsafe-inline'",
+          "font-src 'self'",
+          "img-src 'self' data:",
+          `connect-src 'self' ${new URL(apiUrl).origin}`,
+          "object-src 'none'",
+          "base-uri 'self'",
+          "form-action 'self'",
+        ].join('; ');
 
         return [
           {
@@ -44,26 +78,28 @@ export default defineConfig({
             injectTo: 'head-prepend',
             attrs: {
               'http-equiv': 'Content-Security-Policy',
-              content: [
-                "default-src 'self'",
-                "script-src 'self'",
-                // UI libraries inject style elements at runtime.
-                "style-src 'self' 'unsafe-inline' https://rsms.me",
-                "font-src 'self' https://rsms.me",
-                "img-src 'self' data:",
-                `connect-src 'self' ${new URL(apiUrl).origin}`,
-                "object-src 'none'",
-                "base-uri 'self'",
-                "form-action 'self'",
-              ].join('; '),
+              content: contentSecurityPolicy,
             },
           },
         ];
       },
+      async closeBundle() {
+        if (!contentSecurityPolicy) return;
+        await writeFile(
+          resolve(outputDirectory, 'staticwebapp.config.json'),
+          `${JSON.stringify(staticWebAppConfig(contentSecurityPolicy), null, 2)}\n`,
+        );
+      },
     },
   ],
+  // Scan and transform every source file at startup, so parallel e2e workers don't
+  // hit a cold server or a mid-test reload when Vite finds a new dependency.
+  optimizeDeps: {
+    entries: ['index.html', 'src/**/*.tsx', '!src/**/*.{test,stories}.tsx'],
+  },
   server: {
     port: 3000,
+    warmup: { clientFiles: ['./src/main.tsx', './src/app/routes/**/*.tsx'] },
   },
   preview: {
     port: 3000,
@@ -72,15 +108,16 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: './src/testing/setup-tests.ts',
+    sequence: { hooks: 'list' },
     exclude: ['**/node_modules/**', '**/e2e/**'],
     coverage: {
       include: ['src/**'],
+      // The L0 baseline (2026-11-08), rounded down. Raise these as coverage grows.
+      thresholds: { lines: 87, statements: 87, branches: 89, functions: 84 },
     },
   },
-  optimizeDeps: { exclude: ['fsevents'] },
   build: {
     rollupOptions: {
-      external: ['fs/promises'],
       output: {
         experimentalMinChunkSize: 3500,
         // Vendors change rarely, so app releases keep them cached in the browser.

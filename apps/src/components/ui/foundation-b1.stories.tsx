@@ -1,4 +1,3 @@
-/* eslint-disable react/display-name, jsx-a11y/heading-has-content, jsx-a11y/label-has-associated-control */
 import type { Meta, StoryObj } from '@storybook/react';
 
 import {
@@ -51,10 +50,10 @@ export const VietnameseOperationalStates: Story = {
               <SelectItem value="available">Sẵn sàng</SelectItem>
             </SelectContent>
           </Select>
-          <label className="flex items-center gap-2">
-            <Checkbox />
-            Đã xác nhận
-          </label>
+          <div className="flex items-center gap-2">
+            <Checkbox id="foundation-confirmed" />
+            <label htmlFor="foundation-confirmed">Đã xác nhận</label>
+          </div>
           <div className="flex flex-wrap gap-2">
             <Button>Thêm phòng</Button>
             <Button variant="destructive">Xóa phòng</Button>

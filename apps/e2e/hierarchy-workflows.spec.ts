@@ -1,3 +1,4 @@
+import { clickDirectOrFromMenu } from './dialog.helpers';
 import { expect, smokeAt, test, type Page } from './mock-test';
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' });
@@ -186,13 +187,11 @@ for (const width of [375, 768, 1440]) {
         exact: true,
       });
 
-      if (await back.isVisible()) await back.click();
-      else {
-        await page.getByRole('button', { name: 'Thêm thao tác trang' }).click();
-        await page
-          .getByRole('menuitem', { name: 'Quay lại danh sách', exact: true })
-          .click();
-      }
+      await clickDirectOrFromMenu(
+        back,
+        page.getByRole('button', { name: 'Thêm thao tác trang' }),
+        page.getByRole('menuitem', { name: 'Quay lại danh sách', exact: true }),
+      );
 
       await expect(page.getByLabel('Tìm tầng', { exact: true })).toHaveValue(
         'Browser',
@@ -264,10 +263,13 @@ test.describe('200 percent zoom-equivalent reflow', () => {
       path: testInfo.outputPath('building-detail-200-percent.png'),
       fullPage: true,
     });
-    await page
-      .getByRole('navigation', { name: 'Đường dẫn trang' })
-      .getByRole('link', { name: 'Khu trọ An Bình', exact: true })
-      .click();
+    // With the real Inter font, narrow layouts fold earlier breadcrumb levels away.
+    const crumbs = page.getByRole('navigation', { name: 'Đường dẫn trang' });
+    await clickDirectOrFromMenu(
+      crumbs.getByRole('link', { name: 'Khu trọ An Bình', exact: true }),
+      crumbs.getByRole('button', { name: 'Hiển thị các cấp trước' }),
+      page.getByRole('menuitem', { name: 'Khu trọ An Bình', exact: true }),
+    );
     await page.getByRole('tab', { name: 'Theo cấu trúc', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     await expect(

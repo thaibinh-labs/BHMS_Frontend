@@ -42,3 +42,22 @@ test('renders a safe global fallback and recovers on retry', async () => {
   expect(await screen.findByText('Recovered content')).toBeInTheDocument();
   consoleError.mockRestore();
 });
+
+test('shows the correlation ID of an API error as the reference', () => {
+  render(
+    <MainErrorFallback
+      error={{
+        kind: 'unexpected',
+        status: 500,
+        title: 'x',
+        fieldErrors: {},
+        correlationId: 'corr-789',
+      }}
+      resetErrorBoundary={() => undefined}
+    />,
+  );
+
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Mã tham chiếu: corr-789',
+  );
+});

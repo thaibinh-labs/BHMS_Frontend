@@ -1,5 +1,6 @@
 import { api } from '@/lib/api-client';
 import { apiRoutes } from '@/lib/api-routes';
+import { sendCreate } from '@/lib/idempotency';
 
 import {
   parseRoom,
@@ -57,7 +58,7 @@ export const roomsApi = {
   create: async (propertyId: string, input: RoomCreate) =>
     parseRoom(
       roomMutationSchema,
-      await api.post<unknown>(
+      await sendCreate(
         apiRoutes.rooms.collection(roomIdentifierSchema.parse(propertyId)),
         roomCreateSchema.parse(input),
         { lossless: true },

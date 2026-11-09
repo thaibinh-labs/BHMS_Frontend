@@ -122,7 +122,7 @@ export const UserCreateReview = ({
                     </h4>
                     <p className="text-sm [overflow-wrap:anywhere]">
                       <span className="text-muted-foreground">
-                        {t('users:role') + ' '}
+                        {t('users:role')}{' '}
                       </span>
                       {state.row.role?.name ?? state.row.roleId}
                     </p>

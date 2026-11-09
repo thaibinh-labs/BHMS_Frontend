@@ -18,7 +18,6 @@ export const createFixtureSessionPort = (actor: CurrentActor): SessionPort => {
 
       return requireActor();
     },
-    refresh: async () => currentActor,
     signOut: async () => {
       currentActor = null;
     },

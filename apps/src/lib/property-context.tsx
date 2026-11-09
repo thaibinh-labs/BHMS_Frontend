@@ -1,5 +1,7 @@
 import * as React from 'react';
 
+import type { CapabilityKey } from '@/lib/capabilities';
+
 import type { ApiError } from './api-error';
 import type { CurrentActor } from './session/session-contract';
 
@@ -39,7 +41,7 @@ export type PropertyContextValue = {
   property: PropertyContextProperty | null;
   access: PropertyContextAccess | null;
   error: ApiError | null;
-  can: (capability: string) => boolean;
+  can: (capability: CapabilityKey) => boolean;
   switchTo: (propertyId: string | null) => void;
   revalidateAuthority: (options?: AuthorityRevalidationOptions) => Promise<{
     actor: CurrentActor;
@@ -65,4 +67,21 @@ export const usePropertyContext = () => {
   if (!context) throw new Error('Property context is required.');
 
   return context;
+};
+
+const rememberedPropertyPrefix = 'bhms.property.';
+
+/** sessionStorage key for the Property an actor last opened. */
+export const rememberedPropertyKey = (actorId: string) =>
+  `${rememberedPropertyPrefix}${actorId}`;
+
+/** Forgets every remembered Property, so the next account in this tab starts clean. */
+export const clearRememberedProperties = () => {
+  try {
+    Object.keys(sessionStorage)
+      .filter((key) => key.startsWith(rememberedPropertyPrefix))
+      .forEach((key) => sessionStorage.removeItem(key));
+  } catch {
+    /* Storage is optional. */
+  }
 };

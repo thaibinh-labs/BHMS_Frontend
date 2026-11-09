@@ -14,10 +14,22 @@ yarn dev
 
 `yarn setup` runs `yarn --cwd apps install --frozen-lockfile`. Root `build`,
 `check-types`, `lint`, and `test:ci` forward to the application. `yarn --cwd apps test`
-remains interactive; `yarn test:ci` runs the serial, non-watch suite.
+remains interactive; `yarn test:ci` runs the non-watch suite on up to 4 workers.
 `check-types` aggregates `check-types:app` and `check-types:tooling`; `lint` aggregates
 `lint:app` and `lint:tooling`. Run those narrower scripts from `apps` while iterating.
 There is no automatic Git-hook/lint-staged step; see [project standards](project-standards.md).
+
+## Backend or mock mode
+
+`apps/.env` chooses where data comes from:
+
+| Mode | Copy | `VITE_APP_ENABLE_API_MOCKING` | Needs |
+| --- | --- | --- | --- |
+| Mock | `.env.example-e2e` | `true` | Nothing else. MSW serves fixture data in the browser; sign in as `owner@local`, `manager@local` or `cashier@local` with `demo`. |
+| Backend | `.env.example` | `false` | The backend running (`dotnet run --project src/AppHost` in `BHMS_Backend`) at `VITE_APP_API_URL`, with its CORS allowing `http://localhost:3000`. |
+
+Mocking only runs in development; production builds always call the API. There is
+no Vite proxy: the browser calls `VITE_APP_API_URL` directly.
 
 For mock browser checks, stop any development server on the chosen port, then:
 

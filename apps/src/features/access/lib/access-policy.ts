@@ -1,3 +1,4 @@
+import { capabilityKeys } from '@/lib/capabilities';
 import { translate } from '@/lib/i18n/instance';
 import type { Translate } from '@/lib/i18n/resources';
 
@@ -34,7 +35,7 @@ export const permissionGroupModules: Record<string, readonly string[]> = {
 
 const actionLabels = (t: Translate = translate): Record<string, string> => ({
   create: t('common:create'),
-  read: 'Xem',
+  read: t('access:view'),
   manage: t('access:manage'),
   record: t('access:record'),
   correct: t('access:correct'),
@@ -55,42 +56,20 @@ export const capabilityGroup = (module: string) =>
     modules.includes(module),
   )?.[0] ?? module;
 
-const keys = [
-  'property.create',
-  'property.read',
-  'property.manage',
-  'tenant.read',
-  'tenant.manage',
-  'tenant.sensitive.read',
-  'contract.read',
-  'contract.manage',
-  'deposit.record',
-  'billing.read',
-  'billing.manage',
-  'invoice.read',
-  'invoice.manage',
-  'invoice.correct',
-  'payment.record',
-  'payment.correct',
-  'access.users.manage',
-  'access.roles.manage',
-  'audit.read',
-  'report.operational.read',
-  'report.financial.read',
-];
-
 const ownerOnly = new Set([
   'property.create',
   'invoice.correct',
   'payment.correct',
 ]);
 
-export const localCapabilityMetadata: Capability[] = keys.map((key) => ({
-  key,
-  module: key.split('.')[0],
-  action: key.slice(key.indexOf('.') + 1),
-  propertyEligible: !ownerOnly.has(key),
-}));
+export const localCapabilityMetadata: Capability[] = capabilityKeys.map(
+  (key) => ({
+    key,
+    module: key.split('.')[0],
+    action: key.slice(key.indexOf('.') + 1),
+    propertyEligible: !ownerOnly.has(key),
+  }),
+);
 
 export const protectedCapabilities = [
   'access.users.manage',

@@ -1,13 +1,10 @@
+import { dismiss, exits } from './dialog.helpers';
 import { expect, test, type Page } from './mock-test';
 
 // Synthetic passwords only; do not record credential-entry scenarios.
 test.use({ trace: 'off', video: 'off', screenshot: 'off' });
 const target = '00000000-0000-4000-8000-000000000002';
 const targetUrl = `/app/users/${target}?scope=all`;
-
-type Dismissal = 'cancel' | 'close' | 'escape' | 'outside';
-
-const exits: Dismissal[] = ['cancel', 'close', 'escape', 'outside'];
 
 const signIn = async (page: Page, path = targetUrl) => {
   await page.goto(path);
@@ -16,44 +13,56 @@ const signIn = async (page: Page, path = targetUrl) => {
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
 };
 
-const dismiss = async (
-  page: Page,
-  exit: Dismissal,
-  role: 'dialog' | 'alertdialog' = 'dialog',
-) => {
-  const dialog = page.getByRole(role);
-  const actions: Record<Dismissal, () => Promise<unknown>> = {
-    cancel: () =>
-      dialog.getByRole('button', { name: 'Hủy', exact: true }).click(),
-    close: () =>
-      dialog
-        .getByRole('button', { name: 'Đóng hộp thoại', exact: true })
+type Dialog = ReturnType<Page['getByRole']>;
+
+// Own change needs the current password; an admin reset needs a reason and confirmation.
+const passwordKinds = {
+  own: {
+    labels: ['Mật khẩu hiện tại', 'Mật khẩu mới', 'Xác nhận mật khẩu mới'],
+    save: 'Xác nhận đổi mật khẩu',
+    opener: (page: Page) => page.getByRole('button', { name: /Tài khoản:/ }),
+    open: async (page: Page) => {
+      await page.getByRole('button', { name: /Tài khoản:/ }).click();
+      await page
+        .getByRole('menuitem', { name: 'Đổi mật khẩu', exact: true })
+        .click();
+    },
+    fillReason: async () => {},
+    fillRequired: (dialog: Dialog) =>
+      dialog.getByLabel('Mật khẩu hiện tại', { exact: true }).fill('demo'),
+  },
+  reset: {
+    labels: ['Mật khẩu mới', 'Xác nhận mật khẩu mới'],
+    save: 'Xác nhận đặt lại mật khẩu',
+    opener: (page: Page) =>
+      page.getByRole('button', { name: 'Đặt lại mật khẩu', exact: true }),
+    open: (page: Page) =>
+      page
+        .getByRole('button', { name: 'Đặt lại mật khẩu', exact: true })
         .click(),
-    escape: () => page.keyboard.press('Escape'),
-    outside: () => page.mouse.click(4, 4),
-  };
-  await actions[exit]();
-  await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    fillReason: async (dialog: Dialog) => {
+      await expect(dialog.getByLabel('Lý do', { exact: true })).toHaveValue('');
+      await expect(dialog.getByRole('checkbox')).not.toBeChecked();
+      await dialog
+        .getByLabel('Lý do', { exact: true })
+        .fill('Discarded reason');
+      await dialog.getByRole('checkbox').check();
+    },
+    fillRequired: async (dialog: Dialog) => {
+      await dialog.getByLabel('Lý do', { exact: true }).fill('Synthetic reset');
+      await dialog.getByRole('checkbox').check();
+    },
+  },
 };
 
 const openPassword = async (page: Page, kind: 'own' | 'reset') => {
-  if (kind === 'own') {
-    await page.getByRole('button', { name: /Tài khoản:/ }).click();
-    await page
-      .getByRole('menuitem', { name: 'Đổi mật khẩu', exact: true })
-      .click();
-  } else
-    await page
-      .getByRole('button', { name: 'Đặt lại mật khẩu', exact: true })
-      .click();
+  await passwordKinds[kind].open(page);
   await expect(
     page.getByRole('dialog').getByLabel('Mật khẩu mới', { exact: true }),
   ).toBeEnabled();
   await expect(
     page.getByRole('dialog').getByRole('button', {
-      name:
-        kind === 'own' ? 'Xác nhận đổi mật khẩu' : 'Xác nhận đặt lại mật khẩu',
+      name: passwordKinds[kind].save,
       exact: true,
     }),
   ).toHaveClass(/\bbg-primary\b/);
@@ -70,12 +79,8 @@ for (const width of [375, 1440]) {
       for (const exit of exits) {
         await openPassword(page, kind);
         const dialog = page.getByRole('dialog');
-        const labels =
-          kind === 'own'
-            ? ['Mật khẩu hiện tại', 'Mật khẩu mới', 'Xác nhận mật khẩu mới']
-            : ['Mật khẩu mới', 'Xác nhận mật khẩu mới'];
 
-        for (const label of labels) {
+        for (const label of passwordKinds[kind].labels) {
           const input = dialog.getByLabel(label, { exact: true });
           await expect(input).toHaveValue('');
           await expect(input).toHaveAttribute('type', 'password');
@@ -89,16 +94,7 @@ for (const width of [375, 1440]) {
           await expect(input).toHaveAttribute('type', 'text');
         }
 
-        if (kind === 'reset') {
-          await expect(dialog.getByLabel('Lý do', { exact: true })).toHaveValue(
-            '',
-          );
-          await expect(dialog.getByRole('checkbox')).not.toBeChecked();
-          await dialog
-            .getByLabel('Lý do', { exact: true })
-            .fill('Discarded reason');
-          await dialog.getByRole('checkbox').check();
-        }
+        await passwordKinds[kind].fillReason(dialog);
 
         await expect(dialog).toBeInViewport({ ratio: 1 });
         await expect
@@ -109,14 +105,7 @@ for (const width of [375, 1440]) {
           )
           .toBe(true);
         await dismiss(page, exit);
-        const opener =
-          kind === 'own'
-            ? page.getByRole('button', { name: /Tài khoản:/ })
-            : page.getByRole('button', {
-                name: 'Đặt lại mật khẩu',
-                exact: true,
-              });
-        await expect(opener).toBeFocused();
+        await expect(passwordKinds[kind].opener(page)).toBeFocused();
       }
 
       await openPassword(page, kind);
@@ -136,19 +125,11 @@ for (const kind of ['own', 'reset'] as const) {
     await openPassword(page, kind);
     const dialog = page.getByRole('dialog');
     const save = dialog.getByRole('button', {
-      name:
-        kind === 'own' ? 'Xác nhận đổi mật khẩu' : 'Xác nhận đặt lại mật khẩu',
+      name: passwordKinds[kind].save,
       exact: true,
     });
 
-    if (kind === 'own')
-      await dialog
-        .getByLabel('Mật khẩu hiện tại', { exact: true })
-        .fill('demo');
-    else {
-      await dialog.getByLabel('Lý do', { exact: true }).fill('Synthetic reset');
-      await dialog.getByRole('checkbox').check();
-    }
+    await passwordKinds[kind].fillRequired(dialog);
 
     await dialog
       .getByLabel('Mật khẩu mới', { exact: true })

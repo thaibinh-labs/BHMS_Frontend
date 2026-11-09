@@ -11,18 +11,25 @@ import {
 import { propertyRouteContext } from '@/features/properties/navigation/property-route-context';
 import { uuidSchema } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
+import type { CapabilityKey } from '@/lib/capabilities';
 import { useTranslate } from '@/lib/i18n/instance';
 import {
   PropertyContext,
   type PropertyContextAccess,
   type AuthorityRevalidationOptions,
+  type PropertyContextValue,
   type PropertySelection,
+  rememberedPropertyKey,
 } from '@/lib/property-context';
 import { propertyQueryPolicy, hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 import { propertyScopeSwitchHref } from './property-scope-navigation';
+import {
+  resolvePropertySelection,
+  type RememberedCheck,
+} from './property-selection';
 import { isUsersRoute } from './route-catalog';
 
 export const PropertyContextProvider = ({
@@ -80,6 +87,12 @@ export const PropertyContextProvider = ({
                 : { kind: 'invalid' }
               : { kind: 'none' };
   const id = selection.kind === 'property' ? selection.propertyId : null;
+  // Recompute the object only when the selection actually changes.
+  const stableSelection = React.useMemo(
+    () => selection,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- kind and id fully describe a selection.
+    [selection.kind, id],
+  );
 
   const discovery = useQuery({
     queryKey: hierarchyKeys.properties(actor, { page: 1, pageSize: 20 }),
@@ -98,7 +111,7 @@ export const PropertyContextProvider = ({
     staleTime: 0,
   });
 
-  const storageKey = actor ? `bhms.property.${actor.id}` : null;
+  const storageKey = actor ? rememberedPropertyKey(actor.id) : null;
 
   React.useEffect(() => {
     if (management.kind === 'other' || management.kind === 'invalid') return;
@@ -148,93 +161,82 @@ export const PropertyContextProvider = ({
     );
   }, [globalUsers, actor?.hasGlobalPropertyAccess, params, setParams]);
 
+  const needsSelection =
+    !globalUsers &&
+    management.kind === 'other' &&
+    selection.kind === 'none' &&
+    Boolean(actor);
+
   React.useEffect(() => {
-    if (
-      globalUsers ||
-      management.kind !== 'other' ||
-      selection.kind !== 'none' ||
-      !actor
-    )
-      return;
+    if (!needsSelection || !actor?.hasGlobalPropertyAccess) return;
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.set('scope', 'all');
 
-    if (actor.hasGlobalPropertyAccess) {
-      setParams(
-        (current) => {
-          const next = new URLSearchParams(current);
-          next.set('scope', 'all');
+        return next;
+      },
+      { replace: true },
+    );
+  }, [needsSelection, actor?.hasGlobalPropertyAccess, setParams]);
 
-          return next;
-        },
-        { replace: true },
-      );
+  // Without global access, reopen the remembered Property while it's still readable.
+  const needsRestore = needsSelection && !actor?.hasGlobalPropertyAccess;
+  let remembered: string | null = null;
 
-      return;
-    }
+  try {
+    const stored = storageKey ? sessionStorage.getItem(storageKey) : null;
+    if (uuidSchema.safeParse(stored).success) remembered = stored;
+  } catch {
+    /* Storage is optional. */
+  }
 
-    if (!discovery.data) return;
-    let cancelled = false;
+  const checkRemembered = needsRestore && remembered !== null;
+  const rememberedProperty = useQuery({
+    queryKey: hierarchyKeys.property(actor, remembered),
+    queryFn: ({ signal }) => getProperty(remembered!, signal),
+    enabled: checkRemembered,
+    meta: { feedback: 'silent' },
+    retry: false,
+    staleTime: 0,
+  });
+  const rememberedAccess = useQuery({
+    queryKey: hierarchyKeys.access(actor, remembered),
+    queryFn: ({ signal }) => getPropertyAccess(remembered!, signal),
+    enabled: checkRemembered,
+    meta: { feedback: 'silent' },
+    retry: false,
+    staleTime: 0,
+  });
+  const rememberedCheck: RememberedCheck = !checkRemembered
+    ? 'none'
+    : rememberedProperty.isError || rememberedAccess.isError
+      ? 'revoked'
+      : rememberedProperty.isSuccess && rememberedAccess.isSuccess
+        ? 'available'
+        : 'pending';
+  const restored =
+    needsRestore && discovery.data
+      ? resolvePropertySelection({
+          discovered: discovery.data.items,
+          remembered,
+          rememberedCheck,
+        })
+      : undefined;
 
-    const restoreSelection = async () => {
-      let remembered: string | null = null;
+  React.useEffect(() => {
+    if (!restored) return;
+    setParams(
+      (current) => {
+        if (current.has('propertyId') || current.has('scope')) return current;
+        const next = new URLSearchParams(current);
+        next.set('propertyId', restored);
 
-      try {
-        remembered = sessionStorage.getItem(storageKey!);
-      } catch {
-        /* Storage is optional. */
-      }
-
-      let restored = discovery.data.items[0]?.id;
-
-      if (uuidSchema.safeParse(remembered).success) {
-        try {
-          await Promise.all([
-            client.fetchQuery({
-              queryKey: hierarchyKeys.property(actor, remembered),
-              meta: { feedback: 'silent' },
-              queryFn: ({ signal }) => getProperty(remembered!, signal),
-              staleTime: 0,
-            }),
-            client.fetchQuery({
-              queryKey: hierarchyKeys.access(actor, remembered),
-              meta: { feedback: 'silent' },
-              queryFn: ({ signal }) => getPropertyAccess(remembered!, signal),
-              staleTime: 0,
-            }),
-          ]);
-          restored = remembered!;
-        } catch {
-          /* A revoked remembered choice falls back to server discovery. */
-        }
-      }
-
-      if (cancelled || !restored) return;
-      setParams(
-        (current) => {
-          if (current.has('propertyId') || current.has('scope')) return current;
-          const next = new URLSearchParams(current);
-          next.set('propertyId', restored!);
-
-          return next;
-        },
-        { replace: true },
-      );
-    };
-
-    void restoreSelection();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    globalUsers,
-    management.kind,
-    selection.kind,
-    actor,
-    discovery.data,
-    storageKey,
-    setParams,
-    client,
-  ]);
+        return next;
+      },
+      { replace: true },
+    );
+  }, [restored, setParams]);
 
   React.useEffect(() => {
     if (!storageKey || !id || !property.data || !access.data) return;
@@ -275,12 +277,15 @@ export const PropertyContextProvider = ({
     access.data.accessVersion === actor?.accessVersion
       ? access.data
       : null;
-  const invalidError: ApiError = {
-    kind: 'not-found',
-    status: 404,
-    title: t('app:invalidScope'),
-    fieldErrors: {},
-  };
+  const invalidError = React.useMemo<ApiError>(
+    () => ({
+      kind: 'not-found',
+      status: 404,
+      title: t('app:invalidScope'),
+      fieldErrors: {},
+    }),
+    [t],
+  );
   const scopeIdentity = `${actor?.id}:${id}`;
   const error =
     (revalidationError?.scope === scopeIdentity
@@ -400,36 +405,72 @@ export const PropertyContextProvider = ({
     }
   };
 
-  const revalidate = async (): Promise<PropertyContextAccess | null> =>
-    (await revalidateAuthority()).access;
+  // Consumers get stable functions that always run the latest closure.
+  const latest = React.useRef({ switchTo, revalidateAuthority });
+  latest.current = { switchTo, revalidateAuthority };
+  const stableSwitchTo = React.useCallback(
+    (nextId: string | null) => latest.current.switchTo(nextId),
+    [],
+  );
+  const stableRevalidateAuthority = React.useCallback(
+    (options?: AuthorityRevalidationOptions) =>
+      latest.current.revalidateAuthority(options),
+    [],
+  );
+  const revalidate = React.useCallback(
+    async (): Promise<PropertyContextAccess | null> =>
+      (await latest.current.revalidateAuthority()).access,
+    [],
+  );
+
+  const usesGlobalCapabilities =
+    selection.kind === 'all' ||
+    Boolean(detached && actor?.hasGlobalPropertyAccess);
+  const can = React.useCallback(
+    (capability: CapabilityKey) =>
+      status === 'ready' &&
+      (usesGlobalCapabilities
+        ? Boolean(
+            actor?.hasGlobalPropertyAccess &&
+              actor.globalCapabilities.includes(capability),
+          )
+        : Boolean(validatedAccess?.effectiveCapabilities.includes(capability))),
+    [status, usesGlobalCapabilities, actor, validatedAccess],
+  );
+  const isValidating = validating || access.isFetching;
+  const value = React.useMemo<PropertyContextValue>(
+    () => ({
+      selection: stableSelection,
+      status,
+      property: property.data ?? null,
+      access: validatedAccess,
+      error: error ?? null,
+      contextSearch,
+      navigationSearch,
+      switchTo: stableSwitchTo,
+      revalidate,
+      revalidateAuthority: stableRevalidateAuthority,
+      isValidating,
+      can,
+    }),
+    [
+      stableSelection,
+      status,
+      property.data,
+      validatedAccess,
+      error,
+      contextSearch,
+      navigationSearch,
+      stableSwitchTo,
+      revalidate,
+      stableRevalidateAuthority,
+      isValidating,
+      can,
+    ],
+  );
 
   return (
-    <PropertyContext.Provider
-      value={{
-        selection,
-        status,
-        property: property.data ?? null,
-        access: validatedAccess,
-        error: error ?? null,
-        contextSearch,
-        navigationSearch,
-        switchTo,
-        revalidate,
-        revalidateAuthority,
-        isValidating: validating || access.isFetching,
-        can: (capability) =>
-          status === 'ready' &&
-          (selection.kind === 'all' ||
-          (detached && actor?.hasGlobalPropertyAccess)
-            ? Boolean(
-                actor?.hasGlobalPropertyAccess &&
-                  actor.globalCapabilities.includes(capability),
-              )
-            : Boolean(
-                validatedAccess?.effectiveCapabilities.includes(capability),
-              )),
-      }}
-    >
+    <PropertyContext.Provider value={value}>
       {children}
     </PropertyContext.Provider>
   );

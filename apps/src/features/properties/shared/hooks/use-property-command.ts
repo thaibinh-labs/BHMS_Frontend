@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import { normalizeFeedbackError } from '@/components/ui/notifications';
 import type { Property } from '@/features/properties/api/property-contracts';
+import { createApiError } from '@/lib/api-error';
 import { normalizeFieldPath } from '@/lib/form-feedback';
 import {
   useControlledErrors,
@@ -19,6 +20,8 @@ import {
   withQueryFeedbackOwner,
 } from '@/lib/react-query';
 import { useSession } from '@/lib/session/session-provider';
+
+import { canCreateProperty } from '../../access-reads';
 
 export type PropertyCommandOptions = {
   authority: 'global-property' | 'property-manage';
@@ -124,16 +127,13 @@ export const usePropertyCommand = ({
       !current.isActive ||
       current.id !== session.actor?.id ||
       (global
-        ? !current.hasGlobalPropertyAccess ||
-          !current.globalCapabilities.includes('property.create')
+        ? !canCreateProperty(current)
         : !access?.effectiveCapabilities.includes('property.manage'))
     )
-      throw {
-        kind: 'forbidden',
+      throw createApiError('forbidden', {
         status: 403,
         title: t('common:actionNotPermitted'),
-        fieldErrors: {},
-      };
+      });
   };
 
   const blocked =

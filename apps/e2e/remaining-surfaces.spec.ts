@@ -86,7 +86,7 @@ for (const width of [320, 768, 1440]) {
         exact: true,
       }),
     ).toHaveCount(1);
-    await page.goto('/app/unknown-route');
+    await page.goto('/unknown-route');
     await semantics(page, 'Không tìm thấy trang');
     await page.screenshot({
       path: testInfo.outputPath(`recovery-${width}.png`),

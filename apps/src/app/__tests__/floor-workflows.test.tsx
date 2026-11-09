@@ -26,21 +26,6 @@ import {
   waitFor,
 } from '@/testing/test-utils';
 
-const NativeRequest = globalThis.Request;
-
-beforeAll(() =>
-  vi.stubGlobal(
-    'Request',
-    class extends NativeRequest {
-      constructor(input: RequestInfo | URL, init?: RequestInit) {
-        super(input, { ...init, signal: undefined });
-      }
-    },
-  ),
-);
-
-afterAll(() => vi.stubGlobal('Request', NativeRequest));
-
 beforeEach(() => {
   useNotifications.setState(useNotifications.getInitialState(), true);
   resetMockSession();

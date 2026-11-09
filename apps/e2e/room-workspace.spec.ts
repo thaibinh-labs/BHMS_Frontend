@@ -1,6 +1,32 @@
-import { expect, smokeAt, test } from './mock-test';
+import type { Locator } from '@playwright/test';
+
+import { expect, smokeAt, test, type Page } from './mock-test';
 
 const P = '10000000-0000-4000-8000-000000000001';
+
+// A wide table fixture makes horizontal restoration observable independently
+// of the current sample column widths. Narrow layouts don't scroll the table sideways.
+const widenRoomTable = async (
+  page: Page,
+  horizontal: Locator,
+  width: number,
+) => {
+  if (width < 1024) return;
+  await page.addStyleTag({
+    content: 'table[aria-label="Danh sách phòng"] { min-width: 1600px; }',
+  });
+  await horizontal.evaluate((element) => (element.scrollLeft = 120));
+};
+
+const expectHorizontalScrollRestored = async (
+  horizontal: Locator,
+  width: number,
+) => {
+  if (width < 1024) return;
+  await expect
+    .poll(() => horizontal.evaluate((element) => element.scrollLeft))
+    .toBe(120);
+};
 
 for (const width of [375, 1440]) {
   test(
@@ -56,14 +82,7 @@ for (const width of [375, 1440]) {
         exact: true,
       });
 
-      if (width >= 1024) {
-        // A wide table fixture makes horizontal restoration observable independently
-        // of the current sample column widths.
-        await page.addStyleTag({
-          content: 'table[aria-label="Danh sách phòng"] { min-width: 1600px; }',
-        });
-        await horizontal.evaluate((element) => (element.scrollLeft = 120));
-      }
+      await widenRoomTable(page, horizontal, width);
 
       const saved = await page.evaluate(() => window.scrollY);
       expect(saved).toBeGreaterThan(0);
@@ -78,10 +97,7 @@ for (const width of [375, 1440]) {
       await expect
         .poll(() => page.evaluate(() => window.scrollY))
         .toBeCloseTo(saved, 0);
-      if (width >= 1024)
-        await expect
-          .poll(() => horizontal.evaluate((element) => element.scrollLeft))
-          .toBe(120);
+      await expectHorizontalScrollRestored(horizontal, width);
 
       // A permitted lifecycle command removes the originating row from the active
       // criterion. Returning must focus results rather than a missing room link.

@@ -29,8 +29,9 @@ export const RoomLifecycleFields = ({
   return (
     <>
       <p>
-        {t('properties:confirmRoomStatusChange') + ' '}
-        {snapshot?.code}.
+        {t('properties:confirmRoomStatusChangeValue', {
+          v0: snapshot?.code ?? '',
+        })}
       </p>
       <InputField
         name="reason"

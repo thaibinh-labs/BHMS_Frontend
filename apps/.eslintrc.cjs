@@ -60,6 +60,16 @@ module.exports = {
             ],
           },
         ],
+        // Joined fragments fix the English word order; translators need whole sentences.
+        'no-restricted-syntax': [
+          'error',
+          {
+            selector:
+              "BinaryExpression[operator='+'] > CallExpression[callee.name='t']",
+            message:
+              "Don't join translated text with +. Put the value in the message: t('ns:key', { v0 }) or <Trans>.",
+          },
+        ],
       },
     },
     {

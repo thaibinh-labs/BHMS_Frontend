@@ -46,13 +46,16 @@ test('detail accepts neutral references and defaults older responses to an empty
 });
 
 test('rejects empty or malformed expected scope before a request', async () => {
-  await expect(auditApi.list({}, { propertyId: '' })).rejects.toThrow();
+  const notFound = { kind: 'not-found', status: 404, code: 'invalid_id' };
+  await expect(auditApi.list({}, { propertyId: '' })).rejects.toMatchObject(
+    notFound,
+  );
   await expect(
     auditApi.detail(detail.event.id, { propertyId: '' }),
-  ).rejects.toThrow();
+  ).rejects.toMatchObject(notFound);
   await expect(
     auditApi.actors({}, { propertyId: 'invalid' }),
-  ).rejects.toThrow();
+  ).rejects.toMatchObject(notFound);
 });
 
 test('list serializes only contract filters, normalizes exact codes, and validates selected scope', async () => {
@@ -73,7 +76,7 @@ test('list serializes only contract filters, normalizes exact codes, and validat
   });
   await expect(
     auditApi.list({ propertyId: fixtureIds.propertyB }, { propertyId }),
-  ).rejects.toThrow();
+  ).rejects.toMatchObject({ kind: 'validation', code: 'conflicting_property' });
   expect(requests).toHaveLength(1);
 });
 

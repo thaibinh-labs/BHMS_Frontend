@@ -15,7 +15,9 @@ import {
   actorRevisionPolicy,
   hierarchyKeys,
   hierarchyRefreshPolicy,
+  moduleRefreshPolicy,
   profileRefreshPolicy,
+  scopedQueryKey,
   usersKeys,
 } from './query-keys';
 import { normalizeRoomQueryFilters } from './room-query-filters';
@@ -533,4 +535,44 @@ test('Structure infinite families isolate cache shapes and participate in actual
   } finally {
     client.clear();
   }
+});
+
+test('T6: scoped keys for new domains join Property policies', () => {
+  const p1 = '10000000-0000-4000-8000-000000000001';
+  const p2 = '10000000-0000-4000-8000-000000000002';
+  const queryKey = scopedQueryKey(actor, 'tenants', { propertyId: p1 }, 'list');
+
+  expect(queryKey).toEqual([
+    'actor',
+    'a',
+    'v1',
+    'tenants',
+    { propertyId: p1 },
+    'list',
+  ]);
+  expect(isAppQueryKey(queryKey)).toBe(true);
+  expect(queryResource({ queryKey })).toEqual({
+    resource: 'tenants',
+    propertyId: p1,
+  });
+  expect(propertyQueryPolicy(actor, p1)({ queryKey })).toBe(true);
+  expect(propertyQueryPolicy(actor, p2)({ queryKey })).toBe(false);
+  expect(moduleRefreshPolicy(actor, 'tenants')({ queryKey })).toBe(true);
+  expect(moduleRefreshPolicy(actor, 'tenants', p2)({ queryKey })).toBe(false);
+  expect(moduleRefreshPolicy(actor, 'contracts')({ queryKey })).toBe(false);
+  expect(
+    moduleRefreshPolicy(
+      { ...actor, accessVersion: 'v2' },
+      'tenants',
+    )({
+      queryKey,
+    }),
+  ).toBe(false);
+});
+
+test('unknown domains without a scope object stay unrecognized', () => {
+  expect(isAppQueryKey(actorQueryKey(actor, 'tenants', 'p1'))).toBe(false);
+  expect(
+    isAppQueryKey(actorQueryKey(actor, 'tenants', { propertyId: 1 })),
+  ).toBe(false);
 });

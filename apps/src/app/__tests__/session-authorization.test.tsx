@@ -5,7 +5,7 @@ import { ProtectedRoute } from '@/lib/auth';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import { createFixtureSessionPort } from '@/lib/session/fixture-session-port';
 import { can, canAny, type SessionPort } from '@/lib/session/session-contract';
-import { SessionProvider, useSession } from '@/lib/session/session-provider';
+import { SessionProvider } from '@/lib/session/session-provider';
 import { tokenStore } from '@/lib/session/token-store';
 import {
   view as render,
@@ -19,20 +19,6 @@ const LocationDisplay = () => {
 
   return (
     <output data-testid="location">{`${location.pathname}${location.search}`}</output>
-  );
-};
-
-const SessionDisplay = () => {
-  const { actor, status, refresh } = useSession();
-
-  return (
-    <>
-      <output>{status}</output>
-      <span>{actor?.displayName}</span>
-      <button onClick={() => void refresh().catch(() => undefined)}>
-        Refresh session
-      </button>
-    </>
   );
 };
 
@@ -53,26 +39,6 @@ test('session restoration uses standalone recovery without rendering protected c
   expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
   expect(document.title).toBe('Đang xác thực phiên đăng nhập… | BHMS');
   expect(screen.queryByText('Protected module')).not.toBeInTheDocument();
-});
-
-test('a failed refresh removes the previous authenticated actor from session state', async () => {
-  const user = userEvent.setup();
-  const port = createFixtureSessionPort(fixtureActors.Owner);
-  port.refresh = vi
-    .fn()
-    .mockRejectedValue(new Error('Invalid current user response.'));
-  render(
-    <SessionProvider port={port}>
-      <SessionDisplay />
-    </SessionProvider>,
-  );
-  expect(await screen.findByText('authenticated')).toBeInTheDocument();
-  expect(screen.getByText(fixtureActors.Owner.displayName)).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Refresh session' }));
-  expect(await screen.findByText('anonymous')).toBeInTheDocument();
-  expect(
-    screen.queryByText(fixtureActors.Owner.displayName),
-  ).not.toBeInTheDocument();
 });
 
 describe('startup failure with stored credentials', () => {
@@ -185,7 +151,6 @@ test('redirects anonymous users to login and preserves the requested app route',
   const anonymousPort = {
     restore: vi.fn().mockResolvedValue(null),
     signIn: vi.fn(),
-    refresh: vi.fn().mockResolvedValue(null),
     signOut: vi.fn().mockResolvedValue(undefined),
     getCurrentActor: vi.fn().mockResolvedValue(null),
   };

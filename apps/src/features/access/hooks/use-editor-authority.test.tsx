@@ -45,7 +45,6 @@ const mountAuthority = async (
     restore: async () => actor,
     getCurrentActor,
     signIn: async () => actor,
-    refresh: async () => actor,
     signOut: async () => undefined,
   };
   let context: PropertyContextValue = {

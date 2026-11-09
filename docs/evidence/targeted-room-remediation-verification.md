@@ -1,6 +1,6 @@
 # Targeted Room remediation — verification record
 
-Date: 2026-10-31. Input: [Independent review](../../BHMS_INDEPENDENT_CODE_REVIEW.md). Frontend HEAD at start: `18a49bab47bfa5a25908b90082a491f7959c17cb`; substantial pre-existing tracked/untracked work was preserved. The inventory and independent review remain historical snapshots and were not rewritten to imply they reviewed these fixes.
+Date: 2026-10-31. Input: [Independent review](../archive/BHMS_INDEPENDENT_CODE_REVIEW.md). Frontend HEAD at start: `18a49bab47bfa5a25908b90082a491f7959c17cb`; substantial pre-existing tracked/untracked work was preserved. The inventory and independent review remain historical snapshots and were not rewritten to imply they reviewed these fixes.
 
 Latest verification pass: **2026-11-01**, recorded at the end of this document. The dated results below describe the original implementation pass unless explicitly stated otherwise.
 

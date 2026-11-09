@@ -1,9 +1,14 @@
-import { MemoryRouter, useLocation } from 'react-router';
+import {
+  MemoryRouter,
+  Navigate,
+  useLocation,
+  useSearchParams,
+} from 'react-router';
 
 import { Notifications } from '@/components/ui/notifications';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import type { SessionPort } from '@/lib/session/session-contract';
-import { SessionProvider } from '@/lib/session/session-provider';
+import { SessionProvider, useSession } from '@/lib/session/session-provider';
 import { screen, userEvent, view, waitFor } from '@/testing/test-utils';
 
 import { LoginForm, getSafeRedirectTo } from './login-form';
@@ -14,10 +19,20 @@ const LocationDisplay = () => {
   return <output data-testid="location">{location.pathname}</output>;
 };
 
+// Mirrors the login route, which owns the post-sign-in redirect.
+const RedirectWhenSignedIn = () => {
+  const { actor } = useSession();
+  const [searchParams] = useSearchParams();
+  const { pathname } = useLocation();
+
+  return actor && pathname === '/login' ? (
+    <Navigate replace to={getSafeRedirectTo(searchParams.get('redirectTo'))} />
+  ) : null;
+};
+
 const createPort = (overrides: Partial<SessionPort> = {}): SessionPort => ({
   restore: vi.fn().mockResolvedValue(null),
   signIn: vi.fn().mockResolvedValue(fixtureActors.Owner),
-  refresh: vi.fn().mockResolvedValue(null),
   signOut: vi.fn().mockResolvedValue(undefined),
   getCurrentActor: vi.fn().mockResolvedValue(null),
   ...overrides,
@@ -29,6 +44,7 @@ const renderLogin = (port: SessionPort, entry = '/login') =>
       <SessionProvider port={port}>
         <Notifications />
         <LoginForm />
+        <RedirectWhenSignedIn />
         <LocationDisplay />
       </SessionProvider>
     </MemoryRouter>,
@@ -57,12 +73,14 @@ test('signs in through the session port and uses a safe internal redirect', asyn
   await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
 
   await waitFor(() =>
-    expect(port.signIn).toHaveBeenCalledWith({
-      email: 'owner@local',
-      password: 'demo',
-    }),
+    expect(port.signIn).toHaveBeenCalledWith(
+      { email: 'owner@local', password: 'demo' },
+      expect.any(Function),
+    ),
   );
-  expect(screen.getByTestId('location')).toHaveTextContent('/app/properties');
+  await waitFor(() =>
+    expect(screen.getByTestId('location')).toHaveTextContent('/app/properties'),
+  );
 });
 
 test.each([
@@ -149,4 +167,30 @@ test.each([
   [null, '/app'],
 ])('allows only internal application redirects', (candidate, expected) => {
   expect(getSafeRedirectTo(candidate)).toBe(expected);
+});
+
+test('keeps sign-in disabled until the Retry-After window passes', async () => {
+  const port = createPort({
+    signIn: vi.fn().mockRejectedValue({
+      kind: 'rate-limited',
+      status: 429,
+      fieldErrors: {},
+      retryAfterSeconds: 1,
+    }),
+  });
+  const user = userEvent.setup();
+  renderLogin(port);
+
+  await user.type(screen.getByLabelText('Email'), 'owner@local');
+  await user.type(screen.getByLabelText('Mật khẩu'), 'demo');
+  await user.click(screen.getByRole('button', { name: /Đăng nhập/ }));
+
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: /Đăng nhập/ })).toBeDisabled(),
+  );
+  await waitFor(
+    () =>
+      expect(screen.getByRole('button', { name: /Đăng nhập/ })).toBeEnabled(),
+    { timeout: 2000 },
+  );
 });

@@ -2,6 +2,8 @@ import * as React from 'react';
 
 import { useNotifications } from '@/components/ui/notifications';
 import { api } from '@/lib/api-client';
+import type { CapabilityKey } from '@/lib/capabilities';
+import { clearRememberedProperties } from '@/lib/property-context';
 
 import { createHttpSessionPort } from './http-session-port';
 import type {
@@ -16,10 +18,9 @@ type SessionState = {
   actor: CurrentActor | null;
   status: 'loading' | 'authenticated' | 'anonymous' | 'unavailable';
   retryRestore: () => void;
-  can: (capability: string) => boolean;
-  canAny: (capabilities: readonly string[]) => boolean;
+  can: (capability: CapabilityKey) => boolean;
+  canAny: (capabilities: readonly CapabilityKey[]) => boolean;
   signIn: (input: SignInInput) => Promise<CurrentActor>;
-  refresh: () => Promise<void>;
   revalidateActor: () => Promise<CurrentActor | null>;
   signOut: () => Promise<void>;
   endLocalSession: (reason?: 'password-changed') => void;
@@ -97,6 +98,7 @@ export const SessionProvider = ({
       endLocalSession: (reason) => {
         generation.current += 1;
         setSessionEndReason(reason ?? null);
+        clearRememberedProperties();
         tokenStore.clear();
         setActor(null);
         setStatus('anonymous');
@@ -106,7 +108,10 @@ export const SessionProvider = ({
         const requestGeneration = ++generation.current;
 
         try {
-          const signedInActor = await port.signIn(input);
+          const signedInActor = await port.signIn(
+            input,
+            () => generation.current === requestGeneration,
+          );
           if (generation.current !== requestGeneration)
             throw new Error('Session changed.');
           setActor(signedInActor);
@@ -115,25 +120,6 @@ export const SessionProvider = ({
           return signedInActor;
         } catch (error) {
           if (generation.current === requestGeneration) {
-            setActor(null);
-            setStatus('anonymous');
-          }
-
-          throw error;
-        }
-      },
-      refresh: async () => {
-        const requestGeneration = generation.current;
-
-        try {
-          const refreshedActor = await port.refresh();
-          if (generation.current !== requestGeneration) return;
-          setActor(refreshedActor);
-          setStatus(refreshedActor ? 'authenticated' : 'anonymous');
-        } catch (error) {
-          if (generation.current !== requestGeneration) throw error;
-
-          if (!tokenStore.read()) {
             setActor(null);
             setStatus('anonymous');
           }
@@ -170,6 +156,7 @@ export const SessionProvider = ({
         try {
           await port.signOut();
         } finally {
+          clearRememberedProperties();
           setActor(null);
           setStatus('anonymous');
         }

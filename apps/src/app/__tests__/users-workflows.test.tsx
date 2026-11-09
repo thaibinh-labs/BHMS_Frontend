@@ -26,20 +26,6 @@ import { server } from '@/testing/mocks/server';
 import { view, screen, userEvent, waitFor } from '@/testing/test-utils';
 
 const manager = fixtureActors.Manager.id;
-const NativeRequest = globalThis.Request;
-
-beforeAll(() =>
-  vi.stubGlobal(
-    'Request',
-    class extends NativeRequest {
-      constructor(input: RequestInfo | URL, init?: RequestInit) {
-        super(input, { ...init, signal: undefined });
-      }
-    },
-  ),
-);
-
-afterAll(() => vi.stubGlobal('Request', NativeRequest));
 let unmount: (() => void) | undefined;
 
 beforeEach(() => {
@@ -779,7 +765,7 @@ test('failed role loading focuses an available status target and can recover wit
   );
   await act(() =>
     client.invalidateQueries({
-      predicate: (query) => query.queryKey.includes('onboarding-roles'),
+      predicate: (query) => query.queryKey.includes('roles'),
     }),
   );
   await screen.findByRole('button', { name: 'Tải lại vai trò' });

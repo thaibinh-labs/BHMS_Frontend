@@ -45,7 +45,15 @@ deferred work and the live acceptance boundary.
 
 Application structure and architectural decisions.
 
+- [forms](architecture/forms.md) — the form recipe for new modules.
+- [new-module](architecture/new-module.md) — the checklist every new feature module follows.
 - [adr-001-retain-react-vite-architecture](architecture/adr-001-retain-react-vite-architecture.md)
+- [adr-002-keep-tokens-in-session-storage](architecture/adr-002-keep-tokens-in-session-storage.md)
+- [adr-003-host-on-azure-static-web-apps](architecture/adr-003-host-on-azure-static-web-apps.md)
+- [adr-004-feature-local-command-hooks](architecture/adr-004-feature-local-command-hooks.md)
+- [adr-005-correlation-id-then-application-insights](architecture/adr-005-correlation-id-then-application-insights.md)
+- [adr-006-rhf-zod-forms-for-new-modules](architecture/adr-006-rhf-zod-forms-for-new-modules.md)
+- [adr-007-scoped-query-keys-for-new-modules](architecture/adr-007-scoped-query-keys-for-new-modules.md)
 - [api-layer](architecture/api-layer.md)
 - [application-overview](architecture/application-overview.md)
 - [frontend-localization](architecture/frontend-localization.md) — language, validation, formatting, and extension policy.
@@ -130,6 +138,8 @@ Dated results and limitations; historical passes do not establish current live a
 - [audit-api-integration-verification](evidence/audit-api-integration-verification.md) - A0-A5 implementation and frontend gate results; A6 live preflight blocker and evidence limits.
 - [frontend-architecture-hardening-verification](evidence/frontend-architecture-hardening-verification.md) — AR0 baseline and AR1 delivery checks, contract drift, production requests, and unresolved browser acceptance.
 - [frontend-maintainability-refactor-verification](evidence/frontend-maintainability-refactor-verification.md) — R0/R1 implementation evidence and remaining acceptance boundaries.
+- [refactor-baseline](evidence/refactor-baseline.md) — coverage, bundle sizes, login requests, `act` warnings and code counts before the foundations refactor.
+- [refactor-verification](evidence/refactor-verification.md) — gate, test, coverage and size results after the foundations refactor, against the baseline.
 - [current-ui-verification](evidence/current-ui-verification.md)
 - [hierarchy-detail-ui-verification](evidence/hierarchy-detail-ui-verification.md)
 - [design-migration-verification](evidence/design-migration-verification.md)

@@ -163,19 +163,18 @@ test('does not refresh a second time when the retried request is still unauthori
   expect(requests).toHaveBeenCalledTimes(2);
 });
 
-test.each([
-  '/api/v1/users/login',
-  '/api/v1/users/refresh',
-  '/api/v1/users/logout',
-])('does not attempt token recovery for %s', async (path) => {
-  const refreshBearerToken = vi.fn();
-  server.use(
-    http.post(`*${path}`, () => new HttpResponse(null, { status: 401 })),
-  );
-  const client = createHttpClient({ refreshBearerToken });
-  await expect(client.post(path, {})).rejects.toMatchObject({ status: 401 });
-  expect(refreshBearerToken).not.toHaveBeenCalled();
-});
+test.each(['/api/v1/users/login', '/api/v1/users/refresh'])(
+  'does not attempt token recovery for %s',
+  async (path) => {
+    const refreshBearerToken = vi.fn();
+    server.use(
+      http.post(`*${path}`, () => new HttpResponse(null, { status: 401 })),
+    );
+    const client = createHttpClient({ refreshBearerToken });
+    await expect(client.post(path, {})).rejects.toMatchObject({ status: 401 });
+    expect(refreshBearerToken).not.toHaveBeenCalled();
+  },
+);
 
 test('each dispatch reads the selected language for anonymous and authenticated clients', async () => {
   let language: Language = 'vi';
@@ -230,4 +229,140 @@ test('authentication retry reads the current language and retains correlation id
   expect(received.map((item) => item.language)).toEqual(['vi', 'en']);
   expect(received[0].correlation).toBeTruthy();
   expect(received[1].correlation).toBe(received[0].correlation);
+});
+
+// jsdom's intercepted XHR ignores timeouts, so this drives the same no-response failure a timeout produces.
+test('a refresh that ends without a response fails waiting requests as transient', async () => {
+  server.use(
+    http.get('*/stalled-read', () => new HttpResponse(null, { status: 401 })),
+    http.post('*/stalled-refresh', () => HttpResponse.error()),
+  );
+  const refreshClient = createHttpClient();
+  const client = createHttpClient({
+    refreshBearerToken: () => refreshClient.post('/stalled-refresh'),
+  });
+
+  await expect(client.get('/stalled-read')).rejects.toMatchObject({
+    status: null,
+    kind: 'unexpected',
+  });
+});
+
+const tokenSession = (initial: string) => {
+  const store = { token: initial as string | null };
+
+  return {
+    store,
+    getBearerToken: async () => store.token,
+  };
+};
+
+const deferred = <T>() => {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => (resolve = done));
+
+  return { promise, resolve };
+};
+
+test('T1: a stale 401 after another sign-in keeps the new session', async () => {
+  server.use(
+    http.get('*/owned-read', () => new HttpResponse(null, { status: 401 })),
+  );
+  const session = tokenSession('token-a');
+  const refresh = deferred<string | null>();
+  const onAuthenticationLost = vi.fn();
+  const refreshBearerToken = vi.fn(() => refresh.promise);
+  const client = createHttpClient({
+    getBearerToken: session.getBearerToken,
+    refreshBearerToken,
+    onAuthenticationLost,
+  });
+
+  const read = client.get('/owned-read');
+  await vi.waitFor(() => expect(refreshBearerToken).toHaveBeenCalled());
+  session.store.token = 'token-b';
+  refresh.resolve(null);
+
+  await expect(read).rejects.toMatchObject({ status: 401 });
+  expect(session.store.token).toBe('token-b');
+  expect(onAuthenticationLost).not.toHaveBeenCalled();
+});
+
+test('T2: a 401 after rotation retries with the new token and refreshes once', async () => {
+  const rotated = deferred<void>();
+  const seen: string[] = [];
+  server.use(
+    http.get('*/rotating/:name', async ({ params, request }) => {
+      const authorization = request.headers.get('Authorization') ?? '';
+      seen.push(`${params.name} ${authorization}`);
+      if (authorization === 'Bearer token-y') return HttpResponse.json('ok');
+      if (params.name === 'second') await rotated.promise;
+
+      return new HttpResponse(null, { status: 401 });
+    }),
+  );
+  const session = tokenSession('token-x');
+  const refreshBearerToken = vi.fn(async () => {
+    session.store.token = 'token-y';
+
+    return 'token-y';
+  });
+  const client = createHttpClient({
+    getBearerToken: session.getBearerToken,
+    refreshBearerToken,
+  });
+
+  const second = client.get('/rotating/second');
+  await expect(client.get('/rotating/first')).resolves.toBe('ok');
+  rotated.resolve();
+
+  await expect(second).resolves.toBe('ok');
+  expect(refreshBearerToken).toHaveBeenCalledTimes(1);
+  expect(seen).toContain('second Bearer token-y');
+});
+
+test('T3: logout with an expired access token refreshes once and ends the server session', async () => {
+  let logouts = 0;
+  server.use(
+    http.post('*/api/v1/users/logout', () =>
+      ++logouts === 1
+        ? new HttpResponse(null, { status: 401 })
+        : new HttpResponse(null, { status: 204 }),
+    ),
+  );
+  const refreshBearerToken = vi.fn(async () => 'fresh-token');
+  const client = createHttpClient({ refreshBearerToken });
+
+  await expect(client.post('/api/v1/users/logout', {})).resolves.toBeFalsy();
+  expect(refreshBearerToken).toHaveBeenCalledTimes(1);
+  expect(logouts).toBe(2);
+});
+
+test('T3: logout rejects when the refresh also fails, so the shell can warn', async () => {
+  server.use(
+    http.post(
+      '*/api/v1/users/logout',
+      () => new HttpResponse(null, { status: 401 }),
+    ),
+  );
+  const client = createHttpClient({ refreshBearerToken: async () => null });
+
+  await expect(client.post('/api/v1/users/logout', {})).rejects.toMatchObject({
+    status: 401,
+  });
+});
+
+test('session routes skip refresh even with a query string', async () => {
+  server.use(
+    http.post('*/api/v1/users/login', () =>
+      HttpResponse.json({ code: 'authentication_required' }, { status: 401 }),
+    ),
+  );
+  const refreshBearerToken = vi.fn();
+  const client = createHttpClient({ refreshBearerToken });
+
+  await expect(
+    client.post('/api/v1/users/login?useCookies=false', {}),
+  ).rejects.toMatchObject({ status: 401 });
+  expect(refreshBearerToken).not.toHaveBeenCalled();
 });

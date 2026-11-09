@@ -7,7 +7,6 @@ for (const [label, count, value] of [
   test(`English wheel keeps the visible ${label} label and canonical values`, async ({
     page,
   }) => {
-    await page.route('https://rsms.me/**', (route) => route.abort());
     await page.goto(
       `/iframe.html?id=ui-timewheel--drum&viewMode=story&globals=language:en&args=label:${label};count:${count};value:${value}`,
     );
@@ -24,7 +23,6 @@ for (const [label, count, value] of [
 test('English calendar translates controls without changing the selected canonical timestamp', async ({
   page,
 }) => {
-  await page.route('https://rsms.me/**', (route) => route.abort());
   await page.goto(
     '/iframe.html?id=ui-datetimepicker--default&viewMode=story&globals=language:en&args=label:Audit%20time',
   );

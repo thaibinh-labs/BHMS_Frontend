@@ -178,8 +178,9 @@ export const RoomWorkspace = ({
             query.data &&
             !query.isError && (
               <p role="status" className="text-sm">
-                {query.data.totalCount}
-                {' ' + t('properties:matchingRooms')}
+                {t('properties:matchingRoomsCount', {
+                  v0: query.data.totalCount,
+                })}
               </p>
             )}
           {!context.can('property.read') && context.status === 'ready' ? (

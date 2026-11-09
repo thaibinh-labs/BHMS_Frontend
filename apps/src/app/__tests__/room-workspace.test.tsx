@@ -25,21 +25,6 @@ import {
 } from '@/testing/test-utils';
 
 const roomId = '123e4567-e89b-42d3-a456-426614174001';
-const NativeRequest = globalThis.Request;
-
-beforeAll(() =>
-  vi.stubGlobal(
-    'Request',
-    class extends NativeRequest {
-      constructor(input: RequestInfo | URL, init?: RequestInit) {
-        super(input, { ...init, signal: undefined });
-      }
-    },
-  ),
-);
-
-afterAll(() => vi.stubGlobal('Request', NativeRequest));
-
 const room = {
   id: roomId,
   propertyId: fixtureIds.propertyA,

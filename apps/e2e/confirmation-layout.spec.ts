@@ -53,8 +53,8 @@ for (const width of [375, 768, 1440]) {
     });
     await submit.click();
     await expect(reason).toHaveAttribute('aria-invalid', 'true');
+    await expect(reason).toHaveAttribute('aria-describedby', /.+/);
     const reasonErrorId = await reason.getAttribute('aria-describedby');
-    expect(reasonErrorId).toBeTruthy();
     await expect(dialog.locator(`[id="${reasonErrorId}"]`)).toHaveAttribute(
       'role',
       'alert',

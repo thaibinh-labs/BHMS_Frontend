@@ -170,9 +170,7 @@ export const RoomDetailFields = ({
               )}
               {createdFloor?.buildingId === values.buildingId && (
                 <p role="status">
-                  {t('properties:floorCreated') + ' '}
-                  {createdFloor.code}
-                  {t('properties:selectAFloorToContinue')}
+                  {t('properties:floorCreatedValue', { v0: createdFloor.code })}
                 </p>
               )}
               {mode !== 'create' &&

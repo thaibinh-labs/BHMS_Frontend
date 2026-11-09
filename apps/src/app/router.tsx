@@ -47,6 +47,14 @@ const appRouteModules: Record<AppRouteMetadata['id'], AppRouteModule> = {
   },
 };
 
+// Placeholders show their own unavailable state, and Property collections authorize
+// per Property inside the page, so only available, non-collection routes get the guard.
+const isGuardedByCatalog = ({
+  availability,
+  authorization,
+}: Pick<AppRouteMetadata, 'availability' | 'authorization'>) =>
+  availability === 'available' && authorization !== 'collection';
+
 const convert = (queryClient: QueryClient) => (module: LazyRouteModule) => {
   const { clientLoader, clientAction, default: Component, ...rest } = module;
 
@@ -63,11 +71,13 @@ export const createAppRoutes = (queryClient: QueryClient): RouteObject[] => [
     path: paths.home.path,
     handle: { page: dedicatedPageContracts.home },
     lazy: () => import('./routes/landing').then(convert(queryClient)),
+    ErrorBoundary: RouteErrorFallback,
   },
   {
     path: paths.auth.login.path,
     handle: { page: dedicatedPageContracts.login },
     lazy: () => import('./routes/auth/login').then(convert(queryClient)),
+    ErrorBoundary: RouteErrorFallback,
   },
   {
     path: paths.app.root.path,
@@ -80,30 +90,52 @@ export const createAppRoutes = (queryClient: QueryClient): RouteObject[] => [
         ),
       })),
     ErrorBoundary: RouteErrorFallback,
-    children: appRouteCatalog.flatMap(({ id }): RouteObject[] => {
-      const { page: loadPage, layout: loadLayout } = appRouteModules[id];
-      const pages: RouteObject[] = appPageCatalog
-        .filter(({ routeId }) => routeId === id)
-        .map(({ path, routeId, page }) => ({
-          path,
-          handle: { routeId, page },
-          lazy: () => loadPage().then(convert(queryClient)),
-        }));
+    children: appRouteCatalog
+      .flatMap((entry): RouteObject[] => {
+        const { id } = entry;
+        const { page: loadPage, layout: loadLayout } = appRouteModules[id];
+        const pages: RouteObject[] = appPageCatalog
+          .filter(({ routeId }) => routeId === id)
+          .map(({ path, routeId, page }) => ({
+            path,
+            handle: { routeId, page },
+            lazy: () => loadPage().then(convert(queryClient)),
+          }));
 
-      return loadLayout
-        ? [
-            {
-              lazy: () => loadLayout().then(convert(queryClient)),
-              children: pages,
-            },
-          ]
-        : pages;
-    }),
+        const routes = loadLayout
+          ? [
+              {
+                lazy: () => loadLayout().then(convert(queryClient)),
+                children: pages,
+              },
+            ]
+          : pages;
+
+        return isGuardedByCatalog(entry)
+          ? [
+              {
+                lazy: () =>
+                  import('./routes/app/administration-route').then(
+                    ({ CatalogGuard }) => ({
+                      Component: () => <CatalogGuard routeId={id} />,
+                    }),
+                  ),
+                children: routes,
+              },
+            ]
+          : routes;
+      })
+      .concat({
+        path: '*',
+        handle: { page: dedicatedPageContracts.notFound },
+        lazy: () => import('./routes/app/not-found').then(convert(queryClient)),
+      }),
   },
   {
     path: '*',
     handle: { page: dedicatedPageContracts.notFound },
     lazy: () => import('./routes/not-found').then(convert(queryClient)),
+    ErrorBoundary: RouteErrorFallback,
   },
 ];
 

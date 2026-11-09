@@ -7,6 +7,7 @@ export { PermissionDetails } from './components/permission-details';
 export { PropertyPicker } from './components/property-picker';
 
 export {
+  canAssignRole,
   capabilityLabel,
   localCapabilityMetadata,
   moduleLabels,

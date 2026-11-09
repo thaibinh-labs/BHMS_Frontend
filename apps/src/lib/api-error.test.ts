@@ -1,4 +1,4 @@
-import { toApiError } from './api-error';
+import { createApiError, isApiError, toApiError } from './api-error';
 
 test.each([
   [400, { errors: { code: ['Required'] } }, 'validation'],
@@ -35,3 +35,25 @@ test('parses Retry-After seconds and HTTP dates without trusting invalid values'
 
   vi.restoreAllMocks();
 });
+
+test('createApiError fills defaults and isApiError recognizes the result', () => {
+  const error = createApiError('unexpected', { code: 'invalid_response' });
+
+  expect(error).toMatchObject({
+    kind: 'unexpected',
+    status: null,
+    code: 'invalid_response',
+    fieldErrors: {},
+  });
+  expect(isApiError(error)).toBe(true);
+  expect(isApiError(toApiError(409, { code: 'duplicate_resource' }))).toBe(
+    true,
+  );
+});
+
+test.each([null, undefined, 'error', new Error('x'), { kind: 'other' }])(
+  'isApiError rejects %s',
+  (value) => {
+    expect(isApiError(value)).toBe(false);
+  },
+);

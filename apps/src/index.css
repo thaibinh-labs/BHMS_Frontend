@@ -107,8 +107,8 @@
     --space-toolbar: 0.75rem;
     --space-form: 1rem;
 
-    --font-body: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont,
-      sans-serif;
+    --font-body: 'Inter Variable', 'Inter', 'Segoe UI', -apple-system,
+      BlinkMacSystemFont, sans-serif;
     --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
     --font-size-page-title: 1.25rem;
     --line-height-page-title: 1.75rem;

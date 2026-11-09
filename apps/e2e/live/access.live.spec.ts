@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 // Credentials and identifiers must reference an isolated, pre-provisioned dataset.
 const required = [
@@ -42,6 +42,30 @@ test('live prerequisites are explicit', () => {
     'Use only a dedicated pre-provisioned test dataset.',
   ).toBe('preprovisioned');
 });
+
+// A fresh sign-in also exercises server invalidation of changed target sessions.
+const restoreGrant = async (
+  context: BrowserContext,
+  path: string,
+  grantName: string,
+  original: boolean,
+  changed: boolean,
+) => {
+  if (!changed) return;
+  const restore = await context.newPage();
+  await signIn(restore, path, 'DELEGATE');
+  await expect(
+    restore.getByRole('button', { name: 'Lưu thay đổi' }),
+  ).toBeEnabled();
+  await restore
+    .getByRole('checkbox', { name: grantName, exact: true })
+    .setChecked(original);
+  await restore.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect(
+    restore.getByText('Đã lưu thay đổi.', { exact: true }),
+  ).toBeVisible();
+  await restore.close();
+};
 
 test.describe('Authenticated live I0–I2 journeys', () => {
   test.skip(
@@ -98,22 +122,7 @@ test.describe('Authenticated live I0–I2 journeys', () => {
       ).toBeVisible();
       changed = true;
     } finally {
-      // A fresh sign-in also exercises server invalidation of changed target sessions.
-      if (changed) {
-        const restore = await context.newPage();
-        await signIn(restore, path, 'DELEGATE');
-        await expect(
-          restore.getByRole('button', { name: 'Lưu thay đổi' }),
-        ).toBeEnabled();
-        await restore
-          .getByRole('checkbox', { name: grantName, exact: true })
-          .setChecked(original);
-        await restore.getByRole('button', { name: 'Lưu thay đổi' }).click();
-        await expect(
-          restore.getByText('Đã lưu thay đổi.', { exact: true }),
-        ).toBeVisible();
-        await restore.close();
-      }
+      await restoreGrant(context, path, grantName, original, changed);
     }
   });
 });

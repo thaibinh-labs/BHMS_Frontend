@@ -6,6 +6,7 @@ import { Link, useLocation } from 'react-router';
 import { PageShell, backToListAction } from '@/components/layouts';
 import { QueryState } from '@/components/states';
 import { standaloneLinkDecoration } from '@/components/ui/link';
+import { notifyApiError } from '@/components/ui/notifications';
 import { auditEntry } from '@/config/audit-entry';
 import { buildingsApi } from '@/features/properties/api/building-queries';
 import { BuildingDialog } from '@/features/properties/hierarchy/components/building-form';
@@ -18,6 +19,7 @@ import {
 } from '@/features/properties/shared/components/hierarchy-detail-presentation';
 import { PropertyStatus } from '@/features/properties/shared/components/property-status';
 import { ScopeWorkspaceLinks } from '@/features/properties/shared/components/scope-workspace-links';
+import { createApiError } from '@/lib/api-error';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { hierarchyKeys } from '@/lib/query-keys';
@@ -56,14 +58,20 @@ export const BuildingDetail = ({
         : null;
 
     try {
-      const access = await context.revalidate();
+      const { access } = await context.revalidateAuthority({
+        errorScope: 'caller',
+      });
 
-      if (access?.effectiveCapabilities.includes('property.manage')) {
-        await query.refetch({ throwOnError: true });
-        setMode(next);
-      }
-    } catch {
-      /* Context supplies recovery. */
+      if (!access?.effectiveCapabilities.includes('property.manage'))
+        throw createApiError('forbidden', { status: 403 });
+      await query.refetch({ throwOnError: true });
+      setMode(next);
+    } catch (error) {
+      notifyApiError(
+        error,
+        { actorId: actor?.id, resource: `building:${id}` },
+        t,
+      );
     } finally {
       setOpening(false);
     }

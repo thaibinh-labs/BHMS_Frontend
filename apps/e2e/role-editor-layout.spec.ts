@@ -1,3 +1,5 @@
+import type { Locator } from '@playwright/test';
+
 import { expect, test, type Page } from './mock-test';
 
 const propertyId = '10000000-0000-4000-8000-000000000001';
@@ -75,6 +77,11 @@ test('scope label is hidden for global roles and retained in other access editor
   ).toHaveText('Quay lại');
 });
 
+const collapse = async (details: Locator) => {
+  if ((await details.getAttribute('open')) !== null)
+    await details.locator('summary').click();
+};
+
 test('permission filtering expands matches and restores groups without losing selections', async ({
   page,
 }) => {
@@ -82,8 +89,7 @@ test('permission filtering expands matches and restores groups without losing se
   const finance = page
     .locator('details')
     .filter({ hasText: 'Tài chính vận hành' });
-  if ((await finance.getAttribute('open')) !== null)
-    await finance.locator('summary').click();
+  await collapse(finance);
   const query = page.getByRole('textbox', {
     name: 'Tìm theo tên hoặc mã quyền',
   });

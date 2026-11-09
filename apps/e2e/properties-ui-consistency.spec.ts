@@ -1,8 +1,82 @@
-import { expect, test } from './mock-test';
+import type { TestInfo } from '@playwright/test';
+
+import { expect, test, type Page } from './mock-test';
 
 const propertyId = '10000000-0000-4000-8000-000000000001';
 
-for (const width of [375, 768, 1440]) {
+const crumbsOf = (page: Page) =>
+  page.getByRole('navigation', { name: 'Đường dẫn trang' });
+
+// Desktop shows the Information and Overview cards side by side at equal height.
+const checkBalancedInformation = async (page: Page) => {
+  await page.getByRole('tab', { name: 'Thông tin', exact: true }).click();
+  const information = await page
+    .getByRole('region', { name: 'Thông tin khu trọ', exact: true })
+    .locator('..')
+    .boundingBox();
+  const overview = await page
+    .getByRole('region', { name: 'Tổng quan', exact: true })
+    .locator('..')
+    .boundingBox();
+  expect(information).not.toBeNull();
+  expect(overview).not.toBeNull();
+  expect(Math.abs(information!.height - overview!.height)).toBeLessThanOrEqual(
+    1,
+  );
+  await page.getByRole('tab', { name: 'Theo cấu trúc', exact: true }).click();
+};
+
+const checkHomeCrumb = async (page: Page) => {
+  await expect(
+    crumbsOf(page).getByRole('link', { name: 'Trang chủ' }),
+  ).toBeVisible();
+};
+
+// Mobile collapses earlier levels of a long breadcrumb behind a button.
+const checkLongBreadcrumb = async (page: Page, testInfo: TestInfo) => {
+  const switcher = page.getByRole('combobox', { name: /Phạm vi khu trọ:/ });
+  const crumbs = crumbsOf(page);
+  await page.setViewportSize({ width: 375, height: 600 });
+  await switcher.click();
+  await page.getByRole('option', { name: /B ·/ }).click();
+  const longName =
+    'Khu trọ với tên dài để kiểm tra giao diện và lựa chọn phạm vi hoạt động';
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    `B · ${longName}`,
+  );
+  await expect(crumbs.locator('[aria-current="page"]')).toHaveText(longName);
+  await expect(
+    crumbs.getByRole('button', { name: 'Hiển thị các cấp trước' }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: testInfo.outputPath('long-breadcrumb-mobile.png'),
+    fullPage: true,
+  });
+};
+
+const skip = async () => {};
+
+const layouts = {
+  375: {
+    balancedInformation: skip,
+    homeCrumb: skip,
+    longBreadcrumb: checkLongBreadcrumb,
+  },
+  768: { balancedInformation: skip, homeCrumb: skip, longBreadcrumb: skip },
+  1440: {
+    balancedInformation: checkBalancedInformation,
+    homeCrumb: checkHomeCrumb,
+    longBreadcrumb: skip,
+  },
+};
+
+for (const width of [375, 768, 1440] as const) {
+  const layout = layouts[width];
   test(`Properties controls, breadcrumbs and nonmodal actions at ${width}px`, async ({
     page,
   }, testInfo) => {
@@ -52,25 +126,7 @@ for (const width of [375, 768, 1440]) {
     await page.getByRole('button', { name: 'Xóa bộ lọc' }).click();
     await expect(tableAction).toBeVisible();
 
-    if (width === 1440) {
-      await page.getByRole('tab', { name: 'Thông tin', exact: true }).click();
-      const information = await page
-        .getByRole('region', { name: 'Thông tin khu trọ', exact: true })
-        .locator('..')
-        .boundingBox();
-      const overview = await page
-        .getByRole('region', { name: 'Tổng quan', exact: true })
-        .locator('..')
-        .boundingBox();
-      expect(information).not.toBeNull();
-      expect(overview).not.toBeNull();
-      expect(
-        Math.abs(information!.height - overview!.height),
-      ).toBeLessThanOrEqual(1);
-      await page
-        .getByRole('tab', { name: 'Theo cấu trúc', exact: true })
-        .click();
-    }
+    await layout.balancedInformation(page);
 
     const overflow = page.getByRole('button', { name: 'Thêm thao tác trang' });
     await overflow.scrollIntoViewIfNeeded();
@@ -121,11 +177,7 @@ for (const width of [375, 768, 1440]) {
     ).toBeVisible();
     const crumbs = page.getByRole('navigation', { name: 'Đường dẫn trang' });
 
-    if (width === 1440) {
-      await expect(
-        crumbs.getByRole('link', { name: 'Trang chủ' }),
-      ).toBeVisible();
-    }
+    await layout.homeCrumb(page);
 
     await page.setViewportSize({ width: 375, height: 600 });
     const earlier = crumbs.getByRole('button', {
@@ -190,30 +242,6 @@ for (const width of [375, 768, 1440]) {
       'A · Khu trọ An Bình',
     );
 
-    if (width === 375) {
-      await page.setViewportSize({ width: 375, height: 600 });
-      await switcher.click();
-      await page.getByRole('option', { name: /B ·/ }).click();
-      const longName =
-        'Khu trọ với tên dài để kiểm tra giao diện và lựa chọn phạm vi hoạt động';
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-        `B · ${longName}`,
-      );
-      await expect(crumbs.locator('[aria-current="page"]')).toHaveText(
-        longName,
-      );
-      await expect(
-        crumbs.getByRole('button', { name: 'Hiển thị các cấp trước' }),
-      ).toBeVisible();
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= innerWidth + 1,
-        ),
-      ).toBe(true);
-      await page.screenshot({
-        path: testInfo.outputPath('long-breadcrumb-mobile.png'),
-        fullPage: true,
-      });
-    }
+    await layout.longBreadcrumb(page, testInfo);
   });
 }

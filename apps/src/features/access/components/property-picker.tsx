@@ -126,8 +126,7 @@ export const PropertyPicker = ({
             {t('common:previous')}
           </Button>
           <span className="text-sm">
-            {t('common:page') + ' '}
-            {page}
+            {t('common:pageNumber', { v0: page })}
           </span>
           <Button
             variant="outline"

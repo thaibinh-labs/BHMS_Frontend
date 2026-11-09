@@ -60,11 +60,13 @@ export const useRoomFilters = (scope: RoomListScope) => {
     }
 
     localNavigation.current = null;
-
-    return () => clearTimeout(timer.current);
     // Preview-only/history state changes do not cancel or reset Room drafts.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname, ownedSignature]);
+
+  // Only unmount cancels here: this hook's own URL writes can render after the
+  // user has typed again, and must not drop that pending commit.
+  React.useEffect(() => () => clearTimeout(timer.current), []);
 
   const commit = (key?: RoomFilterKey, value = '') => {
     setParams(
@@ -99,11 +101,17 @@ export const useRoomFilters = (scope: RoomListScope) => {
     );
   };
 
+  // The debounce must commit against the newest URL, not the params of the
+  // render that started it, or it would undo a location chosen meanwhile.
+  const latestCommit = React.useRef(commit);
+  latestCommit.current = commit;
+
   const changeText = (key: 'search' | 'typeLabel', value: string) => {
     currentDraft.current = { ...currentDraft.current, [key]: value };
     setDraft(currentDraft.current);
     cancel();
-    if (!composing.current) timer.current = setTimeout(() => commit(), 350);
+    if (!composing.current)
+      timer.current = setTimeout(() => latestCommit.current(), 350);
   };
 
   const reset = (locationOnly = false, all = false) => {

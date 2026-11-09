@@ -1,30 +1,60 @@
-import { expect, test } from './mock-test';
+import { expect, test, type Page } from './mock-test';
 
 const manager = '00000000-0000-4000-8000-000000000002';
 const propertyId = '10000000-0000-4000-8000-000000000001';
 
+const propertyGroup = (page: Page) =>
+  page.getByRole('group', { name: 'Khu trọ 1', exact: true });
+
+// Toggling Owner on and off must keep the additional grant in the draft.
+const checkOwnerDraft = async (page: Page) => {
+  const container = propertyGroup(page);
+  const owner = page.getByRole('checkbox', { name: 'Owner toàn hệ thống' });
+  await owner.check();
+  await owner.uncheck();
+  await container.getByText('Quyền bổ sung (1)', { exact: true }).click();
+  await expect(
+    container.getByRole('checkbox', { name: /tenant\.manage/ }),
+  ).toBeChecked();
+  await container.getByText('Quyền từ vai trò (6)', { exact: true }).click();
+};
+
+// Property members have no Owner control.
+const modes = [
+  {
+    mode: 'global',
+    path: `/app/access/users/${manager}?scope=all`,
+    container: propertyGroup,
+    ownerDraft: checkOwnerDraft,
+  },
+  {
+    mode: 'member',
+    path: `/app/access/members/${manager}?propertyId=${propertyId}`,
+    container: (page: Page) =>
+      page.getByRole('form', { name: 'Phân quyền thành viên' }),
+    ownerDraft: async () => {},
+  },
+  {
+    mode: 'embedded',
+    path: `/app/users/${manager}?scope=all&tab=access`,
+    container: propertyGroup,
+    ownerDraft: checkOwnerDraft,
+  },
+];
+
 for (const width of [375, 1440]) {
-  for (const mode of ['global', 'member', 'embedded'] as const) {
+  for (const { mode, path, container: getContainer, ownerDraft } of modes) {
     test(`${mode} shared assignment permissions and Owner drafts at ${width}px`, async ({
       page,
     }, testInfo) => {
       await page.setViewportSize({ width, height: 900 });
-      const path =
-        mode === 'member'
-          ? `/app/access/members/${manager}?propertyId=${propertyId}`
-          : mode === 'embedded'
-            ? `/app/users/${manager}?scope=all&tab=access`
-            : `/app/access/users/${manager}?scope=all`;
       await page.goto(path);
       await page.getByLabel('Email', { exact: true }).fill('owner@local');
       await page.getByLabel('Mật khẩu', { exact: true }).fill('demo');
       await page
         .getByRole('button', { name: 'Đăng nhập', exact: true })
         .click();
-      const container =
-        mode === 'member'
-          ? page.getByRole('form', { name: 'Phân quyền thành viên' })
-          : page.getByRole('group', { name: 'Khu trọ 1', exact: true });
+      const container = getContainer(page);
       await expect(
         container.getByText('Từ vai trò: 6 · Bổ sung: 0 · Hiệu lực: 6'),
       ).toBeVisible();
@@ -48,18 +78,7 @@ for (const width of [375, 1440]) {
         container.getByText('Từ vai trò: 6 · Bổ sung: 1 · Hiệu lực: 7'),
       ).toBeVisible();
 
-      if (mode !== 'member') {
-        const owner = page.getByRole('checkbox', {
-          name: 'Owner toàn hệ thống',
-        });
-        await owner.check();
-        await owner.uncheck();
-        await container.getByText('Quyền bổ sung (1)', { exact: true }).click();
-        await expect(grant).toBeChecked();
-        await container
-          .getByText('Quyền từ vai trò (6)', { exact: true })
-          .click();
-      }
+      await ownerDraft(page);
 
       await expect(
         page.getByRole('button', { name: 'Lưu thay đổi', exact: true }),

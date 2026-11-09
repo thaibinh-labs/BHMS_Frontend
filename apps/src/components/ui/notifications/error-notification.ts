@@ -114,9 +114,13 @@ export const notifyApiError = (
           .slice(0, 3)
           .join(' ')
       : '';
+  // Support can trace a reported failure by its correlation ID.
+  const reference = normalized.correlationId
+    ? ` ${t('common:referenceValue', { v0: normalized.correlationId })}`
+    : '';
   notify({
     ...description,
-    message: fields || description.message,
+    message: `${fields || description.message}${reference}`,
     dedupeKey: JSON.stringify([normalized.code ?? normalized.kind, fields]),
     ...context,
   });

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import type { CapabilityKey } from '@/lib/capabilities';
+
 export type CurrentActor = {
   id: string;
   displayName: string;
@@ -38,18 +40,18 @@ export type SignInInput = {
  */
 export interface SessionPort {
   restore(): Promise<CurrentActor | null>;
-  signIn(input: SignInInput): Promise<CurrentActor>;
-  refresh(): Promise<CurrentActor | null>;
+  /** Stores the session only while `isCurrent` still returns true. */
+  signIn(input: SignInInput, isCurrent?: () => boolean): Promise<CurrentActor>;
   signOut(): Promise<void>;
   getCurrentActor(): Promise<CurrentActor | null>;
 }
 
 export const can = (
   actor: CurrentActor | null | undefined,
-  capability: string,
+  capability: CapabilityKey,
 ) => Boolean(actor?.isActive && actor.globalCapabilities.includes(capability));
 
 export const canAny = (
   actor: CurrentActor | null | undefined,
-  capabilities: readonly string[],
+  capabilities: readonly CapabilityKey[],
 ) => capabilities.some((capability) => can(actor, capability));

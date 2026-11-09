@@ -1,10 +1,12 @@
 import { api } from '@/lib/api-client';
 import { parseContract, type ListInput } from '@/lib/api-contracts';
 import { apiRoutes } from '@/lib/api-routes';
+import { sendCreate } from '@/lib/idempotency';
 
 import {
   accessPageSchema,
   capabilitiesSchema,
+  memberAccessSchema,
   propertyAccessSchema,
   rolesSchema,
   roleSchema,
@@ -54,7 +56,7 @@ export const accessApi = {
     ),
   member: async (propertyId: string, id: string, signal?: AbortSignal) =>
     parseContract(
-      propertyAccessSchema,
+      memberAccessSchema,
       await api.get<unknown>(
         apiRoutes.properties.memberAccess(propertyId, id),
         {
@@ -68,7 +70,7 @@ export const accessApi = {
     input: MemberAccessWrite,
   ) =>
     parseContract(
-      propertyAccessSchema,
+      memberAccessSchema,
       await api.put<unknown>(
         apiRoutes.properties.memberAccess(propertyId, id),
         input,
@@ -90,10 +92,7 @@ export const accessApi = {
       ),
     ),
   createRole: async (propertyId: string, input: RoleCreate) =>
-    parseContract(
-      roleSchema,
-      await api.post<unknown>(rolesPath(propertyId), input),
-    ),
+    parseContract(roleSchema, await sendCreate(rolesPath(propertyId), input)),
   capabilities: async (signal?: AbortSignal) =>
     parseContract(
       capabilitiesSchema,

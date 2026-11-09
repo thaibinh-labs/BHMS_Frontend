@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router';
 
 import { createAppI18n } from '../src/lib/i18n/instance';
 import { normalizeLanguage } from '../src/lib/i18n/language';
+import '@fontsource-variable/inter';
 import '../src/index.css';
 
 export const globalTypes = {

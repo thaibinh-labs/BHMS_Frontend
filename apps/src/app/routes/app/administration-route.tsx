@@ -1,10 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { Outlet } from 'react-router';
 
 import {
   canViewAppRoute,
   getAppRoute,
   getBreadcrumbs,
+  type AppRouteMetadata,
 } from '@/app/route-catalog';
 import { PageShell } from '@/components/layouts';
 import {
@@ -28,7 +30,7 @@ export const AdministrationRoute = ({
   routeId,
   children,
 }: {
-  routeId: 'users' | 'access' | 'audit';
+  routeId: AppRouteMetadata['id'];
   children: ReactNode;
 }) => {
   const t = useTranslate();
@@ -80,3 +82,14 @@ export const AdministrationRoute = ({
     </PageShell>
   );
 };
+
+/** The router wraps every available catalog route in this guard. */
+export const CatalogGuard = ({
+  routeId,
+}: {
+  routeId: AppRouteMetadata['id'];
+}) => (
+  <AdministrationRoute routeId={routeId}>
+    <Outlet />
+  </AdministrationRoute>
+);

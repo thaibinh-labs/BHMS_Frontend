@@ -1,5 +1,8 @@
+import type { z } from 'zod';
+
 import { api } from '@/lib/api-client';
 import { parseContract } from '@/lib/api-contracts';
+import { createApiError } from '@/lib/api-error';
 import { apiRoutes } from '@/lib/api-routes';
 import {
   auditActorRequestSchema,
@@ -18,6 +21,23 @@ import {
   auditSummarySchema,
 } from './audit-contracts';
 
+// Failures surface as ApiError like server responses, so screens branch on one shape.
+const parseId = (value: string) => {
+  if (!auditIdSchema.safeParse(value).success)
+    throw createApiError('not-found', { status: 404, code: 'invalid_id' });
+};
+
+const parseRequest = <Schema extends z.ZodTypeAny>(
+  schema: Schema,
+  value: unknown,
+): z.output<Schema> => {
+  const result = schema.safeParse(value);
+  if (!result.success)
+    throw createApiError('validation', { code: 'invalid_request' });
+
+  return result.data;
+};
+
 export type AuditReadOptions = {
   signal?: AbortSignal;
   propertyId?: string | null;
@@ -28,14 +48,14 @@ const expectedProperty = (
   options: AuditReadOptions,
 ) => {
   if (options.propertyId !== undefined && options.propertyId !== null)
-    auditIdSchema.parse(options.propertyId);
+    parseId(options.propertyId);
   const requested = 'propertyId' in input ? input.propertyId : undefined;
   if (
     options.propertyId !== undefined &&
     requested !== undefined &&
     requested !== options.propertyId
   )
-    throw new Error('Conflicting Audit Property.');
+    throw createApiError('validation', { code: 'conflicting_property' });
 
   return options.propertyId ?? requested;
 };
@@ -45,7 +65,7 @@ export const auditApi = {
     input: AuditEventRequest = {},
     options: AuditReadOptions = {},
   ) => {
-    const parsed = auditEventRequestSchema.parse(input);
+    const parsed = parseRequest(auditEventRequestSchema, input);
     expectedProperty(parsed, options);
     const request =
       !('cursor' in parsed) && options.propertyId
@@ -68,9 +88,9 @@ export const auditApi = {
     );
   },
   detail: async (id: string, options: AuditReadOptions = {}) => {
-    auditIdSchema.parse(id);
+    parseId(id);
     if (options.propertyId !== undefined && options.propertyId !== null)
-      auditIdSchema.parse(options.propertyId);
+      parseId(options.propertyId);
 
     return parseContract(
       auditDetailSchema.refine(
@@ -88,7 +108,7 @@ export const auditApi = {
     input: AuditActorRequest = {},
     options: AuditReadOptions = {},
   ) => {
-    const parsed = auditActorRequestSchema.parse(input);
+    const parsed = parseRequest(auditActorRequestSchema, input);
     expectedProperty(parsed, options);
     const request =
       !('cursor' in parsed) && options.propertyId

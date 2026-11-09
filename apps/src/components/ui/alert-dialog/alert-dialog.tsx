@@ -1,4 +1,3 @@
-/* eslint-disable react/display-name, jsx-a11y/heading-has-content, jsx-a11y/label-has-associated-control */
 import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
 import * as React from 'react';
 
@@ -22,6 +21,7 @@ const AlertDialogOverlay = React.forwardRef<
     {...props}
   />
 ));
+AlertDialogOverlay.displayName = 'AlertDialogOverlay';
 
 const AlertDialogContent = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Content>,
@@ -39,6 +39,7 @@ const AlertDialogContent = React.forwardRef<
     />
   </AlertDialogPortal>
 ));
+AlertDialogContent.displayName = 'AlertDialogContent';
 
 const AlertDialogHeader = ({
   className,
@@ -49,6 +50,7 @@ const AlertDialogHeader = ({
     {...props}
   />
 );
+AlertDialogHeader.displayName = 'AlertDialogHeader';
 
 const AlertDialogFooter = ({
   className,
@@ -62,6 +64,7 @@ const AlertDialogFooter = ({
     {...props}
   />
 );
+AlertDialogFooter.displayName = 'AlertDialogFooter';
 
 const AlertDialogTitle = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Title>,
@@ -73,6 +76,7 @@ const AlertDialogTitle = React.forwardRef<
     {...props}
   />
 ));
+AlertDialogTitle.displayName = 'AlertDialogTitle';
 
 const AlertDialogDescription = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Description>,
@@ -84,6 +88,7 @@ const AlertDialogDescription = React.forwardRef<
     {...props}
   />
 ));
+AlertDialogDescription.displayName = 'AlertDialogDescription';
 
 const AlertDialogAction = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Action>,
@@ -95,6 +100,7 @@ const AlertDialogAction = React.forwardRef<
     {...props}
   />
 ));
+AlertDialogAction.displayName = 'AlertDialogAction';
 
 const AlertDialogCancel = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Cancel>,
@@ -106,6 +112,7 @@ const AlertDialogCancel = React.forwardRef<
     {...props}
   />
 ));
+AlertDialogCancel.displayName = 'AlertDialogCancel';
 
 export {
   AlertDialog,

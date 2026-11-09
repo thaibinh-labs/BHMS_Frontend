@@ -1,3 +1,5 @@
+import type { TestInfo } from '@playwright/test';
+
 import { expect, test, type Page } from './mock-test';
 
 // Synthetic credentials only. Disable trace/video capture for all credential scenarios.
@@ -298,11 +300,30 @@ test('all active accounts can change own password, errors clear secrets, and 204
   await page
     .getByRole('button', { name: 'Xác nhận đổi mật khẩu', exact: true })
     .click();
-  await expect(page).toHaveURL(/\/login\?passwordChanged=1$/);
+  await expect(page).toHaveURL(/\/login$/);
   await expect(
     page.getByText('Đã đổi mật khẩu. Vui lòng đăng nhập lại.'),
   ).toBeVisible();
 });
+
+// Browser zoom at 200% on a 1440px screen gives a 720px CSS viewport.
+const checkReviewReflow = async (
+  page: Page,
+  width: number,
+  testInfo: TestInfo,
+) => {
+  if (width !== 1440) return;
+  await page.setViewportSize({ width: 720, height: 450 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: testInfo.outputPath('review-200-percent-reflow.png'),
+    fullPage: true,
+  });
+};
 
 for (const width of [375, 768, 1440, 1920]) {
   test(`account forms, keyboard errors, and review reflow at ${width}px`, async ({
@@ -572,18 +593,7 @@ for (const width of [375, 768, 1440, 1920]) {
       animations: 'disabled',
     });
 
-    if (width === 1440) {
-      await page.setViewportSize({ width: 720, height: 450 });
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= innerWidth,
-        ),
-      ).toBe(true);
-      await page.screenshot({
-        path: testInfo.outputPath('review-200-percent-reflow.png'),
-        fullPage: true,
-      });
-    }
+    await checkReviewReflow(page, width, testInfo);
   });
 }
 

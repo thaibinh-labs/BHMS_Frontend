@@ -5,6 +5,15 @@ import { server } from '@/testing/mocks/server';
 
 vi.mock('zustand');
 
+// React Router passes jsdom's AbortSignal to Node's Request, which rejects it.
+// Dropping the signal only stops route loaders from being aborted in tests.
+const NativeRequest = globalThis.Request;
+globalThis.Request = class extends NativeRequest {
+  constructor(input: RequestInfo | URL, init?: RequestInit) {
+    super(input, { ...init, signal: undefined });
+  }
+};
+
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterAll(() => server.close());
 

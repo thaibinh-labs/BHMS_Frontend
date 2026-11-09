@@ -1,4 +1,3 @@
-/* eslint-disable react/display-name, jsx-a11y/heading-has-content, jsx-a11y/label-has-associated-control */
 import * as React from 'react';
 
 import { cn } from '@/utils/cn';
@@ -28,11 +27,13 @@ const CardHeader = ({
     {...props}
   />
 );
+CardHeader.displayName = 'CardHeader';
 
 const CardTitle = React.forwardRef<
   HTMLHeadingElement,
   React.HTMLAttributes<HTMLHeadingElement>
 >(({ className, ...props }, ref) => (
+  // eslint-disable-next-line jsx-a11y/heading-has-content -- Callers pass the heading text as children through props.
   <h3
     ref={ref}
     className={cn(
@@ -42,6 +43,7 @@ const CardTitle = React.forwardRef<
     {...props}
   />
 ));
+CardTitle.displayName = 'CardTitle';
 
 const CardDescription = React.forwardRef<
   HTMLParagraphElement,
@@ -53,6 +55,7 @@ const CardDescription = React.forwardRef<
     {...props}
   />
 ));
+CardDescription.displayName = 'CardDescription';
 
 const CardContent = React.forwardRef<
   HTMLDivElement,
@@ -60,6 +63,7 @@ const CardContent = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div ref={ref} className={cn('p-card pt-0', className)} {...props} />
 ));
+CardContent.displayName = 'CardContent';
 
 const CardFooter = React.forwardRef<
   HTMLDivElement,
@@ -71,6 +75,7 @@ const CardFooter = React.forwardRef<
     {...props}
   />
 ));
+CardFooter.displayName = 'CardFooter';
 
 export {
   Card,

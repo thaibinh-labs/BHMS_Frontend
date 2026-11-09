@@ -1,7 +1,6 @@
 import * as React from 'react';
 
 import { useTranslate } from '@/lib/i18n/instance';
-/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- The named scroll region needs focus for keyboard horizontal scrolling. */
 import { cn } from '@/utils/cn';
 
 const TableElement = React.forwardRef<
@@ -16,9 +15,10 @@ const TableElement = React.forwardRef<
       role="region"
       aria-label={
         props['aria-label']
-          ? props['aria-label'] + t('common:scrollHorizontally')
+          ? t('common:scrollHorizontally', { v0: props['aria-label'] })
           : t('common:dataTableScrollHorizontally')
       }
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- The named scroll region needs focus for keyboard horizontal scrolling.
       tabIndex={0}
     >
       <table

@@ -1,4 +1,3 @@
-/* eslint-disable react/display-name, jsx-a11y/heading-has-content, jsx-a11y/label-has-associated-control */
 import * as TabsPrimitive from '@radix-ui/react-tabs';
 import * as React from 'react';
 
@@ -19,6 +18,7 @@ const TabsList = React.forwardRef<
     {...props}
   />
 ));
+TabsList.displayName = 'TabsList';
 
 const TabsTrigger = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Trigger>,
@@ -33,6 +33,7 @@ const TabsTrigger = React.forwardRef<
     {...props}
   />
 ));
+TabsTrigger.displayName = 'TabsTrigger';
 
 const TabsContent = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Content>,
@@ -47,5 +48,6 @@ const TabsContent = React.forwardRef<
     {...props}
   />
 ));
+TabsContent.displayName = 'TabsContent';
 
 export { Tabs, TabsList, TabsTrigger, TabsContent };

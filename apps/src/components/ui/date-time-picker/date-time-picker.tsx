@@ -351,8 +351,7 @@ export const DateTimePicker = ({
                       setFocusChoice(true);
                     }}
                   >
-                    {t('common:month') + ' '}
-                    {month + 1}
+                    {t('common:monthValue', { v0: month + 1 })}
                   </Button>
                   <Button
                     type="button"

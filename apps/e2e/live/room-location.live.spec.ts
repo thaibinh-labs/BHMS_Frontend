@@ -59,6 +59,31 @@ test('Room live prerequisites and runtime contract are explicit', async ({
   ).toBe(true);
 });
 
+// Cleanup touches only the Room this run created, and only while it is still available.
+const deactivateCreatedRoom = async (
+  page: Page,
+  propertyId: string,
+  created: { id: string } | undefined,
+  code: string,
+) => {
+  if (!created) return;
+  await page.evaluate(
+    async ({ propertyId, id, code }) => {
+      const source = '/src/features/properties/api/room-queries.ts';
+      const { roomsApi } = await import(source);
+      const room = await roomsApi.detail(propertyId, id);
+      if (room.code !== code)
+        throw new Error('Unexpected live test Room identity.');
+      if (room.status === 'available')
+        await roomsApi.deactivate(propertyId, id, {
+          version: room.version,
+          reason: 'Isolated Room UI acceptance cleanup',
+        });
+    },
+    { propertyId, id: created.id, code },
+  );
+};
+
 test.describe('Authenticated isolated Room location acceptance', () => {
   test.skip(
     !ready,
@@ -278,22 +303,7 @@ test.describe('Authenticated isolated Room location acceptance', () => {
         code: 'concurrency_conflict',
       });
     } finally {
-      if (created)
-        await page.evaluate(
-          async ({ propertyId, id, code }) => {
-            const source = '/src/features/properties/api/room-queries.ts';
-            const { roomsApi } = await import(source);
-            const room = await roomsApi.detail(propertyId, id);
-            if (room.code !== code)
-              throw new Error('Unexpected live test Room identity.');
-            if (room.status === 'available')
-              await roomsApi.deactivate(propertyId, id, {
-                version: room.version,
-                reason: 'Isolated Room UI acceptance cleanup',
-              });
-          },
-          { propertyId, id: created.id, code },
-        );
+      await deactivateCreatedRoom(page, propertyId, created, code);
     }
   });
 });

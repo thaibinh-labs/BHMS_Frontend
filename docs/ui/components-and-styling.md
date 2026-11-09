@@ -57,6 +57,14 @@ It is a good idea to wrap 3rd party components as well in order to adapt them to
 
 [3rd Party Component Example Code](../../apps/src/components/ui/link/link.tsx)
 
+#### Use the UI kit in feature code
+
+New feature code uses the controls in `components/ui`, never raw `<input>`,
+`<select>` or `<label>` elements, so focus, error and disabled states stay
+consistent. For a choice inside a form, use `Select` (or `SearchableSelect` for
+long lists); `Dropdown` is for menus of actions, not form values. Existing raw
+elements are migrated only when their screen is reworked.
+
 ## Component libraries
 
 Every project requires some UI components such as modals, tabs, sidebars, menus, etc. Instead of building those from scratch, you might want to use some of the existing, battle-tested component libraries.

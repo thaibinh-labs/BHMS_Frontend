@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { createApiError } from '@/lib/api-error';
+
 export const uuidSchema = z.guid();
 
 export const integerSchema = z
@@ -30,13 +32,10 @@ export const parseContract = <Schema extends z.ZodTypeAny>(
 
   if (!result.success) {
     // Do not attach the response: it may contain private account information.
-    throw {
-      kind: 'unexpected',
-      status: null,
+    throw createApiError('unexpected', {
       code: 'invalid_response',
       title: 'Invalid response data',
-      fieldErrors: {},
-    };
+    });
   }
 
   return result.data;

@@ -61,5 +61,6 @@
   "userActions": "User actions",
   "valueAssignedProperties": "{{count}} assigned properties",
   "valueAssignedProperties_other": "{{count}} assigned properties",
-  "valueAssignedProperties_one": "{{count}} assigned property"
+  "valueAssignedProperties_one": "{{count}} assigned property",
+  "goToHome": "Go to home"
 }

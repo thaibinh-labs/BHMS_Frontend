@@ -5,6 +5,7 @@ import { listGlobalUsers } from '@/features/access/user-directory';
 import { api } from '@/lib/api-client';
 import { parseContract, uuidSchema } from '@/lib/api-contracts';
 import { apiRoutes } from '@/lib/api-routes';
+import { sendCreate } from '@/lib/idempotency';
 
 const accountText = (max: number) =>
   z
@@ -87,7 +88,7 @@ export const usersApi = {
   create: async (input: CreateUserAccount) =>
     parseContract(
       userAccountSchema,
-      await api.post<unknown>(apiRoutes.users.collection, input),
+      await sendCreate(apiRoutes.users.collection, input),
     ),
   update: async (id: string, input: UpdateUserProfile) =>
     parseContract(

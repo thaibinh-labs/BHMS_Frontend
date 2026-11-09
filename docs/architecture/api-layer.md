@@ -13,6 +13,10 @@ inspection. Detail identity and scope are validated before adoption. See the
 - `lib/api-routes.ts` owns route builders, including `/api/v1/users/*` session routes.
 - `lib/api-client.ts` owns Axios transport, correlation headers, bearer integration,
   normalized failures, and cancellation. Pass query AbortSignals through reads.
+- `lib/idempotency.ts` `sendCreate` posts creates with an `Idempotency-Key`. A retry
+  with the same body after an unknown outcome (no response, 5xx, or 409
+  `concurrency_conflict`) reuses the key, so the backend replays the first result.
+  New create adapters use it instead of `api.post`.
 - `lib/session/http-session-port.ts` adapts sessions/tokens. Tokens never enter
   query keys, server-data caches, notifications, or command snapshots.
 - `lib/api-contracts.ts` owns only neutral UUID, integer/version, paging, and list

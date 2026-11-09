@@ -87,9 +87,9 @@ Sources inspected:
 - [Backend read contract](../../../BHMS_Backend/docs/integration/audit/audit-read-api-contract.md),
   [endpoints](../../../BHMS_Backend/src/Web/Endpoints/AuditEvents.cs),
   [Web DTOs](../../../BHMS_Backend/src/Web/Contracts/AuditContracts.cs),
-  [validation](../../../BHMS_Backend/src/Application/Audit/AuditQueryValidation.cs), and
-  [cursor normalization](../../../BHMS_Backend/src/Application/Audit/AuditReadSession.cs).
-- [Query handlers](../../../BHMS_Backend/src/Application/Audit/AuditQueryHandlers.cs) and
+  `validation`, and
+  `cursor normalization`.
+- `Query handlers` and
   [safe projection](../../../BHMS_Backend/src/Application/Audit/Visibility/AuditReadProjector.cs).
 
 | Operation | OpenAPI / source reconciliation | A1 boundary |

@@ -24,21 +24,6 @@ import {
   waitFor,
 } from '@/testing/test-utils';
 
-const NativeRequest = globalThis.Request;
-
-beforeAll(() =>
-  vi.stubGlobal(
-    'Request',
-    class extends NativeRequest {
-      constructor(input: RequestInfo | URL, init?: RequestInit) {
-        super(input, { ...init, signal: undefined });
-      }
-    },
-  ),
-);
-
-afterAll(() => vi.stubGlobal('Request', NativeRequest));
-
 beforeEach(() => {
   useNotifications.setState(useNotifications.getInitialState(), true);
   resetMockSession();
@@ -353,4 +338,27 @@ test('closing and reopening a conflicted editor loads the latest revision', asyn
     expect(reopened.getByLabelText('Tên khu trọ')).toHaveValue('Other editor'),
   );
   expect(reopened.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
+});
+
+test('a failed authority check while opening the editor shows an error instead of doing nothing', async () => {
+  await mount(detail());
+  await screen.findByRole('button', { name: 'Thêm thao tác trang' });
+  server.use(
+    http.get('*/api/v1/properties/:propertyId/access', () =>
+      HttpResponse.json({ code: 'unexpected_error' }, { status: 500 }),
+    ),
+  );
+
+  await lifecycleAction('Chỉnh sửa khu trọ');
+
+  await waitFor(() =>
+    expect(
+      useNotifications
+        .getState()
+        .notifications.some((item) => item.type === 'error'),
+    ).toBe(true),
+  );
+  expect(
+    screen.queryByRole('dialog', { name: 'Chỉnh sửa khu trọ' }),
+  ).not.toBeInTheDocument();
 });

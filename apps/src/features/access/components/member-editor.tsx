@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { UserMinus } from 'lucide-react';
 import * as React from 'react';
 import { useForm } from 'react-hook-form';
+import { Trans } from 'react-i18next';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { z } from 'zod';
 
@@ -17,7 +18,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { uuidSchema } from '@/lib/api-contracts';
-import type { ApiError } from '@/lib/api-error';
+import { createApiError, type ApiError } from '@/lib/api-error';
 import {
   handleSubmitWithFeedback,
   reportInvalidForm,
@@ -33,8 +34,8 @@ import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 import { accessApi } from '../api/access';
 import type {
   AccessRole,
+  MemberAccess,
   MemberAccessWrite,
-  PropertyAccess,
 } from '../api/access-contracts';
 import { useAccessScope } from '../hooks/use-access-scope';
 import { useCapabilities } from '../hooks/use-capabilities';
@@ -69,7 +70,7 @@ const MemberForm = ({
   roles,
   userId,
 }: {
-  initial: PropertyAccess;
+  initial: MemberAccess;
   roles: AccessRole[];
   userId: string;
 }) => {
@@ -131,12 +132,11 @@ const MemberForm = ({
           fresh.global,
         );
         if (problem)
-          throw {
-            kind: 'validation',
+          throw createApiError('validation', {
             status: 400,
             title: t('common:invalidInformation'),
             fieldErrors: { roleId: [t(problem)] },
-          } as ApiError;
+          });
       }
 
       return accessApi.writeMember(scope.propertyId!, userId, input);
@@ -443,11 +443,12 @@ const MemberForm = ({
             v0: scope.context.property?.name ?? t('common:property2'),
           })}
           description={
-            <>
-              {t('common:users') + ' '}
-              <span className="break-all">{userId}</span>
-              {' ' + t('access:willLoseTheirRoleAndAllExtraCapabilitiesAtThis')}
-            </>
+            <Trans
+              ns="access"
+              i18nKey="memberWillLoseAccess"
+              values={{ v0: initial.displayName }}
+              components={[<span key="user" className="break-all" />]}
+            />
           }
           onCancel={() => setConfirmation(null)}
           onConfirm={() => {

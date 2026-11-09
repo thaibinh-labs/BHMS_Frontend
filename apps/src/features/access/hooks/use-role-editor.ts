@@ -5,7 +5,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
 
 import { uuidSchema } from '@/lib/api-contracts';
-import type { ApiError } from '@/lib/api-error';
+import { createApiError, type ApiError } from '@/lib/api-error';
 import {
   handleSubmitWithFeedback,
   reportInvalidForm,
@@ -92,8 +92,7 @@ export const useRoleEditor = ({ initial }: { initial: AccessRole | null }) => {
     mutationFn: async (input: RoleFormInput) => {
       const fresh = await authority.verify();
       if (!fitsCeiling(input.capabilities, fresh.capabilities))
-        throw {
-          kind: 'validation',
+        throw createApiError('validation', {
           status: 400,
           title: t('common:invalidInformation'),
           fieldErrors: {
@@ -103,7 +102,7 @@ export const useRoleEditor = ({ initial }: { initial: AccessRole | null }) => {
               ),
             ],
           },
-        } as ApiError;
+        });
       const own = fresh.access;
       if (
         !fresh.global &&
@@ -119,8 +118,7 @@ export const useRoleEditor = ({ initial }: { initial: AccessRole | null }) => {
             own.effectiveCapabilities,
           ))
       )
-        throw {
-          kind: 'validation',
+        throw createApiError('validation', {
           status: 400,
           title: t('common:invalidInformation'),
           fieldErrors: {
@@ -130,7 +128,7 @@ export const useRoleEditor = ({ initial }: { initial: AccessRole | null }) => {
               ),
             ],
           },
-        } as ApiError;
+        });
       if (initial)
         return accessApi.writeRole(scope.propertyId, initial.id, {
           version: input.version!,
