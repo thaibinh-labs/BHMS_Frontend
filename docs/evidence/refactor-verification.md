@@ -30,18 +30,34 @@ No live backend run is recorded here. Compare with the
 | Logo | 1.1 MB | 4 KB |
 | Third-party requests from `index.html` | rsms.me font | none |
 
+## Follow-up, 2026-11-09
+
+- **`act` warnings (PR6.1):** about 910 down to 26 across the unit suite. Vitest
+  ran `afterEach` hooks in reverse order, so Testing Library unmounted last: a
+  file's `tokenStore.clear()` and late Radix and query updates hit a mounted tree.
+  `sequence.hooks: 'list'` unmounts first. The 26 left are 1–5 per file in six
+  files.
+- **jsdom `Request`:** the stub that drops jsdom's `AbortSignal` now lives once in
+  `setup-tests.ts`, replacing 13 copies and the `eager` route helper. It also fixes
+  an unhandled rejection when `router-errors.test.tsx` runs alone.
+- **Dependencies:** `eslint-plugin-import` 2.32 (boundary probes lint without
+  `no-cycle`, which crashes on virtual files) and Storybook 8.6 (`@vitest/expect`
+  and `@vitest/spy` pinned to 2.1.9). `check-boundaries` 53/53, Storybook browser
+  checks 23/23, 0 audit vulnerabilities.
+- **Flaky e2e:** the two named tests failed on a cold dev server, not in the test.
+  The dev server now pre-bundles dependencies and pre-transforms routes at start.
+  Both pass 30/30 at six workers from a cleared Vite cache.
+- **S8-USERS-02:** closed as not reproduced; T9 keeps it covered.
+- **Gate:** types, lint, format, boundaries, generator, build, production check
+  and 1232 unit tests pass. Two full mock e2e runs: 214/215 and 213/215.
+
 ## Not done or deferred
 
-- **`act` warnings (PR6.1):** still about 910 in `room-workspace.test.tsx`. Two
-  shared fixes were tried and made no difference: settling the mount inside `act`,
-  and delivering query notifications inside `act`. The warnings come from Radix
-  components updating after interactions; fixing them needs per-test work.
+- **Load-sensitive e2e:** under full parallel load a different test fails each run
+  (Audit actor picker, Room code search, Audit calendar), and each passes alone or
+  repeated. The search cases lose text typed into a debounced box right after a
+  URL change; `use-room-filters` cancels the pending commit on any URL change it
+  didn't make. Needs a trace of a failing run. CI uses one worker and retries.
 - **PR2.11 (Application Insights):** blocked on the Azure resource.
-- **PR1.8 (pre-commit hooks):** optional team choice; not added.
-- **Dependency refresh:** Storybook stays on 8.0 (8.6 hoists a second
-  `@vitest/expect` and breaks jest-dom types) and `eslint-plugin-import` stays on
-  2.29 (2.32 crashes `check-boundaries`). Playwright stays on 1.59.
-- **S8-USERS-02:** not reproduced; the Users profile already saves with the new
-  revision after an Access save. T9 keeps that covered.
-- **Flaky e2e:** the page-system container bounding-box check and an Audit
-  return-navigation test fail occasionally under parallel load and pass alone.
+- **PR1.8 (pre-commit hooks):** skipped by decision.
+- **Playwright** stays on 1.59, matching the hand-installed browsers.
