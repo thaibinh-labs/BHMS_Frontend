@@ -172,3 +172,18 @@ test('clear all cancels drafts and removes criteria and location while retaining
     expect(params.has(key)).toBe(false);
   expect(screen.getByLabelText('Room search')).toHaveValue('');
 });
+
+test('text typed before a location change renders still commits', () => {
+  mount();
+  // One batch: the location effect runs after the typing, as under heavy load.
+  // eslint-disable-next-line testing-library/no-unnecessary-act -- the batch is the point.
+  act(() => {
+    fireEvent.click(screen.getByRole('button', { name: 'Scope' }));
+    fireEvent.change(screen.getByLabelText('Room search'), {
+      target: { value: 'typed' },
+    });
+  });
+  advance();
+  expect(screen.getByTestId('search')).toHaveTextContent('roomQ=typed');
+  expect(screen.getByTestId('search')).toHaveTextContent('roomBuildingId=');
+});
