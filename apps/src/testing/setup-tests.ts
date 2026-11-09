@@ -1,13 +1,9 @@
 import '@testing-library/jest-dom/vitest';
-import { configure } from '@testing-library/react';
 
 import { appI18n } from '@/lib/i18n/instance';
 import { server } from '@/testing/mocks/server';
 
 vi.mock('zustand');
-
-// The 1 s default is too short for full route renders on shared CI runners.
-configure({ asyncUtilTimeout: 5000 });
 
 // React Router passes jsdom's AbortSignal to Node's Request, which rejects it.
 // Dropping the signal only stops route loaders from being aborted in tests.
