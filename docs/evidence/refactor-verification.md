@@ -51,13 +51,18 @@ No live backend run is recorded here. Compare with the
 - **Gate:** types, lint, format, boundaries, generator, build, production check
   and 1232 unit tests pass. Two full mock e2e runs: 214/215 and 213/215.
 
+- **Room search race (fixed):** logging the filter effect showed that a location
+  pick rendering after the user typed cancelled the pending 350 ms search commit,
+  and the commit then used the params from before the pick. Real users could lose
+  a search or the chosen Building. Fixed in `use-room-filters` with a unit test
+  that fails without the fix. The next full mock e2e run passed 215/215.
+
 ## Not done or deferred
 
-- **Load-sensitive e2e:** under full parallel load a different test fails each run
-  (Audit actor picker, Room code search, Audit calendar), and each passes alone or
-  repeated. The search cases lose text typed into a debounced box right after a
-  URL change; `use-room-filters` cancels the pending commit on any URL change it
-  didn't make. Needs a trace of a failing run. CI uses one worker and retries.
+- **Load-only e2e timeouts:** at 10 workers on a 12-thread machine, tests that take
+  4–8 s alone exceed the 30 s limit. The Audit actor picker case was a starved
+  page reaching its search near the timeout; its state log showed no stuck query.
+  Not seen at the default worker count. CI uses one worker and retries.
 - **PR2.11 (Application Insights):** blocked on the Azure resource.
 - **PR1.8 (pre-commit hooks):** skipped by decision.
 - **Playwright** stays on 1.59, matching the hand-installed browsers.
