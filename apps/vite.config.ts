@@ -92,8 +92,14 @@ export default defineConfig({
       },
     },
   ],
+  // Scan and transform every source file at startup, so parallel e2e workers don't
+  // hit a cold server or a mid-test reload when Vite finds a new dependency.
+  optimizeDeps: {
+    entries: ['index.html', 'src/**/*.tsx', '!src/**/*.{test,stories}.tsx'],
+  },
   server: {
     port: 3000,
+    warmup: { clientFiles: ['./src/main.tsx', './src/app/routes/**/*.tsx'] },
   },
   preview: {
     port: 3000,
