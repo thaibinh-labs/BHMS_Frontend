@@ -5,6 +5,12 @@ const { ESLint } = require('eslint');
 
 const cwd = path.resolve(__dirname, '..');
 const eslint = new ESLint({ cwd });
+// Probes are virtual files. no-cycle reads the dependency graph from disk and
+// crashes on a file that doesn't exist, and cycles aren't what these probes test.
+const probeLint = new ESLint({
+  cwd,
+  overrideConfig: { rules: { 'import/no-cycle': 'off' } },
+});
 
 const cases = [
   [
@@ -277,7 +283,7 @@ for (const [
   filename = 'boundary-probe.tsx',
 ] of cases) {
   test(name, async () => {
-    const [result] = await eslint.lintText(`import '${source}';\n`, {
+    const [result] = await probeLint.lintText(`import '${source}';\n`, {
       filePath: path.join(cwd, 'src', folder, filename),
     });
     assert.equal(result.fatalErrorCount, 0, 'Probe must parse successfully');
@@ -299,7 +305,7 @@ for (const [
 }
 
 test('re-exports cannot bypass feature boundaries', async () => {
-  const [result] = await eslint.lintText(
+  const [result] = await probeLint.lintText(
     "export { accessApi } from '../../access/api/access';\n",
     {
       filePath: path.join(
@@ -320,7 +326,7 @@ for (const source of [
   '../../access/api/access',
 ]) {
   test(`dynamic import cannot bypass boundaries: ${source}`, async () => {
-    const [result] = await eslint.lintText(`void import('${source}');\n`, {
+    const [result] = await probeLint.lintText(`void import('${source}');\n`, {
       filePath: path.join(
         cwd,
         'src/features/properties/components/boundary-probe.ts',
