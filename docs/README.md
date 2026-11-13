@@ -103,6 +103,7 @@ Local engineering, testing, and deployment guidance.
 - [setup](development/setup.md) — pinned runtime, root commands, mock browser checks, and CI.
 - [security](development/security.md)
 - [testing](development/testing.md)
+- [testing-strategy](development/testing-strategy.md) — what each test layer proves, when to add a test, what not to test.
 
 ### Implementation plans — `implementation/plans/`
 
