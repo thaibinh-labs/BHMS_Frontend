@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { accessKeys } from '@/lib/query-keys';
+import { accessKeys } from '@/features/access/api/access-keys';
 
 import { accessApi } from '../api/access';
 import { localCapabilityMetadata } from '../lib/access-policy';

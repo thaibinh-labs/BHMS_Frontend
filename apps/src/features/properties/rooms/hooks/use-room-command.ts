@@ -1,5 +1,5 @@
+import { roomRefreshPolicy } from '@/features/properties/api/property-keys';
 import { usePropertyCommand } from '@/features/properties/shared/hooks/use-property-command';
-import { roomRefreshPolicy } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 import { roomFieldName } from '../lib/room-validation';

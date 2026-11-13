@@ -9,6 +9,7 @@ import { standaloneLinkDecoration } from '@/components/ui/link';
 import { notifyApiError } from '@/components/ui/notifications';
 import { auditEntry } from '@/config/audit-entry';
 import { buildingsApi } from '@/features/properties/api/building-queries';
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import { BuildingDialog } from '@/features/properties/hierarchy/components/building-form';
 import { FloorList } from '@/features/properties/hierarchy/components/floor-list';
 import { propertyHref } from '@/features/properties/navigation/property-links';
@@ -22,7 +23,6 @@ import { ScopeWorkspaceLinks } from '@/features/properties/shared/components/sco
 import { createApiError } from '@/lib/api-error';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
-import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 export const BuildingDetail = ({
@@ -42,7 +42,7 @@ export const BuildingDetail = ({
   const [opening, setOpening] = React.useState(false);
 
   const query = useQuery({
-    queryKey: hierarchyKeys.building(actor, propertyId, id),
+    queryKey: propertyKeys.building(actor, propertyId, id),
     queryFn: ({ signal }) => buildingsApi.detail(propertyId, id, signal),
     enabled: context.can('property.read'),
   });

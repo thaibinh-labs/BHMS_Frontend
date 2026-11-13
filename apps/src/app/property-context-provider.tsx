@@ -8,6 +8,7 @@ import {
   getProperty,
   getProperties,
 } from '@/features/properties/api/properties';
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import { propertyRouteContext } from '@/features/properties/navigation/property-route-context';
 import { uuidSchema } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
@@ -21,7 +22,7 @@ import {
   type PropertySelection,
   rememberedPropertyKey,
 } from '@/lib/property-context';
-import { propertyQueryPolicy, hierarchyKeys } from '@/lib/query-keys';
+import { propertyQueryPolicy } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
@@ -95,17 +96,17 @@ export const PropertyContextProvider = ({
   );
 
   const discovery = useQuery({
-    queryKey: hierarchyKeys.properties(actor, { page: 1, pageSize: 20 }),
+    queryKey: propertyKeys.properties(actor, { page: 1, pageSize: 20 }),
     queryFn: ({ signal }) => getProperties({ page: 1, pageSize: 20 }, signal),
     enabled: Boolean(actor && !globalUsers && management.kind === 'other'),
   });
   const property = useQuery({
-    queryKey: hierarchyKeys.property(actor, id),
+    queryKey: propertyKeys.property(actor, id),
     queryFn: ({ signal }) => getProperty(id!, signal),
     enabled: Boolean(actor && id),
   });
   const access = useQuery({
-    queryKey: hierarchyKeys.access(actor, id),
+    queryKey: propertyKeys.access(actor, id),
     queryFn: ({ signal }) => getPropertyAccess(id!, signal),
     enabled: Boolean(actor && id),
     staleTime: 0,
@@ -193,7 +194,7 @@ export const PropertyContextProvider = ({
 
   const checkRemembered = needsRestore && remembered !== null;
   const rememberedProperty = useQuery({
-    queryKey: hierarchyKeys.property(actor, remembered),
+    queryKey: propertyKeys.property(actor, remembered),
     queryFn: ({ signal }) => getProperty(remembered!, signal),
     enabled: checkRemembered,
     meta: { feedback: 'silent' },
@@ -201,7 +202,7 @@ export const PropertyContextProvider = ({
     staleTime: 0,
   });
   const rememberedAccess = useQuery({
-    queryKey: hierarchyKeys.access(actor, remembered),
+    queryKey: propertyKeys.access(actor, remembered),
     queryFn: ({ signal }) => getPropertyAccess(remembered!, signal),
     enabled: checkRemembered,
     meta: { feedback: 'silent' },
@@ -388,7 +389,7 @@ export const PropertyContextProvider = ({
         liveScope.current.actor?.accessVersion !== current.accessVersion
       )
         return reject();
-      client.setQueryData(hierarchyKeys.access(current, captured.id), fresh);
+      client.setQueryData(propertyKeys.access(current, captured.id), fresh);
       setRevalidationError(null);
 
       return { actor: current, access: fresh };

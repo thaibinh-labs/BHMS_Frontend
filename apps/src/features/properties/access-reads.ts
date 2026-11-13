@@ -12,3 +12,5 @@ export const canCreateProperty = (
       actor.hasGlobalPropertyAccess &&
       actor.globalCapabilities.includes('property.create'),
   );
+
+export { propertyKeys } from './api/property-keys';

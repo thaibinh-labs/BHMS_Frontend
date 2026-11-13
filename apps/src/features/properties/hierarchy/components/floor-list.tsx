@@ -9,6 +9,7 @@ import type {
   Building,
   Floor,
 } from '@/features/properties/api/hierarchy-contracts';
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import { FloorCreateDialog } from '@/features/properties/hierarchy/components/floor-form';
 import { floorHref } from '@/features/properties/navigation/property-links';
 import {
@@ -25,7 +26,6 @@ import { useHierarchyFilters } from '@/features/properties/shared/hooks/use-hier
 import type { HierarchyFilterModel } from '@/features/properties/shared/lib/control-models';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
-import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 export const FloorListContent = ({
@@ -47,7 +47,7 @@ export const FloorListContent = ({
   const location = useLocation();
 
   const query = useQuery({
-    queryKey: hierarchyKeys.floors(
+    queryKey: propertyKeys.floors(
       actor,
       building.propertyId,
       building.id,

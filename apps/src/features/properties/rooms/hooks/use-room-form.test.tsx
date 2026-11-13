@@ -4,14 +4,15 @@ import type { FormEvent, PropsWithChildren } from 'react';
 import { MemoryRouter } from 'react-router';
 
 import { useNotifications } from '@/components/ui/notifications';
+import { auditKeys } from '@/features/audit/api/audit-keys';
 import { getProperty } from '@/features/properties/api/properties';
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import type { RoomRead } from '@/features/properties/api/room-contracts';
 import { roomsApi } from '@/features/properties/api/room-queries';
 import {
   useRoomForm,
   type RoomFormProps,
 } from '@/features/properties/rooms/hooks/use-room-form';
-import { auditKeys, hierarchyKeys } from '@/lib/query-keys';
 import { createAppQueryClient } from '@/lib/react-query';
 
 const scope = vi.hoisted(() => ({
@@ -156,21 +157,21 @@ test.each(['create', 'edit', 'lifecycle'] as const)(
         hook.result.current.setConfirmed(true);
       });
     const keys = [
-      hierarchyKeys.rooms(scope.actor, propertyId, {}),
-      hierarchyKeys.structureRooms(scope.actor, propertyId, {
+      propertyKeys.rooms(scope.actor, propertyId, {}),
+      propertyKeys.structureRooms(scope.actor, propertyId, {
         independentOnly: true,
       }),
       auditKeys.events(scope.actor, propertyId, {}, 'run'),
       auditKeys.events(scope.actor, null, {}, 'global'),
     ];
     const unrelated = [
-      hierarchyKeys.rooms({ ...scope.actor, id: 'other' }, propertyId, {}),
-      hierarchyKeys.rooms(
+      propertyKeys.rooms({ ...scope.actor, id: 'other' }, propertyId, {}),
+      propertyKeys.rooms(
         { ...scope.actor, accessVersion: 'old' },
         propertyId,
         {},
       ),
-      hierarchyKeys.rooms(scope.actor, 'other-property', {}),
+      propertyKeys.rooms(scope.actor, 'other-property', {}),
       auditKeys.detail(scope.actor, propertyId, 'event'),
     ];
     [...keys, ...unrelated].forEach((key) =>
@@ -241,7 +242,7 @@ test.each(['actor', 'property', 'revision'])(
     const hook = mount();
     fill(hook);
     const oldActor = scope.actor;
-    const key = hierarchyKeys.structureRooms(oldActor, propertyId, {});
+    const key = propertyKeys.structureRooms(oldActor, propertyId, {});
     hook.client.setQueryData(key, {});
     let submission!: Promise<void>;
     await act(async () => {
@@ -261,7 +262,7 @@ test.each(['actor', 'property', 'revision'])(
     expect(hook.client.getQueryState(key)?.isInvalidated).toBe(true);
     expect(
       hook.client.getQueryData(
-        hierarchyKeys.room(oldActor, propertyId, room.id),
+        propertyKeys.room(oldActor, propertyId, room.id),
       ),
     ).toBeUndefined();
     expect(hook.close).not.toHaveBeenCalled();
@@ -314,7 +315,7 @@ test('failed active refreshes emit one committed warning without individual read
   const hook = mount();
   fill(hook);
   const keys = [
-    hierarchyKeys.rooms(scope.actor, propertyId, {}),
+    propertyKeys.rooms(scope.actor, propertyId, {}),
     auditKeys.events(scope.actor, propertyId, {}, 'run'),
   ];
   const observers = keys.map((queryKey) => {

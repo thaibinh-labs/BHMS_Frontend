@@ -2,8 +2,8 @@ import { QueryClient } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 
 import { getPropertyAccess } from '@/features/access/authority-reads';
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import { translate } from '@/lib/i18n/instance';
-import { hierarchyKeys } from '@/lib/query-keys';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import {
   fixtureIds,
@@ -33,7 +33,7 @@ test('wrong Property access never replaces a valid cached document or exposes th
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
-  const queryKey = hierarchyKeys.access(actor, propertyId);
+  const queryKey = propertyKeys.access(actor, propertyId);
   client.setQueryData(queryKey, access);
 
   try {

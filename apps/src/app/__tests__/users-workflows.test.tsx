@@ -8,6 +8,7 @@ import UsersRoute from '@/app/routes/app/users';
 import LoginRoute from '@/app/routes/auth/login';
 import { Notifications, useNotifications } from '@/components/ui/notifications';
 import { ProtectedRoute } from '@/lib/auth';
+import { queryDescriptor } from '@/lib/query-keys';
 import { createAppQueryClient } from '@/lib/react-query';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import { createHttpSessionPort } from '@/lib/session/http-session-port';
@@ -145,7 +146,7 @@ test('background detail refetch preserves draft/revision; stale submit is not re
   mockAccess[manager].accessVersion = crypto.randomUUID();
   await act(() =>
     client.invalidateQueries({
-      predicate: (query) => query.queryKey.includes('user-account'),
+      predicate: (query) => queryDescriptor(query)?.resource === 'account',
     }),
   );
   expect(name).toHaveValue('Retained draft');
@@ -765,7 +766,7 @@ test('failed role loading focuses an available status target and can recover wit
   );
   await act(() =>
     client.invalidateQueries({
-      predicate: (query) => query.queryKey.includes('roles'),
+      predicate: (query) => queryDescriptor(query)?.resource === 'roles',
     }),
   );
   await screen.findByRole('button', { name: 'Tải lại vai trò' });

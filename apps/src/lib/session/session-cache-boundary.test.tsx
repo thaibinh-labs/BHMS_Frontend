@@ -1,13 +1,30 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { clearOperationalFilters } from '@/components/data-display/operational-filters';
-import { auditKeys } from '@/lib/query-keys';
+import { actorQueryKey, type QueryActor } from '@/lib/query-keys';
 import { view, screen, userEvent, waitFor } from '@/testing/test-utils';
 
 import { fixtureActors } from './fixture-actors';
 import { SessionCacheBoundary } from './session-cache-boundary';
 import type { CurrentActor, SessionPort } from './session-contract';
 import { SessionProvider, useSession } from './session-provider';
+
+// lib cannot import feature factories; these mirror the Audit descriptor shape.
+const auditKeys = {
+  filterOptions: (actor: QueryActor, propertyId: string | null) =>
+    actorQueryKey(actor, {
+      module: 'audit',
+      resource: 'filter-options',
+      propertyId,
+    }),
+  detail: (actor: QueryActor, propertyId: string | null, eventId: string) =>
+    actorQueryKey(actor, {
+      module: 'audit',
+      resource: 'detail',
+      propertyId,
+      eventId,
+    }),
+};
 
 let unmountCurrent: (() => void) | undefined;
 

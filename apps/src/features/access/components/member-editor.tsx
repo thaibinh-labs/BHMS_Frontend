@@ -17,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { accessMemberQuery } from '@/features/access/api/access-keys';
 import { uuidSchema } from '@/lib/api-contracts';
 import { createApiError, type ApiError } from '@/lib/api-error';
 import {
@@ -28,7 +29,6 @@ import {
   localizedResolver,
   useLocalizedFormErrors,
 } from '@/lib/i18n/validation';
-import { accessMemberQuery } from '@/lib/query-keys';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 import { accessApi } from '../api/access';

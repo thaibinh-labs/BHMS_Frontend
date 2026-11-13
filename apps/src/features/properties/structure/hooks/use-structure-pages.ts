@@ -2,12 +2,12 @@ import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 
 import { getBuildings } from '@/features/properties/api/building-queries';
 import { getFloors } from '@/features/properties/api/floor-queries';
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import type { RoomListInput } from '@/features/properties/api/room-contracts';
 import { roomsApi } from '@/features/properties/api/room-queries';
 import type { HierarchyListInput } from '@/lib/api-contracts';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
-import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 type Page<T> = {
@@ -109,7 +109,7 @@ export const useStructureRooms = (propertyId: string, input: RoomListInput) => {
   const scoped = { ...input, ...window };
 
   return useStructurePages(
-    hierarchyKeys.structureRooms(actor, propertyId, scoped),
+    propertyKeys.structureRooms(actor, propertyId, scoped),
     window.page,
     (page, signal) => roomsApi.list(propertyId, { ...scoped, page }, signal),
     context.can('property.read') && context.property?.id === propertyId,
@@ -126,7 +126,7 @@ export const useStructureBuildings = (
   const scoped = { ...input, ...structureWindow(input) };
 
   return useStructurePages(
-    hierarchyKeys.structureBuildings(actor, propertyId, scoped),
+    propertyKeys.structureBuildings(actor, propertyId, scoped),
     scoped.page,
     (page, signal) => getBuildings(propertyId, { ...scoped, page }, signal),
     enabled,
@@ -144,7 +144,7 @@ export const useStructureFloors = (
   const scoped = { ...input, ...structureWindow(input) };
 
   return useStructurePages(
-    hierarchyKeys.structureFloors(actor, propertyId, buildingId, scoped),
+    propertyKeys.structureFloors(actor, propertyId, buildingId, scoped),
     scoped.page,
     (page, signal) =>
       getFloors(propertyId, buildingId, { ...scoped, page }, signal),

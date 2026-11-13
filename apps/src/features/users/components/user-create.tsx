@@ -6,10 +6,12 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { FormActionBar, PageShell } from '@/components/layouts';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { getOnboardingRoles } from '@/features/access/onboarding';
+import {
+  getOnboardingRoles,
+  onboardingRolesKey,
+} from '@/features/access/onboarding';
 import { focusInvalidField } from '@/lib/form-feedback';
 import { useTranslate } from '@/lib/i18n/instance';
-import { accessKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
@@ -43,8 +45,8 @@ export const UserCreate = () => {
   const roles = useQueries({
     queries: draft.assignments.map((row) => ({
       queryKey: row.propertyId
-        ? accessKeys.roles(actor, row.propertyId)
-        : [...accessKeys.roles(actor, ''), row.draftId],
+        ? onboardingRolesKey(actor, row.propertyId)
+        : [...onboardingRolesKey(actor, ''), row.draftId],
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         getOnboardingRoles(row.propertyId, signal),
       enabled: Boolean(row.propertyId) && !draft.owner,

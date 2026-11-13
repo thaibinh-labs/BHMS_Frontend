@@ -3,6 +3,7 @@ import * as React from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
+import { accessKeys } from '@/features/access/api/access-keys';
 import { uuidSchema } from '@/lib/api-contracts';
 import { createApiError, type ApiError } from '@/lib/api-error';
 import { useRHFFormChanges } from '@/lib/form-changes';
@@ -15,7 +16,6 @@ import {
   localizedResolver,
   useLocalizedFormErrors,
 } from '@/lib/i18n/validation';
-import { accessKeys } from '@/lib/query-keys';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 import { accessApi } from '../api/access';

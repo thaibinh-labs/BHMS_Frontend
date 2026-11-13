@@ -5,13 +5,16 @@ import {
   normalizeFeedbackError,
   notifyApiError,
 } from '@/components/ui/notifications';
-import { getOnboardingRoles } from '@/features/access/onboarding';
+import {
+  getOnboardingRoles,
+  onboardingRolesKey,
+} from '@/features/access/onboarding';
 import type { AccessRole } from '@/features/access/onboarding-contracts';
 import type { ApiError } from '@/lib/api-error';
 import { messageText } from '@/lib/i18n/controlled-errors';
 import { useTranslate } from '@/lib/i18n/instance';
 import { useOperationFeedback } from '@/lib/operation-feedback';
-import { accessKeys, actorRefreshPolicy } from '@/lib/query-keys';
+import { actorRefreshPolicy } from '@/lib/query-keys';
 import {
   invalidateQueriesAndWait,
   withQueryFeedbackOwner,
@@ -129,7 +132,7 @@ export const useUserCreateCommand = () => {
         );
         lists.forEach((roles, index) =>
           client.setQueryData<AccessRole[]>(
-            accessKeys.roles(session.actor, assignments[index].propertyId),
+            onboardingRolesKey(session.actor, assignments[index].propertyId),
             roles,
           ),
         );

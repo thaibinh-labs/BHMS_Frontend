@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { auditEntry } from '@/config/audit-entry';
 import { getProperty } from '@/features/properties/api/properties';
 import type { Property } from '@/features/properties/api/property-contracts';
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import { propertyReturnHref } from '@/features/properties/navigation/property-return';
 import { PropertyDialog } from '@/features/properties/property/components/property-form';
 import { RoomWorkspace } from '@/features/properties/rooms/components/room-workspace';
@@ -30,7 +31,6 @@ import { createApiError } from '@/lib/api-error';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { parseRoomPreview } from '@/lib/property-workspace-search';
-import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 import { canCreateProperty } from '../../access-reads';
@@ -68,7 +68,7 @@ export const PropertyDetail = ({ id }: { id: string }) => {
 
   const retry = async () => {
     await client.fetchQuery({
-      queryKey: hierarchyKeys.property(actor, id),
+      queryKey: propertyKeys.property(actor, id),
       queryFn: ({ signal }) => getProperty(id, signal),
       staleTime: 0,
     });
@@ -96,7 +96,7 @@ export const PropertyDetail = ({ id }: { id: string }) => {
 
       if (allowed) {
         const current = await client.fetchQuery({
-          queryKey: hierarchyKeys.property(actor, id),
+          queryKey: propertyKeys.property(actor, id),
           queryFn: ({ signal }) => getProperty(id, signal),
           staleTime: 0,
         });

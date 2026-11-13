@@ -3,11 +3,11 @@ import * as React from 'react';
 
 import { buildingsApi } from '@/features/properties/api/building-queries';
 import { floorsApi } from '@/features/properties/api/floor-queries';
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import { useHierarchyLocationPages } from '@/features/properties/shared/hooks/use-hierarchy-location-pages';
 import { uuidSchema } from '@/lib/api-contracts';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
-import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 const useLocationOptions = (
@@ -127,13 +127,13 @@ export const useRoomLocations = (
   );
 
   const building = useQuery({
-    queryKey: hierarchyKeys.building(actor, propertyId, buildingId),
+    queryKey: propertyKeys.building(actor, propertyId, buildingId),
     queryFn: ({ signal }) =>
       buildingsApi.detail(propertyId, buildingId, signal),
     enabled: readable && validBuilding,
   });
   const floor = useQuery({
-    queryKey: hierarchyKeys.floor(
+    queryKey: propertyKeys.floor(
       actor,
       propertyId,
       buildingId,

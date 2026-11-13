@@ -15,6 +15,7 @@ import { auditEntry } from '@/config/audit-entry';
 import { auditHref } from '@/config/audit-navigation';
 import { UserAccessPanel } from '@/features/access/components/user-editor';
 import { usersApi, type UserAccount } from '@/features/users/api/users';
+import { usersKeys } from '@/features/users/api/users-keys';
 import { AccountPanel } from '@/features/users/components/account-panel';
 import {
   isUserTabNavigation,
@@ -22,7 +23,6 @@ import {
 } from '@/features/users/lib/user-navigation';
 import type { ApiError } from '@/lib/api-error';
 import { useTranslate } from '@/lib/i18n/instance';
-import { usersKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 import { usePreservedNavigation } from '@/lib/unsaved-changes';
 

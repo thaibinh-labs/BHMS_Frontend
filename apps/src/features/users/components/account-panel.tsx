@@ -5,10 +5,11 @@ import * as React from 'react';
 import { FormActionBar, PageSection } from '@/components/layouts';
 import { ApiErrorState } from '@/components/states';
 import { Button } from '@/components/ui/button';
+import { profileRefreshPolicy } from '@/features/users/api/users-keys';
 import { useFormChanges } from '@/lib/form-changes';
 import { useTranslate } from '@/lib/i18n/instance';
 import { useOperationFeedback } from '@/lib/operation-feedback';
-import { actorRefreshPolicy, profileRefreshPolicy } from '@/lib/query-keys';
+import { actorRefreshPolicy } from '@/lib/query-keys';
 import {
   invalidateQueriesAndWait,
   withQueryFeedbackOwner,

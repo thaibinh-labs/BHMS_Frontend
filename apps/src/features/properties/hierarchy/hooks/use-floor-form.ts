@@ -11,6 +11,7 @@ import {
   type Floor,
 } from '@/features/properties/api/hierarchy-contracts';
 import { getProperty } from '@/features/properties/api/properties';
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import {
   buildingHref,
   floorHref,
@@ -20,7 +21,6 @@ import { useHierarchyDraft } from '@/features/properties/shared/hooks/use-hierar
 import { usePropertyCommand } from '@/features/properties/shared/hooks/use-property-command';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
-import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
@@ -54,7 +54,7 @@ export const useFloorForm = ({
   const guard = useOptionalUnsavedChanges();
 
   const parentQuery = useQuery({
-    queryKey: hierarchyKeys.building(actor, propertyId, buildingId),
+    queryKey: propertyKeys.building(actor, propertyId, buildingId),
     queryFn: ({ signal }) =>
       buildingsApi.detail(propertyId, buildingId, signal),
     enabled: context.can('property.read'),
@@ -110,7 +110,7 @@ export const useFloorForm = ({
     context.can('property.manage') &&
     (!snapshot ||
       client.getQueryState(
-        hierarchyKeys.floor(actor, propertyId, buildingId, snapshot.id),
+        propertyKeys.floor(actor, propertyId, buildingId, snapshot.id),
       )?.status !== 'error') &&
     !parentQuery.isError &&
     Boolean(parentQuery.data) &&
@@ -119,7 +119,7 @@ export const useFloorForm = ({
         parentQuery.data?.status === 'active'));
   const latest = snapshot
     ? client.getQueryData<Floor>(
-        hierarchyKeys.floor(actor, propertyId, buildingId, snapshot.id),
+        propertyKeys.floor(actor, propertyId, buildingId, snapshot.id),
       )
     : undefined;
   const stale = Boolean(
@@ -192,10 +192,10 @@ export const useFloorForm = ({
 
     const result = await command.run(async () => {
       const parent = await getProperty(propertyId);
-      client.setQueryData(hierarchyKeys.property(actor, propertyId), parent);
+      client.setQueryData(propertyKeys.property(actor, propertyId), parent);
       const building = await buildingsApi.detail(propertyId, buildingId);
       client.setQueryData(
-        hierarchyKeys.building(actor, propertyId, buildingId),
+        propertyKeys.building(actor, propertyId, buildingId),
         building,
       );
       if (
@@ -231,7 +231,7 @@ export const useFloorForm = ({
     });
     if (!result) return;
     client.setQueryData(
-      hierarchyKeys.floor(actor, propertyId, buildingId, result.id),
+      propertyKeys.floor(actor, propertyId, buildingId, result.id),
       result,
     );
     acceptCommitted(result, mode === 'create');
@@ -265,7 +265,7 @@ export const useFloorForm = ({
     try {
       const read = await floorsApi.detail(propertyId, buildingId, created.id);
       client.setQueryData(
-        hierarchyKeys.floor(actor, propertyId, buildingId, created.id),
+        propertyKeys.floor(actor, propertyId, buildingId, created.id),
         read,
       );
 

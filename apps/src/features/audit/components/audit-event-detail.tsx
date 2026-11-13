@@ -9,9 +9,9 @@ import { ApiErrorState, EmptyState, LoadingState } from '@/components/states';
 import { Card } from '@/components/ui/card';
 import { standaloneLinkDecoration } from '@/components/ui/link';
 import { auditHref } from '@/config/audit-navigation';
+import { auditKeys } from '@/features/audit/api/audit-keys';
 import type { ApiError } from '@/lib/api-error';
 import { useTranslate, useLanguage } from '@/lib/i18n/instance';
-import { auditKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 import { auditApi } from '../api/audit';

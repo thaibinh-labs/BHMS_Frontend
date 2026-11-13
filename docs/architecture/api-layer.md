@@ -51,9 +51,9 @@ Property access query. The default error scope and explicit `revalidate()` retai
 context-wide error reporting. Global Access editors freshly verify an active
 global actor; Property authority cannot grant global account administration.
 
-Use `lib/query-keys.ts` factories and named refresh policies. The global Users and
-Access directories share the `usersKeys.list` actor/revision/input identity;
-`accessKeys.users(actor, null, input)` delegates to that same factory. Scoped
+Use the feature key factories (`features/<name>/api/<name>-keys.ts`) and named
+refresh policies. The global Users and Access directories share one key:
+`usersKeys.list` is `accessKeys.users(actor, null, input)`. Scoped
 Property-member keys remain Access-owned and Property-specific. Ordinary profile/
 hierarchy edits target the acting actor/revision and affected resources/parents.
 Access, roles, account lifecycle, and onboarding retain conservative actor-wide

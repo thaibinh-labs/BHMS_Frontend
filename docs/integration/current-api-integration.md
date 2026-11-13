@@ -54,7 +54,7 @@ resource and nullable property objects. Current labels are explicitly read-time 
 references and actorAccessSnapshot remain evidence. The snapshot owns isRedacted; the previous
 root actor/isActorAccessRedacted and flat summary identity fields are removed. No older-response
 fallback or directory/cache name resolution is supported. Requests and cursor pagination remain
-unchanged. Event/detail query keys carry nested-v1 to isolate incompatible cached data.
+unchanged. The in-memory query cache does not survive the required reload.
 This is a coordinated breaking backend/frontend cutover requiring reload and joint rollback.
 See the [current backend contract](../../../BHMS_Backend/docs/integration/audit/audit-read-api-contract.md).
 Local acceptance and deployment are recorded separately.

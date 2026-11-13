@@ -10,6 +10,7 @@ import {
   type Building,
 } from '@/features/properties/api/hierarchy-contracts';
 import { getProperty } from '@/features/properties/api/properties';
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import {
   buildingHref,
   propertyHref,
@@ -19,7 +20,6 @@ import { useHierarchyDraft } from '@/features/properties/shared/hooks/use-hierar
 import { usePropertyCommand } from '@/features/properties/shared/hooks/use-property-command';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
-import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
@@ -85,12 +85,12 @@ export const useBuildingForm = ({
     context.can('property.manage') &&
     (!snapshot ||
       client.getQueryState(
-        hierarchyKeys.building(actor, propertyId, snapshot.id),
+        propertyKeys.building(actor, propertyId, snapshot.id),
       )?.status !== 'error') &&
     (!needsActive || context.property?.status === 'active');
   const latest = snapshot
     ? client.getQueryData<Building>(
-        hierarchyKeys.building(actor, propertyId, snapshot.id),
+        propertyKeys.building(actor, propertyId, snapshot.id),
       )
     : undefined;
   const stale = Boolean(
@@ -159,7 +159,7 @@ export const useBuildingForm = ({
 
     const result = await command.run(async () => {
       const parent = await getProperty(propertyId);
-      client.setQueryData(hierarchyKeys.property(actor, propertyId), parent);
+      client.setQueryData(propertyKeys.property(actor, propertyId), parent);
       if (needsActive && parent.status !== 'active')
         throw {
           kind: 'lifecycle-conflict',
@@ -184,7 +184,7 @@ export const useBuildingForm = ({
     });
     if (!result) return;
     client.setQueryData(
-      hierarchyKeys.building(actor, propertyId, result.id),
+      propertyKeys.building(actor, propertyId, result.id),
       result,
     );
     acceptCommitted(result, mode === 'create');

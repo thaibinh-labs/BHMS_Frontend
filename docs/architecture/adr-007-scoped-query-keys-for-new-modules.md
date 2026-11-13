@@ -1,6 +1,6 @@
 # ADR-007 — Scoped Query Keys for New Modules
 
-**Status:** Accepted
+**Status:** Superseded on 2026-11-14 by the descriptor key scheme (see Update)
 **Date:** 2026-11-07
 
 ## Context
@@ -22,3 +22,12 @@ Property from that slot for any domain it doesn't already know.
 - New modules join Property policies without a registry.
 - Existing keys and policies don't change.
 - Tokens never go in query keys.
+
+## Update (2026-11-14)
+
+Every module, existing and new, now uses one key shape:
+`['actor', actorId, revision, descriptor, ...params]`, where the descriptor is
+`{ module, resource, propertyId?, ...parentIds }` and each module owns its factory in
+`features/<name>/api/<name>-keys.ts`. `scopedQueryKey`, `queryResource` and `isAppQueryKey`
+are removed. `moduleRefreshPolicy(actor, module, propertyId?)` and `propertyQueryPolicy` read
+the descriptor, so new modules still join Property policies without a registry.

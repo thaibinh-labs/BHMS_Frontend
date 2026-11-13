@@ -1,6 +1,6 @@
+import { accessKeys } from '@/features/access/api/access-keys';
 import type { ListInput } from '@/lib/api-contracts';
 import { usePropertyContext } from '@/lib/property-context';
-import { accessKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 export const useAccessScope = () => {

@@ -7,6 +7,7 @@ import { PageContent, PageShell } from '@/components/layouts';
 import { EmptyState, QueryState } from '@/components/states';
 import { getProperties } from '@/features/properties/api/properties';
 import type { Property } from '@/features/properties/api/property-contracts';
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import { propertyHref } from '@/features/properties/navigation/property-links';
 import { PropertyCreateDialog } from '@/features/properties/property/components/property-form';
 import { HierarchyDetailLink } from '@/features/properties/shared/components/hierarchy-detail-presentation';
@@ -18,7 +19,6 @@ import {
 import { PropertyStatus } from '@/features/properties/shared/components/property-status';
 import { useHierarchyFilters } from '@/features/properties/shared/hooks/use-hierarchy-filters';
 import { useTranslate } from '@/lib/i18n/instance';
-import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 import { canCreateProperty } from '../../access-reads';
@@ -34,7 +34,7 @@ export const PropertyList = () => {
   const filters = useHierarchyFilters();
 
   const query = useQuery({
-    queryKey: hierarchyKeys.properties(actor, filters.input),
+    queryKey: propertyKeys.properties(actor, filters.input),
     queryFn: ({ signal }) => getProperties(filters.input, signal),
     enabled: Boolean(actor && filters.valid),
   });

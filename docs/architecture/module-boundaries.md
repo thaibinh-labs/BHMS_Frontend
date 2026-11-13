@@ -27,8 +27,8 @@ Do not export mutation adapters or an entire feature barrel through a collaborat
 interface. Additions require a concrete workflow need and boundary-check coverage.
 Properties cannot import Access. Users must not import Access implementation files.
 The Users list and global Access list call the same `listGlobalUsers` A01
-adapter through the narrow Access directory interface. `usersKeys.list` and
-`accessKeys.users(actor, null, input)` produce one actor/input cache identity.
+adapter and `userDirectoryKey` through the narrow Access directory interface, so
+`usersKeys.list` and `accessKeys.users(actor, null, input)` are one cache identity.
 Property-member reads continue through the Access-owned adapter and retain
 Property-scoped keys.
 
@@ -123,10 +123,11 @@ and reject contradictory scope. Return helpers preserve immediate-parent filters
 
 ## Authority and cache ownership
 
-Shared `lib/query-keys.ts` owns readonly actor tuples, typed Users/Access/hierarchy
-read factories, key validation and named resource matching. Consumers must not
-decode tuple offsets or construct variadic Access keys. Header options retain their
-dedicated factory. Query keys contain read inputs and identities, never credentials.
+Shared `lib/query-keys.ts` owns the key shape `['actor', actorId, revision,
+descriptor, ...params]`, descriptor decoding and actor/revision/Property policies.
+Each feature owns its factory and resource policies in `api/<name>-keys.ts`; the
+descriptor names module, resource and parents, so consumers never decode tuple offsets.
+Properties exposes `propertyKeys` to Access through `access-reads.ts`. Query keys contain read inputs and identities, never credentials.
 Ordinary profile/hierarchy refresh policies match actor, revision, and affected
 resources/parents. Access, onboarding, and account lifecycle retain conservative
 actor-wide refresh. Old actor/revision reads are cancelled/removed; revisions are
