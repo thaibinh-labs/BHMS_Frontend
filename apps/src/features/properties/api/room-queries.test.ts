@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 import { expect, test } from 'vitest';
 
 import { api } from '@/lib/api-client';
+import { translate } from '@/lib/i18n/instance';
 import { propertyQueryPolicy, hierarchyKeys } from '@/lib/query-keys';
 import { server } from '@/testing/mocks/server';
 
@@ -266,7 +267,7 @@ test.each([
         kind: 'unexpected',
         status: null,
         code: 'invalid_response',
-        title: 'Invalid response data',
+        title: translate('common:invalidResponseData'),
         fieldErrors: {},
       });
   },

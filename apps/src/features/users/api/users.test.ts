@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 
 import { accessApi } from '@/features/access/api/access';
+import { translate } from '@/lib/i18n/instance';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import { createHttpSessionPort } from '@/lib/session/http-session-port';
 import { tokenStore } from '@/lib/session/token-store';
@@ -104,7 +105,7 @@ test('global directory rejects malformed account-list responses safely', async (
     kind: 'unexpected',
     status: null,
     code: 'invalid_response',
-    title: 'Invalid response data',
+    title: translate('common:invalidResponseData'),
     fieldErrors: {},
   });
 });

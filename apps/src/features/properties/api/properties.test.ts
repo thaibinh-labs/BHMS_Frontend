@@ -2,6 +2,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 
 import { getPropertyAccess } from '@/features/access/authority-reads';
+import { translate } from '@/lib/i18n/instance';
 import { hierarchyKeys } from '@/lib/query-keys';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import {
@@ -46,7 +47,7 @@ test('wrong Property access never replaces a valid cached document or exposes th
       kind: 'unexpected',
       status: null,
       code: 'invalid_response',
-      title: 'Invalid response data',
+      title: translate('common:invalidResponseData'),
       fieldErrors: {},
     });
     expect(client.getQueryData(queryKey)).toEqual(access);
