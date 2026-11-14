@@ -73,6 +73,7 @@ for (const width of [320, 768, 1440]) {
       ).toBe(true);
     }
   });
+
   test(`root redirect and standalone 404 are usable at ${width}px`, async ({
     page,
   }, testInfo) => {

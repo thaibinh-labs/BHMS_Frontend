@@ -10,7 +10,7 @@ repository root. Their `:app` and `:tooling` scripts can be run individually fro
 `apps` during development. Use [the testing guide](testing.md) for the complete
 local, mock-browser, Storybook and CI commands.
 
-[ESLint](../../apps/.eslintrc.cjs) enforces production dependency boundaries,
+[ESLint](../../apps/eslint.config.cjs) enforces production dependency boundaries,
 resolution, cycles, naming and formatting. React Testing Library/Vitest rules apply
 to source tests and helpers; Playwright rules apply to E2E sources through their
 local configuration. Maintained configuration, scripts and generator implementation

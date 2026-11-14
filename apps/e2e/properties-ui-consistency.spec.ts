@@ -77,6 +77,7 @@ const layouts = {
 
 for (const width of [375, 768, 1440] as const) {
   const layout = layouts[width];
+
   test(`Properties controls, breadcrumbs and nonmodal actions at ${width}px`, async ({
     page,
   }, testInfo) => {

@@ -40,6 +40,7 @@ test('app Close supports pointer dismissal while hovered at 375px', async ({
 
 for (const action of ['Enter', 'Space']) {
   const width = 1280;
+
   test(`app Close supports ${action} at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     const toast = await loginFailure(page);

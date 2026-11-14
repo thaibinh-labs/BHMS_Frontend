@@ -20,9 +20,10 @@ const withTemporaryWorkspace = async (run) => {
     // Reproduce source configuration, including path-sensitive boundary rules.
     for (const filename of [
       'package.json',
-      '.eslintrc.cjs',
+      'eslint.config.cjs',
       'architecture-boundaries.cjs',
       '.prettierrc',
+      'tailwind.config.cjs',
       'tsconfig.json',
     ])
       fs.copyFileSync(path.join(appRoot, filename), path.join(root, filename));
@@ -108,8 +109,7 @@ const check = async () => {
 
     const eslint = new ESLint({
       cwd: root,
-      overrideConfigFile: path.join(root, '.eslintrc.cjs'),
-      resolvePluginsRelativeTo: appRoot,
+      overrideConfigFile: path.join(root, 'eslint.config.cjs'),
       ignore: false,
     });
     const config = await eslint.calculateConfigForFile(files[1]);

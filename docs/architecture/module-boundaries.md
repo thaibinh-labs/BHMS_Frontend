@@ -63,7 +63,7 @@ yarn test:ci
 
 [`architecture-boundaries.cjs`](../../apps/architecture-boundaries.cjs) generates
 closed-by-default feature-pair zones from the current feature directories.
-[`ESLint`](../../apps/.eslintrc.cjs) applies them during normal lint and retains
+[`ESLint`](../../apps/eslint.config.cjs) applies them during normal lint and retains
 cycle detection. The separate Node check exercises both rejected and legal imports;
 it is deliberately named `.check.cjs` to avoid Vitest collection. CI runs the
 boundary check explicitly after lint.
