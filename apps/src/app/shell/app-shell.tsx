@@ -184,16 +184,22 @@ export const AppShell = ({
               <DropdownMenuTrigger asChild>
                 <Button
                   ref={accountTriggerRef}
-                  aria-label={t('app:accountValue', {
-                    v0: actor?.displayName ?? t('common:account'),
-                  })}
                   className="min-w-0 max-w-48 md:max-w-56 [&>span]:flex [&>span]:min-w-0 [&>span]:items-center [&>span]:gap-2"
                   variant="ghost"
                 >
+                  {/* Name from content, not aria-label, so the visible name stays part of it (WCAG 2.5.3). */}
+                  <span className="sr-only">
+                    {t('app:accountValue', {
+                      v0: actor?.displayName ?? t('common:account'),
+                    })}
+                  </span>
                   <Avatar aria-hidden="true">
                     <AvatarFallback>{actorInitials}</AvatarFallback>
                   </Avatar>
-                  <span className="hidden truncate md:inline">
+                  <span
+                    aria-hidden="true"
+                    className="hidden truncate md:inline"
+                  >
                     {actor?.displayName ?? t('common:account')}
                   </span>
                   <ChevronDown className="hidden size-4 shrink-0 md:block" />

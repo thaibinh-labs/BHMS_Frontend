@@ -26,6 +26,8 @@ Mock-based passes never count as backend evidence; record live runs separately.
   path the UI exposes (invalid/no-op, conflict, unknown outcome, authority change).
 - New layout-sensitive surface: a Playwright check at the widths the design requires.
   Tag `@smoke` only for a critical flow not already in the smoke set.
+- New screen: add its route to `e2e/accessibility.spec.ts`, which fails on
+  serious or critical axe violations.
 - Bug fix: a test at the lowest layer that reproduces it.
 
 ## What not to test
