@@ -103,7 +103,6 @@ export const AppShell = ({
       <div className="flex min-w-0 flex-1 flex-col bg-background">
         <header className="sticky top-0 z-shell flex h-header shrink-0 items-center gap-2 border-b border-border bg-background px-content sm:gap-3 lg:pl-2">
           <MobileNav />
-          <LanguageSelector compact />
           <Button
             aria-label={
               isSidebarCollapsed
@@ -165,6 +164,7 @@ export const AppShell = ({
             </Button>
           )}
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
+            <LanguageSelector compact />
             <div className="hidden items-center gap-1 sm:flex">
               <Button
                 aria-label={t('app:notificationsDemoUnavailable')}

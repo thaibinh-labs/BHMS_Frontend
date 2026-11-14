@@ -1,6 +1,5 @@
 import { Navigate, useSearchParams } from 'react-router';
 
-import { LanguageSelector } from '@/components/language-selector';
 import { AuthLayout } from '@/components/layouts/auth-layout';
 import { Spinner } from '@/components/ui/spinner';
 import {
@@ -43,7 +42,6 @@ const LoginRoute = () => {
 
   return (
     <AuthLayout title={t('common:signIn')}>
-      <LanguageSelector />
       <LoginForm />
     </AuthLayout>
   );

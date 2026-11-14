@@ -2,6 +2,11 @@ import { expect, smokeAt, test, type Page } from './mock-test';
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' });
 
+const chooseEnglish = async (page: Page) => {
+  await page.getByRole('button', { name: /^Ngôn ngữ/ }).click();
+  await page.getByRole('menuitemradio', { name: /English/ }).click();
+};
+
 const signIn = async (page: Page, path: string) => {
   await page.goto(path);
   await page.getByLabel('Email', { exact: true }).fill('owner@local');
@@ -27,12 +32,7 @@ for (const width of [375, 1440]) {
       await page
         .getByLabel('Xác nhận mật khẩu', { exact: true })
         .fill('Synthetic1!');
-      const language = page.getByRole('combobox', {
-        name: 'Ngôn ngữ',
-        exact: true,
-      });
-      await language.focus();
-      await language.selectOption('en');
+      await chooseEnglish(page);
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
       await expect(page.getByLabel('Login email', { exact: true })).toHaveValue(
         'draft@example.test',
@@ -44,7 +44,7 @@ for (const width of [375, 1440]) {
         page.getByLabel('Initial password', { exact: true }),
       ).toHaveValue('Synthetic1!');
       await expect(
-        page.getByRole('combobox', { name: 'Language', exact: true }),
+        page.getByRole('button', { name: 'Language: EN', exact: true }),
       ).toBeFocused();
       await expect(page).toHaveTitle(/Account setup/);
       await expect
@@ -57,8 +57,8 @@ for (const width of [375, 1440]) {
       // Explicit reload verifies preference persistence, not draft persistence across reloads.
       await page.reload();
       await expect(
-        page.getByRole('combobox', { name: 'Language', exact: true }),
-      ).toHaveValue('en');
+        page.getByRole('button', { name: /^Language:/ }),
+      ).toBeVisible();
     },
   );
 }
@@ -77,9 +77,7 @@ test('Audit detail return restores stable action focus after a language change',
   await expect(
     page.getByRole('region', { name: 'Chi tiết sự kiện' }),
   ).toBeVisible();
-  await page
-    .getByRole('combobox', { name: 'Ngôn ngữ', exact: true })
-    .selectOption('en');
+  await chooseEnglish(page);
   await expect(
     page.getByRole('region', { name: 'Event details' }),
   ).toBeVisible();
