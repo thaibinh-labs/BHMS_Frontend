@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { I18nextProvider } from 'react-i18next';
@@ -13,6 +14,17 @@ import {
 } from './controlled-errors';
 import { createAppI18n, useTranslate } from './instance';
 import { localizedResolver, useLocalizedFormErrors } from './validation';
+
+const chooseEnglish = async () => {
+  const user = userEvent.setup();
+  const trigger = screen.getByRole('button', { name: /^Ngôn ngữ/ });
+  await user.click(trigger);
+  await user.click(
+    await screen.findByRole('menuitemradio', { name: /English/ }),
+  );
+
+  return trigger;
+};
 
 const schema = z.object({ name: z.string().min(1), email: z.string().min(1) });
 
@@ -98,9 +110,7 @@ test('controlled feedback rewords without changing focus, drafts or server messa
   expect(
     await screen.findByText('Thông tin này là bắt buộc.'),
   ).toBeInTheDocument();
-  const selector = screen.getByRole('combobox', { name: 'Ngôn ngữ' });
-  selector.focus();
-  fireEvent.change(selector, { target: { value: 'en' } });
+  const selector = await chooseEnglish();
   expect(
     await screen.findByText('This information is required.'),
   ).toBeInTheDocument();
@@ -123,9 +133,7 @@ test('RHF rewords only existing client errors and preserves dirty values and ser
   expect(
     await screen.findByText('Thông tin này là bắt buộc.'),
   ).toBeInTheDocument();
-  fireEvent.change(screen.getByRole('combobox', { name: 'Ngôn ngữ' }), {
-    target: { value: 'en' },
-  });
+  await chooseEnglish();
   await screen.findByText('This information is required.');
   expect(screen.getByRole('textbox', { name: 'Email' })).toHaveValue(
     'edited@example.test',

@@ -1,6 +1,7 @@
 import * as React from 'react';
 
 import { BHMSLogo } from '@/components/brand/bhms-logo';
+import { LanguageSelector } from '@/components/language-selector';
 import { Head } from '@/components/seo';
 import { useTranslate } from '@/lib/i18n/instance';
 
@@ -40,8 +41,9 @@ export const AuthLayout = ({ children, title }: LayoutProps) => {
 
         <main
           aria-labelledby="login-heading"
-          className="flex w-full flex-col justify-center bg-background px-4 py-10 sm:px-8 lg:px-12"
+          className="relative flex w-full flex-col justify-center bg-background px-4 py-16 sm:px-8 lg:px-12"
         >
+          <LanguageSelector className="absolute right-4 top-4 sm:right-6 sm:top-6" />
           <div className="mx-auto mb-8 flex w-full max-w-md items-center lg:hidden">
             <BHMSLogo markClassName="size-8" />
           </div>
