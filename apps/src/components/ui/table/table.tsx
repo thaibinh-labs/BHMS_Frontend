@@ -100,7 +100,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      'h-control px-table-cell-x py-2 text-left align-middle text-xs font-semibold uppercase tracking-wide text-muted-foreground',
+      'h-control px-table-cell-x py-2 text-left align-middle text-metadata font-semibold uppercase tracking-wide text-muted-foreground',
       className,
     )}
     {...props}
@@ -131,7 +131,7 @@ const TableCaption = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <caption
     ref={ref}
-    className={cn('mt-4 text-sm text-muted-foreground', className)}
+    className={cn('mt-4 text-body text-muted-foreground', className)}
     {...props}
   />
 ));

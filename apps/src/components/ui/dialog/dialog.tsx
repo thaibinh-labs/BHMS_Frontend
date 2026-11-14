@@ -114,7 +114,7 @@ const DialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn('break-words text-sm text-muted-foreground', className)}
+    className={cn('break-words text-body text-muted-foreground', className)}
     {...props}
   />
 ));

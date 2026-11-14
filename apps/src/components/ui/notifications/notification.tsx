@@ -188,11 +188,14 @@ export const Notification = ({
           }
           aria-atomic="true"
         >
-          <p id={titleId} className="text-sm font-medium text-card-foreground">
+          <p
+            id={titleId}
+            className="text-body font-medium text-card-foreground"
+          >
             {title}
           </p>
           {message && (
-            <p className="mt-1 text-sm text-muted-foreground">{message}</p>
+            <p className="mt-1 text-body text-muted-foreground">{message}</p>
           )}
         </div>
         <button

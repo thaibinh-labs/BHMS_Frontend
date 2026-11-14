@@ -405,7 +405,7 @@ export const DateTimePicker = ({
                   }
                 >
                   {mode === 'years' && (
-                    <p className="col-span-3 text-center text-sm text-muted-foreground">
+                    <p className="col-span-3 text-center text-body text-muted-foreground">
                       {yearPage}–{yearPage + 11}
                     </p>
                   )}
@@ -464,7 +464,7 @@ export const DateTimePicker = ({
                       <span
                         key={day}
                         role="columnheader"
-                        className="py-2 text-center text-xs text-muted-foreground"
+                        className="py-2 text-center text-metadata text-muted-foreground"
                       >
                         {day}
                       </span>
@@ -497,7 +497,7 @@ export const DateTimePicker = ({
                               }
                               tabIndex={day === active.getUTCDate() ? 0 : -1}
                               className={cn(
-                                'flex min-h-11 w-full items-center justify-center rounded-control text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                                'flex min-h-11 w-full items-center justify-center rounded-control text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                                 chosen
                                   ? 'bg-primary text-primary-foreground hover:bg-primary-hover'
                                   : 'hover:bg-secondary',

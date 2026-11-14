@@ -49,7 +49,7 @@ export const InputField = React.forwardRef<
       <div
         className={`grid min-w-0 content-start gap-2${fullWidth ? ' sm:col-span-2' : ''}`}
       >
-        <label htmlFor={id} className="text-sm font-medium">
+        <label htmlFor={id} className="text-body font-medium">
           {label}
         </label>
         <div className="relative min-w-0">
@@ -69,7 +69,10 @@ export const InputField = React.forwardRef<
           )}
         </div>
         {description && (
-          <p id={`${id}-description`} className="text-sm text-muted-foreground">
+          <p
+            id={`${id}-description`}
+            className="text-body text-muted-foreground"
+          >
             {description}
           </p>
         )}
