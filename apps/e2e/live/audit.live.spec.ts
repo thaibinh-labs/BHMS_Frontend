@@ -187,7 +187,7 @@ test.describe('Authenticated Audit read acceptance', () => {
     await expect.poll(() => searches.length).toBe(2);
     expect([...searches[1].searchParams.keys()]).toEqual(['Cursor']);
     await page.getByRole('button', { name: 'Trước', exact: true }).click();
-    expect(searches.length).toBe(2);
+    expect(searches).toHaveLength(2);
     await page.getByRole('button', { name: 'Làm mới' }).click();
     await expect.poll(() => searches.length).toBe(3);
     expect(searches[2].searchParams.has('Cursor')).toBe(false);

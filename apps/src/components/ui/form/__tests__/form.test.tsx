@@ -125,7 +125,6 @@ test('FormActions keeps its submit label stable and shows the shared spinner whi
   expect(submit).toBeDisabled();
   expect(submit).toHaveTextContent('Save record');
   expect(screen.queryByText('Đang lưu…')).not.toBeInTheDocument();
-  // eslint-disable-next-line testing-library/no-node-access
   expect(submit.querySelector('svg.animate-spin')).not.toBeNull();
   expect(screen.getByRole('button', { name: 'Hủy' })).toBeDisabled();
 });

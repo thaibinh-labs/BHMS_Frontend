@@ -1,4 +1,3 @@
-/* eslint-disable jsx-a11y/label-has-associated-control */
 import { X } from 'lucide-react';
 import * as React from 'react';
 import { useSearchParams } from 'react-router';

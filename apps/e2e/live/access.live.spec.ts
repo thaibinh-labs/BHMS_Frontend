@@ -72,6 +72,7 @@ test.describe('Authenticated live I0–I2 journeys', () => {
     !ready,
     'Dedicated dataset and environment-supplied credentials are required.',
   );
+
   test('I0 Owner session and global user/role contracts', async ({ page }) => {
     await signIn(page, '/app/access?scope=all', 'OWNER');
     await expect(
@@ -85,6 +86,7 @@ test.describe('Authenticated live I0–I2 journeys', () => {
       page.getByRole('table', { name: 'Danh sách vai trò' }),
     ).toBeVisible();
   });
+
   test('I1 delegate discovery and explicit Property access', async ({
     page,
   }) => {
@@ -100,6 +102,7 @@ test.describe('Authenticated live I0–I2 journeys', () => {
       page.getByRole('table', { name: 'Danh sách thành viên' }),
     ).toBeVisible();
   });
+
   test('I2 delegated member write with loaded revision, followed by explicit restoration', async ({
     page,
     context,

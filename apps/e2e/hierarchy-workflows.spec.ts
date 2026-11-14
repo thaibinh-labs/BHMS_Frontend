@@ -251,6 +251,7 @@ test('read-only hierarchy has facts and navigation without commands', async ({
 
 test.describe('200 percent zoom-equivalent reflow', () => {
   test.use({ viewport: { width: 720, height: 500 }, deviceScaleFactor: 2 });
+
   test('hierarchy keyboard editing and discard remain accessible', async ({
     page,
   }, testInfo) => {
