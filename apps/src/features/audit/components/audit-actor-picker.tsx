@@ -9,6 +9,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
+import { auditKeys } from '@/features/audit/api/audit-keys';
 import { uuidSchema } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
 import {
@@ -17,7 +18,6 @@ import {
   type AuditActorFilters,
 } from '@/lib/audit-search';
 import { useTranslate } from '@/lib/i18n/instance';
-import { auditKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 import { auditApi } from '../api/audit';

@@ -6,7 +6,7 @@ import type {
   Building,
   Floor,
 } from '@/features/properties/api/hierarchy-contracts';
-import { hierarchyKeys } from '@/lib/query-keys';
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 /** Shared infinite-query shape for selectors and scope navigation. */
@@ -27,7 +27,7 @@ const useLocationPages = <T extends Building>(
   const { actor } = useSession();
 
   const query = useInfiniteQuery({
-    queryKey: hierarchyKeys.roomLocations(actor, propertyId, branch, {
+    queryKey: propertyKeys.roomLocations(actor, propertyId, branch, {
       search,
       pageSize: 50,
       ...(status ? { status } : {}),

@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import { roomPositionCache } from '@/features/properties/rooms/hooks/use-room-position';
 
 it('clears saved positions when the old session cache is removed outside the workspace', () => {
@@ -7,7 +8,11 @@ it('clears saved positions when the old session cache is removed outside the wor
   const cache = roomPositionCache(client);
   cache.owner = 'actor-a:revision-a';
   cache.positions.set('saved-list', { top: 250, left: 80 });
-  const key = ['actor', 'actor-a', 'revision-a', 'rooms', 'property', {}];
+  const key = propertyKeys.rooms(
+    { id: 'actor-a', accessVersion: 'revision-a' },
+    'property',
+    {},
+  );
   client.setQueryData(key, {});
   client.removeQueries({ queryKey: key });
   expect(cache.positions.size).toBe(0);
@@ -21,7 +26,11 @@ it('isolates query clients and ignores delayed removal of an earlier revision', 
   const cache = roomPositionCache(client);
   cache.owner = 'actor-a:revision-b';
   cache.positions.set('saved-list', { top: 250, left: 80 });
-  const key = ['actor', 'actor-a', 'revision-a', 'rooms', 'property', {}];
+  const key = propertyKeys.rooms(
+    { id: 'actor-a', accessVersion: 'revision-a' },
+    'property',
+    {},
+  );
   client.setQueryData(key, {});
   client.removeQueries({ queryKey: key });
   expect(cache.positions.size).toBe(1);

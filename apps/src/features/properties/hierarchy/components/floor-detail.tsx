@@ -10,6 +10,7 @@ import { notifyApiError } from '@/components/ui/notifications';
 import { auditEntry } from '@/config/audit-entry';
 import { buildingsApi } from '@/features/properties/api/building-queries';
 import { floorsApi } from '@/features/properties/api/floor-queries';
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import { FloorDialog } from '@/features/properties/hierarchy/components/floor-form';
 import {
   buildingHref,
@@ -25,7 +26,6 @@ import { ScopeWorkspaceLinks } from '@/features/properties/shared/components/sco
 import { createApiError } from '@/lib/api-error';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
-import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 export const FloorDetail = ({
@@ -47,13 +47,13 @@ export const FloorDetail = ({
   const [opening, setOpening] = React.useState(false);
 
   const parent = useQuery({
-    queryKey: hierarchyKeys.building(actor, propertyId, buildingId),
+    queryKey: propertyKeys.building(actor, propertyId, buildingId),
     queryFn: ({ signal }) =>
       buildingsApi.detail(propertyId, buildingId, signal),
     enabled: context.can('property.read'),
   });
   const query = useQuery({
-    queryKey: hierarchyKeys.floor(actor, propertyId, buildingId, id),
+    queryKey: propertyKeys.floor(actor, propertyId, buildingId, id),
     queryFn: ({ signal }) =>
       floorsApi.detail(propertyId, buildingId, id, signal),
     enabled:

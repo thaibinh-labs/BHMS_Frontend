@@ -151,7 +151,7 @@ const FormDescription = React.forwardRef<
     <p
       ref={ref}
       id={formDescriptionId}
-      className={cn('text-sm text-muted-foreground', className)}
+      className={cn('text-body text-muted-foreground', className)}
       {...props}
     />
   );
@@ -174,7 +174,7 @@ const FormMessage = React.forwardRef<
       role={body ? 'alert' : undefined}
       aria-hidden={body ? undefined : true}
       className={cn(
-        'min-h-5 text-sm font-medium text-destructive-text',
+        'min-h-5 text-body font-medium text-destructive-text',
         className,
       )}
       {...props}

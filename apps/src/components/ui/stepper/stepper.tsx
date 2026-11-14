@@ -459,7 +459,7 @@ function StepperIndicator({
   const { indicators } = useStepper();
 
   const base =
-    'relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-control text-sm font-medium transition-colors motion-reduce:transition-none';
+    'relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-control text-body font-medium transition-colors motion-reduce:transition-none';
 
   const defaultClasses = cn(
     'border-background bg-muted data-[state=completed]:bg-primary data-[state=completed]:text-primary-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground ring-offset-background group-data-[state=active]/step:ring-primary/30 group-data-[state=active]/step:ring-2 group-data-[state=active]/step:ring-offset-2',
@@ -523,7 +523,7 @@ function StepperTitle({
       {...props}
       data-slot="stepper-title"
       data-state={state}
-      className={cn('text-sm font-medium', className)}
+      className={cn('text-body font-medium', className)}
     >
       {children}
     </span>
@@ -542,7 +542,10 @@ function StepperDescription({
       {...props}
       data-slot="stepper-description"
       data-state={state}
-      className={cn('text-muted-foreground text-xs font-medium', className)}
+      className={cn(
+        'text-muted-foreground text-metadata font-medium',
+        className,
+      )}
     >
       {children}
     </div>

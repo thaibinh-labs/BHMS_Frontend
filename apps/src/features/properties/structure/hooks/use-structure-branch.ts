@@ -3,11 +3,11 @@ import * as React from 'react';
 
 import { floorsApi } from '@/features/properties/api/floor-queries';
 import type { Building } from '@/features/properties/api/hierarchy-contracts';
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import { useHierarchyFilters } from '@/features/properties/shared/hooks/use-hierarchy-filters';
 import { useStructureFloors } from '@/features/properties/structure/hooks/use-structure-pages';
 import { usePropertyContext } from '@/lib/property-context';
 import { floorFilterKeys } from '@/lib/property-workspace-search';
-import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 import type { Search } from '../structure-types';
@@ -36,7 +36,7 @@ export const useStructureBranch = (
   );
 
   const floor = useQuery({
-    queryKey: hierarchyKeys.floor(
+    queryKey: propertyKeys.floor(
       actor,
       building.propertyId,
       building.id,

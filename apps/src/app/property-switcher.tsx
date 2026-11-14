@@ -11,10 +11,10 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { getProperties } from '@/features/properties/api/properties';
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import { propertyRouteContext } from '@/features/properties/navigation/property-route-context';
 import { useTranslate } from '@/lib/i18n/instance';
 import { useOptionalPropertyContext } from '@/lib/property-context';
-import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 import { isUsersRoute } from './route-catalog';
@@ -36,7 +36,7 @@ export const PropertySwitcher = () => {
   const feedbackId = React.useId();
 
   const query = useQuery({
-    queryKey: hierarchyKeys.propertyOptions(actor),
+    queryKey: propertyKeys.propertyOptions(actor),
     queryFn: async ({ signal }) => {
       const first = await getProperties({ page: 1, pageSize: 100 }, signal);
       const items = [...first.items];

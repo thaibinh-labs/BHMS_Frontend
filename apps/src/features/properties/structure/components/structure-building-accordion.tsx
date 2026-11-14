@@ -7,11 +7,11 @@ import { QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { buildingsApi } from '@/features/properties/api/building-queries';
 import type { Building } from '@/features/properties/api/hierarchy-contracts';
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import { buildingHref } from '@/features/properties/navigation/property-links';
 import { PropertyStatus } from '@/features/properties/shared/components/property-status';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
-import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 import type { Create, Search } from '../structure-types';
@@ -46,7 +46,7 @@ export const StructureBuildingAccordion = ({
   );
 
   const building = useQuery({
-    queryKey: hierarchyKeys.building(actor, propertyId, id),
+    queryKey: propertyKeys.building(actor, propertyId, id),
     queryFn: ({ signal }) => buildingsApi.detail(propertyId, id, signal),
     enabled:
       expanded &&

@@ -2,6 +2,7 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { useLocation } from 'react-router';
 
+import { isStructureListKey } from '@/features/properties/api/property-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 type Saved = { top: number; focus?: string };
@@ -23,13 +24,7 @@ export const useStructurePosition = (ready: boolean) => {
     client.getQueryCache().subscribe((event) => {
       if (
         event.type === 'removed' &&
-        event.query.queryKey[0] === 'actor' &&
-        [
-          'rooms',
-          'structure-rooms',
-          'structure-buildings',
-          'structure-floors',
-        ].includes(String(event.query.queryKey[3])) &&
+        isStructureListKey(event.query) &&
         cache.owner === `${event.query.queryKey[1]}:${event.query.queryKey[2]}`
       )
         cache.entries.clear();

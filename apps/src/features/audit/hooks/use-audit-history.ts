@@ -5,9 +5,9 @@ import {
   auditLocationFilters,
   type AuditLocation,
 } from '@/config/audit-navigation';
+import { auditKeys } from '@/features/audit/api/audit-keys';
 import type { ApiError } from '@/lib/api-error';
 import { auditFieldErrors } from '@/lib/audit-search';
-import { auditKeys } from '@/lib/query-keys';
 import { retryTransientRead } from '@/lib/react-query';
 import { useSession } from '@/lib/session/session-provider';
 

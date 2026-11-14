@@ -21,7 +21,16 @@ const mergeClasses = extendTailwindMerge({
       h: [{ h: ['control', 'touch', 'table-row'] }],
       'max-w': [{ 'max-w': ['page'] }],
       'font-size': [
-        { text: ['page-title', 'section-title', 'body', 'label', 'table'] },
+        {
+          text: [
+            'page-title',
+            'section-title',
+            'body',
+            'label',
+            'table',
+            'metadata',
+          ],
+        },
       ],
     },
   },

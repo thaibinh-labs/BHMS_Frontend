@@ -11,11 +11,7 @@ const signIn = async (page: Page, path: string) => {
 
 // Serious and critical findings block a merge; minor ones are tracked in reviews.
 const blockingViolations = async (page: Page) => {
-  const { violations } = await new AxeBuilder({ page })
-    // The account button's avatar initials are decorative (aria-hidden); its name
-    // already contains the visible display name, so speech input still matches.
-    .disableRules(['label-content-name-mismatch'])
-    .analyze();
+  const { violations } = await new AxeBuilder({ page }).analyze();
 
   return violations
     .filter(({ impact }) => impact === 'serious' || impact === 'critical')
@@ -59,4 +55,15 @@ for (const { name, path, heading } of [
       expect(await blockingViolations(page)).toEqual([]);
     },
   );
+}
+
+// Full-suite coverage for the remaining released screens.
+for (const path of ['/app', '/app/access', '/app/audit?scope=all']) {
+  test(`${path} has no serious accessibility violations`, async ({ page }) => {
+    await signIn(page, path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+
+    expect(await blockingViolations(page)).toEqual([]);
+  });
 }

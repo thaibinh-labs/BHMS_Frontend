@@ -64,9 +64,9 @@ historical access. IDs are not used as authorization proofs.
 
 ## Compatibility and verification
 
-Audit detail cache keys use `neutral-v1`; list keys retain `nested-v1`. Key recognition and actor
-revision invalidation cover both isolation from old cached display responses and clearing legacy
-entries on authority changes. Missing reference metadata produces ID-only display; unknown/malformed
+The query cache is in memory only, so the required reload at cutover discards older cached
+responses; Audit keys carry no shape version. Actor revision invalidation clears Audit entries on
+authority changes. Missing reference metadata produces ID-only display; unknown/malformed
 values retain opaque fallback. API shapes for individual changes remain unchanged.
 
 Backend and frontend can roll out independently without data migration. Align both artifacts to

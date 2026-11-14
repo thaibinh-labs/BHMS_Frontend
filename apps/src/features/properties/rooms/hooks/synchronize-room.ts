@@ -1,9 +1,9 @@
 import { notify } from '@/components/ui/notifications';
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import { type RoomRead } from '@/features/properties/api/room-contracts';
 import { roomsApi } from '@/features/properties/api/room-queries';
 import { translate } from '@/lib/i18n/instance';
 import type { Translate } from '@/lib/i18n/resources';
-import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 import { useRoomCommand } from './use-room-command';
@@ -51,7 +51,7 @@ export const synchronizeRoom = async (
     return null;
   }
 
-  command.client.setQueryData(hierarchyKeys.room(actor, propertyId, id), read);
+  command.client.setQueryData(propertyKeys.room(actor, propertyId, id), read);
   accept(read);
 
   return read;

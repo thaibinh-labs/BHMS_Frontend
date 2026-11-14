@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import {
   roomCreateSchema,
   roomLifecycleSchema,
@@ -17,7 +18,6 @@ import { useHierarchyDraft } from '@/features/properties/shared/hooks/use-hierar
 import { useRoomLocations } from '@/features/properties/shared/hooks/use-room-locations';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
-import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
@@ -149,7 +149,7 @@ export const useRoomForm = ({
 
   const latest = snapshot
     ? command.client.getQueryData<RoomRead>(
-        hierarchyKeys.room(actor, propertyId, snapshot.id),
+        propertyKeys.room(actor, propertyId, snapshot.id),
       )
     : undefined;
   const stale = Boolean(

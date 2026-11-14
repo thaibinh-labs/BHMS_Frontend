@@ -2,6 +2,7 @@
 
 Use Node 24.16.0 and Yarn Classic 1.22.22. The runnable directory is `apps`;
 root scripts forward type/lint/build/test commands. See [setup](setup.md).
+For what each layer should test, see the [testing strategy](testing-strategy.md).
 
 ## Required local checks
 

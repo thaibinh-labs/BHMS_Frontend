@@ -13,12 +13,12 @@ import {
   PageShell,
   createPageAction,
 } from '@/components/layouts';
-import { EmptyState, QueryState } from '@/components/states';
+import { EmptyState, QueryList } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { AccessUser } from '@/features/access/user-directory';
+import { usersKeys } from '@/features/users/api/users-keys';
 import { useTranslate } from '@/lib/i18n/instance';
-import { usersKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 import { usersApi } from '../api/users';
@@ -125,37 +125,47 @@ export const UserList = () => {
           />
         }
       >
-        {validPage ? (
-          <QueryState
-            pending={query.isPending}
-            error={query.error}
-            retry={() => void query.refetch()}
-          />
-        ) : (
-          <EmptyState
-            title={t('common:invalidPage')}
-            description={t('users:goToTheFirstPageToContinueBrowsingAccounts')}
-          />
-        )}
-        {query.isFetching && !query.isPending && (
-          <p role="status" className="text-metadata text-muted-foreground">
-            {t('common:updatingList')}
-          </p>
-        )}
-        {validPage &&
-          query.data &&
-          !query.isError &&
-          query.data.items.length > 0 && (
+        <QueryList
+          query={query}
+          items={(data) => data.items}
+          invalid={
+            !validPage && (
+              <EmptyState
+                title={t('common:invalidPage')}
+                description={t(
+                  'users:goToTheFirstPageToContinueBrowsingAccounts',
+                )}
+              />
+            )
+          }
+          empty={
+            <EmptyState
+              title={
+                page > 1
+                  ? t('common:noDataOnThisPage')
+                  : search
+                    ? t('common:noMatchingAccounts')
+                    : t('common:noAccountsYet')
+              }
+              description={
+                search
+                  ? t('common:tryADifferentKeywordOrClearTheSearch')
+                  : t('common:noDataInThisScopeYet')
+              }
+            />
+          }
+        >
+          {(items, data) => (
             <DataTable
               label={t('users:accountList')}
-              data={query.data.items}
+              data={items}
               columns={columns}
               getRowId={(user) => user.id}
               pagination={{
                 page,
                 pageSize: 20,
-                totalRecords: query.data.totalCount,
-                totalPages: Math.max(1, Math.ceil(query.data.totalCount / 20)),
+                totalRecords: data.totalCount,
+                totalPages: Math.max(1, Math.ceil(data.totalCount / 20)),
               }}
               onPageChange={(next) =>
                 setParams((current) => {
@@ -173,25 +183,7 @@ export const UserList = () => {
               )}
             />
           )}
-        {validPage &&
-          query.data &&
-          !query.isError &&
-          query.data.items.length === 0 && (
-            <EmptyState
-              title={
-                page > 1
-                  ? t('common:noDataOnThisPage')
-                  : search
-                    ? t('common:noMatchingAccounts')
-                    : t('common:noAccountsYet')
-              }
-              description={
-                search
-                  ? t('common:tryADifferentKeywordOrClearTheSearch')
-                  : t('common:noDataInThisScopeYet')
-              }
-            />
-          )}
+        </QueryList>
         {(!validPage || (query.data?.items.length === 0 && page > 1)) && (
           <Button
             onClick={() =>

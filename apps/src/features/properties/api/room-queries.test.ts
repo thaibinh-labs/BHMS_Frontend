@@ -1,8 +1,10 @@
 import { http, HttpResponse } from 'msw';
 import { expect, test } from 'vitest';
 
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import { api } from '@/lib/api-client';
-import { propertyQueryPolicy, hierarchyKeys } from '@/lib/query-keys';
+import { translate } from '@/lib/i18n/instance';
+import { propertyQueryPolicy } from '@/lib/query-keys';
 import { server } from '@/testing/mocks/server';
 
 import type { RoomListInput } from './room-contracts';
@@ -88,7 +90,7 @@ test('all Room adapters use scoped routes, exact amounts and expected payloads',
 
 test('Room query keys participate in property cancellation and remain actor-scoped', () => {
   const actor = { id: 'actor', accessVersion: '1' };
-  const key = hierarchyKeys.rooms(actor, propertyId, { status: 'available' });
+  const key = propertyKeys.rooms(actor, propertyId, { status: 'available' });
   expect(propertyQueryPolicy(actor, propertyId)({ queryKey: key })).toBe(true);
   expect(
     propertyQueryPolicy(
@@ -142,8 +144,8 @@ test('serializes true and omits false using the same normalization as Room keys'
   ]);
   const actor = { id: 'a', accessVersion: '1' };
   expect(
-    hierarchyKeys.rooms(actor, propertyId, { independentOnly: false }),
-  ).toStrictEqual(hierarchyKeys.rooms(actor, propertyId, {}));
+    propertyKeys.rooms(actor, propertyId, { independentOnly: false }),
+  ).toStrictEqual(propertyKeys.rooms(actor, propertyId, {}));
 });
 
 test.each([
@@ -266,7 +268,7 @@ test.each([
         kind: 'unexpected',
         status: null,
         code: 'invalid_response',
-        title: 'Invalid response data',
+        title: translate('common:invalidResponseData'),
         fieldErrors: {},
       });
   },

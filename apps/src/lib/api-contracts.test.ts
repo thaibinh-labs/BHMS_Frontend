@@ -6,6 +6,7 @@ import {
   roleSchema,
 } from '@/features/access/api/access-contracts';
 import { propertyPageSchema } from '@/features/properties/api/property-contracts';
+import { translate } from '@/lib/i18n/instance';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import {
   fixtureIds,
@@ -61,7 +62,7 @@ test('invalid response errors contain no private response body', () => {
       kind: 'unexpected',
       status: null,
       code: 'invalid_response',
-      title: 'Invalid response data',
+      title: translate('common:invalidResponseData'),
       fieldErrors: {},
     });
   }

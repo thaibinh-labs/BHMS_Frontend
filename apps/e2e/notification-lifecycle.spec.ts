@@ -1,9 +1,6 @@
-/* eslint-disable playwright/no-wait-for-timeout -- Deliberately cross lifetime deadlines to verify paused and reduced-motion states. */
+// Lifetime, pause and reduced-motion timing are covered with fake timers in
+// notification-lifetime.test.tsx; these checks keep real-browser dismissal only.
 import { expect, test, type Page } from './mock-test';
-import {
-  expectContinuousProgress,
-  progressScale,
-} from './notification-lifecycle.helpers';
 
 const loginFailure = async (page: Page) => {
   await page.route('**/api/v1/users/login', (route) =>
@@ -23,34 +20,6 @@ const loginFailure = async (page: Page) => {
 
   return toast;
 };
-
-test('app progress starts before interaction, pauses on hover, and resumes to expiry', async ({
-  page,
-}) => {
-  const toast = await loginFailure(page);
-  const line = toast.locator('[data-notification-progress]');
-  await expectContinuousProgress(line);
-  await toast.hover();
-  const paused = await progressScale(line);
-  // Wait beyond the complete lifetime to prove this is a pause, not a reset.
-  await page.waitForTimeout(3100);
-  await expect(toast).toBeVisible();
-  expect(await progressScale(line)).toBe(paused);
-  await page.getByLabel('Email', { exact: true }).hover();
-  await expect(toast).toHaveCount(0, { timeout: 3500 });
-});
-
-test('reduced motion keeps the sweep and expires without hover', async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  const toast = await loginFailure(page);
-  const line = toast.locator('[data-notification-progress]');
-  const initial = await progressScale(line);
-  await page.waitForTimeout(500);
-  expect(await progressScale(line)).toBeLessThan(initial);
-  await expect(toast).toHaveCount(0, { timeout: 3100 });
-});
 
 test('app Close supports pointer dismissal while hovered at 375px', async ({
   page,
@@ -79,7 +48,6 @@ for (const action of ['Enter', 'Space']) {
     expect(bounds?.width).toBeGreaterThanOrEqual(44);
     expect(bounds?.height).toBeGreaterThanOrEqual(44);
     await close.focus();
-    await page.waitForTimeout(3100);
     await expect(close).toBeFocused();
     await close.press(action);
     await expect(toast).toHaveCount(0);

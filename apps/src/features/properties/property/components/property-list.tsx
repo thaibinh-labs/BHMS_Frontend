@@ -4,9 +4,10 @@ import { useLocation } from 'react-router';
 
 import { DataTable, TablePrimaryLink } from '@/components/data-display';
 import { PageContent, PageShell } from '@/components/layouts';
-import { EmptyState, QueryState } from '@/components/states';
+import { EmptyState, QueryList } from '@/components/states';
 import { getProperties } from '@/features/properties/api/properties';
 import type { Property } from '@/features/properties/api/property-contracts';
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import { propertyHref } from '@/features/properties/navigation/property-links';
 import { PropertyCreateDialog } from '@/features/properties/property/components/property-form';
 import { HierarchyDetailLink } from '@/features/properties/shared/components/hierarchy-detail-presentation';
@@ -18,7 +19,6 @@ import {
 import { PropertyStatus } from '@/features/properties/shared/components/property-status';
 import { useHierarchyFilters } from '@/features/properties/shared/hooks/use-hierarchy-filters';
 import { useTranslate } from '@/lib/i18n/instance';
-import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 import { canCreateProperty } from '../../access-reads';
@@ -34,7 +34,7 @@ export const PropertyList = () => {
   const filters = useHierarchyFilters();
 
   const query = useQuery({
-    queryKey: hierarchyKeys.properties(actor, filters.input),
+    queryKey: propertyKeys.properties(actor, filters.input),
     queryFn: ({ signal }) => getProperties(filters.input, signal),
     enabled: Boolean(actor && filters.valid),
   });
@@ -73,28 +73,42 @@ export const PropertyList = () => {
           <HierarchyFilters filters={filters} label={t('common:property2')} />
         }
       >
-        {!filters.valid ? (
-          <EmptyState
-            title={t('properties:invalidFilters')}
-            description={t('properties:clearFiltersToReturnToThePropertyList')}
-          />
-        ) : (
-          <QueryState
-            pending={query.isPending}
-            error={query.error}
-            retry={() => void query.refetch()}
-          />
-        )}
-        {query.isFetching && !query.isPending && (
-          <p role="status">{t('common:updatingList')}</p>
-        )}
-        {filters.valid &&
-          query.data &&
-          !query.isError &&
-          (query.data.items.length ? (
+        <QueryList
+          query={query}
+          items={(data) => data.items}
+          invalid={
+            !filters.valid && (
+              <EmptyState
+                title={t('properties:invalidFilters')}
+                description={t(
+                  'properties:clearFiltersToReturnToThePropertyList',
+                )}
+              />
+            )
+          }
+          empty={
+            <EmptyState
+              title={
+                filters.input.page > 1
+                  ? t('common:noDataOnThisPage')
+                  : filters.input.search || filters.input.status
+                    ? t('properties:noMatchingProperties')
+                    : t('common:noPropertiesYet')
+              }
+              description={
+                filters.input.page > 1
+                  ? t('properties:goToTheFirstPageOrClearFiltersToContinue')
+                  : t(
+                      'properties:onlyPropertiesWithinYourAccessScopeAreDisplayed',
+                    )
+              }
+            />
+          }
+        >
+          {(items, data) => (
             <DataTable<Property>
               label={t('properties:propertyList')}
-              data={query.data.items}
+              data={items}
               getRowId={(item) => item.id}
               rowActions={(item) => (
                 <HierarchyDetailLink
@@ -135,32 +149,16 @@ export const PropertyList = () => {
               pagination={{
                 page: filters.input.page,
                 pageSize: filters.input.pageSize,
-                totalRecords: query.data.totalCount,
+                totalRecords: data.totalCount,
                 totalPages: Math.max(
                   1,
-                  Math.ceil(query.data.totalCount / filters.input.pageSize),
+                  Math.ceil(data.totalCount / filters.input.pageSize),
                 ),
               }}
               onPageChange={(page) => filters.update('page', String(page))}
             />
-          ) : (
-            <EmptyState
-              title={
-                filters.input.page > 1
-                  ? t('common:noDataOnThisPage')
-                  : filters.input.search || filters.input.status
-                    ? t('properties:noMatchingProperties')
-                    : t('common:noPropertiesYet')
-              }
-              description={
-                filters.input.page > 1
-                  ? t('properties:goToTheFirstPageOrClearFiltersToContinue')
-                  : t(
-                      'properties:onlyPropertiesWithinYourAccessScopeAreDisplayed',
-                    )
-              }
-            />
-          ))}
+          )}
+        </QueryList>
       </PageContent>
       {creating && (
         <PropertyCreateDialog

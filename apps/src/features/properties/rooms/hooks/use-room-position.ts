@@ -2,6 +2,7 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { useLocation, useNavigationType } from 'react-router';
 
+import { isRoomListKey } from '@/features/properties/api/property-keys';
 import { roomBackgroundSearch } from '@/features/properties/navigation/room-workspace-transitions';
 import { useSession } from '@/lib/session/session-provider';
 
@@ -22,8 +23,7 @@ export const roomPositionCache = (client: QueryClient) => {
 
       if (
         event.type === 'removed' &&
-        key[0] === 'actor' &&
-        key[3] === 'rooms' &&
+        isRoomListKey(event.query) &&
         created.owner === `${key[1]}:${key[2]}`
       ) {
         created.positions.clear();

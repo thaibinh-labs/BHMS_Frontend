@@ -12,9 +12,9 @@ import {
   SelectValue,
   SELECT_EMPTY_VALUE,
 } from '@/components/ui/select';
+import { accessKeys } from '@/features/access/api/access-keys';
 import { uuidSchema } from '@/lib/api-contracts';
 import { useTranslate } from '@/lib/i18n/instance';
-import { accessKeys } from '@/lib/query-keys';
 
 import { accessApi } from '../api/access';
 import type { Capability, UserAccessWrite } from '../api/access-contracts';

@@ -1,11 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import type { RoomRead } from '@/features/properties/api/room-contracts';
 import { roomsApi } from '@/features/properties/api/room-queries';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
-import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 export const useRoomEditorEntry = (propertyId: string, id: string) => {
@@ -58,7 +58,7 @@ export const useRoomEditorEntry = (propertyId: string, id: string) => {
       )
         return;
       const fresh = await client.fetchQuery({
-        queryKey: hierarchyKeys.room(access.actor, propertyId, id),
+        queryKey: propertyKeys.room(access.actor, propertyId, id),
         queryFn: ({ signal }) => roomsApi.detail(propertyId, id, signal),
         staleTime: 0,
       });

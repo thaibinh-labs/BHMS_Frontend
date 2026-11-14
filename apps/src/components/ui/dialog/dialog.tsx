@@ -1,5 +1,5 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { Cross2Icon } from '@radix-ui/react-icons';
+import { X } from 'lucide-react';
 import * as React from 'react';
 
 import { useTranslate } from '@/lib/i18n/instance';
@@ -55,7 +55,7 @@ const DialogContent = React.forwardRef<
           className="absolute right-2 top-2 flex size-11 items-center justify-center rounded-control opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground"
           type="button"
         >
-          <Cross2Icon className="size-4" />
+          <X className="size-4" />
           <span className="sr-only">{t('common:close')}</span>
         </DialogPrimitive.Close>
       </DialogPrimitive.Content>
@@ -114,7 +114,7 @@ const DialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn('break-words text-sm text-muted-foreground', className)}
+    className={cn('break-words text-body text-muted-foreground', className)}
     {...props}
   />
 ));

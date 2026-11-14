@@ -8,7 +8,7 @@ workflows, API adapters, validation, and feature-specific controls.
 | --- | --- | --- |
 | Application shell | Connected navigation, session actions, and shell presentation | [`app/shell`](../../apps/src/app/shell/app-shell.tsx) |
 | Application Users workspace | Compose Account and Access panels; coordinate target revision, mounted drafts, tab navigation, and sibling busy state | [`user-workspace.tsx`](../../apps/src/app/users/user-workspace.tsx) |
-| Shared states | Render pending/error/retry state without querying data or owning authority | [`QueryState`](../../apps/src/components/states/query-state.tsx) |
+| Shared states | Render pending/error/retry state without querying data or owning authority; `QueryList` adds refresh status, invalid input and empty results for lists | [`QueryState`](../../apps/src/components/states/query-state.tsx), [`QueryList`](../../apps/src/components/states/query-list.tsx) |
 | Users | Global account directory and account commands | [`usersApi`](../../apps/src/features/users/api/users.ts) |
 | Access | Roles, permissions, assignments, and delegated member editing | [`accessApi`](../../apps/src/features/access/api/access.ts) |
 | Properties | Property hierarchy reads and commands | [`properties API`](../../apps/src/features/properties/api/properties.ts) |
@@ -27,8 +27,8 @@ Do not export mutation adapters or an entire feature barrel through a collaborat
 interface. Additions require a concrete workflow need and boundary-check coverage.
 Properties cannot import Access. Users must not import Access implementation files.
 The Users list and global Access list call the same `listGlobalUsers` A01
-adapter through the narrow Access directory interface. `usersKeys.list` and
-`accessKeys.users(actor, null, input)` produce one actor/input cache identity.
+adapter and `userDirectoryKey` through the narrow Access directory interface, so
+`usersKeys.list` and `accessKeys.users(actor, null, input)` are one cache identity.
 Property-member reads continue through the Access-owned adapter and retain
 Property-scoped keys.
 
@@ -123,10 +123,11 @@ and reject contradictory scope. Return helpers preserve immediate-parent filters
 
 ## Authority and cache ownership
 
-Shared `lib/query-keys.ts` owns readonly actor tuples, typed Users/Access/hierarchy
-read factories, key validation and named resource matching. Consumers must not
-decode tuple offsets or construct variadic Access keys. Header options retain their
-dedicated factory. Query keys contain read inputs and identities, never credentials.
+Shared `lib/query-keys.ts` owns the key shape `['actor', actorId, revision,
+descriptor, ...params]`, descriptor decoding and actor/revision/Property policies.
+Each feature owns its factory and resource policies in `api/<name>-keys.ts`; the
+descriptor names module, resource and parents, so consumers never decode tuple offsets.
+Properties exposes `propertyKeys` to Access through `access-reads.ts`. Query keys contain read inputs and identities, never credentials.
 Ordinary profile/hierarchy refresh policies match actor, revision, and affected
 resources/parents. Access, onboarding, and account lifecycle retain conservative
 actor-wide refresh. Old actor/revision reads are cancelled/removed; revisions are

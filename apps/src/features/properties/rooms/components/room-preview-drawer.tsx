@@ -13,6 +13,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { auditEntry } from '@/config/audit-entry';
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import { roomsApi } from '@/features/properties/api/room-queries';
 import { roomHref } from '@/features/properties/navigation/property-links';
 import { RoomDetailContent } from '@/features/properties/rooms/components/room-detail-content';
@@ -20,7 +21,6 @@ import { RoomForm } from '@/features/properties/rooms/components/room-form';
 import { useRoomEditorEntry } from '@/features/properties/rooms/hooks/use-room-editor-entry';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
-import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 export const RoomPreviewDrawer = ({
@@ -54,7 +54,7 @@ export const RoomPreviewDrawer = ({
   const read = context.can('property.read');
 
   const query = useQuery({
-    queryKey: hierarchyKeys.room(actor, propertyId, id ?? ''),
+    queryKey: propertyKeys.room(actor, propertyId, id ?? ''),
     queryFn: ({ signal }) => roomsApi.detail(propertyId, id!, signal),
     enabled: read && valid && Boolean(id),
   });

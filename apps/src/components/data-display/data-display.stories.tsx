@@ -55,17 +55,6 @@ export const OperationalList: Story = {
   ),
 };
 
-export const DataStates: Story = {
-  render: () => (
-    <div className="grid gap-4 p-6">
-      <DataTable data={[]} columns={[]} getRowId={() => ''} state="loading" />
-      <DataTable data={[]} columns={[]} getRowId={() => ''} state="empty" />
-      <DataTable data={[]} columns={[]} getRowId={() => ''} state="error" />
-      <DataTable data={[]} columns={[]} getRowId={() => ''} state="forbidden" />
-    </div>
-  ),
-};
-
 export const PaginationBoundaries: Story = {
   render: function PaginationExample() {
     const [page, setPage] = useState(1);

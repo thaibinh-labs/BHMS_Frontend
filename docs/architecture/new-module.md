@@ -14,8 +14,10 @@ that already exists, so a new module copies the pattern instead of inventing one
   Creates go through `sendCreate` from `lib/idempotency.ts`, so a retry after an
   unknown outcome can't create twice.
 - **Query keys:** `features/<name>/api/<name>-keys.ts`, built with
-  `scopedQueryKey(actor, '<name>', { propertyId }, ...)`. Refresh with
-  `moduleRefreshPolicy`. Never read keys by position
+  `actorQueryKey(actor, { module: '<name>', resource, propertyId }, ...params)`
+  after adding the name to `QueryDescriptor['module']`. Refresh with
+  `moduleRefreshPolicy`; Property switches already match through
+  `propertyQueryPolicy`. Never read keys by position
   ([ADR-007](adr-007-scoped-query-keys-for-new-modules.md)).
 - **Mutations:** a feature-local `use-<name>-command` modeled on
   `use-property-command`, built on `useOperationFeedback`, rechecking authority

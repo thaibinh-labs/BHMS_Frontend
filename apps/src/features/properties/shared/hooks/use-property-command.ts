@@ -4,6 +4,10 @@ import { z } from 'zod';
 
 import { normalizeFeedbackError } from '@/components/ui/notifications';
 import type { Property } from '@/features/properties/api/property-contracts';
+import {
+  propertyKeys,
+  hierarchyRefreshPolicy,
+} from '@/features/properties/api/property-keys';
 import { createApiError } from '@/lib/api-error';
 import { normalizeFieldPath } from '@/lib/form-feedback';
 import {
@@ -14,7 +18,6 @@ import { useTranslate } from '@/lib/i18n/instance';
 import { validationErrorMap } from '@/lib/i18n/validation';
 import { useOperationFeedback } from '@/lib/operation-feedback';
 import { usePropertyContext } from '@/lib/property-context';
-import { hierarchyKeys, hierarchyRefreshPolicy } from '@/lib/query-keys';
 import {
   invalidateQueriesAndWait,
   withQueryFeedbackOwner,
@@ -194,7 +197,7 @@ export const usePropertyCommand = ({
   };
 
   const accept = (value: Property) =>
-    client.setQueryData(hierarchyKeys.property(session.actor, value.id), value);
+    client.setQueryData(propertyKeys.property(session.actor, value.id), value);
 
   return {
     ...feedback,

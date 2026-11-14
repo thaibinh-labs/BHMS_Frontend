@@ -5,6 +5,7 @@ import { Navigate, useLocation } from 'react-router';
 import { PageShell, backToListAction } from '@/components/layouts';
 import { EmptyState, ForbiddenState, QueryState } from '@/components/states';
 import { auditEntry } from '@/config/audit-entry';
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import { roomsApi } from '@/features/properties/api/room-queries';
 import {
   legacyRoomListHref,
@@ -17,7 +18,6 @@ import { RoomForm } from '@/features/properties/rooms/components/room-form';
 import { useRoomEditorEntry } from '@/features/properties/rooms/hooks/use-room-editor-entry';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
-import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 export const RoomList = ({ propertyId }: { propertyId: string }) => {
@@ -57,7 +57,7 @@ export const RoomDetail = ({
   const { opening, open } = entry;
 
   const query = useQuery({
-    queryKey: hierarchyKeys.room(actor, propertyId, id),
+    queryKey: propertyKeys.room(actor, propertyId, id),
     queryFn: ({ signal }) => roomsApi.detail(propertyId, id, signal),
     enabled: context.can('property.read'),
   });

@@ -7,7 +7,7 @@ Keep state with its owner; do not duplicate authoritative data in global stores.
 | Actor/global capabilities | SessionProvider; fresh session responses |
 | Tokens | Token store; excluded from caches/feedback |
 | Selected Property/effective access | PropertyContext; URL selection plus fresh actor/access validation |
-| Records/directories | TanStack Query; actor/revision/resource/parent keys. Global Users and Access directory views share the A01 `users` key; Property-member lists stay scoped under Access. |
+| Records/directories | TanStack Query; actor/revision/descriptor keys. Global Users and Access directory views share the A01 directory key; Property-member lists stay scoped under Access. |
 | Filters/paging/tab/return target | URL adapters/router; preserve debounce/IME and history |
 | Drafts/accepted snapshots | Local editors, useFormChanges/useHierarchyDraft; committed writes or a newly opened editor |
 | Unsaved/busy guards | UnsavedChangesProvider; coordinate sibling writes and dirty navigation |
@@ -16,7 +16,10 @@ Keep state with its owner; do not duplicate authoritative data in global stores.
 
 ## Cache and authority
 
-`lib/query-keys.ts` supplies tuple factories and named refresh policies. Ordinary
+Keys are `['actor', actorId, revision, descriptor, ...params]`; the descriptor names
+module, resource and parents (`{ module: 'properties', resource: 'room', propertyId,
+roomId }`). `lib/query-keys.ts` holds the shape and actor/revision/Property policies;
+features own factories and resource policies in `api/<name>-keys.ts`. Ordinary
 profile/hierarchy changes target affected resources; authorization changes retain
 actor-wide refresh, excluding other actors. SessionCacheBoundary cancels/removes
 old actor/revision data. Revisions are opaque: compare directly, never split or increment.

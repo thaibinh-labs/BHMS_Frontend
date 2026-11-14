@@ -6,6 +6,7 @@ import { DataTablePagination } from '@/components/data-display';
 import { PageContent } from '@/components/layouts';
 import { EmptyState, ForbiddenState, QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import { roomsApi } from '@/features/properties/api/room-queries';
 import type { RoomListScope } from '@/features/properties/navigation/room-list-scope';
 import { RoomFilters } from '@/features/properties/rooms/components/room-filters';
@@ -23,7 +24,6 @@ import {
 import { useRoomLocations } from '@/features/properties/shared/hooks/use-room-locations';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
-import { hierarchyKeys } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 
 export const RoomWorkspace = ({
@@ -53,7 +53,7 @@ export const RoomWorkspace = ({
   const opener = React.useRef<HTMLElement | null>(null);
 
   const query = useQuery({
-    queryKey: hierarchyKeys.rooms(actor, scope.propertyId, filters.input),
+    queryKey: propertyKeys.rooms(actor, scope.propertyId, filters.input),
     queryFn: ({ signal }) =>
       roomsApi.list(scope.propertyId, filters.input, signal),
     enabled: context.can('property.read') && filters.valid,

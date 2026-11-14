@@ -156,7 +156,7 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
 
   return (
     <div className="grid min-w-0 gap-2">
-      <label id={`${id}-label`} htmlFor={id} className="text-sm font-medium">
+      <label id={`${id}-label`} htmlFor={id} className="text-body font-medium">
         {props.label}
       </label>
       <Popover
@@ -296,7 +296,7 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
             (props.remote.hasMore || props.remote.loadMoreError) && (
               <div className="space-y-2 border-t p-2">
                 {props.remote.loadMoreError && (
-                  <p role="alert" className="text-sm text-destructive">
+                  <p role="alert" className="text-body text-destructive">
                     {props.remote.loadMoreError}
                   </p>
                 )}
@@ -340,7 +340,7 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
                 aria-disabled={option.disabled || undefined}
                 data-active={index === activeIndex}
                 className={cn(
-                  'flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 py-2 text-sm [overflow-wrap:anywhere]',
+                  'flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 py-2 text-body [overflow-wrap:anywhere]',
                   index === activeIndex && 'bg-accent text-accent-foreground',
                   option.disabled && 'cursor-not-allowed opacity-50',
                 )}
@@ -371,7 +371,7 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
           </div>
           {(props.loading || props.loadError || !available.length) && (
             <div
-              className="space-y-2 p-3 text-sm text-muted-foreground"
+              className="space-y-2 p-3 text-body text-muted-foreground"
               role={props.loadError ? 'alert' : 'status'}
             >
               {props.loading
@@ -416,7 +416,7 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
           : t('common:valueNotSelected', { v0: props.label })}
       </span>
       {props.helperText && (
-        <p id={`${id}-help`} className="text-sm text-muted-foreground">
+        <p id={`${id}-help`} className="text-body text-muted-foreground">
           {props.helperText}
         </p>
       )}

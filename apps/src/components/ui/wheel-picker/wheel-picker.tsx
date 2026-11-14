@@ -165,7 +165,7 @@ export function WheelPicker<T extends WheelPickerValue>({
         className,
       )}
     >
-      <p className="mb-2 text-center text-xs font-medium text-muted-foreground">
+      <p className="mb-2 text-center text-metadata font-medium text-muted-foreground">
         {label}
       </p>
       <Primitive.WheelPicker

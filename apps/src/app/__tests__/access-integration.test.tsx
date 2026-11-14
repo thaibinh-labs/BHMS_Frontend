@@ -6,12 +6,13 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import AppRoot from '@/app/routes/app/root';
 import { useNotifications } from '@/components/ui/notifications';
 import { AccessWorkspace } from '@/features/access/components/access-workspace';
+import { propertyKeys } from '@/features/properties/api/property-keys';
 import { appI18n } from '@/lib/i18n/instance';
 import {
   usePropertyContext,
   type PropertyContextValue,
 } from '@/lib/property-context';
-import { hierarchyKeys } from '@/lib/query-keys';
+import { queryDescriptor } from '@/lib/query-keys';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import { createHttpSessionPort } from '@/lib/session/http-session-port';
 import { tokenStore } from '@/lib/session/token-store';
@@ -826,9 +827,9 @@ test.each(['role', 'member'] as const)(
       if (kind === 'role') {
         mockRoles.find((role) => role.id === roleTarget)!.version =
           nextRevision;
-        const queries = client
-          .getQueryCache()
-          .findAll({ predicate: (query) => query.queryKey.includes('roles') });
+        const queries = client.getQueryCache().findAll({
+          predicate: (query) => queryDescriptor(query)?.resource === 'roles',
+        });
         for (const query of queries)
           client.setQueryData(
             query.queryKey,
@@ -838,8 +839,8 @@ test.each(['role', 'member'] as const)(
         mockAccess[manager].accessVersion = nextRevision;
         const queries = client.getQueryCache().findAll({
           predicate: (query) =>
-            query.queryKey.includes('member') &&
-            query.queryKey.includes(manager),
+            queryDescriptor(query)?.resource === 'member' &&
+            queryDescriptor(query)?.userId === manager,
         });
         for (const query of queries)
           client.setQueryData(
@@ -1104,7 +1105,7 @@ test.each(['property', 'revision'] as const)(
     });
     await waitFor(() => expect(grant).toBeEnabled());
     await waitFor(() => expect(client.isFetching()).toBe(0));
-    const queryKey = hierarchyKeys.access(fixtureActors.Delegate, P);
+    const queryKey = propertyKeys.access(fixtureActors.Delegate, P);
     const accepted = client.getQueryData(queryKey);
     let writes = 0;
     let authorityReads = 0;
@@ -1148,7 +1149,7 @@ test('a scoped authority read completed after a Property switch cannot update ei
   const view = await mount(`/app/access?propertyId=${P}`);
   await screen.findByRole('table', { name: 'Danh sách thành viên' });
   await waitFor(() => expect(view.client.isFetching()).toBe(0));
-  const queryKey = hierarchyKeys.access(fixtureActors.Owner, P);
+  const queryKey = propertyKeys.access(fixtureActors.Owner, P);
   const accepted = view.client.getQueryData(queryKey);
   let release!: () => void;
   let started!: () => void;
@@ -1182,7 +1183,7 @@ test('a scoped authority read completed after a Property switch cannot update ei
   });
   await waitFor(() => expect(view.getContext().status).toBe('ready'));
   const current = view.client.getQueryData(
-    hierarchyKeys.access(fixtureActors.Owner, Q),
+    propertyKeys.access(fixtureActors.Owner, Q),
   );
   await act(async () => {
     release();
@@ -1195,7 +1196,7 @@ test('a scoped authority read completed after a Property switch cannot update ei
   expect(view.getContext().error).toBeNull();
   expect(view.client.getQueryData(queryKey)).toEqual(accepted);
   expect(
-    view.client.getQueryData(hierarchyKeys.access(fixtureActors.Owner, Q)),
+    view.client.getQueryData(propertyKeys.access(fixtureActors.Owner, Q)),
   ).toEqual(current);
 });
 

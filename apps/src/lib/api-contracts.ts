@@ -2,6 +2,9 @@ import { z } from 'zod';
 
 import { createApiError } from '@/lib/api-error';
 
+import { translate } from './i18n/instance';
+import type { Translate } from './i18n/resources';
+
 export const uuidSchema = z.guid();
 
 export const integerSchema = z
@@ -27,6 +30,7 @@ export type HierarchyListInput = ListInput & { status?: 'active' | 'inactive' };
 export const parseContract = <Schema extends z.ZodTypeAny>(
   schema: Schema,
   response: unknown,
+  t: Translate = translate,
 ): z.output<Schema> => {
   const result = schema.safeParse(response);
 
@@ -34,7 +38,7 @@ export const parseContract = <Schema extends z.ZodTypeAny>(
     // Do not attach the response: it may contain private account information.
     throw createApiError('unexpected', {
       code: 'invalid_response',
-      title: 'Invalid response data',
+      title: t('common:invalidResponseData'),
     });
   }
 

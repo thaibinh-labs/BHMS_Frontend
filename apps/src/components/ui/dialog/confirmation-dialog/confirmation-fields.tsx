@@ -4,10 +4,10 @@ import { cn } from '@/utils/cn';
 
 /** Presentation only: callers retain fieldsets, controls, validation and state. */
 export const confirmationFieldsClassName =
-  'grid min-w-0 gap-form text-sm [overflow-wrap:anywhere]';
+  'grid min-w-0 gap-form text-body [overflow-wrap:anywhere]';
 
 export const confirmationLabelClassName =
-  'flex min-h-touch min-w-0 items-center gap-toolbar py-2 text-sm [overflow-wrap:anywhere] [&>input]:shrink-0';
+  'flex min-h-touch min-w-0 items-center gap-toolbar py-2 text-body [overflow-wrap:anywhere] [&>input]:shrink-0';
 
 export const confirmationFooterClassName =
   'min-w-0 gap-toolbar [overflow-wrap:anywhere] [&>button]:h-auto [&>button]:min-h-touch [&>button]:min-w-0 [&>button]:whitespace-normal';
