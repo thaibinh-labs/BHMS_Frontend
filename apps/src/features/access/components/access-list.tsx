@@ -15,7 +15,7 @@ import {
   ContentActionBar,
   createPageAction,
 } from '@/components/layouts';
-import { QueryState, EmptyState, ForbiddenState } from '@/components/states';
+import { QueryList, EmptyState, ForbiddenState } from '@/components/states';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -289,63 +289,20 @@ export const AccessList = () => {
                   </>
                 }
               />
-              {validPage ? (
-                <QueryState
-                  pending={users.isPending}
-                  error={users.error}
-                  retry={() => void users.refetch()}
-                />
-              ) : (
-                <EmptyState
-                  title={t('common:invalidPage')}
-                  description={t(
-                    'access:returnToTheFirstPageToBrowseThisScope',
-                  )}
-                />
-              )}
-              {users.isFetching && !users.isPending && (
-                <p
-                  role="status"
-                  className="text-metadata text-muted-foreground"
-                >
-                  {t('common:updatingList')}
-                </p>
-              )}
-              {validPage &&
-                users.data &&
-                !users.isError &&
-                users.data.items.length > 0 && (
-                  <DataTable
-                    label={
-                      global ? t('access:userList') : t('access:memberList')
-                    }
-                    data={users.data.items}
-                    columns={usersColumns}
-                    getRowId={(user) => user.id}
-                    pagination={{
-                      page: users.data.page,
-                      pageSize: users.data.pageSize,
-                      totalRecords: users.data.totalCount,
-                      totalPages: Math.max(
-                        1,
-                        Math.ceil(users.data.totalCount / users.data.pageSize),
-                      ),
-                    }}
-                    onPageChange={(next) => change('page', String(next))}
-                    rowActions={(user) => (
-                      <TableDetailLink
-                        label={t('access:viewPermissionsForValue', {
-                          v0: user.displayName,
-                        })}
-                        to={getAccessUserHref(user)}
-                      />
-                    )}
-                  />
-                )}
-              {validPage &&
-                users.data &&
-                !users.isError &&
-                users.data.items.length === 0 && (
+              <QueryList
+                query={users}
+                items={(data) => data.items}
+                invalid={
+                  !validPage && (
+                    <EmptyState
+                      title={t('common:invalidPage')}
+                      description={t(
+                        'access:returnToTheFirstPageToBrowseThisScope',
+                      )}
+                    />
+                  )
+                }
+                empty={
                   <EmptyState
                     title={
                       page > 1
@@ -362,7 +319,37 @@ export const AccessList = () => {
                         : t('common:noDataInThisScopeYet')
                     }
                   />
+                }
+              >
+                {(items, data) => (
+                  <DataTable
+                    label={
+                      global ? t('access:userList') : t('access:memberList')
+                    }
+                    data={items}
+                    columns={usersColumns}
+                    getRowId={(user) => user.id}
+                    pagination={{
+                      page: data.page,
+                      pageSize: data.pageSize,
+                      totalRecords: data.totalCount,
+                      totalPages: Math.max(
+                        1,
+                        Math.ceil(data.totalCount / data.pageSize),
+                      ),
+                    }}
+                    onPageChange={(next) => change('page', String(next))}
+                    rowActions={(user) => (
+                      <TableDetailLink
+                        label={t('access:viewPermissionsForValue', {
+                          v0: user.displayName,
+                        })}
+                        to={getAccessUserHref(user)}
+                      />
+                    )}
+                  />
                 )}
+              </QueryList>
               {(!validPage ||
                 (!users.isError &&
                   users.data?.items.length === 0 &&
@@ -424,17 +411,20 @@ export const AccessList = () => {
                   </div>
                 }
               />
-              <QueryState
-                pending={roles.isPending}
-                error={roles.error}
-                retry={() => void roles.refetch()}
-              />
-              {roles.data &&
-                !roles.isError &&
-                (visibleRoles?.length ? (
+              <QueryList
+                query={roles}
+                items={() => visibleRoles ?? []}
+                empty={
+                  <EmptyState
+                    title={t('access:noMatchingRoles')}
+                    description={t('access:tryADifferentKeywordOrStatus')}
+                  />
+                }
+              >
+                {(items) => (
                   <DataTable
                     label={t('access:roleList')}
-                    data={visibleRoles}
+                    data={items}
                     columns={rolesColumns}
                     getRowId={(role) => role.id}
                     rowActions={(role) => (
@@ -444,12 +434,8 @@ export const AccessList = () => {
                       />
                     )}
                   />
-                ) : (
-                  <EmptyState
-                    title={t('access:noMatchingRoles')}
-                    description={t('access:tryADifferentKeywordOrStatus')}
-                  />
-                ))}
+                )}
+              </QueryList>
             </PageContent>
           </TabsContent>
         </Tabs>

@@ -21,27 +21,10 @@ test('renders server-driven rows without business filtering', () => {
   expect(screen.getByText('1 bản ghi')).toBeInTheDocument();
 });
 
-test('renders distinct standard state surfaces', () => {
-  const { rerender } = view(
-    <DataTable
-      data={[]}
-      columns={columns}
-      getRowId={(row) => row.id}
-      state="empty"
-    />,
-  );
+test('falls back to the empty state instead of an empty table', () => {
+  view(<DataTable data={[]} columns={columns} getRowId={(row) => row.id} />);
   expect(screen.getByText('Chưa có dữ liệu')).toBeInTheDocument();
-  rerender(
-    <DataTable
-      data={[]}
-      columns={columns}
-      getRowId={(row) => row.id}
-      state="forbidden"
-    />,
-  );
-  expect(screen.getByRole('alert')).toHaveTextContent(
-    'Không có quyền truy cập',
-  );
+  expect(screen.queryByRole('table')).not.toBeInTheDocument();
 });
 
 test('delegates pagination decisions to its consumer', async () => {

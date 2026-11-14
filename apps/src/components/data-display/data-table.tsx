@@ -1,11 +1,6 @@
 import * as React from 'react';
 
-import {
-  EmptyState,
-  ErrorState,
-  ForbiddenState,
-  LoadingState,
-} from '@/components/states';
+import { EmptyState } from '@/components/states';
 import {
   TableBody,
   TableCell,
@@ -30,17 +25,11 @@ export type PaginationMetadata = {
   totalPages?: number;
   totalRecords?: number;
 };
-export type DataTableState =
-  | 'ready'
-  | 'loading'
-  | 'empty'
-  | 'error'
-  | 'forbidden';
+/** Loading, error and empty-result states belong to the caller, usually `QueryList`. */
 export type DataTableProps<Row> = {
   data: readonly Row[];
   columns: readonly DataTableColumn<Row>[];
   getRowId: (row: Row) => string;
-  state?: DataTableState;
   pagination?: PaginationMetadata;
   onPageChange?: (page: number) => void;
   rowActions?: (row: Row) => React.ReactNode;
@@ -54,7 +43,6 @@ export const DataTable = <Row,>({
   data,
   columns,
   getRowId,
-  state = 'ready',
   pagination,
   onPageChange,
   rowActions,
@@ -64,11 +52,7 @@ export const DataTable = <Row,>({
 }: DataTableProps<Row>) => {
   const t = useTranslate();
 
-  if (state === 'loading')
-    return <LoadingState label={t('common:loadingList')} />;
-  if (state === 'error') return <ErrorState />;
-  if (state === 'forbidden') return <ForbiddenState />;
-  if (state === 'empty' || !data.length) return <EmptyState />;
+  if (!data.length) return <EmptyState />;
   const totalPages = pagination
     ? pagination.totalPages ??
       (data.length === pagination.pageSize

@@ -8,7 +8,7 @@ workflows, API adapters, validation, and feature-specific controls.
 | --- | --- | --- |
 | Application shell | Connected navigation, session actions, and shell presentation | [`app/shell`](../../apps/src/app/shell/app-shell.tsx) |
 | Application Users workspace | Compose Account and Access panels; coordinate target revision, mounted drafts, tab navigation, and sibling busy state | [`user-workspace.tsx`](../../apps/src/app/users/user-workspace.tsx) |
-| Shared states | Render pending/error/retry state without querying data or owning authority | [`QueryState`](../../apps/src/components/states/query-state.tsx) |
+| Shared states | Render pending/error/retry state without querying data or owning authority; `QueryList` adds refresh status, invalid input and empty results for lists | [`QueryState`](../../apps/src/components/states/query-state.tsx), [`QueryList`](../../apps/src/components/states/query-list.tsx) |
 | Users | Global account directory and account commands | [`usersApi`](../../apps/src/features/users/api/users.ts) |
 | Access | Roles, permissions, assignments, and delegated member editing | [`accessApi`](../../apps/src/features/access/api/access.ts) |
 | Properties | Property hierarchy reads and commands | [`properties API`](../../apps/src/features/properties/api/properties.ts) |
