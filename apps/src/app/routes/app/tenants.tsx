@@ -1,6 +1,11 @@
-import { PageShell } from '@/components/layouts';
+import { useParams } from 'react-router';
+
+import { PageShell, backToListAction } from '@/components/layouts';
 import { EmptyState } from '@/components/states';
+import { TenantDetail } from '@/features/tenants/components/tenant-detail';
 import { TenantList } from '@/features/tenants/components/tenant-list';
+import { tenantsHref } from '@/features/tenants/lib/tenant-links';
+import { uuidSchema } from '@/lib/api-contracts';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 
@@ -8,6 +13,7 @@ import { usePropertyContext } from '@/lib/property-context';
 const TenantsRoute = () => {
   const t = useTranslate();
   const { selection } = usePropertyContext();
+  const { tenantId } = useParams();
 
   // Tenant routes exist only under a Property; the all-Properties scope has none.
   if (selection.kind !== 'property')
@@ -26,8 +32,35 @@ const TenantsRoute = () => {
       </PageShell>
     );
 
-  return (
-    <TenantList key={selection.propertyId} propertyId={selection.propertyId} />
+  const { propertyId } = selection;
+
+  if (tenantId && !uuidSchema.safeParse(tenantId).success)
+    return (
+      <PageShell
+        title={t('tenants:tenantNotFound')}
+        breadcrumbs={[
+          { label: 'BHMS', href: '/app' },
+          { label: t('tenants:tenants'), href: tenantsHref(propertyId) },
+          { label: t('common:dataNotFound') },
+        ]}
+        actions={[backToListAction(tenantsHref(propertyId), t)]}
+      >
+        <EmptyState
+          title={t('common:dataNotFound')}
+          description={t('tenants:theTenantIsInvalidOrOutsideThisProperty')}
+        />
+      </PageShell>
+    );
+
+  // The key drops page state when the Property or the Tenant changes.
+  return tenantId ? (
+    <TenantDetail
+      key={`${propertyId}:${tenantId}`}
+      propertyId={propertyId}
+      id={tenantId}
+    />
+  ) : (
+    <TenantList key={propertyId} propertyId={propertyId} />
   );
 };
 

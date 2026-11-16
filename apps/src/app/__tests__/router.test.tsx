@@ -29,29 +29,31 @@ test('registers all P1 module entries from the route catalogue', () => {
       .flatMap((route) =>
         route.id === 'audit'
           ? ['audit', 'audit/:eventId']
-          : route.id === 'access'
-            ? [
-                'access',
-                'access/users/:userId',
-                'access/members/:userId',
-                'access/roles/:roleId',
-              ]
-            : route.id === 'users'
-              ? ['users', 'users/new', 'users/:userId']
-              : route.id === 'property-room'
-                ? [
-                    'properties',
-                    'properties/new',
-                    'properties/:propertyId',
-                    'properties/:propertyId/rooms',
-                    'properties/:propertyId/rooms/new',
-                    'properties/:propertyId/rooms/:roomId',
-                    'properties/:propertyId/buildings/new',
-                    'properties/:propertyId/buildings/:buildingId',
-                    'properties/:propertyId/buildings/:buildingId/floors/new',
-                    'properties/:propertyId/buildings/:buildingId/floors/:floorId',
-                  ]
-                : [route.path],
+          : route.id === 'tenant-occupancy'
+            ? ['tenants', 'tenants/:tenantId']
+            : route.id === 'access'
+              ? [
+                  'access',
+                  'access/users/:userId',
+                  'access/members/:userId',
+                  'access/roles/:roleId',
+                ]
+              : route.id === 'users'
+                ? ['users', 'users/new', 'users/:userId']
+                : route.id === 'property-room'
+                  ? [
+                      'properties',
+                      'properties/new',
+                      'properties/:propertyId',
+                      'properties/:propertyId/rooms',
+                      'properties/:propertyId/rooms/new',
+                      'properties/:propertyId/rooms/:roomId',
+                      'properties/:propertyId/buildings/new',
+                      'properties/:propertyId/buildings/:buildingId',
+                      'properties/:propertyId/buildings/:buildingId/floors/new',
+                      'properties/:propertyId/buildings/:buildingId/floors/:floorId',
+                    ]
+                  : [route.path],
       )
       .concat('*'),
   );
@@ -130,6 +132,7 @@ test.each([
   ['/app', 'state'],
   ['/app/properties', 'list'],
   ['/app/tenants', 'list'],
+  ['/app/tenants/example', 'detail'],
   ['/app/contracts', 'state'],
   ['/app/meters', 'state'],
   ['/app/invoices', 'state'],

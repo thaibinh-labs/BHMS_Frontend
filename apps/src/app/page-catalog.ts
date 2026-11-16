@@ -105,6 +105,11 @@ export const appPageCatalog = [
     { pattern: 'detail', titleKey: 'common:floorDetails', width: 'wide' },
   ),
   basePage('tenant-occupancy', 'list', 'fluid'),
+  childPage('tenant-occupancy', ':tenantId', {
+    pattern: 'detail',
+    titleKey: 'tenants:tenantDetails',
+    width: 'wide',
+  }),
   basePage('contract-deposit', 'state', 'fluid'),
   basePage('meter-service', 'state', 'fluid'),
   basePage('invoice-payment-debt', 'state', 'fluid'),

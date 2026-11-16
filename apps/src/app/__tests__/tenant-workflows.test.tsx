@@ -162,3 +162,67 @@ describe('search list', () => {
     expect(screen.queryByRole('search')).not.toBeInTheDocument();
   });
 });
+
+describe('detail', () => {
+  const an = '60000000-0000-4000-8000-000000000001';
+
+  test('opens from the list and shows the whole profile with tenant.sensitive.read', async () => {
+    const { user, router } = await mount();
+
+    await user.click(
+      within(await table()).getByRole('link', { name: 'Nguyễn Văn An' }),
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Nguyễn Văn An' }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(`/app/tenants/${an}`);
+    expect(router.state.location.search).toBe(`?propertyId=${P}`);
+    expect(screen.getByText('Nam')).toBeInTheDocument();
+    expect(screen.getByText('CCCD')).toBeInTheDocument();
+    expect(screen.getByText('079099000123')).toBeInTheDocument();
+    expect(screen.getByText('Nguyễn Thị Bình')).toBeInTheDocument();
+    // Visible but not provided is said so; it is not hidden.
+    expect(screen.getByText('Địa chỉ thường trú')).toBeInTheDocument();
+    expect(screen.getAllByText('Chưa cung cấp').length).toBeGreaterThan(0);
+    // Profile only: no Contract or Occupancy section, not even an empty one.
+    expect(
+      within(screen.getByRole('main'))
+        .getAllByRole('heading', { level: 2 })
+        .map((heading) => heading.textContent),
+    ).toEqual([
+      'Thông tin cơ bản',
+      'Liên hệ khẩn cấp',
+      'Giấy tờ và thông tin cá nhân',
+    ]);
+  });
+
+  test('leaves out sensitive fields the user cannot read', async () => {
+    await mount(`/app/tenants/${an}?propertyId=${P}`, 'manager');
+
+    expect(await screen.findByText('0901 234 567')).toBeInTheDocument();
+    expect(screen.queryByText('079099000123')).not.toBeInTheDocument();
+    expect(screen.queryByText('Ngày sinh')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Giấy tờ và thông tin cá nhân'),
+    ).not.toBeInTheDocument();
+  });
+
+  test('a Tenant of another Property and an invalid id both show not found', async () => {
+    await mount(
+      `/app/tenants/60000000-0000-4000-8000-000000000003?propertyId=${P}`,
+    );
+    expect(
+      await screen.findByText('Không tìm thấy dữ liệu'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Lê Hoàng Phúc')).not.toBeInTheDocument();
+
+    unmount?.();
+    await mount(`/app/tenants/not-a-uuid?propertyId=${P}`);
+    expect(
+      await screen.findByText(
+        'Người thuê không hợp lệ hoặc không thuộc khu trọ này.',
+      ),
+    ).toBeInTheDocument();
+  });
+});

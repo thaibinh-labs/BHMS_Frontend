@@ -1,7 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import * as React from 'react';
 
-import { DataTable, StatusBadge } from '@/components/data-display';
+import {
+  DataTable,
+  StatusBadge,
+  TableDetailLink,
+  TablePrimaryLink,
+} from '@/components/data-display';
 import { PageContent, PageShell } from '@/components/layouts';
 import { EmptyState, QueryList } from '@/components/states';
 import { Button } from '@/components/ui/button';
@@ -20,6 +25,7 @@ import {
 import { tenantKeys, type TenantSearchKey } from '../api/tenant-keys';
 import { tenantsApi } from '../api/tenants';
 import { tenantStatusLabel, tenantStatusTone } from '../lib/tenant-labels';
+import { tenantDetailHref } from '../lib/tenant-links';
 
 const pageSize = 20;
 const blankDraft = { fullName: '', phone: '', documentNumber: '' };
@@ -105,7 +111,9 @@ export const TenantList = ({ propertyId }: { propertyId: string }) => {
       id: 'name',
       header: t('tenants:fullName'),
       cell: (tenant: TenantSummary) => (
-        <span className="break-words font-medium">{tenant.fullName}</span>
+        <TablePrimaryLink href={tenantDetailHref(propertyId, tenant.id)}>
+          <span className="break-words font-medium">{tenant.fullName}</span>
+        </TablePrimaryLink>
       ),
     },
     {
@@ -220,6 +228,12 @@ export const TenantList = ({ propertyId }: { propertyId: string }) => {
                 totalPages: Math.max(1, Math.ceil(data.totalCount / pageSize)),
               }}
               onPageChange={setPage}
+              rowActions={(tenant) => (
+                <TableDetailLink
+                  label={t('tenants:viewTenantValue', { v0: tenant.fullName })}
+                  to={tenantDetailHref(propertyId, tenant.id)}
+                />
+              )}
             />
           )}
         </QueryList>
