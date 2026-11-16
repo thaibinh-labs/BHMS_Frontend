@@ -8,5 +8,14 @@
   "tenants": "Tenants",
   "chooseAProperty": "Choose a Property",
   "chooseAPropertyToWorkWithTenants": "Tenants are managed per Property. Choose a Property at the top of the page to continue.",
-  "theTenantIsInvalidOrOutsideThisProperty": "The tenant is invalid or not available at this Property."
+  "theTenantIsInvalidOrOutsideThisProperty": "The tenant is invalid or not available at this Property.",
+  "statusActive": "Active",
+  "statusInactive": "Inactive",
+  "genderMale": "Male",
+  "genderFemale": "Female",
+  "genderOther": "Other",
+  "genderUnspecified": "Unspecified",
+  "documentTypeCCCD": "CCCD",
+  "documentTypePassport": "Passport",
+  "documentTypeOther": "Other document"
 }

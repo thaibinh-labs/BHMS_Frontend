@@ -8,5 +8,14 @@
   "tenants": "Người thuê",
   "chooseAProperty": "Chọn một khu trọ",
   "chooseAPropertyToWorkWithTenants": "Người thuê được quản lý theo từng khu trọ. Chọn một khu trọ ở đầu trang để tiếp tục.",
-  "theTenantIsInvalidOrOutsideThisProperty": "Người thuê không hợp lệ hoặc không thuộc khu trọ này."
+  "theTenantIsInvalidOrOutsideThisProperty": "Người thuê không hợp lệ hoặc không thuộc khu trọ này.",
+  "statusActive": "Đang hoạt động",
+  "statusInactive": "Ngừng hoạt động",
+  "genderMale": "Nam",
+  "genderFemale": "Nữ",
+  "genderOther": "Khác",
+  "genderUnspecified": "Không nêu",
+  "documentTypeCCCD": "CCCD",
+  "documentTypePassport": "Hộ chiếu",
+  "documentTypeOther": "Giấy tờ khác"
 }
