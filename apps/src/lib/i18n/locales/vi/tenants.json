@@ -17,5 +17,16 @@
   "genderUnspecified": "Không nêu",
   "documentTypeCCCD": "CCCD",
   "documentTypePassport": "Hộ chiếu",
-  "documentTypeOther": "Giấy tờ khác"
+  "documentTypeOther": "Giấy tờ khác",
+  "fullName": "Họ và tên",
+  "phone": "Số điện thoại",
+  "documentNumber": "Số giấy tờ",
+  "searchTenants": "Tìm người thuê",
+  "clearSearch": "Xóa tìm kiếm",
+  "tenantList": "Danh sách người thuê",
+  "noTenantsYet": "Chưa có người thuê",
+  "noTenantsAtThisPropertyYet": "Khu trọ này chưa có người thuê nào.",
+  "noMatchingTenants": "Không tìm thấy người thuê phù hợp",
+  "tryOtherCriteriaOrClearTheSearch": "Thử tiêu chí khác hoặc xóa tìm kiếm.",
+  "notProvided": "Chưa cung cấp"
 }

@@ -17,5 +17,16 @@
   "genderUnspecified": "Unspecified",
   "documentTypeCCCD": "CCCD",
   "documentTypePassport": "Passport",
-  "documentTypeOther": "Other document"
+  "documentTypeOther": "Other document",
+  "fullName": "Full name",
+  "phone": "Phone",
+  "documentNumber": "Document number",
+  "searchTenants": "Search tenants",
+  "clearSearch": "Clear search",
+  "tenantList": "Tenant list",
+  "noTenantsYet": "No tenants yet",
+  "noTenantsAtThisPropertyYet": "This Property has no tenants yet.",
+  "noMatchingTenants": "No matching tenants",
+  "tryOtherCriteriaOrClearTheSearch": "Try other criteria or clear the search.",
+  "notProvided": "Not provided"
 }

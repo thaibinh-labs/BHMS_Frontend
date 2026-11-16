@@ -26,7 +26,9 @@ const TenantsRoute = () => {
       </PageShell>
     );
 
-  return <TenantList key={selection.propertyId} />;
+  return (
+    <TenantList key={selection.propertyId} propertyId={selection.propertyId} />
+  );
 };
 
 export default TenantsRoute;
