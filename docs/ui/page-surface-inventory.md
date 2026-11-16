@@ -47,7 +47,9 @@ is a separate concern and is unchanged.
 | SF-27 | `/app/audit/:eventId` with global/P context | Shared Audit layout and dedicated event detail; historical facts, changes, related history and validated list return | detail / app / wide | UI redesign; see current Audit evidence |
 | SF-13 | `/app`                                                                           | [ModuleEntryRoute](../../apps/src/app/routes/app/module-entry.tsx); dashboard placeholder, unavailable                                                          | state / app / fluid; no dashboard activation                        | PS-4 Done |
 | SF-14 | `/app/properties` | [PropertyList](../../apps/src/features/properties/property/components/property-list.tsx); available authenticated collection, independent of selected P | list / app / fluid | Property frontend done; live pending |
-| SF-15 | `/app/tenants`                                                                   | Same ModuleEntryRoute; tenant/occupancy placeholder, unavailable                                                                                                | state / app / fluid                                                 | PS-4 Done |
+| SF-15 | `/app/tenants?propertyId=P` | [TenantList](../../apps/src/features/tenants/components/tenant-list.tsx); search by name, phone and (with `tenant.sensitive.read`) document number; criteria stay out of the URL | list / app / fluid | Checkpoint 3.1 mock verified; live pending |
+| SF-28 | `/app/tenants/new?propertyId=P` | [TenantCreate](../../apps/src/features/tenants/components/tenant-create.tsx); RHF form, sensitive inputs only with `tenant.sensitive.read`, locked on an unknown outcome | form / app / narrow | Checkpoint 3.1 mock verified; live pending |
+| SF-29 | `/app/tenants/:tenantId?propertyId=P` | [TenantDetail](../../apps/src/features/tenants/components/tenant-detail.tsx); profile only, unreadable fields left out | detail / app / wide | Checkpoint 3.1 mock verified; live pending |
 | SF-16 | `/app/contracts`                                                                 | Same ModuleEntryRoute; contract/deposit placeholder, unavailable                                                                                                | state / app / fluid                                                 | PS-4 Done |
 | SF-17 | `/app/meters`                                                                    | Same ModuleEntryRoute; meter/service placeholder, unavailable                                                                                                   | state / app / fluid                                                 | PS-4 Done |
 | SF-18 | `/app/invoices`                                                                  | Same ModuleEntryRoute; invoice/payment/debt placeholder, unavailable                                                                                            | state / app / fluid                                                 | PS-4 Done |
@@ -68,7 +70,7 @@ Property and hierarchy surfaces supersede SF-14's historical unavailable placeho
 
 There are 20 terminal app registrations and three standalone terminal routes.
 `/app` also owns the AppRoot layout/protected parent; that parent is not a second
-terminal page. The five placeholders remain unavailable. Audit now provides
+terminal page. The four placeholders remain unavailable; Tenant pages (SF-15, SF-28, SF-29) need a selected Property. Audit now provides
 authorized history and event inspection; A0-A5 frontend acceptance passes; authenticated A6 is blocked on isolated fixtures. Users, Access and Property catalogue
 entries are available, including Building/Floor workflows. Viewing an unavailable operational placeholder as an active
 account does not establish effective Property access or release business features.
