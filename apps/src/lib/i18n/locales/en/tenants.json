@@ -4,5 +4,9 @@
   "phoneNeedsThreeDigits": "Enter at least 3 digits.",
   "dateCannotBeInTheFuture": "The date cannot be after today.",
   "emergencyContactNeedsPhoneOrEmail": "Enter a phone number or email for the emergency contact.",
-  "issueDateBeforeDateOfBirth": "The issue date cannot be before the date of birth."
+  "issueDateBeforeDateOfBirth": "The issue date cannot be before the date of birth.",
+  "tenants": "Tenants",
+  "chooseAProperty": "Choose a Property",
+  "chooseAPropertyToWorkWithTenants": "Tenants are managed per Property. Choose a Property at the top of the page to continue.",
+  "theTenantIsInvalidOrOutsideThisProperty": "The tenant is invalid or not available at this Property."
 }

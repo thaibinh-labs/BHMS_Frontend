@@ -4,5 +4,9 @@
   "phoneNeedsThreeDigits": "Số điện thoại cần ít nhất 3 chữ số.",
   "dateCannotBeInTheFuture": "Ngày không được sau hôm nay.",
   "emergencyContactNeedsPhoneOrEmail": "Nhập số điện thoại hoặc email của người liên hệ khẩn cấp.",
-  "issueDateBeforeDateOfBirth": "Ngày cấp không được trước ngày sinh."
+  "issueDateBeforeDateOfBirth": "Ngày cấp không được trước ngày sinh.",
+  "tenants": "Người thuê",
+  "chooseAProperty": "Chọn một khu trọ",
+  "chooseAPropertyToWorkWithTenants": "Người thuê được quản lý theo từng khu trọ. Chọn một khu trọ ở đầu trang để tiếp tục.",
+  "theTenantIsInvalidOrOutsideThisProperty": "Người thuê không hợp lệ hoặc không thuộc khu trọ này."
 }

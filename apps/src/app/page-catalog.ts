@@ -104,7 +104,7 @@ export const appPageCatalog = [
     ':propertyId/buildings/:buildingId/floors/:floorId',
     { pattern: 'detail', titleKey: 'common:floorDetails', width: 'wide' },
   ),
-  basePage('tenant-occupancy', 'state', 'fluid'),
+  basePage('tenant-occupancy', 'list', 'fluid'),
   basePage('contract-deposit', 'state', 'fluid'),
   basePage('meter-service', 'state', 'fluid'),
   basePage('invoice-payment-debt', 'state', 'fluid'),

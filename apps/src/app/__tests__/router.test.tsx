@@ -109,10 +109,10 @@ test('covers each navigation entry with one base page and keeps deferred entries
     getAppRoutes()
       .filter((route) => route.availability === 'available')
       .map((route) => route.id),
-  ).toEqual(['property-room', 'users', 'access', 'audit']);
+  ).toEqual(['property-room', 'tenant-occupancy', 'users', 'access', 'audit']);
   expect(
     getAppRoutes().filter((route) => route.authorization === 'placeholder'),
-  ).toHaveLength(5);
+  ).toHaveLength(4);
 });
 
 test.each([
@@ -129,7 +129,7 @@ test.each([
   ['/app/audit', 'list'],
   ['/app', 'state'],
   ['/app/properties', 'list'],
-  ['/app/tenants', 'state'],
+  ['/app/tenants', 'list'],
   ['/app/contracts', 'state'],
   ['/app/meters', 'state'],
   ['/app/invoices', 'state'],
@@ -218,13 +218,15 @@ test.each(getAppRoutes().map(({ id }) => id))(
     const expected =
       routeId === 'property-room'
         ? await import('../routes/app/properties')
-        : routeId === 'users'
-          ? await import('../routes/app/users')
-          : routeId === 'access'
-            ? await import('../routes/app/access')
-            : routeId === 'audit'
-              ? await import('../routes/app/audit')
-              : await import('../routes/app/module-entry');
+        : routeId === 'tenant-occupancy'
+          ? await import('../routes/app/tenants')
+          : routeId === 'users'
+            ? await import('../routes/app/users')
+            : routeId === 'access'
+              ? await import('../routes/app/access')
+              : routeId === 'audit'
+                ? await import('../routes/app/audit')
+                : await import('../routes/app/module-entry');
     expect(loaded.Component).toBe(expected.default);
   },
 );
