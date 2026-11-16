@@ -1,0 +1,8 @@
+{
+  "controlCharactersAreNotAllowed": "Không được dùng ký tự điều khiển.",
+  "invalidPhone": "Số điện thoại chỉ gồm chữ số, khoảng trắng, dấu - . ( ) và dấu + ở đầu.",
+  "phoneNeedsThreeDigits": "Số điện thoại cần ít nhất 3 chữ số.",
+  "dateCannotBeInTheFuture": "Ngày không được sau hôm nay.",
+  "emergencyContactNeedsPhoneOrEmail": "Nhập số điện thoại hoặc email của người liên hệ khẩn cấp.",
+  "issueDateBeforeDateOfBirth": "Ngày cấp không được trước ngày sinh."
+}

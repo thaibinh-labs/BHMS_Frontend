@@ -1,0 +1,8 @@
+{
+  "controlCharactersAreNotAllowed": "Control characters are not allowed.",
+  "invalidPhone": "Use digits, spaces, - . ( ) and a leading + only.",
+  "phoneNeedsThreeDigits": "Enter at least 3 digits.",
+  "dateCannotBeInTheFuture": "The date cannot be after today.",
+  "emergencyContactNeedsPhoneOrEmail": "Enter a phone number or email for the emergency contact.",
+  "issueDateBeforeDateOfBirth": "The issue date cannot be before the date of birth."
+}

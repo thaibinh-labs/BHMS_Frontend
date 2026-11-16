@@ -4,6 +4,7 @@ import enAudit from './locales/en/audit.json';
 import enAuth from './locales/en/auth.json';
 import enCommon from './locales/en/common.json';
 import enProperties from './locales/en/properties.json';
+import enTenants from './locales/en/tenants.json';
 import enUsers from './locales/en/users.json';
 import enValidation from './locales/en/validation.json';
 import viAccess from './locales/vi/access.json';
@@ -12,6 +13,7 @@ import viAudit from './locales/vi/audit.json';
 import viAuth from './locales/vi/auth.json';
 import viCommon from './locales/vi/common.json';
 import viProperties from './locales/vi/properties.json';
+import viTenants from './locales/vi/tenants.json';
 import viUsers from './locales/vi/users.json';
 import viValidation from './locales/vi/validation.json';
 
@@ -22,6 +24,7 @@ export const resources = {
     auth: viAuth,
     validation: viValidation,
     properties: viProperties,
+    tenants: viTenants,
     users: viUsers,
     access: viAccess,
     audit: viAudit,
@@ -32,6 +35,7 @@ export const resources = {
     auth: enAuth,
     validation: enValidation,
     properties: enProperties,
+    tenants: enTenants,
     users: enUsers,
     access: enAccess,
     audit: enAudit,

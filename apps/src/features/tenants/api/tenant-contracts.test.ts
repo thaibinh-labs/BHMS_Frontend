@@ -1,0 +1,198 @@
+import {
+  businessToday,
+  hasSensitiveValue,
+  tenantCreateSchema,
+  tenantSchema,
+  tenantSearchSchema,
+  tenantSummarySchema,
+} from './tenant-contracts';
+
+const id = '6f0c0000-0000-4000-8000-000000000001';
+const propertyId = '1a2b0000-0000-4000-8000-000000000001';
+
+const blankForm = {
+  fullName: 'Nguyễn Văn An',
+  phone: '',
+  email: '',
+  gender: '',
+  dateOfBirth: '',
+  permanentAddress: '',
+  occupation: '',
+  workplaceOrSchool: '',
+  note: '',
+  emergencyContact: { name: '', relationship: '', phone: '', email: '' },
+  identityDocument: { type: '', number: '', issueDate: '', issuePlace: '' },
+};
+
+const issues = (input: unknown) => {
+  const result = tenantCreateSchema.safeParse(input);
+
+  return result.success ? [] : result.error.issues.map((i) => i.path.join('.'));
+};
+
+test('only the full name is required; blank optional fields and objects become null', () => {
+  const value = tenantCreateSchema.parse({ ...blankForm, fullName: '  An  ' });
+
+  expect(value).toEqual({
+    fullName: 'An',
+    phone: null,
+    email: null,
+    gender: null,
+    dateOfBirth: null,
+    permanentAddress: null,
+    occupation: null,
+    workplaceOrSchool: null,
+    note: null,
+    emergencyContact: null,
+    identityDocument: null,
+  });
+  expect(hasSensitiveValue(value)).toBe(false);
+  expect(issues({ ...blankForm, fullName: '   ' })).toEqual(['fullName']);
+  expect(tenantCreateSchema.parse(value)).toEqual(value);
+});
+
+test('field rules follow the contract', () => {
+  expect(issues({ ...blankForm, fullName: 'a'.repeat(201) })).toEqual([
+    'fullName',
+  ]);
+  expect(issues({ ...blankForm, phone: '+84 (90) 123-45.67' })).toEqual([]);
+  expect(issues({ ...blankForm, phone: '090+1234' })).toEqual(['phone']);
+  expect(issues({ ...blankForm, phone: '1-2' })).toEqual(['phone']);
+  expect(issues({ ...blankForm, email: 'a b@c' })).toEqual(['email']);
+  expect(issues({ ...blankForm, gender: 'Male' })).toEqual(['gender']);
+  expect(issues({ ...blankForm, occupation: 'a\tb' })).toEqual(['occupation']);
+  expect(issues({ ...blankForm, note: 'line 1\r\nline 2' })).toEqual([]);
+  expect(issues({ ...blankForm, occupation: 'line 1\nline 2' })).toEqual([
+    'occupation',
+  ]);
+});
+
+test('dates cannot be after today in Asia/Ho_Chi_Minh, and issue date follows birth', () => {
+  // 17:30 UTC is already the next day in Ho Chi Minh City (UTC+7).
+  expect(businessToday(new Date('2026-11-16T17:30:00Z'))).toBe('2026-11-17');
+  expect(businessToday(new Date('2026-11-16T16:59:00Z'))).toBe('2026-11-16');
+
+  expect(issues({ ...blankForm, dateOfBirth: '2999-01-01' })).toEqual([
+    'dateOfBirth',
+  ]);
+  expect(
+    issues({
+      ...blankForm,
+      dateOfBirth: '2000-05-01',
+      identityDocument: {
+        type: 'CCCD',
+        number: '0790',
+        issueDate: '2000-04-30',
+        issuePlace: '',
+      },
+    }),
+  ).toEqual(['identityDocument.issueDate']);
+});
+
+test('nested objects need their required parts once any part is entered', () => {
+  expect(
+    issues({
+      ...blankForm,
+      emergencyContact: {
+        name: 'Bình',
+        relationship: '',
+        phone: '',
+        email: '',
+      },
+    }),
+  ).toEqual(['emergencyContact.phone']);
+  expect(
+    issues({
+      ...blankForm,
+      emergencyContact: {
+        name: '',
+        relationship: 'Mẹ',
+        phone: '090',
+        email: '',
+      },
+    }),
+  ).toEqual(['emergencyContact.name']);
+  expect(
+    issues({
+      ...blankForm,
+      identityDocument: {
+        type: '',
+        number: '079',
+        issueDate: '',
+        issuePlace: '',
+      },
+    }),
+  ).toEqual(['identityDocument.type']);
+  const value = tenantCreateSchema.parse({
+    ...blankForm,
+    identityDocument: {
+      type: 'CCCD',
+      number: ' 079099000123 ',
+      issueDate: '',
+      issuePlace: '',
+    },
+  });
+  expect(value.identityDocument).toEqual({
+    type: 'CCCD',
+    number: '079099000123',
+    issueDate: null,
+    issuePlace: null,
+  });
+  expect(hasSensitiveValue(value)).toBe(true);
+});
+
+test('search criteria are trimmed, blank becomes null and phone needs 3 digits', () => {
+  expect(tenantSearchSchema.parse({ fullName: ' an ', phone: '' })).toEqual({
+    fullName: 'an',
+    phone: null,
+    documentNumber: null,
+    page: 1,
+    pageSize: 20,
+  });
+  expect(tenantSearchSchema.safeParse({ phone: '09' }).success).toBe(false);
+  expect(tenantSearchSchema.safeParse({ pageSize: 101 }).success).toBe(false);
+});
+
+test('reads keep absent (not visible) apart from null (not provided)', () => {
+  const visibleNull = tenantSchema.parse({
+    id,
+    propertyId,
+    status: 'active',
+    version: 3,
+    createdAt: '2026-11-16T00:00:00Z',
+    fullName: 'An',
+    phone: null,
+    email: null,
+    gender: null,
+    occupation: null,
+    workplaceOrSchool: null,
+    note: null,
+    emergencyContact: null,
+    dateOfBirth: null,
+    permanentAddress: null,
+    identityDocument: null,
+  });
+  expect('identityDocument' in visibleNull).toBe(true);
+  expect(visibleNull.identityDocument).toBeNull();
+
+  const hidden = tenantSchema.parse({
+    id,
+    propertyId,
+    status: 'active',
+    version: 3,
+    createdAt: '2026-11-16T00:00:00Z',
+    fullName: 'An',
+    phone: '0901',
+  });
+  expect('identityDocument' in hidden).toBe(false);
+  expect('dateOfBirth' in hidden).toBe(false);
+
+  expect(
+    tenantSummarySchema.safeParse({
+      id,
+      fullName: 'An',
+      status: 'gone',
+      version: 1,
+    }).success,
+  ).toBe(false);
+});
