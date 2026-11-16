@@ -12,7 +12,7 @@ The monochrome contract in [ui-token-reference.md](../../ui/ui-token-reference.m
 supersedes the Ocean Blue palette used by earlier implementation gates.
 [DESIGN.md](../../DESIGN.md) remains the source reference; its BHMS adaptations
 and migration boundary are recorded in
-[design-migration-analysis.md](../../archive/design-migration-analysis.md).
+[design-migration-analysis.md](../design-migration-analysis.md).
 Historical verification reports retain their original palette and evidence.
 
 ## 1. Purpose and boundary

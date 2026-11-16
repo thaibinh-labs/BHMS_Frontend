@@ -1,6 +1,6 @@
 # Minimal Structure Explorer refinement
 
-Date: 2026-10-30. Frontend implementation and verification complete for the [refinement plan](../implementation/plans/minimal-visual-structure-explorer-refinement-plan.md), authorized after analysis. Authenticated live/manual acceptance remains separate. No commit or deployment requested.
+Date: 2026-10-30. Frontend implementation and verification complete for the [refinement plan](../archive/plans/minimal-visual-structure-explorer-refinement-plan.md), authorized after analysis. Authenticated live/manual acceptance remains separate. No commit or deployment requested.
 
 ## Delivered behavior
 

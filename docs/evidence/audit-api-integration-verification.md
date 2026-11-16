@@ -3,7 +3,7 @@
 - Date: 2026-10-22.
 - Execution scope: A0-A5 implementation and frontend acceptance; A6 live preflight.
 - Status: A0-A5 implemented and frontend-verified. A6 remains blocked pending approved isolated live fixtures and credentials.
-- Plan: [Audit integration checklist](../implementation/plans/audit-api-integration-plan.md).
+- Plan: [Audit integration checklist](../archive/plans/audit-api-integration-plan.md).
 - Frontend baseline: `63be9b0f9828c41879ce2cf34cefb2610e9acab7` (`main`).
 - Backend source baseline: `148251113cca30f965302bcf91d07473c760b7c3`.
 - Supplied OpenAPI SHA-256: `ABD43DB1417611D35F3BBDF7BD68DD1F558659F842C646BC7E764F20BEEE1FFC`.

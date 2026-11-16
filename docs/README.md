@@ -21,7 +21,7 @@ frontend/mock/browser checks from backend authorization evidence.
 The [change-cell refinement](evidence/audit-change-cell-verification.md) records the later readable
 business layout and single technical disclosure, with no API change.
 
-The [page-system plan](implementation/plans/page-system-plan.md) is closed for
+The [page-system plan](archive/plans/page-system-plan.md) is closed for
 the current surfaces and basic validation scope. Its
 [closure record](evidence/page-system-completion-verification.md) identifies
 deferred work and the live acceptance boundary.
@@ -110,18 +110,7 @@ Local engineering, testing, and deployment guidance.
 
 Work tracking and decisions; read each document status before implementation.
 
-- [administration-modules-plan](implementation/plans/administration-modules-plan.md)
-- [audit-api-integration-plan](implementation/plans/audit-api-integration-plan.md) - A0-A5 frontend verified; A6 authenticated acceptance blocked on isolated live fixtures.
-- [audit-business-readability-plan](implementation/plans/audit-business-readability-plan.md) — business-first Audit List/Detail, collapsed permission evidence, compatible identity fields, and coordinated backend acceptance.
-- [frontend-architecture-hardening-plan](implementation/plans/frontend-architecture-hardening-plan.md) — architecture findings, ordered refactoring checklists, module boundaries, and acceptance gates.
-- [frontend-maintainability-refactor-plan](implementation/plans/frontend-maintainability-refactor-plan.md) — follow-up R0–R7 checklist; current execution covers authority hardening in R0/R1.
 - [frontend-implementation-strategy](implementation/plans/frontend-implementation-strategy.md)
-- [missing-api-integration-plan](implementation/plans/missing-api-integration-plan.md) — current OpenAPI gaps, Property/Building/Floor workflows, and staged acceptance checklist.
-- [page-system-plan](implementation/plans/page-system-plan.md)
-- [room-api-integration-plan](implementation/plans/room-api-integration-plan.md) — planned six-operation Room integration, confirmed UI decisions, ordered task checklists, and separate frontend/live acceptance gates.
-- [room-workspace-phase-3-plan](implementation/plans/room-workspace-phase-3-plan.md) — approved hierarchy navigation, URL-driven Room preview/editing, consecutive creation, delivery sequence and acceptance gates.
-- [flexible-room-location-structure-explorer-plan](implementation/plans/flexible-room-location-structure-explorer-plan.md) — paired-location contract alignment and planned Structure explorer; P0/P1 increment tracked separately.
-- [ui-foundation-plan](implementation/plans/ui-foundation-plan.md)
 
 ### Verification evidence — `evidence/`
 
@@ -188,5 +177,19 @@ Prior audits, migration analysis, and adaptation records; retained for traceabil
 - [session-openapi-adaptation](archive/session-openapi-adaptation.md)
 - [shadcnuikit-source-inventory](archive/shadcnuikit-source-inventory.md)
 - [ui-template-audit](archive/ui-template-audit.md)
+
+Completed plans keep their final status and deferred follow-ups; archiving does not claim live acceptance.
+
+- [administration-modules-plan](archive/plans/administration-modules-plan.md)
+- [audit-api-integration-plan](archive/plans/audit-api-integration-plan.md) - A0-A5 frontend verified; A6 authenticated acceptance blocked on isolated live fixtures.
+- [audit-business-readability-plan](archive/plans/audit-business-readability-plan.md) — business-first Audit List/Detail, collapsed permission evidence, compatible identity fields, and coordinated backend acceptance.
+- [flexible-room-location-structure-explorer-plan](archive/plans/flexible-room-location-structure-explorer-plan.md) — paired-location contract alignment and planned Structure explorer; P0/P1 increment tracked separately.
+- [frontend-architecture-hardening-plan](archive/plans/frontend-architecture-hardening-plan.md) — architecture findings, ordered refactoring checklists, module boundaries, and acceptance gates.
+- [frontend-maintainability-refactor-plan](archive/plans/frontend-maintainability-refactor-plan.md) — follow-up R0–R7 checklist; current execution covers authority hardening in R0/R1.
+- [missing-api-integration-plan](archive/plans/missing-api-integration-plan.md) — current OpenAPI gaps, Property/Building/Floor workflows, and staged acceptance checklist.
+- [page-system-plan](archive/plans/page-system-plan.md)
+- [room-api-integration-plan](archive/plans/room-api-integration-plan.md) — planned six-operation Room integration, confirmed UI decisions, ordered task checklists, and separate frontend/live acceptance gates.
+- [room-workspace-phase-3-plan](archive/plans/room-workspace-phase-3-plan.md) — approved hierarchy navigation, URL-driven Room preview/editing, consecutive creation, delivery sequence and acceptance gates.
+- [ui-foundation-plan](archive/plans/ui-foundation-plan.md)
 
 - [Audit nested v1 verification](evidence/audit-nested-v1-verification.md) — required nested contract, current-label provenance, local acceptance and coordinated release limits.

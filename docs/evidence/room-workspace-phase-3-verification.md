@@ -8,7 +8,7 @@ Frontend-only; no backend, API payload, database or permission-model change.
 Phase 3 extends the existing uncommitted Phase 1–2 implementation. A local pre-change
 snapshot of 52 changed/untracked files and their SHA-256 manifest was saved under ignored
 `apps/node_modules/.cache/phase3-baseline`. Existing work was retained; no commit or
-deployment was requested. The [approved plan](../implementation/plans/room-workspace-phase-3-plan.md)
+deployment was requested. The [approved plan](../archive/plans/room-workspace-phase-3-plan.md)
 defines the scope; the [Phase 2 record](room-workspace-verification.md) remains historical evidence.
 
 - Optional native disclosure navigation for Property/Building/Floor scope. Filters remain

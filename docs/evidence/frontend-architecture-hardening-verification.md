@@ -1,7 +1,7 @@
 # Frontend architecture hardening — verification record
 
 - Execution date: 2026-10-12, Asia/Saigon (UTC+07:00).
-- Plan: [Frontend architecture hardening](../implementation/plans/frontend-architecture-hardening-plan.md).
+- Plan: [Frontend architecture hardening](../archive/plans/frontend-architecture-hardening-plan.md).
 - Status: **AR0–AR6 local implementation complete**; actual GitHub CI gate pending.
 - Baseline HEAD: `5ed85ef3837de70c375a2128547c37e25562b235`.
 - Raw production capture: [Asset inventory and route requests](frontend-architecture-hardening-baseline.json).
@@ -85,7 +85,7 @@ No frontend contract snapshot was changed. SHA-256 values:
 
 - Backend HEAD was `150fee2`, with existing tracked and untracked changes for Audit reads, migrations, dependency injection, tests, and API documentation.
 - The local untracked `src/Web/Endpoints/AuditEvents.cs` maps four GET routes: `/api/v1/audit-events`, `/{eventId:guid}`, `/actors`, and `/filter-options`.
-- The accompanying [local Audit read contract](../../../BHMS_Backend/docs/audit-read-api-contract.md) describes cursor pagination and current `audit.read` scope. Its [evidence document](../../../BHMS_Backend/docs/audit-read-api-evidence.md) reports backend checks; those checks were not rerun or independently certified by AR0.
+- The accompanying [local Audit read contract](../../../BHMS_Backend/docs/integration/audit/audit-read-api-contract.md) describes cursor pagination and current `audit.read` scope. Its [evidence document](../../../BHMS_Backend/docs/evidence/audit/audit-read-api-evidence.md) reports backend checks; those checks were not rerun or independently certified by AR0.
 - Specifications HEAD was `52f7f91`, with existing changes to the decision log, module map, traceability, MG-06 specification, and integration specification. DEC-073/DEC-074 authorization amendments are present in the working-tree diff; their commit/release status must not be inferred from their presence.
 - The frontend Audit route still renders `AuditUnavailable` and has no adapter for those new local routes. The frozen frontend OpenAPI snapshot remains unchanged.
 

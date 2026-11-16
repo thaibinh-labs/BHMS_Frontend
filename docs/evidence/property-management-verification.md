@@ -1,7 +1,7 @@
 # Property management frontend verification
 
 Date: 2026-10-11. Scope: Property workflows from the
-[missing API plan](../implementation/plans/missing-api-integration-plan.md).
+[missing API plan](../archive/plans/missing-api-integration-plan.md).
 Authority: frozen supplied OpenAPI, Property specification and DEC-074.
 Backend and Specification repositories are unchanged.
 

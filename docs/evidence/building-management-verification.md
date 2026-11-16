@@ -1,7 +1,7 @@
 # Building management verification
 
 Date: 2026-10-11. Scope: BL-01–BL-04 / M05–M10 in the
-[delivery plan](../implementation/plans/missing-api-integration-plan.md).
+[delivery plan](../archive/plans/missing-api-integration-plan.md).
 
 Delivered Property-scoped Building list/detail/create/edit/lifecycle workflows.
 Adapters validate returned entity and Property identity. Codes and parents are

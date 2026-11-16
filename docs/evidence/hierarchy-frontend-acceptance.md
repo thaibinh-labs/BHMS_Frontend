@@ -1,7 +1,7 @@
 # Hierarchy frontend acceptance
 
 Date: 2026-10-11. Scope: I3–I5 in the
-[delivery plan](../implementation/plans/missing-api-integration-plan.md).
+[delivery plan](../archive/plans/missing-api-integration-plan.md).
 OpenAPI remains unchanged; all 42 operations have frontend consumers.
 Backend and Specification repositories are inspected authorities, not modified.
 

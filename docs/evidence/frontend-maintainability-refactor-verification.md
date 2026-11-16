@@ -1,7 +1,7 @@
 # Frontend maintainability refactor — verification
 
 - Latest execution: 2026-10-22 (Asia/Saigon); initial execution: 2026-10-21.
-- Execution scope: R0–R7 of the [maintainability plan](../implementation/plans/frontend-maintainability-refactor-plan.md); current work is R7 only.
+- Execution scope: R0–R7 of the [maintainability plan](../archive/plans/frontend-maintainability-refactor-plan.md); current work is R7 only.
 - Baseline: branch `main`, HEAD `bcaca131536add13087d8bd488ff348bd2bf9076`; clean working tree before changes.
 - Runtime: Node 24.16.0; Yarn Classic 1.22.22.
 - Result: R0–R7 and final local acceptance complete; actual GitHub CI pending.

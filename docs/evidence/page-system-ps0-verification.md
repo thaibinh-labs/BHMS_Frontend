@@ -25,7 +25,7 @@ and provider failures made explicit and SF-26 added for shell/navigation overlay
 | PS-001 | [Surface manifest](../ui/page-surface-inventory.md): 14 terminal app registrations, three standalone routes, guarded branches, role create/edit sentinel, all account/access/discard dialogs, shell overlays and four future pattern destinations                                                    |
 | PS-002 | [Handbook](../ui/page-pattern-handbook.md) and [DESIGN.md](../DESIGN.md): visual authority, page/action/form contracts, eight content patterns, widths, headings, dedicated shells, unified workspace rules and business invariants                                                                  |
 | PS-003 | [Token reference](../ui/ui-token-reference.md) explicitly separates runtime 76px header/36px gutters from target 64px/32px; [operational contracts](../ui/operational-ui-contracts.md) retain URL/table decisions and state their migration boundary                                                       |
-| PS-004 | [Administration plan](../implementation/plans/administration-modules-plan.md), [UI inventory](../ui/ui-inventory.md), [integration record](../integration/current-api-integration.md) and DESIGN explicitly supersede separated-only presentation/top role-submit placement as targets; historical evidence and business ownership retained |
+| PS-004 | [Administration plan](../archive/plans/administration-modules-plan.md), [UI inventory](../ui/ui-inventory.md), [integration record](../integration/current-api-integration.md) and DESIGN explicitly supersede separated-only presentation/top role-submit placement as targets; historical evidence and business ownership retained |
 | PS-005 | [Typed page catalogue](../../apps/src/app/page-catalog.ts) supplies router `handle.page`; dedicated auth/recovery/redirect declarations; Users availability corrected to available; focused routing and policy checks below                                                                    |
 
 ## Code boundaries
@@ -91,5 +91,5 @@ behavior changed for the current catalogue values.
 Gate PS-0 is met: all destinations are assigned; the design/behavior authority and
 historical supersession are explicit; policy boundaries are retained. The next
 phase is PS-1 shared foundations, beginning with semantic tokens and PageShell.
-Use the [plan checklist](../implementation/plans/page-system-plan.md) as the execution tracker and refresh
+Use the [plan checklist](../archive/plans/page-system-plan.md) as the execution tracker and refresh
 the working tree before proceeding.

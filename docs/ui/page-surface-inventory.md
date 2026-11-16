@@ -2,7 +2,7 @@
 
 Baseline refreshed: 2026-10-11 · Users checkpoint: `c0238ae` · Access checkpoint: `6deb486` · Scope: `apps/src`.
 
-This reconciles section 8 of the [rollout plan](../implementation/plans/page-system-plan.md) against the
+This reconciles section 8 of the [rollout plan](../archive/plans/page-system-plan.md) against the
 current router, guards, editor modes and dialogs. Coverage is complete for PS-0;
 SF-01 through SF-04 are **Done** with [Users verification](../evidence/page-system-users-verification.md);
 SF-05 through SF-11 are **Done** with [Access verification](../evidence/page-system-access-verification.md).
