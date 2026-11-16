@@ -15,7 +15,7 @@ yarn build
 yarn generate
 ```
 
-Required local checks:
+Checks:
 
 ```bash
 yarn check-types
@@ -26,6 +26,14 @@ yarn test:ci
 yarn build
 yarn check-production
 ```
+
+Test in tiers so a change isn't tested longer than it needs:
+
+1. While working: `yarn vitest run <test files>` for the code you touched, or `yarn vitest related <changed files> --run --maxWorkers=50% --minWorkers=1`. A change to a shared file such as `lib/query-keys.ts` pulls in most of the suite, so name the test files instead.
+2. Before a commit: `yarn check-types`, `yarn lint`, the related tests, plus `check-boundaries` for new imports across features and `build` and `check-production` for build or config changes.
+3. Full `yarn test:ci` (about 2 minutes) and Playwright: once before opening a PR, or leave them to CI. Don't run them again after a fix that touches one area.
+
+Keep Vitest at 50% of the cores: with more workers, the heavy `src/app/__tests__` workflow tests time out at random, even with a 15s timeout. Run long suites in the background.
 
 PR CI also runs `yarn format:check`, unit tests in 3 shards and the `@smoke` Playwright tests. Every e2e test and the Storybook browser checks run in `e2e-full.yml` after merge to `main`, nightly, on demand, or on a PR labelled `full-e2e`. Tag a test `@smoke` only when it covers a critical flow not already in the smoke set; use `smokeAt(width, 1440)` from `e2e/mock-test.ts` for viewport loops.
 
