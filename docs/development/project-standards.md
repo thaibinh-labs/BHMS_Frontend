@@ -1,6 +1,6 @@
 # Frontend project standards
 
-Use the shared [BHMS Commit Convention](../../../BHMS_Specifications/00-foundation/commit-convention.md).
+Use the shared [BHMS Commit Convention](commit-convention.md).
 Keep changes incremental and preserve released API, authorization and workflow contracts.
 
 ## Checks and formatting
