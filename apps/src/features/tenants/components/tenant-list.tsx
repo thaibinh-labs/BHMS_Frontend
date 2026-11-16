@@ -7,7 +7,7 @@ import {
   TableDetailLink,
   TablePrimaryLink,
 } from '@/components/data-display';
-import { PageContent, PageShell } from '@/components/layouts';
+import { PageContent, PageShell, createPageAction } from '@/components/layouts';
 import { EmptyState, QueryList } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,7 +25,7 @@ import {
 import { tenantKeys, type TenantSearchKey } from '../api/tenant-keys';
 import { tenantsApi } from '../api/tenants';
 import { tenantStatusLabel, tenantStatusTone } from '../lib/tenant-labels';
-import { tenantDetailHref } from '../lib/tenant-links';
+import { tenantCreateHref, tenantDetailHref } from '../lib/tenant-links';
 
 const pageSize = 20;
 const blankDraft = { fullName: '', phone: '', documentNumber: '' };
@@ -145,6 +145,20 @@ export const TenantList = ({ propertyId }: { propertyId: string }) => {
         { label: 'BHMS', href: '/app' },
         { label: t('tenants:tenants') },
       ]}
+      actions={
+        context.can('tenant.manage')
+          ? [
+              createPageAction(
+                {
+                  id: 'create-tenant',
+                  label: t('tenants:createTenant'),
+                  to: tenantCreateHref(propertyId),
+                },
+                t,
+              ),
+            ]
+          : []
+      }
     >
       <PageContent
         toolbar={

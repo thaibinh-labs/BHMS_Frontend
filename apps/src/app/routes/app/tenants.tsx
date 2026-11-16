@@ -1,7 +1,8 @@
-import { useParams } from 'react-router';
+import { useMatch, useParams } from 'react-router';
 
 import { PageShell, backToListAction } from '@/components/layouts';
 import { EmptyState } from '@/components/states';
+import { TenantCreate } from '@/features/tenants/components/tenant-create';
 import { TenantDetail } from '@/features/tenants/components/tenant-detail';
 import { TenantList } from '@/features/tenants/components/tenant-list';
 import { tenantsHref } from '@/features/tenants/lib/tenant-links';
@@ -14,6 +15,7 @@ const TenantsRoute = () => {
   const t = useTranslate();
   const { selection } = usePropertyContext();
   const { tenantId } = useParams();
+  const create = useMatch('/app/tenants/new');
 
   // Tenant routes exist only under a Property; the all-Properties scope has none.
   if (selection.kind !== 'property')
@@ -53,6 +55,8 @@ const TenantsRoute = () => {
     );
 
   // The key drops page state when the Property or the Tenant changes.
+  if (create) return <TenantCreate key={propertyId} propertyId={propertyId} />;
+
   return tenantId ? (
     <TenantDetail
       key={`${propertyId}:${tenantId}`}
