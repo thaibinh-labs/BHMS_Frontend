@@ -52,7 +52,7 @@ Source references:
 - [AccessAdministration endpoint group](../../../../BHMS_Backend/src/Web/Endpoints/AccessAdministration.cs).
 - [Role workflows](../../../../BHMS_Backend/src/Infrastructure/Identity/Access/AccessService.Roles.cs), [assignment workflows](../../../../BHMS_Backend/src/Infrastructure/Identity/Access/AccessService.Assignments.cs), and [authorization/transactions](../../../../BHMS_Backend/src/Infrastructure/Identity/Access/AccessService.cs).
 - [Account endpoints](../../../../BHMS_Backend/src/Web/Endpoints/UserAccounts.cs), [session/password endpoints](../../../../BHMS_Backend/src/Web/Endpoints/Users.cs), and [account workflows](../../../../BHMS_Backend/src/Application/Users).
-- [Capability catalog](../../../../BHMS_Backend/src/Application/Common/Security/CapabilityCatalog.cs) and [API error contract](../../../../BHMS_Backend/docs/api-error-contract.md).
+- [Capability catalog](../../../../BHMS_Backend/src/Application/Common/Security/CapabilityCatalog.cs) and [API error contract](../../../../BHMS_Backend/docs/integration/api-error-contract.md).
 - [Default-role seeding and critical Owner restoration](../../../../BHMS_Backend/src/Infrastructure/Data/ApplicationDbContextInitialiser.cs).
 - [DEC-074 decision log](../../../../BHMS_Specifications/00-foundation/decision-log.md) and [User/Permission/Audit specification](../../../../BHMS_Specifications/01-domain/user-permission-audit-specification.md), especially REQ-PERM-001–016 and AC-MG06-007–012.
 

@@ -21,7 +21,7 @@
 
 Public API and usage: [shared foundations](../ui/page-system-foundations.md).
 Design authority: [handbook](../ui/page-pattern-handbook.md).
-Tracking: [implementation plan](../implementation/plans/page-system-plan.md).
+Tracking: [implementation plan](../archive/plans/page-system-plan.md).
 
 ## Automated verification
 

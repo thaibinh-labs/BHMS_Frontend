@@ -9,7 +9,7 @@ See [Users verification](evidence/page-system-users-verification.md) for the pro
 
 Use the [page-pattern handbook](ui/page-pattern-handbook.md) for
 composition/actions, [coverage manifest](ui/page-surface-inventory.md)
-for every surface, and [rollout plan](implementation/plans/page-system-plan.md) for
+for every surface, and [rollout plan](archive/plans/page-system-plan.md) for
 implementation status. This document governs visual foundations for all current
 and future patterns; no single feature editor overrides it.
 

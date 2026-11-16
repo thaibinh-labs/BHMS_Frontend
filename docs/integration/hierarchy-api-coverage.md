@@ -1,8 +1,8 @@
 # Hierarchy API integration coverage
 
 Date: 2026-10-11. Authority: [contract](contracts/openapi-2026-10-09.json),
-[delivery plan](../implementation/plans/missing-api-integration-plan.md),
-and [administration operation inventory](../implementation/plans/administration-modules-plan.md#3-complete-api-coverage).
+[delivery plan](../archive/plans/missing-api-integration-plan.md),
+and [administration operation inventory](../archive/plans/administration-modules-plan.md#3-complete-api-coverage).
 
 Contract coverage is not adapter/UI/live coverage. The exhaustive method/path
 set is checked in `apps/src/lib/administration-contract.test.ts`; it contains

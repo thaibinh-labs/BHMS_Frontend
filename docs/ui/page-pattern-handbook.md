@@ -5,7 +5,7 @@ Version: 1.0 · Contract agreed: 2026-10-10 · Rollout: current surfaces complet
 This is the implementation contract for page composition and interaction. Use
 [DESIGN.md](../DESIGN.md) for visual foundations, the
 [surface coverage manifest](page-surface-inventory.md) for destinations, and the
-[page-system plan](../implementation/plans/page-system-plan.md) for task status and acceptance evidence.
+[page-system plan](../archive/plans/page-system-plan.md) for task status and acceptance evidence.
 Registration in route metadata is a declaration of the target contract, not proof
 that a page has adopted it. PS-1 supplies the [shared APIs](page-system-foundations.md) specified below; [verification](../evidence/page-system-foundations-verification.md) records their evidence.
 
@@ -21,7 +21,7 @@ they do not override this contract or prove the new design is implemented.
 | [DESIGN.md](../DESIGN.md)                            | Visual direction, semantic foundations, widths, hierarchy, responsive shell |
 | This handbook                                        | Page/action/form behavior and composition contracts                         |
 | [Surface manifest](page-surface-inventory.md)        | Current routes, branches, modes, exceptions and future destinations         |
-| [Page-system plan](../implementation/plans/page-system-plan.md)              | Agreed scope, rollout checklist, gates and evidence ledger                  |
+| [Page-system plan](../archive/plans/page-system-plan.md)              | Agreed scope, rollout checklist, gates and evidence ledger                  |
 | [Token reference](ui-token-reference.md)             | Runtime values versus target values during migration                        |
 | [Operational contracts](operational-ui-contracts.md) | URL filter ownership and screen-specific table decisions                    |
 

@@ -1,7 +1,7 @@
 # D2 — Users implementation and verification
 
 Date: 2026-10-09. Scope: US-01–US-06 in the
-[administration plan](../implementation/plans/administration-modules-plan.md). Frontend implementation is
+[administration plan](../archive/plans/administration-modules-plan.md). Frontend implementation is
 complete; authenticated live acceptance remains blocked. D3 and deferred APIs
 remain outside this slice.
 

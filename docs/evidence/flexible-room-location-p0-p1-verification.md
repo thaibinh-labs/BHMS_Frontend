@@ -2,7 +2,7 @@
 
 Date: 2026-10-30. Frontend-only; P0/P1 implementation and automated frontend verification complete. Live release acceptance remains blocked.
 
-Scope: P0 and P1 of the [Flexible Room Location and Structure Explorer plan](../implementation/plans/flexible-room-location-structure-explorer-plan.md). P2–P6 UI/navigation work is not included. No commit or deployment was requested.
+Scope: P0 and P1 of the [Flexible Room Location and Structure Explorer plan](../archive/plans/flexible-room-location-structure-explorer-plan.md). P2–P6 UI/navigation work is not included. No commit or deployment was requested.
 
 ## P0 — preserved baseline
 

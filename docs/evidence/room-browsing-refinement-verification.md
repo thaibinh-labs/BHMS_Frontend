@@ -77,4 +77,4 @@ Authenticated backend acceptance has not been established by these mock/browser 
 The broader Room R6/R7 checklist, including complete error/race coverage, Storybook
 acceptance, approved live dataset, credentials, certificate trust, and live server
 mutation/audit evidence, remains independently tracked in the
-[Room integration plan](../implementation/plans/room-api-integration-plan.md).
+[Room integration plan](../archive/plans/room-api-integration-plan.md).

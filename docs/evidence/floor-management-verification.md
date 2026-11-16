@@ -1,7 +1,7 @@
 # Floor management verification
 
 Date: 2026-10-11. Scope: FL-01–FL-04 / M11–M16 in the
-[delivery plan](../implementation/plans/missing-api-integration-plan.md).
+[delivery plan](../archive/plans/missing-api-integration-plan.md).
 
 Building detail now owns a scoped Floor list with server search/status/page,
 textual status, nullable display order and eligible creation. Floor create/detail,

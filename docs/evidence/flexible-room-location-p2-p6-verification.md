@@ -2,7 +2,7 @@
 
 Date: 2026-10-30. Frontend implementation completed; authenticated target-runtime acceptance remains open. No commit or deployment was requested.
 
-Scope follows the [approved plan](../implementation/plans/flexible-room-location-structure-explorer-plan.md). The earlier [P0/P1 record](flexible-room-location-p0-p1-verification.md) is historical evidence and remains unchanged.
+Scope follows the [approved plan](../archive/plans/flexible-room-location-structure-explorer-plan.md). The earlier [P0/P1 record](flexible-room-location-p0-p1-verification.md) is historical evidence and remains unchanged.
 
 ## Implementation
 

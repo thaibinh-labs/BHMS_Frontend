@@ -1,5 +1,18 @@
 # BHMS Frontend Implementation Strategy
 
+| Metadata | Value |
+| --- | --- |
+| Type | plan |
+| Status | active |
+| Owner | Binh Vo |
+| Authority | [BHMS Specifications](../../../../BHMS_Specifications/README.md); [frontend CLAUDE.md](../../../CLAUDE.md) |
+| Last reviewed | 2026-11-16 (completed plans archived; next gate F3 Tenant checkpoint 3.1) |
+
+**Current position (2026-11-16):** Gates 0–1, Foundations A–B, F1–F2 (MG-01 Property/Room) and
+the supported F7 (MG-06 users, access and audit) workflows are delivered; their plans are in
+[`archive/plans/`](../../archive/plans/). Next is F3 for checkpoint 3.1 only (Tenant create, search
+and detail, DEC-082). Sections below keep the original gate definitions.
+
 ## 1. Purpose and boundaries
 
 This document is the execution strategy for transforming the current React/Vite

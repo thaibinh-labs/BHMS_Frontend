@@ -38,7 +38,7 @@ Property has All rooms/Structure tabs; Building and Floor details embed scoped R
 lists. Namespaced Room filters preserve hierarchy filters, shared controls replace native
 ad hoc controls, and contextual creation retains its source return. See the
 [Room verification record](../evidence/room-browsing-refinement-verification.md) and
-[remaining integration checklist](../implementation/plans/room-api-integration-plan.md).
+[remaining integration checklist](../archive/plans/room-api-integration-plan.md).
 This supersedes historical Room-unavailable statements below; authenticated live
 acceptance remains separate.
 
@@ -82,7 +82,7 @@ links. The supplied 52-operation baseline now has 46 operations with frontend
 consumers; six Room operations remain pending. Mock browser, unit, type, lint,
 boundary, generator, build and Storybook gates pass. Authenticated live acceptance
 is blocked on approved isolated fixtures and remains A6.
-See the [Audit plan](../implementation/plans/audit-api-integration-plan.md) and
+See the [Audit plan](../archive/plans/audit-api-integration-plan.md) and
 [verification record](../evidence/audit-api-integration-verification.md).
 The dated 42-operation records below retain their original contract boundary.
 

@@ -29,8 +29,8 @@ enable a route, complete a specification requirement, or establish live acceptan
 | [Frozen OpenAPI](../../integration/contracts/openapi-2026-10-09.json) | Released HTTP routes, payloads, response shapes, and success statuses |
 | [Property/Room specification](../../../../BHMS_Specifications/01-domain/property-room-specification.md) | `REQ-PROP-001–005`, `BR-PROP-001–007`, `WF-PROP-001`, hierarchy lifecycle and UI states |
 | [User/Permission/Audit specification](../../../../BHMS_Specifications/01-domain/user-permission-audit-specification.md) and [DEC-074](../../../../BHMS_Specifications/00-foundation/decision-log.md) | Current contextual capability and PropertyScope rules |
-| [Stage 2 decisions](../../../../BHMS_Backend/docs/stage-2-entry-gate-and-decisions.md) | Immutable codes, versioning, uniqueness, validation, pagination, and explicit lifecycle commands |
-| [Stage 2 traceability](../../../../BHMS_Backend/docs/stage-2-traceability-checklist.md) | Implemented hierarchy boundary versus deferred Room-dependent enforcement/evidence |
+| [Stage 2 decisions](../../../../BHMS_Backend/docs/implementation/decisions/stage-2-entry-gate-and-decisions.md) | Immutable codes, versioning, uniqueness, validation, pagination, and explicit lifecycle commands |
+| [Stage 2 traceability](../../../../BHMS_Backend/docs/implementation/traceability/stage-2-traceability-checklist.md) | Implemented hierarchy boundary versus deferred Room-dependent enforcement/evidence |
 | [Properties](../../../../BHMS_Backend/src/Web/Endpoints/Properties.cs), [Buildings](../../../../BHMS_Backend/src/Web/Endpoints/Buildings.cs), [Floors](../../../../BHMS_Backend/src/Web/Endpoints/Floors.cs), and Application handlers | Runtime supplements where OpenAPI omits validation, authorization, or error details |
 | [Page patterns](../../ui/page-pattern-handbook.md), [shared page APIs](../../ui/page-system-foundations.md), [DESIGN.md](../../DESIGN.md) | Existing composition, interaction, accessibility, and visual conventions |
 | [Administration plan](administration-modules-plan.md) | Existing Users/Access workflows, A/U/S operation IDs, and pending D4/D5 acceptance |
