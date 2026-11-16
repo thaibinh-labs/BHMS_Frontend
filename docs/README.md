@@ -100,6 +100,7 @@ Local engineering, testing, and deployment guidance.
 - [deployment](development/deployment.md)
 - [performance](development/performance.md)
 - [project-standards](development/project-standards.md)
+- [commit-convention](development/commit-convention.md) — commit header, scopes, bullet body and no attribution.
 - [setup](development/setup.md) — pinned runtime, root commands, mock browser checks, and CI.
 - [security](development/security.md)
 - [testing](development/testing.md)
