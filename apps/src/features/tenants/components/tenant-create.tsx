@@ -16,6 +16,7 @@ import {
 import { ForbiddenState } from '@/components/states';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-time-picker';
 import {
   FormControl,
   FormField,
@@ -348,8 +349,25 @@ const TenantForm = ({ propertyId }: { propertyId: string }) => {
       )}
     />
   );
-  const date = (name: TextPath, label: string) =>
-    text(name, label, { type: 'date', max: businessToday() });
+  const date = (name: TextPath, label: string) => (
+    <FormField
+      control={form.control}
+      name={name}
+      render={({ field, fieldState }) => (
+        <DatePicker
+          label={label}
+          name={field.name}
+          value={field.value}
+          max={businessToday()}
+          timeZone="Asia/Ho_Chi_Minh"
+          error={fieldState.error?.message}
+          disabled={field.disabled}
+          onValueChange={field.onChange}
+          onBlur={field.onBlur}
+        />
+      )}
+    />
+  );
 
   const error = command.error;
   const disabledReason =

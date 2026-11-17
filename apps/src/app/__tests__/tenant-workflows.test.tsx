@@ -1,6 +1,7 @@
 import { within } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
 
+import { businessToday } from '@/features/tenants/api/tenant-contracts';
 import { apiRoutes } from '@/lib/api-routes';
 import { createHttpSessionPort } from '@/lib/session/http-session-port';
 import { tokenStore } from '@/lib/session/token-store';
@@ -428,6 +429,22 @@ describe('create', () => {
     expect(
       screen.getByText('Lỗi không gắn với trường nào.', { selector: 'li' }),
     ).toBeInTheDocument();
+  });
+
+  test('picks dates with the shared date picker', async () => {
+    const sent = recordCreates();
+    const { user } = await mount(create);
+
+    await user.type(await screen.findByLabelText('Họ và tên'), 'Mới');
+    await user.click(screen.getByRole('button', { name: 'Chọn ngày sinh' }));
+    await user.click(await screen.findByRole('button', { name: 'Hôm nay' }));
+    expect(screen.getByLabelText('Ngày sinh')).toHaveValue(businessToday());
+    await submit(user);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Mới' }),
+    ).toBeInTheDocument();
+    expect(sent[0].body).toMatchObject({ dateOfBirth: businessToday() });
   });
 
   test('shows a generic message when a 400 carries no field errors', async () => {
