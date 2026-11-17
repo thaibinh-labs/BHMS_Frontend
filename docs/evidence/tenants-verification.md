@@ -29,7 +29,9 @@ not built.
 | A 400 with no `errors` map shows a generic form message | create test |
 | Detail shows the profile only | detail test, Playwright smoke |
 | Route guard and Property requirement | `administration-route.test.tsx`, list tests |
-| Vietnamese labels; `CCCD` upper-case | `tenant-labels.test.ts` |
+| Vietnamese labels; `CCCD` upper-case; label keys built from contract values | `tenant-labels.test.ts` |
+| Shared text, email and phone rules (email looser than `z.email()`, as on the server) | `lib/validation-rules.test.ts` |
+| Dates picked with the shared date-only `DatePicker`, capped at today | `date-time-picker.test.tsx`, create test |
 
 ## Local checks (run 2026-11-16)
 
@@ -38,6 +40,16 @@ not built.
 - `yarn test:ci`: 124 files, 1237 tests, pass. Not re-run after the
   2026-11-17 contract update, which touched only Tenant files.
 - `yarn build` and `yarn check-production`: pass (60 files).
+
+## Review follow-up (run 2026-11-17)
+
+Shared validation rules, label keys from contract values, and a date-only
+`DatePicker` used by the create form.
+
+- `yarn check-types`, `yarn lint`, `yarn check-boundaries`: pass.
+- `yarn test:ci`: 125 files, 1244 tests, pass.
+- Playwright on MSW, `e2e/tenant-workflows.spec.ts` and
+  `e2e/audit-history.spec.ts` (Audit uses the same picker): 39 tests, pass.
 
 ## Mock (MSW) runs
 
