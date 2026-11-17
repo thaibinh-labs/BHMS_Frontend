@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 
-import { DateTimePicker } from './date-time-picker';
+import { DatePicker, DateTimePicker } from './date-time-picker';
 
 const meta = {
   component: DateTimePicker,
@@ -35,3 +35,21 @@ export const Error: Story = {
 };
 
 export const Disabled: Story = { args: { disabled: true } };
+
+export const DateOnly: Story = {
+  render: function Example() {
+    const [value, setValue] = useState('1999-04-01');
+
+    return (
+      <div className="max-w-sm">
+        <DatePicker
+          label="Ngày sinh"
+          name="dateOfBirth"
+          value={value}
+          max="2026-11-16"
+          onValueChange={setValue}
+        />
+      </div>
+    );
+  },
+};

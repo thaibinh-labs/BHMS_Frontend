@@ -61,16 +61,7 @@ const clockIn = (timeZone?: string) => {
   };
 };
 
-/** A local wall-clock value. Timezone conversion belongs to the caller. */
-export const DateTimePicker = ({
-  label,
-  name,
-  value,
-  onValueChange,
-  error,
-  disabled = false,
-  timeZone,
-}: {
+type PickerProps = {
   label: string;
   name: string;
   value: string;
@@ -78,7 +69,31 @@ export const DateTimePicker = ({
   error?: string;
   disabled?: boolean;
   timeZone?: string;
-}) => {
+  onBlur?: () => void;
+};
+
+/** A local wall-clock value. Timezone conversion belongs to the caller. */
+export const DateTimePicker = (props: PickerProps) => (
+  <CalendarPicker {...props} />
+);
+
+/** A calendar date, `YYYY-MM-DD`. `max` (same format) disables later days. */
+export const DatePicker = (props: PickerProps & { max?: string }) => (
+  <CalendarPicker {...props} dateOnly />
+);
+
+const CalendarPicker = ({
+  label,
+  name,
+  value,
+  onValueChange,
+  error,
+  disabled = false,
+  timeZone,
+  onBlur,
+  dateOnly = false,
+  max,
+}: PickerProps & { dateOnly?: boolean; max?: string }) => {
   const t = useTranslate();
   const language = useLanguage();
 
@@ -152,15 +167,20 @@ export const DateTimePicker = ({
     else browse(year, month + delta);
   };
 
+  // A date-only value has no time part; a date-time value keeps its wall-clock time.
+  const withDay = (date: Date, time = value.slice(11) || '00:00') =>
+    dateOnly ? dayKey(date) : `${dayKey(date)}T${time}`;
+  const afterMax = (date: Date) => Boolean(max && dayKey(date) > max);
+
   const chooseCurrent = (now: boolean) => {
     const clock = clockIn(timeZone);
     setActive(clock.date);
     setMode('days');
     setPanel('date');
     setFocusDay(true);
-    onValueChange(
-      `${dayKey(clock.date)}T${now ? clock.time : value.slice(11) || '00:00'}`,
-    );
+    onValueChange(withDay(clock.date, now ? clock.time : undefined));
+    // Choosing a day finishes a date-only pick.
+    if (dateOnly) setOpen(false);
   };
 
   const changeTime = (part: 'hour' | 'minute', next: string) => {
@@ -220,9 +240,11 @@ export const DateTimePicker = ({
         id={id}
         label={label}
         name={name}
-        type="datetime-local"
+        type={dateOnly ? 'date' : 'datetime-local'}
+        max={max}
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
+        onBlur={onBlur}
         error={error}
         disabled={disabled}
         className="min-h-11 pr-12 [&::-webkit-calendar-picker-indicator]:hidden"
@@ -257,7 +279,10 @@ export const DateTimePicker = ({
         </PopoverTrigger>
         <PopoverContent
           align="end"
-          className="max-h-[var(--radix-popover-content-available-height)] w-[468px] max-w-[calc(100vw-1rem)] overflow-y-auto p-2"
+          className={cn(
+            'max-h-[var(--radix-popover-content-available-height)] max-w-[calc(100vw-1rem)] overflow-y-auto p-2',
+            dateOnly ? 'w-[340px]' : 'w-[468px]',
+          )}
           aria-label={t('common:selectValue', {
             v0: label.toLocaleLowerCase('vi-VN'),
           })}
@@ -266,53 +291,60 @@ export const DateTimePicker = ({
             setFocusDay(true);
           }}
         >
-          <div
-            role="tablist"
-            aria-label={t('common:selectDateOrTime')}
-            className="mb-2 grid grid-cols-2 gap-1 border-b pb-2 sm:hidden"
-          >
-            {(['date', 'time'] as const).map((tab, index) => (
-              <Button
-                key={tab}
-                ref={(node) => {
-                  tabs.current[index] = node;
-                }}
-                type="button"
-                role="tab"
-                id={`${id}-${tab}-tab`}
-                aria-controls={`${id}-${tab}-panel`}
-                aria-selected={panel === tab}
-                tabIndex={panel === tab ? 0 : -1}
-                variant={panel === tab ? 'secondary' : 'ghost'}
-                className="min-h-11"
-                onClick={() => {
-                  flushWheels();
-                  setPanel(tab);
-                }}
-                onKeyDown={(event) => {
-                  if (
-                    ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(
-                      event.key,
-                    )
-                  ) {
-                    event.preventDefault();
-                    const next =
-                      event.key === 'Home'
-                        ? 0
-                        : event.key === 'End'
-                          ? 1
-                          : 1 - index;
+          {!dateOnly && (
+            <div
+              role="tablist"
+              aria-label={t('common:selectDateOrTime')}
+              className="mb-2 grid grid-cols-2 gap-1 border-b pb-2 sm:hidden"
+            >
+              {(['date', 'time'] as const).map((tab, index) => (
+                <Button
+                  key={tab}
+                  ref={(node) => {
+                    tabs.current[index] = node;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`${id}-${tab}-tab`}
+                  aria-controls={`${id}-${tab}-panel`}
+                  aria-selected={panel === tab}
+                  tabIndex={panel === tab ? 0 : -1}
+                  variant={panel === tab ? 'secondary' : 'ghost'}
+                  className="min-h-11"
+                  onClick={() => {
                     flushWheels();
-                    setPanel(next === 0 ? 'date' : 'time');
-                    tabs.current[next]?.focus();
-                  }
-                }}
-              >
-                {tab === 'date' ? t('common:date') : t('common:hour')}
-              </Button>
-            ))}
-          </div>
-          <div className="grid min-w-0 sm:grid-cols-[minmax(0,1fr)_8rem] sm:gap-2">
+                    setPanel(tab);
+                  }}
+                  onKeyDown={(event) => {
+                    if (
+                      ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(
+                        event.key,
+                      )
+                    ) {
+                      event.preventDefault();
+                      const next =
+                        event.key === 'Home'
+                          ? 0
+                          : event.key === 'End'
+                            ? 1
+                            : 1 - index;
+                      flushWheels();
+                      setPanel(next === 0 ? 'date' : 'time');
+                      tabs.current[next]?.focus();
+                    }
+                  }}
+                >
+                  {tab === 'date' ? t('common:date') : t('common:hour')}
+                </Button>
+              ))}
+            </div>
+          )}
+          <div
+            className={cn(
+              'grid min-w-0',
+              !dateOnly && 'sm:grid-cols-[minmax(0,1fr)_8rem] sm:gap-2',
+            )}
+          >
             <div
               id={`${id}-date-panel`}
               role="tabpanel"
@@ -496,20 +528,21 @@ export const DateTimePicker = ({
                                   : undefined
                               }
                               tabIndex={day === active.getUTCDate() ? 0 : -1}
+                              disabled={afterMax(date)}
                               className={cn(
                                 'flex min-h-11 w-full items-center justify-center rounded-control text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                                 chosen
                                   ? 'bg-primary text-primary-foreground hover:bg-primary-hover'
                                   : 'hover:bg-secondary',
+                                'disabled:pointer-events-none disabled:text-muted-foreground disabled:opacity-50',
                                 !chosen &&
                                   dayKey(date) === dayKey(today) &&
                                   'font-semibold ring-1 ring-inset ring-primary',
                               )}
                               onClick={() => {
                                 setActive(date);
-                                onValueChange(
-                                  `${dayKey(date)}T${value.slice(11) || '00:00'}`,
-                                );
+                                onValueChange(withDay(date));
+                                if (dateOnly) setOpen(false);
                               }}
                               onKeyDown={(event) =>
                                 handleDayKeyDown(event, day, weekday)
@@ -525,40 +558,42 @@ export const DateTimePicker = ({
                 </div>
               )}
             </div>
-            <div
-              id={`${id}-time-panel`}
-              role="tabpanel"
-              aria-label={t('common:selectTime')}
-              className={cn(
-                'min-w-0 sm:flex sm:items-center sm:border-l sm:pl-2',
-                panel !== 'time' && 'hidden',
-              )}
-            >
-              <WheelPickerWrapper className="gap-2 rounded-none border-0 bg-transparent p-0 pt-3 sm:pt-0">
-                <TimeWheel
-                  refreshKey={panel}
-                  ref={(wheel) => {
-                    wheels.current.hour = wheel;
-                  }}
-                  label={t('common:hour24Hour')}
-                  value={value.slice(11, 13) || '00'}
-                  count={24}
-                  disabled={!selected}
-                  change={(next) => changeTime('hour', next)}
-                />
-                <TimeWheel
-                  refreshKey={panel}
-                  ref={(wheel) => {
-                    wheels.current.minute = wheel;
-                  }}
-                  label={t('common:minute')}
-                  value={value.slice(14, 16) || '00'}
-                  count={60}
-                  disabled={!selected}
-                  change={(next) => changeTime('minute', next)}
-                />
-              </WheelPickerWrapper>
-            </div>
+            {!dateOnly && (
+              <div
+                id={`${id}-time-panel`}
+                role="tabpanel"
+                aria-label={t('common:selectTime')}
+                className={cn(
+                  'min-w-0 sm:flex sm:items-center sm:border-l sm:pl-2',
+                  panel !== 'time' && 'hidden',
+                )}
+              >
+                <WheelPickerWrapper className="gap-2 rounded-none border-0 bg-transparent p-0 pt-3 sm:pt-0">
+                  <TimeWheel
+                    refreshKey={panel}
+                    ref={(wheel) => {
+                      wheels.current.hour = wheel;
+                    }}
+                    label={t('common:hour24Hour')}
+                    value={value.slice(11, 13) || '00'}
+                    count={24}
+                    disabled={!selected}
+                    change={(next) => changeTime('hour', next)}
+                  />
+                  <TimeWheel
+                    refreshKey={panel}
+                    ref={(wheel) => {
+                      wheels.current.minute = wheel;
+                    }}
+                    label={t('common:minute')}
+                    value={value.slice(14, 16) || '00'}
+                    count={60}
+                    disabled={!selected}
+                    change={(next) => changeTime('minute', next)}
+                  />
+                </WheelPickerWrapper>
+              </div>
+            )}
           </div>
           <div className="mt-3 flex items-center justify-between gap-2 border-t pt-2">
             <Button
@@ -569,14 +604,16 @@ export const DateTimePicker = ({
             >
               {t('common:today')}
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              className="min-h-11 px-2"
-              onClick={() => chooseCurrent(true)}
-            >
-              {t('common:now')}
-            </Button>
+            {!dateOnly && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="min-h-11 px-2"
+                onClick={() => chooseCurrent(true)}
+              >
+                {t('common:now')}
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"
