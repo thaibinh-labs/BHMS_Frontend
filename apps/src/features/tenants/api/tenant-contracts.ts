@@ -7,6 +7,12 @@ import {
   versionSchema,
 } from '@/lib/api-contracts';
 import { validationIssue } from '@/lib/i18n/validation-issue';
+import {
+  hasNoControlCharacters,
+  hasPhoneCharacters,
+  isEmailAddress,
+  phoneDigitCount,
+} from '@/lib/validation-rules';
 
 /** Today's calendar date in the business time zone, as `YYYY-MM-DD`. */
 export const businessToday = (now = new Date()) =>
@@ -16,15 +22,6 @@ export const businessToday = (now = new Date()) =>
     month: '2-digit',
     day: '2-digit',
   }).format(now);
-
-const hasNoControls = (multiline: boolean) => (value: string) =>
-  Array.from(multiline ? value.replace(/\r?\n/g, '') : value).every(
-    (character) => {
-      const code = character.charCodeAt(0);
-
-      return code > 31 && (code < 127 || code > 159);
-    },
-  );
 
 const blank = (value: unknown) =>
   value === undefined ||
@@ -36,7 +33,7 @@ const text = (max: number, multiline = false) =>
   z
     .string()
     .refine(
-      hasNoControls(multiline),
+      (value) => hasNoControlCharacters(value, { multiline }),
       validationIssue('tenants:controlCharactersAreNotAllowed'),
     )
     .transform((value) => value.trim())
@@ -46,20 +43,15 @@ const text = (max: number, multiline = false) =>
 const optional = <S extends z.ZodTypeAny>(schema: S) =>
   z.preprocess((value) => (blank(value) ? null : value), schema.nullable());
 
-export const phonePattern = /^\+?[\d\s\-.()]*$/;
-
 const phone = text(50)
+  .refine(hasPhoneCharacters, validationIssue('tenants:invalidPhone'))
   .refine(
-    (value) => phonePattern.test(value),
-    validationIssue('tenants:invalidPhone'),
-  )
-  .refine(
-    (value) => value.replace(/\D/g, '').length >= 3,
+    (value) => phoneDigitCount(value) >= 3,
     validationIssue('tenants:phoneNeedsThreeDigits'),
   );
 
 const email = text(254).refine(
-  (value) => /^[^\s@]+@[^\s@]+$/.test(value),
+  isEmailAddress,
   validationIssue('validation:email'),
 );
 
@@ -164,7 +156,7 @@ const searchText = (max: number) =>
     z
       .string()
       .refine(
-        hasNoControls(false),
+        (value) => hasNoControlCharacters(value),
         validationIssue('tenants:controlCharactersAreNotAllowed'),
       )
       .transform((value) => value.trim())
@@ -174,7 +166,7 @@ const searchText = (max: number) =>
 export const tenantSearchSchema = z.object({
   fullName: searchText(200),
   phone: searchText(50).refine(
-    (value) => !value || value.replace(/\D/g, '').length >= 3,
+    (value) => !value || phoneDigitCount(value) >= 3,
     validationIssue('tenants:phoneNeedsThreeDigits'),
   ),
   documentNumber: searchText(100),

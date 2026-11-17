@@ -44,6 +44,7 @@ import {
 } from '@/lib/i18n/validation';
 import { usePropertyContext } from '@/lib/property-context';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
+import { phoneDigitCount } from '@/lib/validation-rules';
 
 import {
   businessToday,
@@ -178,7 +179,7 @@ const TenantForm = ({ propertyId }: { propertyId: string }) => {
   const checkPhone = async (value: string) => {
     const phone = value.trim();
 
-    if (phone.replace(/\D/g, '').length < 3) {
+    if (phoneDigitCount(phone) < 3) {
       setPhoneCheck(undefined);
 
       return [];
