@@ -18,6 +18,8 @@ Runtime versions and clean setup are in the [setup guide](../development/setup.m
 - `features/properties` owns Property, Building, and Floor workflows and parent
   validation. Room and Audit have no released UI contract here. Audit and other
   unavailable modules retain explicit placeholder states.
+- `features/tenants` owns Tenant create, search and detail under a selected
+  Property (checkpoint 3.1). Search criteria travel in the POST body only.
 - Shared presentation owns layouts/controls; shared infrastructure owns transport,
   errors, query keys, feedback coordination, and draft mechanics.
 

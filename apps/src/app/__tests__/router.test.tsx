@@ -29,29 +29,31 @@ test('registers all P1 module entries from the route catalogue', () => {
       .flatMap((route) =>
         route.id === 'audit'
           ? ['audit', 'audit/:eventId']
-          : route.id === 'access'
-            ? [
-                'access',
-                'access/users/:userId',
-                'access/members/:userId',
-                'access/roles/:roleId',
-              ]
-            : route.id === 'users'
-              ? ['users', 'users/new', 'users/:userId']
-              : route.id === 'property-room'
-                ? [
-                    'properties',
-                    'properties/new',
-                    'properties/:propertyId',
-                    'properties/:propertyId/rooms',
-                    'properties/:propertyId/rooms/new',
-                    'properties/:propertyId/rooms/:roomId',
-                    'properties/:propertyId/buildings/new',
-                    'properties/:propertyId/buildings/:buildingId',
-                    'properties/:propertyId/buildings/:buildingId/floors/new',
-                    'properties/:propertyId/buildings/:buildingId/floors/:floorId',
-                  ]
-                : [route.path],
+          : route.id === 'tenant-occupancy'
+            ? ['tenants', 'tenants/new', 'tenants/:tenantId']
+            : route.id === 'access'
+              ? [
+                  'access',
+                  'access/users/:userId',
+                  'access/members/:userId',
+                  'access/roles/:roleId',
+                ]
+              : route.id === 'users'
+                ? ['users', 'users/new', 'users/:userId']
+                : route.id === 'property-room'
+                  ? [
+                      'properties',
+                      'properties/new',
+                      'properties/:propertyId',
+                      'properties/:propertyId/rooms',
+                      'properties/:propertyId/rooms/new',
+                      'properties/:propertyId/rooms/:roomId',
+                      'properties/:propertyId/buildings/new',
+                      'properties/:propertyId/buildings/:buildingId',
+                      'properties/:propertyId/buildings/:buildingId/floors/new',
+                      'properties/:propertyId/buildings/:buildingId/floors/:floorId',
+                    ]
+                  : [route.path],
       )
       .concat('*'),
   );
@@ -109,10 +111,10 @@ test('covers each navigation entry with one base page and keeps deferred entries
     getAppRoutes()
       .filter((route) => route.availability === 'available')
       .map((route) => route.id),
-  ).toEqual(['property-room', 'users', 'access', 'audit']);
+  ).toEqual(['property-room', 'tenant-occupancy', 'users', 'access', 'audit']);
   expect(
     getAppRoutes().filter((route) => route.authorization === 'placeholder'),
-  ).toHaveLength(5);
+  ).toHaveLength(4);
 });
 
 test.each([
@@ -129,7 +131,9 @@ test.each([
   ['/app/audit', 'list'],
   ['/app', 'state'],
   ['/app/properties', 'list'],
-  ['/app/tenants', 'state'],
+  ['/app/tenants', 'list'],
+  ['/app/tenants/new', 'form'],
+  ['/app/tenants/example', 'detail'],
   ['/app/contracts', 'state'],
   ['/app/meters', 'state'],
   ['/app/invoices', 'state'],
@@ -218,13 +222,15 @@ test.each(getAppRoutes().map(({ id }) => id))(
     const expected =
       routeId === 'property-room'
         ? await import('../routes/app/properties')
-        : routeId === 'users'
-          ? await import('../routes/app/users')
-          : routeId === 'access'
-            ? await import('../routes/app/access')
-            : routeId === 'audit'
-              ? await import('../routes/app/audit')
-              : await import('../routes/app/module-entry');
+        : routeId === 'tenant-occupancy'
+          ? await import('../routes/app/tenants')
+          : routeId === 'users'
+            ? await import('../routes/app/users')
+            : routeId === 'access'
+              ? await import('../routes/app/access')
+              : routeId === 'audit'
+                ? await import('../routes/app/audit')
+                : await import('../routes/app/module-entry');
     expect(loaded.Component).toBe(expected.default);
   },
 );

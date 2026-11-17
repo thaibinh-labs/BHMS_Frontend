@@ -1,0 +1,372 @@
+import { http, HttpResponse, type JsonBodyType } from 'msw';
+import { z } from 'zod';
+
+import {
+  sensitiveFields,
+  tenantCreateSchema,
+  tenantSearchSchema,
+  type Tenant,
+  type TenantCreate,
+} from '@/features/tenants/api/tenant-contracts';
+import { apiRoutes } from '@/lib/api-routes';
+import type { CapabilityKey } from '@/lib/capabilities';
+import type { FixtureRole } from '@/lib/session/fixture-actors';
+
+import {
+  fixtureActor,
+  fixtureIds,
+  mockProperties,
+  mockPropertyAccess,
+} from './access-fixtures';
+
+type StoredTenant = TenantCreate &
+  Pick<Tenant, 'id' | 'status' | 'version' | 'createdAt'> & {
+    /** Properties with an active preparation link. */
+    propertyIds: string[];
+  };
+
+const normalizeName = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[đĐ]/g, 'D')
+    .toUpperCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+const normalizePhone = (value: string) =>
+  (value.trim().startsWith('+') ? '+' : '') + value.replace(/\D/g, '');
+const normalizeDocument = (value: string) => value.trim().toUpperCase();
+
+const blankProfile = {
+  email: null,
+  gender: null,
+  dateOfBirth: null,
+  permanentAddress: null,
+  occupation: null,
+  workplaceOrSchool: null,
+  note: null,
+  emergencyContact: null,
+  identityDocument: null,
+};
+
+export let mockTenants: StoredTenant[] = [];
+let receipts = new Map<string, { body: string; response: JsonBodyType }>();
+
+export const resetTenantFixtures = () => {
+  receipts = new Map();
+  mockTenants = [
+    {
+      ...blankProfile,
+      id: '60000000-0000-4000-8000-000000000001',
+      fullName: 'Nguyễn Văn An',
+      phone: '0901 234 567',
+      gender: 'male',
+      dateOfBirth: '1999-04-01',
+      emergencyContact: {
+        name: 'Nguyễn Thị Bình',
+        relationship: 'Mẹ',
+        phone: '0902 000 111',
+        email: null,
+      },
+      identityDocument: {
+        type: 'CCCD',
+        number: '079099000123',
+        issueDate: '2021-06-10',
+        issuePlace: null,
+      },
+      status: 'active',
+      version: 1,
+      createdAt: '2026-11-01T02:00:00Z',
+      propertyIds: [fixtureIds.propertyA],
+    },
+    {
+      ...blankProfile,
+      id: '60000000-0000-4000-8000-000000000002',
+      fullName: 'Trần Thị Đào',
+      phone: null,
+      status: 'active',
+      version: 1,
+      createdAt: '2026-11-02T02:00:00Z',
+      propertyIds: [fixtureIds.propertyA],
+    },
+    {
+      ...blankProfile,
+      id: '60000000-0000-4000-8000-000000000003',
+      fullName: 'Lê Hoàng Phúc',
+      phone: '+84 912 000 333',
+      identityDocument: {
+        type: 'passport',
+        number: 'C1234567',
+        issueDate: null,
+        issuePlace: null,
+      },
+      status: 'active',
+      version: 1,
+      createdAt: '2026-11-03T02:00:00Z',
+      // Linked to another Property only: hidden from Property A.
+      propertyIds: [fixtureIds.propertyB],
+    },
+  ];
+};
+
+resetTenantFixtures();
+
+/** UI simulation of the checkpoint 3.1 contract; rate limits and audit remain backend acceptance. */
+export const createTenantHandlers = (
+  authenticate: (request: Request) => FixtureRole | null,
+) => {
+  const fail = (
+    status: number,
+    code: string,
+    errors?: Record<string, string[]>,
+  ): never => {
+    throw { status, code, errors };
+  };
+
+  const execute = async (work: () => unknown | Promise<unknown>) => {
+    try {
+      const data = await work();
+
+      return data instanceof HttpResponse
+        ? data
+        : HttpResponse.json(data as JsonBodyType);
+    } catch (cause) {
+      const fault = cause as {
+        status?: number;
+        code?: string;
+        errors?: Record<string, string[]>;
+      };
+
+      return HttpResponse.json(
+        {
+          title: 'Không thể hoàn tất yêu cầu.',
+          code: fault.code ?? 'unexpected_error',
+          errors: fault.errors,
+        },
+        { status: fault.status ?? 500 },
+      );
+    }
+  };
+
+  /** Authorization runs before field validation, as on the server. */
+  const authorize = (
+    request: Request,
+    propertyId: string,
+    ...needed: CapabilityKey[]
+  ) => {
+    const role = authenticate(request);
+    if (!role) return fail(401, 'authentication_required');
+    const access = mockPropertyAccess(fixtureActor(role).id, propertyId);
+    if (!access || !mockProperties.some((p) => p.id === propertyId))
+      return fail(404, 'resource_not_found');
+    const can = (capability: CapabilityKey) =>
+      access.effectiveCapabilities.includes(capability);
+    if (!needed.every(can)) return fail(403, 'forbidden');
+
+    return { can };
+  };
+
+  /**
+   * Request binding runs before authorization: malformed JSON, a non-object body, an
+   * unknown member or a missing required member is a 400 with no field key.
+   */
+  const bind = async (
+    request: Request,
+    known: readonly string[],
+    required: Record<string, readonly string[]> = {},
+  ) => {
+    const body: unknown = await request.json().catch(() => undefined);
+    if (!body || typeof body !== 'object' || Array.isArray(body))
+      return fail(400, 'validation_failed');
+    const raw = body as Record<string, unknown>;
+    if (Object.keys(raw).some((key) => !known.includes(key)))
+      return fail(400, 'validation_failed');
+
+    for (const [path, members] of Object.entries(required)) {
+      const target = path ? raw[path] : raw;
+      if (path && target == null) continue;
+      if (
+        typeof target !== 'object' ||
+        members.some((member) => !(member in (target as object)))
+      )
+        return fail(400, 'validation_failed');
+    }
+
+    return raw;
+  };
+
+  const validate = <S extends z.ZodTypeAny>(
+    schema: S,
+    input: unknown,
+  ): z.output<S> => {
+    const result = schema.safeParse(input);
+    if (!result.success)
+      return fail(
+        400,
+        'validation_failed',
+        Object.fromEntries(
+          result.error.issues.map((issue) => [
+            issue.path
+              .map((part) =>
+                String(part).replace(/^./, (first) => first.toUpperCase()),
+              )
+              .join('.'),
+            [issue.message],
+          ]),
+        ),
+      );
+
+    return result.data;
+  };
+
+  const readable = (propertyId: string) =>
+    mockTenants.filter((tenant) => tenant.propertyIds.includes(propertyId));
+
+  return [
+    http.post(
+      `*${apiRoutes.tenants.search(':propertyId')}`,
+      ({ request, params }) =>
+        execute(async () => {
+          const propertyId = String(params.propertyId);
+          const raw = await bind(request, [
+            'fullName',
+            'phone',
+            'documentNumber',
+            'page',
+            'pageSize',
+          ]);
+          const { can } = authorize(request, propertyId, 'tenant.read');
+          if (raw.documentNumber != null && !can('tenant.sensitive.read'))
+            return fail(403, 'forbidden');
+          const input = validate(tenantSearchSchema, raw);
+          // Scope first, then filters, count and paging.
+          const matches = readable(propertyId)
+            .filter(
+              (tenant) =>
+                (!input.fullName ||
+                  normalizeName(tenant.fullName).includes(
+                    normalizeName(input.fullName),
+                  )) &&
+                (!input.phone ||
+                  normalizePhone(tenant.phone ?? '').includes(
+                    normalizePhone(input.phone),
+                  )) &&
+                (!input.documentNumber ||
+                  normalizeDocument(tenant.identityDocument?.number ?? '') ===
+                    normalizeDocument(input.documentNumber)),
+            )
+            .sort(
+              (a, b) =>
+                normalizeName(a.fullName).localeCompare(
+                  normalizeName(b.fullName),
+                ) || a.id.localeCompare(b.id),
+            );
+          const start = (input.page - 1) * input.pageSize;
+
+          return {
+            items: matches
+              .slice(start, start + input.pageSize)
+              .map(({ id, fullName, phone, status, version }) => ({
+                id,
+                fullName,
+                phone,
+                status,
+                version,
+              })),
+            totalCount: matches.length,
+            page: input.page,
+            pageSize: input.pageSize,
+          };
+        }),
+    ),
+    http.get(
+      `*${apiRoutes.tenants.detail(':propertyId', ':tenantId')}`,
+      ({ request, params }) =>
+        execute(() => {
+          const propertyId = String(params.propertyId);
+          const { can } = authorize(request, propertyId, 'tenant.read');
+          const tenant =
+            readable(propertyId).find((item) => item.id === params.tenantId) ??
+            fail(404, 'resource_not_found');
+
+          // Fields the caller can't read are omitted, never null or masked.
+          return Object.fromEntries(
+            Object.entries({ ...tenant, propertyId }).filter(
+              ([key]) =>
+                key !== 'propertyIds' &&
+                (can('tenant.sensitive.read') ||
+                  !(sensitiveFields as readonly string[]).includes(key)),
+            ),
+          );
+        }),
+    ),
+    http.post(
+      `*${apiRoutes.tenants.collection(':propertyId')}`,
+      ({ request, params }) =>
+        execute(async () => {
+          const propertyId = String(params.propertyId);
+          const key = request.headers.get('Idempotency-Key');
+          if (!key)
+            return fail(400, 'validation_failed', {
+              'Idempotency-Key': ['The Idempotency-Key header is required.'],
+            });
+          const raw = await bind(
+            request,
+            Object.keys(tenantCreateSchema.shape),
+            {
+              '': ['fullName'],
+              emergencyContact: ['name'],
+              identityDocument: ['type', 'number'],
+            },
+          );
+          const { can } = authorize(request, propertyId, 'tenant.manage');
+          if (
+            sensitiveFields.some((field) => raw[field] != null) &&
+            !can('tenant.sensitive.read')
+          )
+            return fail(403, 'forbidden');
+          const input = validate(tenantCreateSchema, raw);
+
+          const body = JSON.stringify(input);
+          const receipt = receipts.get(key);
+          if (receipt)
+            return receipt.body === body
+              ? HttpResponse.json(receipt.response, { status: 201 })
+              : fail(409, 'concurrency_conflict');
+
+          // Unique across the whole scope; the rejection never names the other Tenant.
+          const number = input.identityDocument?.number;
+          if (
+            number &&
+            mockTenants.some(
+              (tenant) =>
+                tenant.identityDocument &&
+                normalizeDocument(tenant.identityDocument.number) ===
+                  normalizeDocument(number),
+            )
+          )
+            // The code alone identifies it: a message, no `errors` map.
+            return fail(409, 'duplicate_resource');
+
+          const id = crypto.randomUUID();
+          mockTenants.push({
+            ...input,
+            id,
+            status: 'active',
+            version: 1,
+            createdAt: new Date().toISOString(),
+            propertyIds: [propertyId],
+          });
+          const response = { id, propertyId, version: 1 };
+          receipts.set(key, { body, response });
+
+          return HttpResponse.json(response, {
+            status: 201,
+            headers: {
+              Location: apiRoutes.tenants.detail(propertyId, id),
+            },
+          });
+        }),
+    ),
+  ];
+};

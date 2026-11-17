@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { screen, userEvent, view, waitFor } from '@/testing/test-utils';
 
-import { DateTimePicker } from './date-time-picker';
+import { DatePicker, DateTimePicker } from './date-time-picker';
 
 beforeEach(() => {
   // Match real browsers: RAF callbacks and performance.now share a clock origin.
@@ -230,3 +230,43 @@ test.each([
     expect(screen.getByLabelText('Từ thời điểm')).toHaveValue(initialValue);
   },
 );
+
+const DateExample = ({ initialValue = '2026-11-14', max = '2026-11-16' }) => {
+  const [value, setValue] = useState(initialValue);
+
+  return (
+    <DatePicker
+      label="Ngày sinh"
+      name="dateOfBirth"
+      value={value}
+      max={max}
+      onValueChange={setValue}
+    />
+  );
+};
+
+test('date-only mode picks a day without a time, closes, and disables days after max', async () => {
+  view(<DateExample />);
+  const user = userEvent.setup();
+  const input = screen.getByLabelText('Ngày sinh');
+  expect(input).toHaveAttribute('type', 'date');
+  expect(input).toHaveAttribute('max', '2026-11-16');
+
+  await user.click(screen.getByRole('button', { name: 'Chọn ngày sinh' }));
+  expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: 'Bây giờ' }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /17 tháng 11/ })).toBeDisabled();
+
+  await user.click(screen.getByRole('button', { name: /15 tháng 11/ }));
+  expect(input).toHaveValue('2026-11-15');
+  await waitFor(() =>
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument(),
+  );
+  await user.click(screen.getByRole('button', { name: 'Chọn ngày sinh' }));
+  await user.click(screen.getByRole('button', { name: 'Hôm nay' }));
+  await waitFor(() =>
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument(),
+  );
+});

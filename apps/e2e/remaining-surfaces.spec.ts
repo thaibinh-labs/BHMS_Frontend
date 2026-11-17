@@ -31,7 +31,7 @@ const semantics = async (page: Page, title: string) => {
 };
 
 for (const width of [320, 768, 1440]) {
-  test(`five unavailable modules retain page semantics and boundaries at ${width}px`, async ({
+  test(`four unavailable modules retain page semantics and boundaries at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -45,7 +45,6 @@ for (const width of [320, 768, 1440]) {
     await semantics(page, 'Tổng quan và báo cáo');
 
     for (const title of [
-      'Người thuê và lưu trú',
       'Hợp đồng và tiền cọc',
       'Điện nước và dịch vụ',
       'Hóa đơn, thanh toán và công nợ',

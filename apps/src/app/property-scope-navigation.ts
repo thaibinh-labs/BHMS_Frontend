@@ -17,6 +17,8 @@ const scopeSwitchPolicies: Partial<
 > = {
   audit: { clearSearch: true },
   access: { clearSearch: false },
+  // A Tenant belongs to one Property context, so a switch returns to the list.
+  'tenant-occupancy': { clearSearch: true },
 };
 
 /** Computes navigation only; PropertyContext owns authority and dirty/busy guards. */

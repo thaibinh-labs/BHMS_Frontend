@@ -9,13 +9,14 @@
 export type QueryActor = { id: string; accessVersion: string } | null;
 
 export type QueryDescriptor = {
-  module: 'properties' | 'users' | 'access' | 'audit';
+  module: 'properties' | 'users' | 'access' | 'audit' | 'tenants';
   resource: string;
   view?: string;
   propertyId?: string | null;
   buildingId?: string | null;
   floorId?: string;
   roomId?: string;
+  tenantId?: string;
   userId?: string;
   eventId?: string;
 };

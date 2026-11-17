@@ -84,8 +84,8 @@ export const appRouteCatalog: readonly AppRouteDefinition[] = [
     breadcrumb: 'include',
     requiredCapabilities: ['tenant.read'],
     propertyScope: 'required',
-    availability: 'unavailable',
-    authorization: 'placeholder',
+    availability: 'available',
+    authorization: 'contextual',
   },
   {
     id: 'contract-deposit',
