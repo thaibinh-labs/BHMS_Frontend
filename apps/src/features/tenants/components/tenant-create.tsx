@@ -224,7 +224,12 @@ const TenantForm = ({ propertyId }: { propertyId: string }) => {
       else unmapped.push(...messages);
     }
 
-    setFormErrors(unmapped);
+    // A binding failure is a 400 with no `errors` map: say so instead of staying silent.
+    setFormErrors(
+      error.kind === 'validation' && !Object.keys(error.fieldErrors).length
+        ? [t('tenants:reviewTheFormAndTryAgain')]
+        : unmapped,
+    );
 
     if (error.kind === 'duplicate-conflict') {
       setDocumentMatches(undefined);

@@ -1,8 +1,12 @@
 # Tenant create, search and detail (checkpoint 3.1) verification
 
 Date: 2026-11-16. Branch `claude/tenant-create-search-detail-80bcfe`.
-Contract: backend `feat/tenant-create-search-detail` at `ed1b07f`,
-`docs/integration/tenants/tenant-contract.md` (status: draft).
+Contract: backend `claude/happy-gauss-034094` at `f699443`,
+`docs/integration/tenants/tenant-contract.md` (status: current). First built
+against `ed1b07f`; updated 2026-11-17 for three changed rules: a duplicate
+document is a 409 with no `errors` map, binding errors and a missing
+`Idempotency-Key` answer before authorization, and a missing required member
+is a 400 with no field key.
 
 Scope: Tenant create, search and detail under a selected Property (DEC-082).
 Update, deactivate, linking, attachments and any Contract or Occupancy UI are
@@ -22,6 +26,7 @@ not built.
 | Authority re-checked before the write | create test |
 | Duplicate document, 429 with retry time, lifecycle conflict by `ApiError` code | create tests |
 | Server field errors mapped by an explicit map; unmapped shown on the form | create test |
+| A 400 with no `errors` map shows a generic form message | create test |
 | Detail shows the profile only | detail test, Playwright smoke |
 | Route guard and Property requirement | `administration-route.test.tsx`, list tests |
 | Vietnamese labels; `CCCD` upper-case | `tenant-labels.test.ts` |
@@ -30,13 +35,16 @@ not built.
 
 - `yarn check-types`, `yarn lint`, `yarn check-boundaries`, `yarn format:check`,
   `yarn check-generator`: pass.
-- `yarn test:ci`: 124 files, 1237 tests, pass.
+- `yarn test:ci`: 124 files, 1237 tests, pass. Not re-run after the
+  2026-11-17 contract update, which touched only Tenant files.
 - `yarn build` and `yarn check-production`: pass (60 files).
 
 ## Mock (MSW) runs
 
-- Vitest, `src/app/__tests__/tenant-workflows.test.tsx`: 18 tests, pass.
-- Vitest, `src/testing/mocks/tenant-handlers.test.ts`: 7 tests, pass. These
+- Vitest, `src/app/__tests__/tenant-workflows.test.tsx`: 19 tests, pass
+  (re-run 2026-11-17).
+- Vitest, `src/testing/mocks/tenant-handlers.test.ts`: 8 tests, pass
+  (re-run 2026-11-17). These
   check the mock against the contract; they say nothing about the backend.
 - Playwright, `e2e/tenant-workflows.spec.ts`: 2 tests, pass (one `@smoke`
   create → search → detail, one 403 case). `e2e/application-shell.spec.ts` and

@@ -430,6 +430,23 @@ describe('create', () => {
     ).toBeInTheDocument();
   });
 
+  test('shows a generic message when a 400 carries no field errors', async () => {
+    recordCreates(
+      HttpResponse.json({ code: 'validation_failed' }, { status: 400 }),
+    );
+    const { user } = await mount(create);
+
+    await user.type(await screen.findByLabelText('Họ và tên'), 'Mới');
+    await submit(user);
+
+    expect(
+      await screen.findByText('Kiểm tra lại thông tin rồi thử lại.', {
+        selector: 'li',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Họ và tên')).toBeEnabled();
+  });
+
   test('shows the expired request on a lifecycle conflict and the retry time on 429', async () => {
     recordCreates(
       HttpResponse.json({ code: 'lifecycle_conflict' }, { status: 409 }),

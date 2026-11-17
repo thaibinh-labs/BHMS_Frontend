@@ -148,7 +148,7 @@ export const createTenantHandlers = (
     }
   };
 
-  /** Authorization runs before validation, as on the server. */
+  /** Authorization runs before field validation, as on the server. */
   const authorize = (
     request: Request,
     propertyId: string,
@@ -166,20 +166,39 @@ export const createTenantHandlers = (
     return { can };
   };
 
+  /**
+   * Request binding runs before authorization: malformed JSON, a non-object body, an
+   * unknown member or a missing required member is a 400 with no field key.
+   */
+  const bind = async (
+    request: Request,
+    known: readonly string[],
+    required: Record<string, readonly string[]> = {},
+  ) => {
+    const body: unknown = await request.json().catch(() => undefined);
+    if (!body || typeof body !== 'object' || Array.isArray(body))
+      return fail(400, 'validation_failed');
+    const raw = body as Record<string, unknown>;
+    if (Object.keys(raw).some((key) => !known.includes(key)))
+      return fail(400, 'validation_failed');
+
+    for (const [path, members] of Object.entries(required)) {
+      const target = path ? raw[path] : raw;
+      if (path && target == null) continue;
+      if (
+        typeof target !== 'object' ||
+        members.some((member) => !(member in (target as object)))
+      )
+        return fail(400, 'validation_failed');
+    }
+
+    return raw;
+  };
+
   const validate = <S extends z.ZodTypeAny>(
     schema: S,
     input: unknown,
-    known: readonly string[],
   ): z.output<S> => {
-    const unknown = Object.keys((input ?? {}) as object).filter(
-      (key) => !known.includes(key),
-    );
-    if (unknown.length)
-      return fail(
-        400,
-        'validation_failed',
-        Object.fromEntries(unknown.map((key) => [key, ['Unknown member.']])),
-      );
     const result = schema.safeParse(input);
     if (!result.success)
       return fail(
@@ -209,17 +228,17 @@ export const createTenantHandlers = (
       ({ request, params }) =>
         execute(async () => {
           const propertyId = String(params.propertyId);
-          const { can } = authorize(request, propertyId, 'tenant.read');
-          const raw = (await request.json()) as { documentNumber?: unknown };
-          if (raw?.documentNumber != null && !can('tenant.sensitive.read'))
-            return fail(403, 'forbidden');
-          const input = validate(tenantSearchSchema, raw, [
+          const raw = await bind(request, [
             'fullName',
             'phone',
             'documentNumber',
             'page',
             'pageSize',
           ]);
+          const { can } = authorize(request, propertyId, 'tenant.read');
+          if (raw.documentNumber != null && !can('tenant.sensitive.read'))
+            return fail(403, 'forbidden');
+          const input = validate(tenantSearchSchema, raw);
           // Scope first, then filters, count and paging.
           const matches = readable(propertyId)
             .filter(
@@ -286,23 +305,27 @@ export const createTenantHandlers = (
       ({ request, params }) =>
         execute(async () => {
           const propertyId = String(params.propertyId);
-          const { can } = authorize(request, propertyId, 'tenant.manage');
-          const raw = (await request.json()) as Record<string, unknown>;
-          if (
-            sensitiveFields.some((field) => raw?.[field] != null) &&
-            !can('tenant.sensitive.read')
-          )
-            return fail(403, 'forbidden');
           const key = request.headers.get('Idempotency-Key');
           if (!key)
             return fail(400, 'validation_failed', {
               'Idempotency-Key': ['The Idempotency-Key header is required.'],
             });
-          const input = validate(
-            tenantCreateSchema,
-            raw,
+          const raw = await bind(
+            request,
             Object.keys(tenantCreateSchema.shape),
+            {
+              '': ['fullName'],
+              emergencyContact: ['name'],
+              identityDocument: ['type', 'number'],
+            },
           );
+          const { can } = authorize(request, propertyId, 'tenant.manage');
+          if (
+            sensitiveFields.some((field) => raw[field] != null) &&
+            !can('tenant.sensitive.read')
+          )
+            return fail(403, 'forbidden');
+          const input = validate(tenantCreateSchema, raw);
 
           const body = JSON.stringify(input);
           const receipt = receipts.get(key);
@@ -322,11 +345,8 @@ export const createTenantHandlers = (
                   normalizeDocument(number),
             )
           )
-            return fail(409, 'duplicate_resource', {
-              'IdentityDocument.Number': [
-                'The document number already exists.',
-              ],
-            });
+            // The code alone identifies it: a message, no `errors` map.
+            return fail(409, 'duplicate_resource');
 
           const id = crypto.randomUUID();
           mockTenants.push({

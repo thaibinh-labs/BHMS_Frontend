@@ -170,7 +170,48 @@ test('a duplicate document number is rejected without naming the other Tenant, h
     expect(response.status).toBe(409);
     const body = await response.json();
     expect(body.code).toBe('duplicate_resource');
-    expect(Object.keys(body.errors)).toEqual(['IdentityDocument.Number']);
+    expect(body.errors).toBeUndefined();
     expect(JSON.stringify(body)).not.toMatch(/Nguyễn|Lê Hoàng|6000/);
   }
+});
+
+test('binding fails before authorization: missing members carry no field key, blank ones do', async () => {
+  as('CashierAccountant');
+  const headers = { 'Idempotency-Key': 'k-bind' };
+
+  // No tenant.manage, yet binding answers first.
+  const noKey = await post(collection, { fullName: 'A' });
+  expect(noKey.status).toBe(400);
+
+  for (const body of [
+    {},
+    { fullName: 'A', nickname: 'x' },
+    { fullName: 'A', emergencyContact: { phone: '0901' } },
+    { fullName: 'A', identityDocument: { type: 'CCCD' } },
+  ]) {
+    const response = await post(collection, body, headers);
+    expect(response.status).toBe(400);
+    const problem = await response.json();
+    expect(problem.code).toBe('validation_failed');
+    expect(problem.errors).toBeUndefined();
+  }
+
+  expect((await post(collection, { fullName: 'A' }, headers)).status).toBe(403);
+
+  as('Owner');
+  const blank = await post(
+    collection,
+    {
+      fullName: '  ',
+      emergencyContact: { name: ' ', phone: '0901' },
+      identityDocument: { type: 'CCCD', number: '' },
+    },
+    headers,
+  );
+  expect(blank.status).toBe(400);
+  expect(Object.keys((await blank.json()).errors).sort()).toEqual([
+    'EmergencyContact.Name',
+    'FullName',
+    'IdentityDocument.Number',
+  ]);
 });
