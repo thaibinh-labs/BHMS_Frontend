@@ -42,7 +42,6 @@
   "relationship": "Relationship",
   "contactPhone": "Contact phone",
   "contactEmail": "Contact email",
-  "identityAndPersonalDetails": "Identity and personal details",
   "dateOfBirth": "Date of birth",
   "permanentAddress": "Permanent address",
   "documentType": "Document type",
@@ -72,5 +71,16 @@
   "waitValueSecondsBeforeCreating": "The create limit was reached. Wait {{v0}} seconds before trying again.",
   "reviewTheFormAndTryAgain": "Review the information and try again.",
   "cannotContinueReloadThePage": "Cannot continue. Reload the page.",
-  "openTenantListInANewTab": "Open the tenant list (new tab)"
+  "openTenantListInANewTab": "Open the tenant list (new tab)",
+  "contact": "Contact",
+  "personalDetails": "Personal details",
+  "identityDocument": "Identity document",
+  "createdOnValueAtValue": "Created {{v0}} · {{v1}}",
+  "dateWithAgeValueValue": "{{v0}} · age {{v1}}",
+  "copyValue": "Copy {{v0}}",
+  "copiedValue": "{{v0}} copied",
+  "couldNotCopy": "Couldn't copy. Select and copy it manually.",
+  "showDocumentNumber": "Show document number",
+  "hideDocumentNumber": "Hide document number",
+  "identityAndPersonalDetails": "Identity and personal details"
 }

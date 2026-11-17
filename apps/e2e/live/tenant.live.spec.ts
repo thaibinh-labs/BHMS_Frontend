@@ -88,7 +88,8 @@ test.describe('Authenticated isolated Tenant acceptance', () => {
     await page.getByLabel('Số giấy tờ', { exact: true }).fill(number);
     await page.getByRole('button', { name: 'Tạo người thuê' }).click();
 
-    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name })).toBeAttached();
+    await page.getByRole('button', { name: 'Hiện số giấy tờ' }).click();
     await expect(page.getByText(number, { exact: true })).toBeVisible();
     expect(creates).toHaveLength(1);
     expect(creates[0]).toMatch(/^[\da-f-]{36}$/);

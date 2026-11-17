@@ -2,6 +2,7 @@ import { within } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
 
 import { businessToday } from '@/features/tenants/api/tenant-contracts';
+import { ageOn } from '@/features/tenants/components/tenant-detail';
 import { apiRoutes } from '@/lib/api-routes';
 import { createHttpSessionPort } from '@/lib/session/http-session-port';
 import { tokenStore } from '@/lib/session/token-store';
@@ -182,8 +183,19 @@ describe('detail', () => {
     expect(router.state.location.search).toBe(`?propertyId=${P}`);
     expect(screen.getByText('Nam')).toBeInTheDocument();
     expect(screen.getByText('CCCD')).toBeInTheDocument();
+    expect(
+      screen.getByText(`01/04/1999 · ${ageOn('1999-04-01')} tuổi`),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Nguyễn Thị Bình · Mẹ')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '0901 234 567' })).toHaveAttribute(
+      'href',
+      'tel:0901 234 567',
+    );
+    // The document number is masked until the user asks to see it.
+    expect(screen.queryByText('079099000123')).not.toBeInTheDocument();
+    expect(screen.getByText('•••• 0123')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Hiện số giấy tờ' }));
     expect(screen.getByText('079099000123')).toBeInTheDocument();
-    expect(screen.getByText('Nguyễn Thị Bình')).toBeInTheDocument();
     // Visible but not provided is said so; it is not hidden.
     expect(screen.getByText('Địa chỉ thường trú')).toBeInTheDocument();
     expect(screen.getAllByText('Chưa cung cấp').length).toBeGreaterThan(0);
@@ -193,9 +205,11 @@ describe('detail', () => {
         .getAllByRole('heading', { level: 2 })
         .map((heading) => heading.textContent),
     ).toEqual([
-      'Thông tin cơ bản',
+      'Liên hệ',
       'Liên hệ khẩn cấp',
-      'Giấy tờ và thông tin cá nhân',
+      'Thông tin cá nhân',
+      'Giấy tờ tùy thân',
+      'Ghi chú',
     ]);
   });
 
@@ -205,9 +219,8 @@ describe('detail', () => {
     expect(await screen.findByText('0901 234 567')).toBeInTheDocument();
     expect(screen.queryByText('079099000123')).not.toBeInTheDocument();
     expect(screen.queryByText('Ngày sinh')).not.toBeInTheDocument();
-    expect(
-      screen.queryByText('Giấy tờ và thông tin cá nhân'),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText('Giấy tờ tùy thân')).not.toBeInTheDocument();
+    expect(screen.getByText('Thông tin cá nhân')).toBeInTheDocument();
   });
 
   test('a Tenant of another Property and an invalid id both show not found', async () => {

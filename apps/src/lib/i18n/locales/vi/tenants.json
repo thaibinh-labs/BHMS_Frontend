@@ -42,7 +42,6 @@
   "relationship": "Quan hệ",
   "contactPhone": "Số điện thoại người liên hệ",
   "contactEmail": "Email người liên hệ",
-  "identityAndPersonalDetails": "Giấy tờ và thông tin cá nhân",
   "dateOfBirth": "Ngày sinh",
   "permanentAddress": "Địa chỉ thường trú",
   "documentType": "Loại giấy tờ",
@@ -72,5 +71,16 @@
   "waitValueSecondsBeforeCreating": "Đã vượt giới hạn tạo người thuê. Hãy chờ {{v0}} giây trước khi thử lại.",
   "reviewTheFormAndTryAgain": "Kiểm tra lại thông tin rồi thử lại.",
   "cannotContinueReloadThePage": "Không thể tiếp tục. Tải lại trang.",
-  "openTenantListInANewTab": "Mở danh sách người thuê (tab mới)"
+  "openTenantListInANewTab": "Mở danh sách người thuê (tab mới)",
+  "contact": "Liên hệ",
+  "personalDetails": "Thông tin cá nhân",
+  "identityDocument": "Giấy tờ tùy thân",
+  "createdOnValueAtValue": "Tạo ngày {{v0}} · {{v1}}",
+  "dateWithAgeValueValue": "{{v0}} · {{v1}} tuổi",
+  "copyValue": "Sao chép {{v0}}",
+  "copiedValue": "Đã sao chép {{v0}}",
+  "couldNotCopy": "Không sao chép được. Hãy chọn và sao chép thủ công.",
+  "showDocumentNumber": "Hiện số giấy tờ",
+  "hideDocumentNumber": "Ẩn số giấy tờ",
+  "identityAndPersonalDetails": "Giấy tờ và thông tin cá nhân"
 }

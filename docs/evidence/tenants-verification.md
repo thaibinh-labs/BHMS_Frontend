@@ -27,7 +27,7 @@ not built.
 | Duplicate document, 429 with retry time, lifecycle conflict by `ApiError` code | create tests |
 | Server field errors mapped by an explicit map; unmapped shown on the form | create test |
 | A 400 with no `errors` map shows a generic form message | create test |
-| Detail shows the profile only | detail test, Playwright smoke |
+| Detail shows the profile only: contact rail, personal details, identity document (number masked until shown), note | detail test, `tenant-detail.test.ts`, Playwright smoke |
 | Route guard and Property requirement | `administration-route.test.tsx`, list tests |
 | Vietnamese labels; `CCCD` upper-case; label keys built from contract values | `tenant-labels.test.ts` |
 | Shared text, email and phone rules (email looser than `z.email()`, as on the server) | `lib/validation-rules.test.ts` |
@@ -63,10 +63,12 @@ Shared validation rules, label keys from contract values, and a date-only
   `e2e/remaining-surfaces.spec.ts` were updated for the released route and pass.
   The rest of the Playwright suite was not run.
 
-## Browser observation
+## Browser observation (2026-11-17, mock)
 
-Not done. No manual pass at 320, 768 and 1440 px, at 200% zoom or with a
-screen reader.
+Detail page (layout A) in the in-app browser against MSW, signed in as the
+mock Owner: 1440 px shows the contact rail beside the sections; 375 px stacks
+them with no horizontal page scroll. Only console errors were the expected 401
+session probes before sign-in. No zoom, keyboard-only or screen-reader pass.
 
 ## Live run
 

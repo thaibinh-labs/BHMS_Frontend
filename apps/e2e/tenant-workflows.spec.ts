@@ -37,10 +37,12 @@ test(
     // Create returns only the id; the profile comes from the detail route.
     await expect(
       page.getByRole('heading', { level: 1, name: 'Đỗ Thị Hạnh' }),
-    ).toBeVisible();
+    ).toBeAttached();
     await expect(page).toHaveURL(
       new RegExp(`/app/tenants/[\\da-f-]{36}\\?propertyId=${P}$`),
     );
+    await expect(page.getByText('•••• 0999')).toBeVisible();
+    await page.getByRole('button', { name: 'Hiện số giấy tờ' }).click();
     await expect(page.getByText('001200000999')).toBeVisible();
 
     await page.getByRole('link', { name: 'Quay lại danh sách' }).click();
@@ -55,14 +57,18 @@ test(
     await table.getByRole('link', { name: 'Đỗ Thị Hạnh', exact: true }).click();
     await expect(
       page.getByRole('heading', { level: 1, name: 'Đỗ Thị Hạnh' }),
+    ).toBeAttached();
+    await expect(
+      page.getByRole('link', { name: '0987 111 222' }),
     ).toBeVisible();
-    await expect(page.getByText('0987 111 222')).toBeVisible();
     await expect(
       page.getByRole('main').getByRole('heading', { level: 2 }),
     ).toHaveText([
-      'Thông tin cơ bản',
+      'Liên hệ',
       'Liên hệ khẩn cấp',
-      'Giấy tờ và thông tin cá nhân',
+      'Thông tin cá nhân',
+      'Giấy tờ tùy thân',
+      'Ghi chú',
     ]);
   },
 );
