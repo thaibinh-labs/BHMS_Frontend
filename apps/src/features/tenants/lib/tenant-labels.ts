@@ -1,36 +1,24 @@
 import type { StatusTone } from '@/components/data-display';
-import type { MessageKey, Translate } from '@/lib/i18n/resources';
+import type { Translate } from '@/lib/i18n/resources';
 
 import type { Tenant } from '../api/tenant-contracts';
 
 type Gender = NonNullable<Tenant['gender']>;
 type DocumentType = NonNullable<Tenant['identityDocument']>['type'];
 
-// API values stay English and stable; only the labels are localized. `CCCD` keeps its upper case.
-const statusKeys: Record<Tenant['status'], MessageKey> = {
-  active: 'tenants:statusActive',
-  inactive: 'tenants:statusInactive',
-};
-const genderKeys: Record<Gender, MessageKey> = {
-  male: 'tenants:genderMale',
-  female: 'tenants:genderFemale',
-  other: 'tenants:genderOther',
-  unspecified: 'tenants:genderUnspecified',
-};
-const documentTypeKeys: Record<DocumentType, MessageKey> = {
-  CCCD: 'tenants:documentTypeCCCD',
-  passport: 'tenants:documentTypePassport',
-  other: 'tenants:documentTypeOther',
-};
+const capitalize = <S extends string>(value: S) =>
+  (value.charAt(0).toUpperCase() + value.slice(1)) as Capitalize<S>;
 
+// Keys are built from the contract values, so the values live only in tenant-contracts.
+// A missing translation is a type error. API values stay English; `CCCD` keeps its case.
 export const tenantStatusLabel = (status: Tenant['status'], t: Translate) =>
-  t(statusKeys[status]);
+  t(`tenants:status${capitalize(status)}`);
 
 export const tenantStatusTone = (status: Tenant['status']): StatusTone =>
   status === 'active' ? 'success' : 'secondary';
 
 export const genderLabel = (gender: Gender, t: Translate) =>
-  t(genderKeys[gender]);
+  t(`tenants:gender${capitalize(gender)}`);
 
 export const documentTypeLabel = (type: DocumentType, t: Translate) =>
-  t(documentTypeKeys[type]);
+  t(`tenants:documentType${capitalize(type)}`);
