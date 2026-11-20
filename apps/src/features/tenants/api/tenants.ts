@@ -4,6 +4,8 @@ import { apiRoutes } from '@/lib/api-routes';
 import { sendCreate } from '@/lib/idempotency';
 
 import {
+  attachmentFileProblem,
+  attachmentSideSchema,
   parseTenant,
   tenantCreateSchema,
   tenantCreatedSchema,
@@ -15,10 +17,20 @@ import {
   tenantSearchSchema,
   tenantUpdateSchema,
   tenantUpdatedSchema,
+  type AttachmentSide,
   type TenantCreate,
   type TenantSearchInput,
   type TenantUpdateInput,
 } from './tenant-contracts';
+
+/** The bytes of a File. FileReader works in every browser and in the test DOM, which has no `arrayBuffer()`. */
+const readBytes = (file: File) =>
+  new Promise<ArrayBuffer>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as ArrayBuffer);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsArrayBuffer(file);
+  });
 
 export const tenantsApi = {
   /** POST keeps personal criteria out of URLs and access logs. */
@@ -109,5 +121,66 @@ export const tenantsApi = {
         tenantEndLinkSchema.parse(input),
       ),
       { id, propertyId },
+    ),
+  /** The file is the raw body and the version a query parameter. The server judges the bytes. */
+  uploadAttachment: async (
+    propertyId: string,
+    id: string,
+    side: AttachmentSide,
+    file: File,
+    version: number,
+  ) => {
+    if (attachmentFileProblem(file))
+      throw new Error('Invalid attachment file.');
+
+    return parseTenant(
+      tenantUpdatedSchema,
+      await api.put<unknown>(
+        apiRoutes.tenants.attachment(
+          uuidSchema.parse(propertyId),
+          uuidSchema.parse(id),
+          attachmentSideSchema.parse(side),
+        ),
+        await readBytes(file),
+        {
+          params: { version },
+          headers: { 'Content-Type': 'application/octet-stream' },
+        },
+      ),
+      { id, propertyId },
+    );
+  },
+  removeAttachment: async (
+    propertyId: string,
+    id: string,
+    side: AttachmentSide,
+    version: number,
+  ) =>
+    parseTenant(
+      tenantUpdatedSchema,
+      await api.delete<unknown>(
+        apiRoutes.tenants.attachment(
+          uuidSchema.parse(propertyId),
+          uuidSchema.parse(id),
+          attachmentSideSchema.parse(side),
+        ),
+        { params: { version } },
+      ),
+      { id, propertyId },
+    ),
+  /** The file as a Blob: a plain link would carry no bearer token. */
+  downloadAttachment: (
+    propertyId: string,
+    id: string,
+    side: AttachmentSide,
+    signal?: AbortSignal,
+  ) =>
+    api.download(
+      apiRoutes.tenants.attachment(
+        uuidSchema.parse(propertyId),
+        uuidSchema.parse(id),
+        attachmentSideSchema.parse(side),
+      ),
+      { signal },
     ),
 };
