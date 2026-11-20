@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Link2 } from 'lucide-react';
 import * as React from 'react';
 
 import {
@@ -27,6 +28,8 @@ import { tenantsApi } from '../api/tenants';
 import { tenantStatusLabel, tenantStatusTone } from '../lib/tenant-labels';
 import { tenantCreateHref, tenantDetailHref } from '../lib/tenant-links';
 
+import { TenantLinkDialog } from './tenant-link-dialog';
+
 const pageSize = 20;
 const blankDraft = { fullName: '', phone: '', documentNumber: '' };
 const noCriteria = tenantSearchSchema.parse({});
@@ -39,6 +42,10 @@ export const TenantList = ({ propertyId }: { propertyId: string }) => {
   const { actor } = useSession();
   const context = usePropertyContext();
   const canSearchDocument = context.can('tenant.sensitive.read');
+  // Only the Owner links an existing Tenant; the server decides.
+  const canLink =
+    context.can('tenant.manage') && Boolean(actor?.hasGlobalPropertyAccess);
+  const [linking, setLinking] = React.useState(false);
 
   // Criteria stay in memory only: never in the URL, the query string or the query key.
   const [draft, setDraft] = React.useState(blankDraft);
@@ -156,10 +163,28 @@ export const TenantList = ({ propertyId }: { propertyId: string }) => {
                 },
                 t,
               ),
+              ...(canLink
+                ? [
+                    {
+                      id: 'link-tenant',
+                      kind: 'command' as const,
+                      label: t('tenants:linkExistingTenant'),
+                      shortLabel: t('tenants:link'),
+                      icon: <Link2 aria-hidden="true" />,
+                      onSelect: () => setLinking(true),
+                    },
+                  ]
+                : []),
             ]
           : []
       }
     >
+      {linking && (
+        <TenantLinkDialog
+          propertyId={propertyId}
+          close={() => setLinking(false)}
+        />
+      )}
       <PageContent
         toolbar={
           <form
