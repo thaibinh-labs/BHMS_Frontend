@@ -3,7 +3,7 @@ import { tenantsApi } from '@/features/tenants/api/tenants';
 import { apiRoutes } from '@/lib/api-routes';
 import type { FixtureRole } from '@/lib/session/fixture-actors';
 
-import { fixtureIds, resetAccessFixtures } from './access-fixtures';
+import { fixtureIds, mockRoles, resetAccessFixtures } from './access-fixtures';
 import { server } from './server';
 import {
   createTenantHandlers,
@@ -214,4 +214,111 @@ test('binding fails before authorization: missing members carry no field key, bl
     'FullName',
     'IdentityDocument.Number',
   ]);
+});
+
+const update = (overrides: Record<string, unknown> = {}) => ({
+  fullName: 'Nguyễn Văn An',
+  phone: '0901 234 567',
+  email: '',
+  gender: 'male',
+  dateOfBirth: '1999-04-01',
+  permanentAddress: '',
+  occupation: '',
+  workplaceOrSchool: '',
+  note: '',
+  emergencyContact: {
+    name: 'Nguyễn Thị Bình',
+    relationship: 'Mẹ',
+    phone: '0902 000 111',
+    email: '',
+  },
+  identityDocument: {
+    type: 'CCCD',
+    number: '079099000123',
+    issueDate: '2021-06-10',
+    issuePlace: '',
+  },
+  version: 1,
+  reason: 'Cập nhật hồ sơ',
+  ...overrides,
+});
+
+test('update bumps the version, returns no personal data and keeps the version when nothing changed', async () => {
+  as('Owner');
+
+  const same = await tenantsApi.update(propertyId, an, update());
+  expect(same).toEqual({ id: an, propertyId, version: 1 });
+
+  const changed = await tenantsApi.update(
+    propertyId,
+    an,
+    update({ fullName: 'Nguyễn Văn Bình' }),
+  );
+  expect(changed.version).toBe(2);
+  expect((await tenantsApi.detail(propertyId, an)).fullName).toBe(
+    'Nguyễn Văn Bình',
+  );
+
+  await expect(
+    tenantsApi.update(propertyId, an, update({ version: 1 })),
+  ).rejects.toMatchObject({ status: 409, code: 'concurrency_conflict' });
+});
+
+test('update frees the old document number and rejects a number held by another Tenant', async () => {
+  as('Owner');
+  const other = mockTenants.find(
+    (tenant) => tenant.id !== an && tenant.identityDocument,
+  );
+
+  if (other?.identityDocument)
+    await expect(
+      tenantsApi.update(
+        propertyId,
+        an,
+        update({
+          identityDocument: {
+            type: 'CCCD',
+            number: other.identityDocument.number,
+            issueDate: '',
+            issuePlace: '',
+          },
+        }),
+      ),
+    ).rejects.toMatchObject({ status: 409, code: 'duplicate_resource' });
+
+  await tenantsApi.update(propertyId, an, update({ identityDocument: null }));
+  expect(
+    (await tenantsApi.search(propertyId, { documentNumber: '079099000123' }))
+      .totalCount,
+  ).toBe(0);
+});
+
+test('update without tenant.sensitive.read keeps stored values and rejects new ones', async () => {
+  mockRoles
+    .find((role) => role.name === 'Manager')!
+    .capabilities.push('tenant.manage');
+  as('Manager');
+
+  await expect(
+    tenantsApi.update(propertyId, an, update()),
+  ).rejects.toMatchObject({ status: 403, code: 'forbidden' });
+  await tenantsApi.update(
+    propertyId,
+    an,
+    update({ fullName: 'Tên mới', dateOfBirth: '', identityDocument: null }),
+  );
+
+  as('Owner');
+  const stored = await tenantsApi.detail(propertyId, an);
+  expect(stored.fullName).toBe('Tên mới');
+  expect(stored.identityDocument?.number).toBe('079099000123');
+  expect(stored.dateOfBirth).toBe('1999-04-01');
+});
+
+test('update is hidden for a Tenant at another Property', async () => {
+  as('Owner');
+
+  await expect(
+    tenantsApi.update(propertyId, hidden, update()),
+  ).rejects.toMatchObject({ status: 404, code: 'resource_not_found' });
 });

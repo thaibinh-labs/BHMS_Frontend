@@ -5,6 +5,7 @@ import {
   tenantSchema,
   tenantSearchSchema,
   tenantSummarySchema,
+  tenantUpdateSchema,
 } from './tenant-contracts';
 
 const id = '6f0c0000-0000-4000-8000-000000000001';
@@ -195,4 +196,44 @@ test('reads keep absent (not visible) apart from null (not provided)', () => {
       version: 1,
     }).success,
   ).toBe(false);
+});
+
+test('update is the create body plus a version and a trimmed reason', () => {
+  const body = { ...blankForm, version: 3, reason: '  Sửa tên  ' };
+  const value = tenantUpdateSchema.parse(body);
+
+  expect(value).toMatchObject({ fullName: 'Nguyễn Văn An', version: 3 });
+  expect(value.reason).toBe('Sửa tên');
+  expect(value.identityDocument).toBeNull();
+  expect(tenantUpdateSchema.parse(value)).toEqual(value);
+
+  const failing = (input: unknown) => {
+    const result = tenantUpdateSchema.safeParse(input);
+
+    return result.success
+      ? []
+      : result.error.issues.map((i) => i.path.join('.'));
+  };
+
+  expect(failing({ ...body, reason: '   ' })).toEqual(['reason']);
+  expect(failing({ ...body, reason: 'a'.repeat(501) })).toEqual(['reason']);
+  expect(failing({ ...body, version: 0 })).toEqual(['version']);
+  expect(failing({ ...body, fullName: '   ' })).toEqual(['fullName']);
+});
+
+test('update keeps the issue-date rule', () => {
+  const result = tenantUpdateSchema.safeParse({
+    ...blankForm,
+    version: 1,
+    reason: 'Sửa',
+    dateOfBirth: '2000-01-02',
+    identityDocument: {
+      type: 'CCCD',
+      number: '1',
+      issueDate: '2000-01-01',
+      issuePlace: '',
+    },
+  });
+
+  expect(result.success).toBe(false);
 });
