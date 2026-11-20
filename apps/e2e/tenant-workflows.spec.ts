@@ -68,6 +68,7 @@ test(
       'Liên hệ khẩn cấp',
       'Thông tin cá nhân',
       'Giấy tờ tùy thân',
+      'Tệp giấy tờ',
       'Ghi chú',
     ]);
   },

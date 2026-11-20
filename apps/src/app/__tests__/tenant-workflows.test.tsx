@@ -35,6 +35,8 @@ beforeEach(() => {
 afterEach(() => {
   unmount?.();
   tokenStore.clear();
+  // A request listener from one test must not read the bodies of the next test's requests.
+  server.events.removeAllListeners();
 });
 
 const mount = async (path = list, account = 'owner') => {
