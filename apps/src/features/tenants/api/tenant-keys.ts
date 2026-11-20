@@ -21,6 +21,19 @@ export const tenantKeys = {
     ),
   tenant: (actor: QueryActor, propertyId: string, tenantId: string) =>
     actorQueryKey(actor, { ...own, resource: 'tenant', propertyId, tenantId }),
+  /** The version is part of the key, so a replaced file is fetched again. */
+  attachment: (
+    actor: QueryActor,
+    propertyId: string,
+    tenantId: string,
+    side: string,
+    version: number,
+  ) =>
+    actorQueryKey(
+      actor,
+      { ...own, resource: 'tenant-attachment', propertyId, tenantId },
+      { side, version },
+    ),
 };
 
 /** Current-revision Tenant reads at one Property. */

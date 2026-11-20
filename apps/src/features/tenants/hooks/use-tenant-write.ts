@@ -117,14 +117,12 @@ export const useTenantWrite = (propertyId: string, resource: string) => {
     run,
     /** A failed attempt can be tried again after the user changes something. */
     reset: () => {
-      if (phase === 'rejected') {
-        setPhase('idle');
-        setError(undefined);
-      }
+      // Functional updates, because a caller holds this object from an earlier render.
+      setPhase((current) => (current === 'rejected' ? 'idle' : current));
+      setError(undefined);
     },
     /** A saved write is done: the next one needs a fresh mount or an explicit `settle`. */
-    settle: () => {
-      if (phase === 'saved') setPhase('idle');
-    },
+    settle: () =>
+      setPhase((current) => (current === 'saved' ? 'idle' : current)),
   };
 };

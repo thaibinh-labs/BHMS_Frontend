@@ -32,6 +32,7 @@ import {
 } from '../lib/tenant-labels';
 import { tenantEditHref, tenantsHref } from '../lib/tenant-links';
 
+import { TenantAttachments } from './tenant-attachments';
 import { TenantUnlinkDialog } from './tenant-unlink-dialog';
 
 /** Vietnamese names end with the given name, so the last two words make the initials. */
@@ -130,6 +131,8 @@ export const TenantDetail = ({
     Boolean(tenant) &&
     context.can('tenant.manage') &&
     (owner || !tenant?.shared);
+  // Files are identity documents, so writing them also needs sensitive read.
+  const canWriteFiles = canEdit && context.can('tenant.sensitive.read');
 
   const date = (value: string, timeZone = 'UTC') =>
     formatDateTime(
@@ -399,6 +402,16 @@ export const TenantDetail = ({
                       {t('tenants:notProvided')}
                     </p>
                   )}
+                </Section>
+              )}
+              {tenant.attachments !== undefined && document && (
+                <Section title={t('tenants:attachmentsTitle')}>
+                  <TenantAttachments
+                    propertyId={propertyId}
+                    tenant={tenant}
+                    canWrite={canWriteFiles}
+                    onReload={() => void query.refetch()}
+                  />
                 </Section>
               )}
               {tenant.note !== undefined && (
