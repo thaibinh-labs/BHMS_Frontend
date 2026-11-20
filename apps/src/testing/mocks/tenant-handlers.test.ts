@@ -432,10 +432,10 @@ test('a file is stored under a side, listed on the detail and downloaded back', 
   expect(detail.attachments).toEqual([
     { side: 'front', contentType: 'image/png', size: 11 },
   ]);
-  const blob = await tenantsApi.downloadAttachment(propertyId, an, 'front');
+  const data = await tenantsApi.downloadAttachment(propertyId, an, 'front');
   // The test DOM decodes the body as text, so only the type is exact.
-  expect(blob.size).toBeGreaterThan(0);
-  expect(blob.type).toBe('image/png');
+  expect(data.size).toBeGreaterThan(0);
+  expect(data.type).toBe('image/png');
 });
 
 test('an unsupported file, a stale version and a missing document are rejected', async () => {

@@ -1,5 +1,3 @@
-import { formatNumber } from '@/lib/i18n/format';
-import type { Language } from '@/lib/i18n/language';
 import type { Translate } from '@/lib/i18n/resources';
 
 import type { AttachmentSide } from '../api/tenant-contracts';
@@ -26,8 +24,3 @@ const extensions: Record<string, string> = {
 
 export const downloadName = (side: AttachmentSide, contentType: string) =>
   `${side}.${extensions[contentType] ?? 'bin'}`;
-
-export const formatFileSize = (bytes: number, language: Language) =>
-  bytes >= 1024 * 1024
-    ? `${formatNumber(bytes / (1024 * 1024), language, { maximumFractionDigits: 1 })} MB`
-    : `${formatNumber(Math.max(1, Math.round(bytes / 1024)), language)} KB`;

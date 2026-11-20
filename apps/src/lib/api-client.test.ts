@@ -367,7 +367,7 @@ test('session routes skip refresh even with a query string', async () => {
   expect(refreshBearerToken).not.toHaveBeenCalled();
 });
 
-test('delete sends the query string and a download returns a Blob', async () => {
+test('delete sends the query string and a download returns the file data', async () => {
   server.use(
     http.delete('*/file-delete', ({ request }) =>
       HttpResponse.json({
@@ -387,9 +387,9 @@ test('delete sends the query string and a download returns a Blob', async () => 
   await expect(
     client.delete('/file-delete', { params: { version: 7 } }),
   ).resolves.toEqual({ version: '7' });
-  const blob = await client.download('/file-download');
-  expect(blob.size).toBe(3);
-  expect(blob.type).toBe('image/png');
+  const data = await client.download('/file-download');
+  expect(data.size).toBe(3);
+  expect(data.type).toBe('image/png');
 });
 
 test('a failed download still normalizes its problem body', async () => {

@@ -6,14 +6,20 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { DialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
+import {
+  FileConversionError,
+  convertToJpeg,
+  needsJpegConversion,
+} from '@/lib/files/convert-to-jpeg';
+import { readAsDataUrl, saveFile } from '@/lib/files/file-io';
+import { isPreviewableImage, type FileProblem } from '@/lib/files/file-rules';
+import { formatFileSize } from '@/lib/files/format-file-size';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
 
 import {
   attachmentFileProblem,
   attachmentSideValues,
-  isPreviewable,
-  type AttachmentFileProblem,
   type AttachmentSide,
   type Tenant,
   type TenantAttachment,
@@ -24,34 +30,10 @@ import { useTenantAttachmentCommand } from '../hooks/use-tenant-attachment-comma
 import {
   downloadName,
   fileKindLabel,
-  formatFileSize,
   sideLabel,
 } from '../lib/attachment-labels';
-import {
-  AttachmentConversionError,
-  needsConversion,
-  prepareAttachmentFile,
-} from '../lib/convert-attachment';
 
 const accept = '.jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff,.heic,.heif,.pdf';
-
-/** A data URL, because the page's CSP allows `data:` images but not `blob:` ones. */
-const toDataUrl = (blob: Blob) =>
-  new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
-
-const saveAs = (blob: Blob, name: string) => {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  URL.revokeObjectURL(url);
-};
 
 const Preview = ({
   propertyId,
@@ -69,7 +51,7 @@ const Preview = ({
   const query = useQuery({
     queryKey: tenantKeys.attachment(actor, propertyId, tenantId, side, version),
     queryFn: async ({ signal }) =>
-      toDataUrl(
+      readAsDataUrl(
         await tenantsApi.downloadAttachment(propertyId, tenantId, side, signal),
       ),
     // Personal images: keep them in memory only while the panel is open.
@@ -115,7 +97,7 @@ const Slot = ({
   const [stale, setStale] = React.useState(false);
   const [removing, setRemoving] = React.useState(false);
 
-  const problemText = (kind: AttachmentFileProblem) =>
+  const problemText = (kind: FileProblem) =>
     kind === 'empty'
       ? t('tenants:fileIsEmpty')
       : kind === 'tooLarge'
@@ -138,7 +120,7 @@ const Slot = ({
   const choose = async (file: File) => {
     setProblem(undefined);
     // A HEIC or TIFF original may be large; its JPEG is what must fit.
-    const first = needsConversion(file)
+    const first = needsJpegConversion(file)
       ? file.size <= 0
         ? 'empty'
         : null
@@ -147,14 +129,14 @@ const Slot = ({
 
     let ready = file;
 
-    if (needsConversion(file)) {
+    if (needsJpegConversion(file)) {
       setWorking('converting');
 
       try {
-        ready = await prepareAttachmentFile(file);
+        ready = await convertToJpeg(file);
       } catch (cause) {
         setWorking(undefined);
-        if (!(cause instanceof AttachmentConversionError)) throw cause;
+        if (!(cause instanceof FileConversionError)) throw cause;
 
         return setProblem(t('tenants:couldNotConvertTheImage'));
       }
@@ -183,7 +165,7 @@ const Slot = ({
   };
 
   const download = async () => {
-    saveAs(
+    saveFile(
       await tenantsApi.downloadAttachment(propertyId, tenant.id, side),
       downloadName(side, attachment?.contentType ?? ''),
     );
@@ -202,7 +184,7 @@ const Slot = ({
 
         {attachment ? (
           <>
-            {isPreviewable(attachment.contentType) ? (
+            {isPreviewableImage(attachment.contentType) ? (
               <Preview
                 propertyId={propertyId}
                 tenantId={tenant.id}

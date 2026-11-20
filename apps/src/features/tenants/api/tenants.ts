@@ -1,6 +1,7 @@
 import { api } from '@/lib/api-client';
 import { uuidSchema } from '@/lib/api-contracts';
 import { apiRoutes } from '@/lib/api-routes';
+import { readAsArrayBuffer } from '@/lib/files/file-io';
 import { sendCreate } from '@/lib/idempotency';
 
 import {
@@ -22,15 +23,6 @@ import {
   type TenantSearchInput,
   type TenantUpdateInput,
 } from './tenant-contracts';
-
-/** The bytes of a File. FileReader works in every browser and in the test DOM, which has no `arrayBuffer()`. */
-const readBytes = (file: File) =>
-  new Promise<ArrayBuffer>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as ArrayBuffer);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsArrayBuffer(file);
-  });
 
 export const tenantsApi = {
   /** POST keeps personal criteria out of URLs and access logs. */
@@ -141,7 +133,7 @@ export const tenantsApi = {
           uuidSchema.parse(id),
           attachmentSideSchema.parse(side),
         ),
-        await readBytes(file),
+        await readAsArrayBuffer(file),
         {
           params: { version },
           headers: { 'Content-Type': 'application/octet-stream' },
@@ -168,7 +160,7 @@ export const tenantsApi = {
       ),
       { id, propertyId },
     ),
-  /** The file as a Blob: a plain link would carry no bearer token. */
+  /** The file's data. A plain link would carry no bearer token. */
   downloadAttachment: (
     propertyId: string,
     id: string,

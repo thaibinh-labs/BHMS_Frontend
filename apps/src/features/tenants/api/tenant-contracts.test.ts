@@ -3,7 +3,6 @@ import {
   attachmentMaxBytes,
   businessToday,
   hasSensitiveValue,
-  isPreviewable,
   tenantCreateSchema,
   tenantSchema,
   tenantSearchSchema,
@@ -287,13 +286,6 @@ test('an attachment file is checked by name and size before any upload', () => {
   );
   expect(attachmentFileProblem(file('page.html'))).toBe('unsupported');
   expect(attachmentFileProblem(file('noextension'))).toBe('unsupported');
-});
-
-test('only formats a browser can draw are previewed', () => {
-  expect(isPreviewable('image/png')).toBe(true);
-  expect(isPreviewable('image/heif')).toBe(false);
-  expect(isPreviewable('image/tiff')).toBe(false);
-  expect(isPreviewable('application/pdf')).toBe(false);
 });
 
 test('attachments follow the same absent-or-present rule as other sensitive members', () => {

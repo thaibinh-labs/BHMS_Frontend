@@ -14,13 +14,13 @@ const isTiff = (file: File) =>
 /** A little under lossless, so the JPEG stays within the 5 MB limit for a normal photo. */
 const jpegQuality = 0.92;
 
-export class AttachmentConversionError extends Error {}
+export class FileConversionError extends Error {}
 
 const jpegName = (name: string) =>
   `${name.replace(/\.[^.]*$/, '') || 'document'}.jpg`;
 
-const toFile = (blob: Blob, name: string) =>
-  new File([blob], jpegName(name), { type: 'image/jpeg' });
+const toFile = (data: Blob, name: string) =>
+  new File([data], jpegName(name), { type: 'image/jpeg' });
 
 const drawToJpeg = (rgba: Uint8Array, width: number, height: number) =>
   new Promise<Blob>((resolve, reject) => {
@@ -28,15 +28,14 @@ const drawToJpeg = (rgba: Uint8Array, width: number, height: number) =>
     canvas.width = width;
     canvas.height = height;
     const context = canvas.getContext('2d');
-    if (!context) return reject(new AttachmentConversionError());
+    if (!context) return reject(new FileConversionError());
     context.putImageData(
       new ImageData(new Uint8ClampedArray(rgba), width, height),
       0,
       0,
     );
     canvas.toBlob(
-      (blob) =>
-        blob ? resolve(blob) : reject(new AttachmentConversionError()),
+      (blob) => (blob ? resolve(blob) : reject(new FileConversionError())),
       'image/jpeg',
       jpegQuality,
     );
@@ -57,7 +56,7 @@ const convertTiff = async (file: File) => {
   const UTIF = await import('utif2');
   const bytes = await file.arrayBuffer();
   const [page] = UTIF.decode(bytes);
-  if (!page) throw new AttachmentConversionError();
+  if (!page) throw new FileConversionError();
   UTIF.decodeImage(bytes, page);
 
   return toFile(
@@ -70,18 +69,18 @@ const convertTiff = async (file: File) => {
  * HEIC/HEIF and TIFF become JPEG in the browser, before upload. Everything else is returned as
  * it is: the server judges the real bytes. The converters load only when such a file is chosen.
  */
-export const prepareAttachmentFile = async (file: File): Promise<File> => {
+export const convertToJpeg = async (file: File): Promise<File> => {
   try {
     if (isHeic(file)) return await convertHeic(file);
     if (isTiff(file)) return await convertTiff(file);
   } catch (cause) {
-    throw cause instanceof AttachmentConversionError
+    throw cause instanceof FileConversionError
       ? cause
-      : new AttachmentConversionError(undefined, { cause });
+      : new FileConversionError(undefined, { cause });
   }
 
   return file;
 };
 
 /** Whether the file will be converted, so the panel can say so while it works. */
-export const needsConversion = (file: File) => isHeic(file) || isTiff(file);
+export const needsJpegConversion = (file: File) => isHeic(file) || isTiff(file);

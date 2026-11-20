@@ -6,6 +6,7 @@ import {
   uuidSchema,
   versionSchema,
 } from '@/lib/api-contracts';
+import { checkFile, type FileRules } from '@/lib/files/file-rules';
 import { validationIssue } from '@/lib/i18n/validation-issue';
 import {
   hasNoControlCharacters,
@@ -113,44 +114,28 @@ const identityDocumentSchema = z.object({
   issuePlace: optional(text(300)),
 });
 
-/** The server's limit. It checks the real bytes; this only saves a pointless upload. */
-export const attachmentMaxBytes = 5 * 1024 * 1024;
+/** The server's limits. It checks the real bytes; these only save a pointless upload. */
+export const attachmentRules = {
+  maxBytes: 5 * 1024 * 1024,
+  extensions: [
+    'jpg',
+    'jpeg',
+    'png',
+    'webp',
+    'gif',
+    'bmp',
+    'tif',
+    'tiff',
+    'heic',
+    'heif',
+    'pdf',
+  ],
+} as const satisfies FileRules;
 
-const attachmentExtensions = [
-  'jpg',
-  'jpeg',
-  'png',
-  'webp',
-  'gif',
-  'bmp',
-  'tif',
-  'tiff',
-  'heic',
-  'heif',
-  'pdf',
-] as const;
+export const attachmentMaxBytes = attachmentRules.maxBytes;
 
-export type AttachmentFileProblem = 'empty' | 'tooLarge' | 'unsupported';
-
-/** Judged by name only: browsers often leave `type` empty for HEIC, and the server decides. */
-export const attachmentFileProblem = (file: {
-  name: string;
-  size: number;
-}): AttachmentFileProblem | null => {
-  const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
-  if (file.size <= 0) return 'empty';
-  if (file.size > attachmentMaxBytes) return 'tooLarge';
-
-  return (attachmentExtensions as readonly string[]).includes(extension)
-    ? null
-    : 'unsupported';
-};
-
-/** Formats a browser cannot draw, so the panel offers them for download only. */
-export const isPreviewable = (contentType: string) =>
-  ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/bmp'].includes(
-    contentType,
-  );
+export const attachmentFileProblem = (file: { name: string; size: number }) =>
+  checkFile(file, attachmentRules);
 
 /** Sensitive fields need `tenant.sensitive.read` to read or write. */
 export const sensitiveFields = [

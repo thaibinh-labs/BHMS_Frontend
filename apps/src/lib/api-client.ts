@@ -56,7 +56,7 @@ const requestOptions = (options?: RequestOptions): AxiosRequestConfig => {
     : config;
 };
 
-/** A failed download arrives as a Blob, so the problem body is read from its text. */
+/** A failed download arrives as binary data too, so the problem body is read from its text. */
 const readProblem = async (data: unknown) => {
   if (!(data instanceof Blob)) return data;
 
@@ -160,7 +160,7 @@ export const createHttpClient = (
       client.put<T, unknown>(url, body, requestOptions(options)) as Promise<T>,
     delete: <T>(url: string, options?: RequestOptions) =>
       client.delete<T, unknown>(url, requestOptions(options)) as Promise<T>,
-    /** A file as a Blob, with the permission check and the bearer token a plain link would lack. */
+    /** A file's data (the browser's `Blob` type), fetched with the bearer token a plain link would lack. */
     download: (url: string, options?: RequestOptions) =>
       client.get<Blob, unknown>(url, {
         ...requestOptions(options),
