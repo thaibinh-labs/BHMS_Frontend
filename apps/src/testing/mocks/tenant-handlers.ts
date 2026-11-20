@@ -2,6 +2,8 @@ import { http, HttpResponse, type JsonBodyType } from 'msw';
 import { z } from 'zod';
 
 import {
+  attachmentMaxBytes,
+  attachmentSideSchema,
   sensitiveFields,
   tenantCreateSchema,
   tenantEndLinkSchema,
@@ -9,6 +11,7 @@ import {
   tenantScopeSearchSchema,
   tenantSearchSchema,
   tenantUpdateSchema,
+  type AttachmentSide,
   type Tenant,
   type TenantCreate,
 } from '@/features/tenants/api/tenant-contracts';
@@ -29,7 +32,37 @@ type StoredTenant = TenantCreate &
     propertyIds: string[];
     /** Properties whose link ended. They stay as history, so the profile stays shared. */
     endedPropertyIds: string[];
+    /** Identity-document files. Bytes stay in memory, as the mock has no storage. */
+    attachments: StoredAttachment[];
   };
+
+type StoredAttachment = {
+  side: AttachmentSide;
+  contentType: string;
+  size: number;
+  bytes: ArrayBuffer;
+};
+
+const startsWith = (bytes: Uint8Array, text: string, offset = 0) =>
+  [...text].every(
+    (char, index) => bytes[offset + index] === char.charCodeAt(0),
+  );
+
+/** A small subset of the server's magic-byte check, enough for the mock. */
+const sniffContentType = (bytes: Uint8Array) =>
+  bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+    ? 'image/jpeg'
+    : bytes[0] === 0x89 && startsWith(bytes, 'PNG', 1)
+      ? 'image/png'
+      : startsWith(bytes, '%PDF-')
+        ? 'application/pdf'
+        : startsWith(bytes, 'GIF8')
+          ? 'image/gif'
+          : startsWith(bytes, 'RIFF') && startsWith(bytes, 'WEBP', 8)
+            ? 'image/webp'
+            : startsWith(bytes, 'ftyp', 4) && startsWith(bytes, 'hei', 8)
+              ? 'image/heif'
+              : null;
 
 const normalizeName = (value: string) =>
   value
@@ -85,6 +118,7 @@ export const resetTenantFixtures = () => {
       createdAt: '2026-11-01T02:00:00Z',
       propertyIds: [fixtureIds.propertyA],
       endedPropertyIds: [],
+      attachments: [],
     },
     {
       ...blankProfile,
@@ -96,6 +130,7 @@ export const resetTenantFixtures = () => {
       createdAt: '2026-11-02T02:00:00Z',
       propertyIds: [fixtureIds.propertyA],
       endedPropertyIds: [],
+      attachments: [],
     },
     {
       ...blankProfile,
@@ -114,6 +149,7 @@ export const resetTenantFixtures = () => {
       // Linked to another Property only: hidden from Property A.
       propertyIds: [fixtureIds.propertyB],
       endedPropertyIds: [],
+      attachments: [],
     },
   ];
 };
@@ -307,10 +343,14 @@ export const createTenantHandlers = (
               ...tenant,
               propertyId,
               shared: isShared(tenant),
+              attachments: tenant.attachments.map(
+                ({ side, contentType, size }) => ({ side, contentType, size }),
+              ),
             }).filter(
               ([key]) =>
                 key !== 'propertyIds' &&
                 key !== 'endedPropertyIds' &&
+                (key !== 'attachments' || can('tenant.sensitive.read')) &&
                 (can('tenant.sensitive.read') ||
                   !(sensitiveFields as readonly string[]).includes(key)),
             ),
@@ -374,6 +414,7 @@ export const createTenantHandlers = (
             createdAt: new Date().toISOString(),
             propertyIds: [propertyId],
             endedPropertyIds: [],
+            attachments: [],
           });
           const response = { id, propertyId, version: 1 };
           receipts.set(key, { body, response });
@@ -451,6 +492,16 @@ export const createTenantHandlers = (
           );
 
           if (!unchanged) {
+            const before = tenant.identityDocument;
+            const after = next.identityDocument;
+            if (
+              before &&
+              (!after ||
+                after.type !== before.type ||
+                normalizeDocument(after.number) !==
+                  normalizeDocument(before.number))
+            )
+              tenant.attachments = [];
             Object.assign(tenant, next);
             tenant.version += 1;
           }
@@ -559,6 +610,111 @@ export const createTenantHandlers = (
           tenant.version += 1;
 
           return { id: tenant.id, propertyId, version: tenant.version };
+        }),
+    ),
+    http.put(
+      `*${apiRoutes.tenants.attachment(':propertyId', ':tenantId', ':side')}`,
+      ({ request, params }) =>
+        execute(async () => {
+          const propertyId = String(params.propertyId);
+          const { can, owner } = authorize(
+            request,
+            propertyId,
+            'tenant.manage',
+            'tenant.sensitive.read',
+          );
+          const side = attachmentSideSchema.safeParse(params.side);
+          const version = Number(
+            new URL(request.url).searchParams.get('version'),
+          );
+          if (!side.success || !version) return fail(400, 'validation_failed');
+          const tenant =
+            readable(propertyId).find((item) => item.id === params.tenantId) ??
+            fail(404, 'resource_not_found');
+          void can;
+          if (isShared(tenant) && !owner) return fail(403, 'forbidden');
+          if (tenant.version !== version)
+            return fail(409, 'concurrency_conflict');
+          if (!tenant.identityDocument) return fail(409, 'lifecycle_conflict');
+          const bytes = await request.arrayBuffer();
+          if (bytes.byteLength === 0 || bytes.byteLength > attachmentMaxBytes)
+            return fail(400, 'validation_failed', {
+              File: ['The file is empty or larger than 5 MB.'],
+            });
+
+          // Like the server, judge the first bytes and ignore what the client says.
+          const contentType = sniffContentType(new Uint8Array(bytes));
+          if (!contentType)
+            return fail(400, 'validation_failed', {
+              File: [
+                'Use a JPEG, PNG, WebP, GIF, BMP, TIFF, HEIC or PDF file.',
+              ],
+            });
+
+          tenant.attachments = [
+            ...tenant.attachments.filter((item) => item.side !== side.data),
+            {
+              side: side.data,
+              contentType,
+              size: bytes.byteLength,
+              bytes,
+            },
+          ];
+          tenant.version += 1;
+
+          return { id: tenant.id, propertyId, version: tenant.version };
+        }),
+    ),
+    http.delete(
+      `*${apiRoutes.tenants.attachment(':propertyId', ':tenantId', ':side')}`,
+      ({ request, params }) =>
+        execute(() => {
+          const propertyId = String(params.propertyId);
+          const { owner } = authorize(
+            request,
+            propertyId,
+            'tenant.manage',
+            'tenant.sensitive.read',
+          );
+          const version = Number(
+            new URL(request.url).searchParams.get('version'),
+          );
+          const tenant =
+            readable(propertyId).find((item) => item.id === params.tenantId) ??
+            fail(404, 'resource_not_found');
+          if (isShared(tenant) && !owner) return fail(403, 'forbidden');
+          if (tenant.version !== version)
+            return fail(409, 'concurrency_conflict');
+          if (!tenant.attachments.some((item) => item.side === params.side))
+            return fail(404, 'resource_not_found');
+
+          tenant.attachments = tenant.attachments.filter(
+            (item) => item.side !== params.side,
+          );
+          tenant.version += 1;
+
+          return { id: tenant.id, propertyId, version: tenant.version };
+        }),
+    ),
+    http.get(
+      `*${apiRoutes.tenants.attachment(':propertyId', ':tenantId', ':side')}`,
+      ({ request, params }) =>
+        execute(() => {
+          const propertyId = String(params.propertyId);
+          authorize(
+            request,
+            propertyId,
+            'tenant.read',
+            'tenant.sensitive.read',
+          );
+          const attachment = readable(propertyId)
+            .find((item) => item.id === params.tenantId)
+            ?.attachments.find((item) => item.side === params.side);
+          if (!attachment) return fail(404, 'resource_not_found');
+
+          return new HttpResponse(attachment.bytes, {
+            headers: { 'Content-Type': attachment.contentType },
+          });
         }),
     ),
   ];

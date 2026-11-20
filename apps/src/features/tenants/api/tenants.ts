@@ -1,9 +1,12 @@
 import { api } from '@/lib/api-client';
 import { uuidSchema } from '@/lib/api-contracts';
 import { apiRoutes } from '@/lib/api-routes';
+import { readAsArrayBuffer } from '@/lib/files/file-io';
 import { sendCreate } from '@/lib/idempotency';
 
 import {
+  attachmentFileProblem,
+  attachmentSideSchema,
   parseTenant,
   tenantCreateSchema,
   tenantCreatedSchema,
@@ -15,6 +18,7 @@ import {
   tenantSearchSchema,
   tenantUpdateSchema,
   tenantUpdatedSchema,
+  type AttachmentSide,
   type TenantCreate,
   type TenantSearchInput,
   type TenantUpdateInput,
@@ -109,5 +113,66 @@ export const tenantsApi = {
         tenantEndLinkSchema.parse(input),
       ),
       { id, propertyId },
+    ),
+  /** The file is the raw body and the version a query parameter. The server judges the bytes. */
+  uploadAttachment: async (
+    propertyId: string,
+    id: string,
+    side: AttachmentSide,
+    file: File,
+    version: number,
+  ) => {
+    if (attachmentFileProblem(file))
+      throw new Error('Invalid attachment file.');
+
+    return parseTenant(
+      tenantUpdatedSchema,
+      await api.put<unknown>(
+        apiRoutes.tenants.attachment(
+          uuidSchema.parse(propertyId),
+          uuidSchema.parse(id),
+          attachmentSideSchema.parse(side),
+        ),
+        await readAsArrayBuffer(file),
+        {
+          params: { version },
+          headers: { 'Content-Type': 'application/octet-stream' },
+        },
+      ),
+      { id, propertyId },
+    );
+  },
+  removeAttachment: async (
+    propertyId: string,
+    id: string,
+    side: AttachmentSide,
+    version: number,
+  ) =>
+    parseTenant(
+      tenantUpdatedSchema,
+      await api.delete<unknown>(
+        apiRoutes.tenants.attachment(
+          uuidSchema.parse(propertyId),
+          uuidSchema.parse(id),
+          attachmentSideSchema.parse(side),
+        ),
+        { params: { version } },
+      ),
+      { id, propertyId },
+    ),
+  /** The file's data. A plain link would carry no bearer token. */
+  downloadAttachment: (
+    propertyId: string,
+    id: string,
+    side: AttachmentSide,
+    signal?: AbortSignal,
+  ) =>
+    api.download(
+      apiRoutes.tenants.attachment(
+        uuidSchema.parse(propertyId),
+        uuidSchema.parse(id),
+        attachmentSideSchema.parse(side),
+      ),
+      { signal },
     ),
 };

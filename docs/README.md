@@ -84,6 +84,7 @@ Current integration boundaries, traceability, live testing, and dated contract s
 - [current-api-integration](integration/current-api-integration.md)
 - [frontend-traceability](integration/frontend-traceability.md)
 - [live-integration-testing](integration/live-integration-testing.md)
+- [tenant-attachments](integration/tenant-attachments.md)
 
 Contract snapshots:
 

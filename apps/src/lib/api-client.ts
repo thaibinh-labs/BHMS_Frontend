@@ -27,7 +27,10 @@ type AuthenticatedRequestConfig = InternalAxiosRequestConfig & {
   _bearerToken?: string | null;
 };
 
-export type RequestOptions = Pick<AxiosRequestConfig, 'signal' | 'headers'> & {
+export type RequestOptions = Pick<
+  AxiosRequestConfig,
+  'signal' | 'headers' | 'responseType'
+> & {
   params?: QueryParameters;
   lossless?: boolean;
 };
@@ -53,6 +56,25 @@ const requestOptions = (options?: RequestOptions): AxiosRequestConfig => {
     : config;
 };
 
+/** A failed download arrives as binary data too, so the problem body is read from its text. */
+const readProblem = async (data: unknown) => {
+  if (!(data instanceof Blob)) return data;
+
+  try {
+    // FileReader, because not every Blob implementation has `.text()`.
+    const text = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsText(data);
+    });
+
+    return JSON.parse(text) as unknown;
+  } catch {
+    return undefined;
+  }
+};
+
 // A stalled request, including a refresh every other request waits on, must end.
 const requestTimeoutMs = 30_000;
 
@@ -67,7 +89,9 @@ export const createHttpClient = (
   });
   client.interceptors.request.use(
     async (config: AuthenticatedRequestConfig) => {
-      config.headers.Accept = 'application/json';
+      // A file download takes any type; every other response is JSON.
+      config.headers.Accept =
+        config.responseType === 'blob' ? '*/*' : 'application/json';
       config.headers['Accept-Language'] = language();
       config.headers['X-Correlation-ID'] ??= nanoid();
       const token = await session.getBearerToken?.();
@@ -117,7 +141,7 @@ export const createHttpClient = (
       return Promise.reject(
         toApiError(
           error.response?.status ?? null,
-          error.response?.data,
+          await readProblem(error.response?.data),
           error.response?.headers?.['x-correlation-id'],
           error.response?.headers?.['retry-after'],
           t,
@@ -134,6 +158,14 @@ export const createHttpClient = (
       client.post<T, unknown>(url, body, requestOptions(options)) as Promise<T>,
     put: <T>(url: string, body: unknown, options?: RequestOptions) =>
       client.put<T, unknown>(url, body, requestOptions(options)) as Promise<T>,
+    delete: <T>(url: string, options?: RequestOptions) =>
+      client.delete<T, unknown>(url, requestOptions(options)) as Promise<T>,
+    /** A file's data (the browser's `Blob` type), fetched with the bearer token a plain link would lack. */
+    download: (url: string, options?: RequestOptions) =>
+      client.get<Blob, unknown>(url, {
+        ...requestOptions(options),
+        responseType: 'blob',
+      }) as Promise<Blob>,
   };
 };
 

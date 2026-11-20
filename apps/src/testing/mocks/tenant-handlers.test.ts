@@ -408,3 +408,96 @@ test('a shared profile can be updated by the Owner only', async () => {
     tenantsApi.update(propertyId, an, update({ version: 2 })),
   ).resolves.toMatchObject({ id: an });
 });
+
+const pngFile = (name = 'front.png') =>
+  new File(
+    [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3])],
+    name,
+    { type: 'image/png' },
+  );
+
+test('a file is stored under a side, listed on the detail and downloaded back', async () => {
+  as('Owner');
+
+  const stored = await tenantsApi.uploadAttachment(
+    propertyId,
+    an,
+    'front',
+    pngFile(),
+    1,
+  );
+  expect(stored).toEqual({ id: an, propertyId, version: 2 });
+
+  const detail = await tenantsApi.detail(propertyId, an);
+  expect(detail.attachments).toEqual([
+    { side: 'front', contentType: 'image/png', size: 11 },
+  ]);
+  const data = await tenantsApi.downloadAttachment(propertyId, an, 'front');
+  // The test DOM decodes the body as text, so only the type is exact.
+  expect(data.size).toBeGreaterThan(0);
+  expect(data.type).toBe('image/png');
+});
+
+test('an unsupported file, a stale version and a missing document are rejected', async () => {
+  as('Owner');
+  const text = new File(['<html>'], 'page.png', { type: 'image/png' });
+
+  await expect(
+    tenantsApi.uploadAttachment(propertyId, an, 'front', text, 1),
+  ).rejects.toMatchObject({ status: 400 });
+  await expect(
+    tenantsApi.uploadAttachment(propertyId, an, 'front', pngFile(), 9),
+  ).rejects.toMatchObject({ status: 409, code: 'concurrency_conflict' });
+  // Tenant 2 has no identity document.
+  await expect(
+    tenantsApi.uploadAttachment(
+      propertyId,
+      '60000000-0000-4000-8000-000000000002',
+      'back',
+      pngFile(),
+      1,
+    ),
+  ).rejects.toMatchObject({ status: 409, code: 'lifecycle_conflict' });
+  expect((await tenantsApi.detail(propertyId, an)).attachments).toEqual([]);
+});
+
+test('removing a side deletes it, and a missing side is not found', async () => {
+  as('Owner');
+  await tenantsApi.uploadAttachment(propertyId, an, 'back', pngFile(), 1);
+
+  const removed = await tenantsApi.removeAttachment(propertyId, an, 'back', 2);
+  expect(removed.version).toBe(3);
+  await expect(
+    tenantsApi.removeAttachment(propertyId, an, 'back', 3),
+  ).rejects.toMatchObject({ status: 404 });
+  await expect(
+    tenantsApi.downloadAttachment(propertyId, an, 'back'),
+  ).rejects.toMatchObject({ status: 404 });
+});
+
+test('files need tenant.sensitive.read, are omitted without it and end with the document', async () => {
+  as('Owner');
+  await tenantsApi.uploadAttachment(propertyId, an, 'front', pngFile(), 1);
+
+  mockRoles
+    .find((role) => role.name === 'Manager')!
+    .capabilities.push('tenant.manage');
+  as('Manager');
+  expect('attachments' in (await tenantsApi.detail(propertyId, an))).toBe(
+    false,
+  );
+  await expect(
+    tenantsApi.downloadAttachment(propertyId, an, 'front'),
+  ).rejects.toMatchObject({ status: 403 });
+  await expect(
+    tenantsApi.uploadAttachment(propertyId, an, 'back', pngFile(), 2),
+  ).rejects.toMatchObject({ status: 403 });
+
+  as('Owner');
+  await tenantsApi.update(
+    propertyId,
+    an,
+    update({ version: 2, identityDocument: null }),
+  );
+  expect((await tenantsApi.detail(propertyId, an)).attachments).toEqual([]);
+});

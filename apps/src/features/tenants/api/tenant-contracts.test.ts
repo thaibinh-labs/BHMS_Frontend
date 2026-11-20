@@ -1,4 +1,6 @@
 import {
+  attachmentFileProblem,
+  attachmentMaxBytes,
   businessToday,
   hasSensitiveValue,
   tenantCreateSchema,
@@ -269,5 +271,45 @@ test('link and end-link carry the version, and the reason is optional', () => {
   expect(
     tenantEndLinkSchema.safeParse({ version: 4, reason: 'a'.repeat(501) })
       .success,
+  ).toBe(false);
+});
+
+test('an attachment file is checked by name and size before any upload', () => {
+  const file = (name: string, size = 10) => ({ name, size });
+
+  expect(attachmentFileProblem(file('front.JPG'))).toBeNull();
+  expect(attachmentFileProblem(file('scan.heic'))).toBeNull();
+  expect(attachmentFileProblem(file('id.pdf', attachmentMaxBytes))).toBeNull();
+  expect(attachmentFileProblem(file('empty.png', 0))).toBe('empty');
+  expect(attachmentFileProblem(file('big.png', attachmentMaxBytes + 1))).toBe(
+    'tooLarge',
+  );
+  expect(attachmentFileProblem(file('page.html'))).toBe('unsupported');
+  expect(attachmentFileProblem(file('noextension'))).toBe('unsupported');
+});
+
+test('attachments follow the same absent-or-present rule as other sensitive members', () => {
+  const base = {
+    id,
+    propertyId,
+    status: 'active',
+    version: 3,
+    createdAt: '2026-11-16T00:00:00Z',
+    shared: false,
+    fullName: 'An',
+  };
+
+  expect('attachments' in tenantSchema.parse(base)).toBe(false);
+  expect(
+    tenantSchema.parse({
+      ...base,
+      attachments: [{ side: 'front', contentType: 'image/png', size: 5 }],
+    }).attachments,
+  ).toHaveLength(1);
+  expect(
+    tenantSchema.safeParse({
+      ...base,
+      attachments: [{ side: 'middle', contentType: 'image/png', size: 5 }],
+    }).success,
   ).toBe(false);
 });

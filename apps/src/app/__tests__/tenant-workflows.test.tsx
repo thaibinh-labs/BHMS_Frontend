@@ -1,4 +1,4 @@
-import { within } from '@testing-library/react';
+import { fireEvent, within } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
 
 import { businessToday } from '@/features/tenants/api/tenant-contracts';
@@ -35,6 +35,8 @@ beforeEach(() => {
 afterEach(() => {
   unmount?.();
   tokenStore.clear();
+  // A request listener from one test must not read the bodies of the next test's requests.
+  server.events.removeAllListeners();
 });
 
 const mount = async (path = list, account = 'owner') => {
@@ -209,6 +211,7 @@ describe('detail', () => {
       'Liên hệ khẩn cấp',
       'Thông tin cá nhân',
       'Giấy tờ tùy thân',
+      'Tệp giấy tờ',
       'Ghi chú',
     ]);
   });
@@ -704,7 +707,9 @@ describe('linking', () => {
     user: ReturnType<typeof userEvent.setup>,
     name: string,
   ) => {
-    await user.click(await screen.findByRole('button', { name: /^Thêm / }));
+    await user.click(
+      await screen.findByRole('button', { name: /^Thêm thao tác trang$/ }),
+    );
     await user.click(await screen.findByRole('menuitem', { name }));
   };
 
@@ -761,7 +766,7 @@ describe('linking', () => {
       screen.getByRole('link', { name: 'Tạo người thuê' }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: /^Thêm / }),
+      screen.queryByRole('button', { name: /^Thêm thao tác trang$/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -825,5 +830,116 @@ describe('linking', () => {
     expect(
       await screen.findByRole('link', { name: 'Sửa người thuê' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('attachments', () => {
+  const an = '60000000-0000-4000-8000-000000000001';
+  const detail = `/app/tenants/${an}?propertyId=${P}`;
+  const png = (name = 'front.png') =>
+    new File(
+      [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2])],
+      name,
+      { type: 'image/png' },
+    );
+  const choose = (side: 'front' | 'back', file: File) =>
+    fireEvent.change(screen.getByTestId(`attachment-input-${side}`), {
+      target: { files: [file] },
+    });
+  const puts: string[] = [];
+
+  const recordPuts = () => {
+    puts.length = 0;
+    server.events.on('request:start', ({ request }) => {
+      if (request.method === 'PUT' && request.url.includes('/attachments/'))
+        puts.push(request.url);
+    });
+  };
+
+  const slot = (name: string) => within(screen.getByRole('group', { name }));
+
+  test('the Owner adds a file to a side and sees it', async () => {
+    recordPuts();
+    await mount(detail);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Mặt trước' }),
+    ).toBeInTheDocument();
+    expect(slot('Mặt trước').getByText('Chưa có tệp')).toBeInTheDocument();
+    choose('front', png());
+
+    expect(
+      await screen.findByAltText('Xem trước Mặt trước'),
+    ).toBeInTheDocument();
+    expect(slot('Mặt trước').getByText(/Ảnh · 1 KB/)).toBeInTheDocument();
+    expect(slot('Mặt sau').getByText('Chưa có tệp')).toBeInTheDocument();
+    expect(puts).toHaveLength(1);
+    expect(puts[0]).toContain('/attachments/front?version=1');
+  });
+
+  test('a file the server would refuse is stopped before any request', async () => {
+    recordPuts();
+    await mount(detail);
+    await screen.findByRole('heading', { name: 'Mặt trước' });
+
+    choose('front', new File(['<html>'], 'page.html', { type: 'text/html' }));
+
+    expect(
+      await screen.findByText(/Dùng ảnh JPEG, PNG, WebP, GIF, BMP, TIFF/),
+    ).toBeInTheDocument();
+    choose('back', new File([], 'empty.png', { type: 'image/png' }));
+    expect(await screen.findByText('Tệp trống.')).toBeInTheDocument();
+    expect(puts).toHaveLength(0);
+  });
+
+  test('removing a file asks first and then empties the side', async () => {
+    const { user } = await mount(detail);
+    await screen.findByRole('heading', { name: 'Mặt trước' });
+    choose('front', png());
+    await screen.findByAltText('Xem trước Mặt trước');
+
+    await user.click(
+      slot('Mặt trước').getByRole('button', { name: 'Xóa tệp' }),
+    );
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'Xóa tệp này?' }),
+    );
+    await user.click(dialog.getByRole('button', { name: 'Xóa tệp' }));
+
+    expect(
+      await slot('Mặt trước').findByText('Chưa có tệp'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByAltText('Xem trước Mặt trước'),
+    ).not.toBeInTheDocument();
+  });
+
+  test('staff without sensitive read see no file panel', async () => {
+    mockRoles
+      .find((role) => role.name === 'Manager')!
+      .capabilities.push('tenant.manage');
+    await mount(detail, 'manager');
+
+    await screen.findByRole('heading', { level: 1, name: 'Nguyễn Văn An' });
+    expect(
+      screen.queryByRole('heading', { name: 'Mặt trước' }),
+    ).not.toBeInTheDocument();
+  });
+
+  test('a shared profile shows its files to staff but offers no change', async () => {
+    mockRoles
+      .find((role) => role.name === 'Manager')!
+      .capabilities.push('tenant.manage', 'tenant.sensitive.read');
+    mockTenants
+      .find((tenant) => tenant.id === an)!
+      .propertyIds.push(fixtureIds.propertyB);
+    await mount(detail, 'manager');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Mặt trước' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Thêm tệp' }),
+    ).not.toBeInTheDocument();
   });
 });

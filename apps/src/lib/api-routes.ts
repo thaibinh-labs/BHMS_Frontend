@@ -84,6 +84,8 @@ export const apiRoutes = {
       `${properties}/${propertyId}/tenants/${tenantId}/link`,
     endLink: (propertyId: string, tenantId: string) =>
       `${properties}/${propertyId}/tenants/${tenantId}/end-link`,
+    attachment: (propertyId: string, tenantId: string, side: string) =>
+      `${properties}/${propertyId}/tenants/${tenantId}/attachments/${side}`,
   },
   roles: {
     collection: roles,

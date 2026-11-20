@@ -6,6 +6,7 @@ import {
   uuidSchema,
   versionSchema,
 } from '@/lib/api-contracts';
+import { checkFile, type FileRules } from '@/lib/files/file-rules';
 import { validationIssue } from '@/lib/i18n/validation-issue';
 import {
   hasNoControlCharacters,
@@ -67,6 +68,10 @@ const pastDate = z
     validationIssue('tenants:dateCannotBeInTheFuture'),
   );
 
+export const attachmentSideValues = ['front', 'back'] as const;
+
+export const attachmentSideSchema = z.enum(attachmentSideValues);
+
 export const genderValues = ['male', 'female', 'other', 'unspecified'] as const;
 export const documentTypeValues = ['CCCD', 'passport', 'other'] as const;
 export const tenantStatusValues = ['active', 'inactive'] as const;
@@ -108,6 +113,29 @@ const identityDocumentSchema = z.object({
   issueDate: optional(pastDate),
   issuePlace: optional(text(300)),
 });
+
+/** The server's limits. It checks the real bytes; these only save a pointless upload. */
+export const attachmentRules = {
+  maxBytes: 5 * 1024 * 1024,
+  extensions: [
+    'jpg',
+    'jpeg',
+    'png',
+    'webp',
+    'gif',
+    'bmp',
+    'tif',
+    'tiff',
+    'heic',
+    'heif',
+    'pdf',
+  ],
+} as const satisfies FileRules;
+
+export const attachmentMaxBytes = attachmentRules.maxBytes;
+
+export const attachmentFileProblem = (file: { name: string; size: number }) =>
+  checkFile(file, attachmentRules);
 
 /** Sensitive fields need `tenant.sensitive.read` to read or write. */
 export const sensitiveFields = [
@@ -228,6 +256,12 @@ export const tenantSummarySchema = z.object({
 
 export const tenantPageSchema = pageSchema(tenantSummarySchema);
 
+export const tenantAttachmentSchema = z.object({
+  side: attachmentSideSchema,
+  contentType: z.string(),
+  size: z.number().int().min(1),
+});
+
 export const tenantSchema = z.object({
   id: uuidSchema,
   propertyId: uuidSchema,
@@ -260,6 +294,7 @@ export const tenantSchema = z.object({
       issuePlace: z.string().nullable(),
     }),
   ),
+  attachments: visible(z.array(tenantAttachmentSchema)),
 });
 
 export const tenantCreatedSchema = z.object({
@@ -280,6 +315,8 @@ export const tenantEndLinkSchema = z.object({
 export type TenantSummary = z.output<typeof tenantSummarySchema>;
 export type TenantPage = z.output<typeof tenantPageSchema>;
 export type Tenant = z.output<typeof tenantSchema>;
+export type TenantAttachment = z.output<typeof tenantAttachmentSchema>;
+export type AttachmentSide = z.output<typeof attachmentSideSchema>;
 export type TenantCreated = z.output<typeof tenantCreatedSchema>;
 export type TenantUpdated = TenantCreated;
 
