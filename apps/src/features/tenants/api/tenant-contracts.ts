@@ -187,6 +187,18 @@ export const tenantSearchSchema = z.object({
   pageSize: z.number().int().min(1).max(100).default(20),
 });
 
+/** The Owner's whole-scope search needs one criterion, so it can't list every Tenant. */
+export const tenantScopeSearchSchema = tenantSearchSchema.refine(
+  (value) =>
+    value.fullName !== null ||
+    value.phone !== null ||
+    value.documentNumber !== null,
+  {
+    path: ['fullName'],
+    params: { validationKey: 'tenants:enterASearchCriterion' },
+  },
+);
+
 // Written out: preprocessed fields would otherwise infer as required `unknown`.
 export type TenantSearchInput = {
   fullName?: string | null;
@@ -222,6 +234,7 @@ export const tenantSchema = z.object({
   status: tenantStatusSchema,
   version: versionSchema,
   createdAt: z.string(),
+  shared: z.boolean(),
   fullName: z.string(),
   phone: visible(z.string()),
   email: visible(z.string()),
@@ -256,6 +269,13 @@ export const tenantCreatedSchema = z.object({
 });
 
 export const tenantUpdatedSchema = tenantCreatedSchema;
+
+export const tenantLinkSchema = z.object({ version: versionSchema });
+
+export const tenantEndLinkSchema = z.object({
+  version: versionSchema,
+  reason: optional(text(500)),
+});
 
 export type TenantSummary = z.output<typeof tenantSummarySchema>;
 export type TenantPage = z.output<typeof tenantPageSchema>;

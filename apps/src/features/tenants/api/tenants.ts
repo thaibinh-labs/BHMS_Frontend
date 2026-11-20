@@ -9,6 +9,9 @@ import {
   tenantCreatedSchema,
   tenantPageSchema,
   tenantSchema,
+  tenantEndLinkSchema,
+  tenantLinkSchema,
+  tenantScopeSearchSchema,
   tenantSearchSchema,
   tenantUpdateSchema,
   tenantUpdatedSchema,
@@ -64,6 +67,46 @@ export const tenantsApi = {
           uuidSchema.parse(id),
         ),
         tenantUpdateSchema.parse(input),
+      ),
+      { id, propertyId },
+    ),
+  /** Owner only: searches every Tenant of the scope to link an existing one. */
+  searchScope: async (input: TenantSearchInput, signal?: AbortSignal) =>
+    parseTenant(
+      tenantPageSchema,
+      await api.post<unknown>(
+        apiRoutes.tenants.scopeSearch,
+        tenantScopeSearchSchema.parse(input),
+        { signal },
+      ),
+    ),
+  /** Owner only: starts a link at the Property, guarded by the Tenant version. */
+  link: async (propertyId: string, id: string, version: number) =>
+    parseTenant(
+      tenantUpdatedSchema,
+      await api.post<unknown>(
+        apiRoutes.tenants.link(
+          uuidSchema.parse(propertyId),
+          uuidSchema.parse(id),
+        ),
+        tenantLinkSchema.parse({ version }),
+      ),
+      { id, propertyId },
+    ),
+  /** Ends the Property's link. The reason is optional. */
+  endLink: async (
+    propertyId: string,
+    id: string,
+    input: { version: number; reason?: string | null },
+  ) =>
+    parseTenant(
+      tenantUpdatedSchema,
+      await api.post<unknown>(
+        apiRoutes.tenants.endLink(
+          uuidSchema.parse(propertyId),
+          uuidSchema.parse(id),
+        ),
+        tenantEndLinkSchema.parse(input),
       ),
       { id, propertyId },
     ),

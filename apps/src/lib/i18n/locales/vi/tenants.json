@@ -91,5 +91,6 @@
   "tenantChangedElsewhereTitle": "Hồ sơ đã được thay đổi",
   "tenantChangedElsewhereDescription": "Người thuê này vừa được cập nhật ở nơi khác. Tải lại để xem bản mới nhất rồi sửa tiếp.",
   "reloadTenant": "Tải lại hồ sơ",
-  "noLongerAllowedToEditTenants": "Bạn không còn quyền sửa người thuê ở khu trọ này. Tải lại trang để tiếp tục."
+  "noLongerAllowedToEditTenants": "Bạn không còn quyền sửa người thuê ở khu trọ này. Tải lại trang để tiếp tục.",
+  "enterASearchCriterion": "Nhập tên, số điện thoại hoặc số giấy tờ để tìm."
 }

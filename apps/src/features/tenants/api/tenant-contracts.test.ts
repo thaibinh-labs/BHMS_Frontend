@@ -4,6 +4,9 @@ import {
   tenantCreateSchema,
   tenantSchema,
   tenantSearchSchema,
+  tenantEndLinkSchema,
+  tenantLinkSchema,
+  tenantScopeSearchSchema,
   tenantSummarySchema,
   tenantUpdateSchema,
 } from './tenant-contracts';
@@ -161,6 +164,7 @@ test('reads keep absent (not visible) apart from null (not provided)', () => {
     status: 'active',
     version: 3,
     createdAt: '2026-11-16T00:00:00Z',
+    shared: false,
     fullName: 'An',
     phone: null,
     email: null,
@@ -182,6 +186,7 @@ test('reads keep absent (not visible) apart from null (not provided)', () => {
     status: 'active',
     version: 3,
     createdAt: '2026-11-16T00:00:00Z',
+    shared: false,
     fullName: 'An',
     phone: '0901',
   });
@@ -236,4 +241,33 @@ test('update keeps the issue-date rule', () => {
   });
 
   expect(result.success).toBe(false);
+});
+
+test('the scope search needs one criterion', () => {
+  expect(tenantScopeSearchSchema.safeParse({ fullName: '  ' }).success).toBe(
+    false,
+  );
+  expect(tenantScopeSearchSchema.safeParse({}).success).toBe(false);
+  expect(tenantScopeSearchSchema.safeParse({ phone: '0901' }).success).toBe(
+    true,
+  );
+  expect(
+    tenantScopeSearchSchema.parse({ documentNumber: ' ab1 ' }).documentNumber,
+  ).toBe('ab1');
+});
+
+test('link and end-link carry the version, and the reason is optional', () => {
+  expect(tenantLinkSchema.parse({ version: 4 })).toEqual({ version: 4 });
+  expect(tenantLinkSchema.safeParse({ version: 0 }).success).toBe(false);
+  expect(tenantEndLinkSchema.parse({ version: 4, reason: '  ' })).toEqual({
+    version: 4,
+    reason: null,
+  });
+  expect(
+    tenantEndLinkSchema.parse({ version: 4, reason: ' Chuyển đi ' }).reason,
+  ).toBe('Chuyển đi');
+  expect(
+    tenantEndLinkSchema.safeParse({ version: 4, reason: 'a'.repeat(501) })
+      .success,
+  ).toBe(false);
 });
