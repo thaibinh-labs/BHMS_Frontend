@@ -234,6 +234,7 @@ export const TenantEdit = ({
     enabled: context.can('tenant.read'),
   });
   const tenant = query.isError ? undefined : query.data;
+  const owner = Boolean(actor?.hasGlobalPropertyAccess);
 
   return (
     <PageShell
@@ -251,7 +252,14 @@ export const TenantEdit = ({
       ]}
       actions={[backToListAction(tenantDetailHref(propertyId, id), t)]}
     >
-      {context.can('tenant.manage') ? (
+      {context.can('tenant.manage') && tenant?.shared && !owner ? (
+        <Alert variant="warning">
+          <AlertTitle>{t('tenants:sharedProfileTitle')}</AlertTitle>
+          <AlertDescription>
+            {t('tenants:sharedProfileOnlyOwnerEdits')}
+          </AlertDescription>
+        </Alert>
+      ) : context.can('tenant.manage') ? (
         <>
           <QueryState
             pending={query.isPending}
