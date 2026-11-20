@@ -322,3 +322,89 @@ test('update is hidden for a Tenant at another Property', async () => {
     tenantsApi.update(propertyId, hidden, update()),
   ).rejects.toMatchObject({ status: 404, code: 'resource_not_found' });
 });
+
+const second = fixtureIds.propertyB;
+const phuc = '60000000-0000-4000-8000-000000000003';
+
+test('the scope search is Owner only, needs a criterion and sees every Property', async () => {
+  as('Manager');
+  await expect(
+    tenantsApi.searchScope({ fullName: 'phuc' }),
+  ).rejects.toMatchObject({ status: 403, code: 'forbidden' });
+
+  as('Owner');
+  await expect(tenantsApi.searchScope({})).rejects.toBeDefined();
+  const found = await tenantsApi.searchScope({ fullName: 'phuc' });
+  expect(found.items.map((item) => item.id)).toEqual([phuc]);
+  expect(Object.keys(found.items[0]).sort()).toEqual([
+    'fullName',
+    'id',
+    'phone',
+    'status',
+    'version',
+  ]);
+});
+
+test('link is Owner only, moves the version and makes the profile shared', async () => {
+  as('Manager');
+  await expect(tenantsApi.link(propertyId, phuc, 1)).rejects.toMatchObject({
+    status: 403,
+  });
+
+  as('Owner');
+  await expect(tenantsApi.link(propertyId, phuc, 9)).rejects.toMatchObject({
+    status: 409,
+    code: 'concurrency_conflict',
+  });
+  const linked = await tenantsApi.link(propertyId, phuc, 1);
+  expect(linked).toEqual({ id: phuc, propertyId, version: 2 });
+  await expect(tenantsApi.link(propertyId, phuc, 2)).rejects.toMatchObject({
+    status: 409,
+    code: 'lifecycle_conflict',
+  });
+
+  const detail = await tenantsApi.detail(propertyId, phuc);
+  expect(detail.shared).toBe(true);
+  expect((await tenantsApi.detail(propertyId, an)).shared).toBe(false);
+});
+
+test('end-link hides the Tenant there, keeps it shared and keeps the last link', async () => {
+  as('Owner');
+  await expect(
+    tenantsApi.endLink(propertyId, an, { version: 1 }),
+  ).rejects.toMatchObject({ status: 409, code: 'lifecycle_conflict' });
+
+  await tenantsApi.link(propertyId, phuc, 1);
+  const ended = await tenantsApi.endLink(propertyId, phuc, {
+    version: 2,
+    reason: 'Chuyển đi',
+  });
+  expect(ended.version).toBe(3);
+  await expect(tenantsApi.detail(propertyId, phuc)).rejects.toMatchObject({
+    status: 404,
+  });
+  expect(mockTenants.find((tenant) => tenant.id === phuc)?.propertyIds).toEqual(
+    [second],
+  );
+  await expect(
+    tenantsApi.endLink(propertyId, phuc, { version: 3 }),
+  ).rejects.toMatchObject({ status: 404 });
+});
+
+test('a shared profile can be updated by the Owner only', async () => {
+  as('Owner');
+  await tenantsApi.link(second, an, 1);
+
+  mockRoles
+    .find((role) => role.name === 'Manager')!
+    .capabilities.push('tenant.manage');
+  as('Manager');
+  await expect(
+    tenantsApi.update(propertyId, an, update({ version: 2 })),
+  ).rejects.toMatchObject({ status: 403, code: 'forbidden' });
+
+  as('Owner');
+  await expect(
+    tenantsApi.update(propertyId, an, update({ version: 2 })),
+  ).resolves.toMatchObject({ id: an });
+});

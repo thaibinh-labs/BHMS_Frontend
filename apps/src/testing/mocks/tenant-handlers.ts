@@ -4,6 +4,9 @@ import { z } from 'zod';
 import {
   sensitiveFields,
   tenantCreateSchema,
+  tenantEndLinkSchema,
+  tenantLinkSchema,
+  tenantScopeSearchSchema,
   tenantSearchSchema,
   tenantUpdateSchema,
   type Tenant,
@@ -24,6 +27,8 @@ type StoredTenant = TenantCreate &
   Pick<Tenant, 'id' | 'status' | 'version' | 'createdAt'> & {
     /** Properties with an active preparation link. */
     propertyIds: string[];
+    /** Properties whose link ended. They stay as history, so the profile stays shared. */
+    endedPropertyIds: string[];
   };
 
 const normalizeName = (value: string) =>
@@ -79,6 +84,7 @@ export const resetTenantFixtures = () => {
       version: 1,
       createdAt: '2026-11-01T02:00:00Z',
       propertyIds: [fixtureIds.propertyA],
+      endedPropertyIds: [],
     },
     {
       ...blankProfile,
@@ -89,6 +95,7 @@ export const resetTenantFixtures = () => {
       version: 1,
       createdAt: '2026-11-02T02:00:00Z',
       propertyIds: [fixtureIds.propertyA],
+      endedPropertyIds: [],
     },
     {
       ...blankProfile,
@@ -106,6 +113,7 @@ export const resetTenantFixtures = () => {
       createdAt: '2026-11-03T02:00:00Z',
       // Linked to another Property only: hidden from Property A.
       propertyIds: [fixtureIds.propertyB],
+      endedPropertyIds: [],
     },
   ];
 };
@@ -164,7 +172,7 @@ export const createTenantHandlers = (
       access.effectiveCapabilities.includes(capability);
     if (!needed.every(can)) return fail(403, 'forbidden');
 
-    return { can };
+    return { can, owner: role === 'Owner' };
   };
 
   /**
@@ -219,6 +227,9 @@ export const createTenantHandlers = (
 
     return result.data;
   };
+
+  const isShared = (tenant: StoredTenant) =>
+    new Set([...tenant.propertyIds, ...tenant.endedPropertyIds]).size > 1;
 
   const readable = (propertyId: string) =>
     mockTenants.filter((tenant) => tenant.propertyIds.includes(propertyId));
@@ -292,9 +303,14 @@ export const createTenantHandlers = (
 
           // Fields the caller can't read are omitted, never null or masked.
           return Object.fromEntries(
-            Object.entries({ ...tenant, propertyId }).filter(
+            Object.entries({
+              ...tenant,
+              propertyId,
+              shared: isShared(tenant),
+            }).filter(
               ([key]) =>
                 key !== 'propertyIds' &&
+                key !== 'endedPropertyIds' &&
                 (can('tenant.sensitive.read') ||
                   !(sensitiveFields as readonly string[]).includes(key)),
             ),
@@ -357,6 +373,7 @@ export const createTenantHandlers = (
             version: 1,
             createdAt: new Date().toISOString(),
             propertyIds: [propertyId],
+            endedPropertyIds: [],
           });
           const response = { id, propertyId, version: 1 };
           receipts.set(key, { body, response });
@@ -383,7 +400,11 @@ export const createTenantHandlers = (
               identityDocument: ['type', 'number'],
             },
           );
-          const { can } = authorize(request, propertyId, 'tenant.manage');
+          const { can, owner } = authorize(
+            request,
+            propertyId,
+            'tenant.manage',
+          );
           const sensitive = can('tenant.sensitive.read');
           if (sensitiveFields.some((field) => raw[field] != null) && !sensitive)
             return fail(403, 'forbidden');
@@ -391,6 +412,8 @@ export const createTenantHandlers = (
           const tenant =
             readable(propertyId).find((item) => item.id === params.tenantId) ??
             fail(404, 'resource_not_found');
+          // A shared profile is the Owner's to change.
+          if (isShared(tenant) && !owner) return fail(403, 'forbidden');
           if (tenant.version !== input.version)
             return fail(409, 'concurrency_conflict');
 
@@ -431,6 +454,109 @@ export const createTenantHandlers = (
             Object.assign(tenant, next);
             tenant.version += 1;
           }
+
+          return { id: tenant.id, propertyId, version: tenant.version };
+        }),
+    ),
+    http.post(`*${apiRoutes.tenants.scopeSearch}`, ({ request }) =>
+      execute(async () => {
+        const raw = await bind(request, [
+          'fullName',
+          'phone',
+          'documentNumber',
+          'page',
+          'pageSize',
+        ]);
+        const role = authenticate(request);
+        if (!role) return fail(401, 'authentication_required');
+        if (role !== 'Owner') return fail(403, 'forbidden');
+        const input = validate(tenantScopeSearchSchema, raw);
+        const matches = mockTenants
+          .filter(
+            (tenant) =>
+              (!input.fullName ||
+                normalizeName(tenant.fullName).includes(
+                  normalizeName(input.fullName),
+                )) &&
+              (!input.phone ||
+                normalizePhone(tenant.phone ?? '').includes(
+                  normalizePhone(input.phone),
+                )) &&
+              (!input.documentNumber ||
+                normalizeDocument(tenant.identityDocument?.number ?? '') ===
+                  normalizeDocument(input.documentNumber)),
+          )
+          .sort(
+            (a, b) =>
+              normalizeName(a.fullName).localeCompare(
+                normalizeName(b.fullName),
+              ) || a.id.localeCompare(b.id),
+          );
+        const start = (input.page - 1) * input.pageSize;
+
+        return {
+          items: matches
+            .slice(start, start + input.pageSize)
+            .map(({ id, fullName, phone, status, version }) => ({
+              id,
+              fullName,
+              phone,
+              status,
+              version,
+            })),
+          totalCount: matches.length,
+          page: input.page,
+          pageSize: input.pageSize,
+        };
+      }),
+    ),
+    http.post(
+      `*${apiRoutes.tenants.link(':propertyId', ':tenantId')}`,
+      ({ request, params }) =>
+        execute(async () => {
+          const propertyId = String(params.propertyId);
+          const raw = await bind(request, ['version'], { '': ['version'] });
+          const { owner } = authorize(request, propertyId, 'tenant.manage');
+          if (!owner) return fail(403, 'forbidden');
+          const input = validate(tenantLinkSchema, raw);
+          const tenant =
+            mockTenants.find((item) => item.id === params.tenantId) ??
+            fail(404, 'resource_not_found');
+          if (tenant.version !== input.version)
+            return fail(409, 'concurrency_conflict');
+          if (tenant.propertyIds.includes(propertyId))
+            return fail(409, 'lifecycle_conflict');
+
+          tenant.propertyIds.push(propertyId);
+          tenant.version += 1;
+
+          return { id: tenant.id, propertyId, version: tenant.version };
+        }),
+    ),
+    http.post(
+      `*${apiRoutes.tenants.endLink(':propertyId', ':tenantId')}`,
+      ({ request, params }) =>
+        execute(async () => {
+          const propertyId = String(params.propertyId);
+          const raw = await bind(request, ['version', 'reason'], {
+            '': ['version'],
+          });
+          authorize(request, propertyId, 'tenant.manage');
+          const input = validate(tenantEndLinkSchema, raw);
+          const tenant =
+            readable(propertyId).find((item) => item.id === params.tenantId) ??
+            fail(404, 'resource_not_found');
+          if (tenant.version !== input.version)
+            return fail(409, 'concurrency_conflict');
+          // The last active link of a Tenant cannot be ended.
+          if (tenant.propertyIds.length === 1)
+            return fail(409, 'lifecycle_conflict');
+
+          tenant.propertyIds = tenant.propertyIds.filter(
+            (id) => id !== propertyId,
+          );
+          tenant.endedPropertyIds.push(propertyId);
+          tenant.version += 1;
 
           return { id: tenant.id, propertyId, version: tenant.version };
         }),

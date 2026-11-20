@@ -79,6 +79,11 @@ export const apiRoutes = {
       `${properties}/${propertyId}/tenants/search`,
     detail: (propertyId: string, tenantId: string) =>
       `${properties}/${propertyId}/tenants/${tenantId}`,
+    scopeSearch: `${apiV1}/tenants/search`,
+    link: (propertyId: string, tenantId: string) =>
+      `${properties}/${propertyId}/tenants/${tenantId}/link`,
+    endLink: (propertyId: string, tenantId: string) =>
+      `${properties}/${propertyId}/tenants/${tenantId}/end-link`,
   },
   roles: {
     collection: roles,

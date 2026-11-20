@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Copy, Eye, EyeOff, Pencil } from 'lucide-react';
+import { Copy, Eye, EyeOff, Link2Off, Pencil } from 'lucide-react';
 import * as React from 'react';
 
 import { StatusBadge } from '@/components/data-display';
@@ -10,6 +10,7 @@ import {
   backToListAction,
 } from '@/components/layouts';
 import { QueryState } from '@/components/states';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -30,6 +31,8 @@ import {
   tenantStatusTone,
 } from '../lib/tenant-labels';
 import { tenantEditHref, tenantsHref } from '../lib/tenant-links';
+
+import { TenantUnlinkDialog } from './tenant-unlink-dialog';
 
 /** Vietnamese names end with the given name, so the last two words make the initials. */
 export const tenantInitials = (fullName: string) =>
@@ -113,6 +116,7 @@ export const TenantDetail = ({
   const { actor } = useSession();
   const context = usePropertyContext();
   const [showNumber, setShowNumber] = React.useState(false);
+  const [unlinking, setUnlinking] = React.useState(false);
 
   const query = useQuery({
     queryKey: tenantKeys.tenant(actor, propertyId, id),
@@ -120,6 +124,12 @@ export const TenantDetail = ({
     enabled: context.can('tenant.read'),
   });
   const tenant = query.isError ? undefined : query.data;
+  const owner = Boolean(actor?.hasGlobalPropertyAccess);
+  // A shared profile is the Owner's to change; the server decides.
+  const canEdit =
+    Boolean(tenant) &&
+    context.can('tenant.manage') &&
+    (owner || !tenant?.shared);
 
   const date = (value: string, timeZone = 'UTC') =>
     formatDateTime(
@@ -198,7 +208,7 @@ export const TenantDetail = ({
       ]}
       actions={[
         backToListAction(tenantsHref(propertyId), t),
-        ...(tenant && context.can('tenant.manage')
+        ...(tenant && canEdit
           ? [
               {
                 id: 'edit',
@@ -211,8 +221,29 @@ export const TenantDetail = ({
               },
             ]
           : []),
+        ...(tenant && context.can('tenant.manage')
+          ? [
+              {
+                id: 'end-link',
+                kind: 'command' as const,
+                label: t('tenants:endLink'),
+                shortLabel: t('tenants:endLink'),
+                icon: <Link2Off aria-hidden="true" />,
+                onSelect: () => setUnlinking(true),
+              },
+            ]
+          : []),
       ]}
     >
+      {tenant && unlinking && (
+        <TenantUnlinkDialog
+          propertyId={propertyId}
+          tenantId={tenant.id}
+          version={tenant.version}
+          close={() => setUnlinking(false)}
+          reload={() => void query.refetch()}
+        />
+      )}
       <QueryState
         pending={query.isPending}
         error={query.error}
@@ -220,6 +251,16 @@ export const TenantDetail = ({
       />
       {tenant && (
         <div className="space-y-section">
+          {tenant.shared && (
+            <Alert variant="default">
+              <AlertTitle>{t('tenants:sharedProfileTitle')}</AlertTitle>
+              <AlertDescription>
+                {owner
+                  ? t('tenants:sharedProfileForOwner')
+                  : t('tenants:sharedProfileOnlyOwnerEdits')}
+              </AlertDescription>
+            </Alert>
+          )}
           <div className="flex min-w-0 items-center gap-4">
             <Avatar size="lg" aria-hidden="true">
               <AvatarFallback className="text-body">

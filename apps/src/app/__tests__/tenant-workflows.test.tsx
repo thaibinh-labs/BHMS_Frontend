@@ -684,3 +684,146 @@ describe('edit', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe('linking', () => {
+  const an = '60000000-0000-4000-8000-000000000001';
+  const phuc = '60000000-0000-4000-8000-000000000003';
+  const grantManage = () =>
+    mockRoles
+      .find((role) => role.name === 'Manager')!
+      .capabilities.push('tenant.manage');
+
+  const shareAn = () => {
+    mockTenants
+      .find((tenant) => tenant.id === an)!
+      .propertyIds.push(fixtureIds.propertyB);
+  };
+
+  // Extra page actions sit in the overflow menu while the layout has no measured width.
+  const chooseAction = async (
+    user: ReturnType<typeof userEvent.setup>,
+    name: string,
+  ) => {
+    await user.click(await screen.findByRole('button', { name: /^Thêm / }));
+    await user.click(await screen.findByRole('menuitem', { name }));
+  };
+
+  const openDialog = async (user: ReturnType<typeof userEvent.setup>) => {
+    await chooseAction(user, 'Liên kết người thuê có sẵn');
+
+    return screen.findByRole('dialog', { name: 'Liên kết người thuê có sẵn' });
+  };
+
+  test('the Owner searches the whole scope and links a Tenant from another Property', async () => {
+    const { user, router } = await mount();
+    const dialog = within(await openDialog(user));
+
+    await user.type(dialog.getByLabelText('Họ và tên'), 'phuc');
+    await user.click(dialog.getByRole('button', { name: 'Tìm kiếm' }));
+    await user.click(
+      await dialog.findByRole('button', {
+        name: 'Liên kết Lê Hoàng Phúc với khu trọ này',
+      }),
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Lê Hoàng Phúc' }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(`/app/tenants/${phuc}`);
+    expect(await screen.findByText('Hồ sơ dùng chung')).toBeInTheDocument();
+  });
+
+  test('the scope search needs a criterion and sends nothing without one', async () => {
+    const scoped: unknown[] = [];
+    server.events.on('request:start', async ({ request }) => {
+      if (request.url.endsWith('/api/v1/tenants/search'))
+        scoped.push(await request.clone().json());
+    });
+    const { user } = await mount();
+    const dialog = within(await openDialog(user));
+
+    await user.click(dialog.getByRole('button', { name: 'Tìm kiếm' }));
+
+    expect(
+      await dialog.findByText(
+        'Nhập tên, số điện thoại hoặc số giấy tờ để tìm.',
+      ),
+    ).toBeInTheDocument();
+    expect(scoped).toHaveLength(0);
+  });
+
+  test('staff with tenant.manage are not offered the link action', async () => {
+    grantManage();
+    await mount(list, 'manager');
+
+    await table();
+    expect(
+      screen.getByRole('link', { name: 'Tạo người thuê' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /^Thêm / }),
+    ).not.toBeInTheDocument();
+  });
+
+  test('ending a link returns to the list, where the Tenant no longer appears', async () => {
+    shareAn();
+    const { user, router } = await mount(`/app/tenants/${an}?propertyId=${P}`);
+
+    await chooseAction(user, 'Kết thúc liên kết');
+    const dialog = within(
+      await screen.findByRole('dialog', {
+        name: 'Kết thúc liên kết với khu trọ này',
+      }),
+    );
+    await user.type(
+      dialog.getByLabelText('Lý do (không bắt buộc)'),
+      'Chuyển đi',
+    );
+    await user.click(dialog.getByRole('button', { name: 'Kết thúc liên kết' }));
+
+    const rows = within(await table());
+    expect(rows.getByText('Trần Thị Đào')).toBeInTheDocument();
+    expect(rows.queryByText('Nguyễn Văn An')).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/app/tenants');
+  });
+
+  test('the last active link cannot be ended', async () => {
+    const { user } = await mount(`/app/tenants/${an}?propertyId=${P}`);
+
+    await chooseAction(user, 'Kết thúc liên kết');
+    const dialog = within(await screen.findByRole('dialog'));
+    await user.click(dialog.getByRole('button', { name: 'Kết thúc liên kết' }));
+
+    expect(
+      await dialog.findByText(
+        'Không thể kết thúc liên kết đang hoạt động cuối cùng của người thuê.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  test('a shared profile is read-only for staff and editable for the Owner', async () => {
+    grantManage();
+    shareAn();
+    const detail = `/app/tenants/${an}?propertyId=${P}`;
+
+    const staff = await mount(detail, 'manager');
+    expect(await screen.findByText('Hồ sơ dùng chung')).toBeInTheDocument();
+    expect(
+      screen.getByText(/chỉ Owner được sửa hồ sơ\. Hãy nhờ Owner/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Sửa người thuê' }),
+    ).not.toBeInTheDocument();
+    staff.router.navigate(`/app/tenants/${an}/edit?propertyId=${P}`);
+    expect(
+      await screen.findByText(/chỉ Owner được sửa hồ sơ\. Hãy nhờ Owner/),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText('Họ và tên')).not.toBeInTheDocument();
+    unmount?.();
+
+    await mount(detail);
+    expect(
+      await screen.findByRole('link', { name: 'Sửa người thuê' }),
+    ).toBeInTheDocument();
+  });
+});
