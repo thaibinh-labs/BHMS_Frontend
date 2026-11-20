@@ -366,3 +366,49 @@ test('session routes skip refresh even with a query string', async () => {
   ).rejects.toMatchObject({ status: 401 });
   expect(refreshBearerToken).not.toHaveBeenCalled();
 });
+
+test('delete sends the query string and a download returns a Blob', async () => {
+  server.use(
+    http.delete('*/file-delete', ({ request }) =>
+      HttpResponse.json({
+        version: new URL(request.url).searchParams.get('version'),
+      }),
+    ),
+    http.get(
+      '*/file-download',
+      () =>
+        new HttpResponse(new Uint8Array([1, 2, 3]), {
+          headers: { 'Content-Type': 'image/png' },
+        }),
+    ),
+  );
+  const client = createHttpClient();
+
+  await expect(
+    client.delete('/file-delete', { params: { version: 7 } }),
+  ).resolves.toEqual({ version: '7' });
+  const blob = await client.download('/file-download');
+  expect(blob.size).toBe(3);
+  expect(blob.type).toBe('image/png');
+});
+
+test('a failed download still normalizes its problem body', async () => {
+  let accept: string | null = null;
+  server.use(
+    http.get('*/file-missing', ({ request }) => {
+      accept = request.headers.get('Accept');
+
+      return HttpResponse.json(
+        { code: 'resource_not_found', title: 'Missing' },
+        { status: 404 },
+      );
+    }),
+  );
+  const client = createHttpClient();
+
+  await expect(client.download('/file-missing')).rejects.toMatchObject({
+    status: 404,
+    code: 'resource_not_found',
+  });
+  expect(accept).toBe('*/*');
+});
