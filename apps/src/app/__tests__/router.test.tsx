@@ -30,7 +30,12 @@ test('registers all P1 module entries from the route catalogue', () => {
         route.id === 'audit'
           ? ['audit', 'audit/:eventId']
           : route.id === 'tenant-occupancy'
-            ? ['tenants', 'tenants/new', 'tenants/:tenantId']
+            ? [
+                'tenants',
+                'tenants/new',
+                'tenants/:tenantId',
+                'tenants/:tenantId/edit',
+              ]
             : route.id === 'access'
               ? [
                   'access',

@@ -82,5 +82,14 @@
   "couldNotCopy": "Không sao chép được. Hãy chọn và sao chép thủ công.",
   "showDocumentNumber": "Hiện số giấy tờ",
   "hideDocumentNumber": "Ẩn số giấy tờ",
-  "identityAndPersonalDetails": "Giấy tờ và thông tin cá nhân"
+  "identityAndPersonalDetails": "Giấy tờ và thông tin cá nhân",
+  "editTenant": "Sửa người thuê",
+  "reasonForChange": "Lý do thay đổi",
+  "reasonForChangeHelp": "Lý do được ghi vào nhật ký kiểm tra. Bắt buộc với mọi thay đổi.",
+  "reason": "Lý do",
+  "tenantNotUpdated": "Chưa cập nhật được người thuê",
+  "tenantChangedElsewhereTitle": "Hồ sơ đã được thay đổi",
+  "tenantChangedElsewhereDescription": "Người thuê này vừa được cập nhật ở nơi khác. Tải lại để xem bản mới nhất rồi sửa tiếp.",
+  "reloadTenant": "Tải lại hồ sơ",
+  "noLongerAllowedToEditTenants": "Bạn không còn quyền sửa người thuê ở khu trọ này. Tải lại trang để tiếp tục."
 }

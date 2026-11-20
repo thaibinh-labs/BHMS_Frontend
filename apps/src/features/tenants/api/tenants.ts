@@ -10,8 +10,11 @@ import {
   tenantPageSchema,
   tenantSchema,
   tenantSearchSchema,
+  tenantUpdateSchema,
+  tenantUpdatedSchema,
   type TenantCreate,
   type TenantSearchInput,
+  type TenantUpdateInput,
 } from './tenant-contracts';
 
 export const tenantsApi = {
@@ -50,5 +53,18 @@ export const tenantsApi = {
         tenantCreateSchema.parse(input),
       ),
       { propertyId },
+    ),
+  /** A full replace guarded by `version`. A stale version is a 409, not a retry. */
+  update: async (propertyId: string, id: string, input: TenantUpdateInput) =>
+    parseTenant(
+      tenantUpdatedSchema,
+      await api.put<unknown>(
+        apiRoutes.tenants.detail(
+          uuidSchema.parse(propertyId),
+          uuidSchema.parse(id),
+        ),
+        tenantUpdateSchema.parse(input),
+      ),
+      { id, propertyId },
     ),
 };

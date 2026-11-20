@@ -116,39 +116,52 @@ export const sensitiveFields = [
   'identityDocument',
 ] as const;
 
+const profileShape = {
+  fullName: text(200),
+  phone: optional(phone),
+  email: optional(email),
+  gender: optional(genderSchema),
+  dateOfBirth: optional(pastDate),
+  permanentAddress: optional(text(1000, true)),
+  occupation: optional(text(200)),
+  workplaceOrSchool: optional(text(300)),
+  note: optional(text(2000, true)),
+  emergencyContact: optionalObject(emergencyContactSchema),
+  identityDocument: optionalObject(identityDocumentSchema),
+};
+
+const issueDateIsNotBeforeBirth = (value: {
+  dateOfBirth: string | null;
+  identityDocument: { issueDate: string | null } | null;
+}) =>
+  !value.identityDocument?.issueDate ||
+  !value.dateOfBirth ||
+  value.identityDocument.issueDate >= value.dateOfBirth;
+
+const issueDateIssue = {
+  path: ['identityDocument', 'issueDate'],
+  params: { validationKey: 'tenants:issueDateBeforeDateOfBirth' },
+};
+
 /**
  * One rule set for the create form and the request body. Parsing is idempotent,
  * so the API layer can re-check the form's output.
  */
 export const tenantCreateSchema = z
-  .object({
-    fullName: text(200),
-    phone: optional(phone),
-    email: optional(email),
-    gender: optional(genderSchema),
-    dateOfBirth: optional(pastDate),
-    permanentAddress: optional(text(1000, true)),
-    occupation: optional(text(200)),
-    workplaceOrSchool: optional(text(300)),
-    note: optional(text(2000, true)),
-    emergencyContact: optionalObject(emergencyContactSchema),
-    identityDocument: optionalObject(identityDocumentSchema),
-  })
-  .refine(
-    (value) =>
-      !value.identityDocument?.issueDate ||
-      !value.dateOfBirth ||
-      value.identityDocument.issueDate >= value.dateOfBirth,
-    {
-      path: ['identityDocument', 'issueDate'],
-      params: { validationKey: 'tenants:issueDateBeforeDateOfBirth' },
-    },
-  );
+  .object(profileShape)
+  .refine(issueDateIsNotBeforeBirth, issueDateIssue);
+
+/** Update replaces every field, so it is the create body plus the version and a reason. */
+export const tenantUpdateSchema = z
+  .object({ ...profileShape, version: versionSchema, reason: text(500) })
+  .refine(issueDateIsNotBeforeBirth, issueDateIssue);
 
 export type TenantCreateInput = z.input<typeof tenantCreateSchema>;
 export type TenantCreate = z.output<typeof tenantCreateSchema>;
+export type TenantUpdateInput = z.input<typeof tenantUpdateSchema>;
+export type TenantUpdate = z.output<typeof tenantUpdateSchema>;
 
-export const hasSensitiveValue = (input: TenantCreate) =>
+export const hasSensitiveValue = (input: TenantCreate | TenantUpdate) =>
   sensitiveFields.some((field) => input[field] !== null);
 
 const searchText = (max: number) =>
@@ -242,10 +255,13 @@ export const tenantCreatedSchema = z.object({
   version: versionSchema,
 });
 
+export const tenantUpdatedSchema = tenantCreatedSchema;
+
 export type TenantSummary = z.output<typeof tenantSummarySchema>;
 export type TenantPage = z.output<typeof tenantPageSchema>;
 export type Tenant = z.output<typeof tenantSchema>;
 export type TenantCreated = z.output<typeof tenantCreatedSchema>;
+export type TenantUpdated = TenantCreated;
 
 /** Parses a response and checks it belongs to the requested Property and Tenant. */
 export const parseTenant = <S extends z.ZodTypeAny>(

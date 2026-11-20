@@ -5,6 +5,7 @@ import {
   sensitiveFields,
   tenantCreateSchema,
   tenantSearchSchema,
+  tenantUpdateSchema,
   type Tenant,
   type TenantCreate,
 } from '@/features/tenants/api/tenant-contracts';
@@ -366,6 +367,72 @@ export const createTenantHandlers = (
               Location: apiRoutes.tenants.detail(propertyId, id),
             },
           });
+        }),
+    ),
+    http.put(
+      `*${apiRoutes.tenants.detail(':propertyId', ':tenantId')}`,
+      ({ request, params }) =>
+        execute(async () => {
+          const propertyId = String(params.propertyId);
+          const raw = await bind(
+            request,
+            Object.keys(tenantUpdateSchema.shape),
+            {
+              '': Object.keys(tenantUpdateSchema.shape),
+              emergencyContact: ['name'],
+              identityDocument: ['type', 'number'],
+            },
+          );
+          const { can } = authorize(request, propertyId, 'tenant.manage');
+          const sensitive = can('tenant.sensitive.read');
+          if (sensitiveFields.some((field) => raw[field] != null) && !sensitive)
+            return fail(403, 'forbidden');
+          const input = validate(tenantUpdateSchema, raw);
+          const tenant =
+            readable(propertyId).find((item) => item.id === params.tenantId) ??
+            fail(404, 'resource_not_found');
+          if (tenant.version !== input.version)
+            return fail(409, 'concurrency_conflict');
+
+          // Without sensitive read, null means keep the stored value.
+          const { version, reason, ...profile } = input;
+          void version;
+          void reason;
+          const next = {
+            ...profile,
+            ...(sensitive
+              ? {}
+              : {
+                  dateOfBirth: tenant.dateOfBirth,
+                  permanentAddress: tenant.permanentAddress,
+                  identityDocument: tenant.identityDocument,
+                }),
+          };
+          const number = next.identityDocument?.number;
+          if (
+            number &&
+            mockTenants.some(
+              (other) =>
+                other.id !== tenant.id &&
+                other.identityDocument &&
+                normalizeDocument(other.identityDocument.number) ===
+                  normalizeDocument(number),
+            )
+          )
+            return fail(409, 'duplicate_resource');
+
+          const unchanged = Object.entries(next).every(
+            ([key, value]) =>
+              JSON.stringify(value) ===
+              JSON.stringify(tenant[key as keyof typeof tenant]),
+          );
+
+          if (!unchanged) {
+            Object.assign(tenant, next);
+            tenant.version += 1;
+          }
+
+          return { id: tenant.id, propertyId, version: tenant.version };
         }),
     ),
   ];

@@ -82,5 +82,14 @@
   "couldNotCopy": "Couldn't copy. Select and copy it manually.",
   "showDocumentNumber": "Show document number",
   "hideDocumentNumber": "Hide document number",
-  "identityAndPersonalDetails": "Identity and personal details"
+  "identityAndPersonalDetails": "Identity and personal details",
+  "editTenant": "Edit tenant",
+  "reasonForChange": "Reason for the change",
+  "reasonForChangeHelp": "The reason is written to the audit log. It is required for every change.",
+  "reason": "Reason",
+  "tenantNotUpdated": "The tenant was not updated",
+  "tenantChangedElsewhereTitle": "The profile has changed",
+  "tenantChangedElsewhereDescription": "This tenant was just updated elsewhere. Reload to see the latest version, then edit again.",
+  "reloadTenant": "Reload profile",
+  "noLongerAllowedToEditTenants": "You are no longer allowed to edit tenants at this property. Reload the page to continue."
 }
