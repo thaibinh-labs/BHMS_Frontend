@@ -4,6 +4,7 @@ import { PageShell, backToListAction } from '@/components/layouts';
 import { EmptyState } from '@/components/states';
 import { TenantCreate } from '@/features/tenants/components/tenant-create';
 import { TenantDetail } from '@/features/tenants/components/tenant-detail';
+import { TenantEdit } from '@/features/tenants/components/tenant-edit';
 import { TenantList } from '@/features/tenants/components/tenant-list';
 import { tenantsHref } from '@/features/tenants/lib/tenant-links';
 import { uuidSchema } from '@/lib/api-contracts';
@@ -16,6 +17,7 @@ const TenantsRoute = () => {
   const { selection } = usePropertyContext();
   const { tenantId } = useParams();
   const create = useMatch('/app/tenants/new');
+  const edit = useMatch('/app/tenants/:tenantId/edit');
 
   // Tenant routes exist only under a Property; the all-Properties scope has none.
   if (selection.kind !== 'property')
@@ -56,6 +58,15 @@ const TenantsRoute = () => {
 
   // The key drops page state when the Property or the Tenant changes.
   if (create) return <TenantCreate key={propertyId} propertyId={propertyId} />;
+
+  if (edit && tenantId)
+    return (
+      <TenantEdit
+        key={`${propertyId}:${tenantId}`}
+        propertyId={propertyId}
+        id={tenantId}
+      />
+    );
 
   return tenantId ? (
     <TenantDetail

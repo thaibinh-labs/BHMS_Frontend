@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Copy, Eye, EyeOff } from 'lucide-react';
+import { Copy, Eye, EyeOff, Pencil } from 'lucide-react';
 import * as React from 'react';
 
 import { StatusBadge } from '@/components/data-display';
@@ -29,7 +29,7 @@ import {
   tenantStatusLabel,
   tenantStatusTone,
 } from '../lib/tenant-labels';
-import { tenantsHref } from '../lib/tenant-links';
+import { tenantEditHref, tenantsHref } from '../lib/tenant-links';
 
 /** Vietnamese names end with the given name, so the last two words make the initials. */
 export const tenantInitials = (fullName: string) =>
@@ -196,7 +196,22 @@ export const TenantDetail = ({
         { label: t('tenants:tenants'), href: tenantsHref(propertyId) },
         { label: tenant?.fullName ?? t('tenants:tenantDetails') },
       ]}
-      actions={[backToListAction(tenantsHref(propertyId), t)]}
+      actions={[
+        backToListAction(tenantsHref(propertyId), t),
+        ...(tenant && context.can('tenant.manage')
+          ? [
+              {
+                id: 'edit',
+                kind: 'link' as const,
+                label: t('tenants:editTenant'),
+                shortLabel: t('common:edit'),
+                icon: <Pencil aria-hidden="true" />,
+                priority: 'primary' as const,
+                to: tenantEditHref(propertyId, id),
+              },
+            ]
+          : []),
+      ]}
     >
       <QueryState
         pending={query.isPending}
