@@ -15,6 +15,7 @@ export const InputField = React.forwardRef<
     description?: React.ReactNode;
     fullWidth?: boolean;
     trailingAction?: React.ReactNode;
+    leadingIcon?: React.ReactNode;
     reserveErrorSpace?: boolean;
   }
 >(
@@ -26,6 +27,7 @@ export const InputField = React.forwardRef<
       description,
       fullWidth,
       trailingAction,
+      leadingIcon,
       reserveErrorSpace = true,
       id: suppliedId,
       'aria-describedby': describedBy,
@@ -53,6 +55,11 @@ export const InputField = React.forwardRef<
           {label}
         </label>
         <div className="relative min-w-0">
+          {leadingIcon && (
+            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted-foreground">
+              {leadingIcon}
+            </span>
+          )}
           <Input
             {...props}
             ref={ref}
@@ -60,7 +67,11 @@ export const InputField = React.forwardRef<
             name={name}
             aria-invalid={Boolean(error) || props['aria-invalid']}
             aria-describedby={descriptionIds}
-            className={cn(props.className, trailingAction && 'pr-12')}
+            className={cn(
+              props.className,
+              leadingIcon && 'pl-9',
+              trailingAction && 'pr-12',
+            )}
           />
           {trailingAction && (
             <div className="absolute inset-y-0 right-0 flex items-center">

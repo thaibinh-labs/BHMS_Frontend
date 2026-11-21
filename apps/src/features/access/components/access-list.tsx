@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { FilterX, Search } from 'lucide-react';
+import { FilterX } from 'lucide-react';
 import * as React from 'react';
 import { useSearchParams } from 'react-router';
 
 import {
   DataTable,
   type DataTableColumn,
+  SearchField,
   StatusBadge,
   TableDetailLink,
   TablePrimaryLink,
@@ -29,6 +30,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useTranslate } from '@/lib/i18n/instance';
 import type { Translate } from '@/lib/i18n/resources';
+import { useUrlSearch } from '@/lib/use-url-search';
 
 import { accessApi } from '../api/access';
 import type { AccessRole, AccessUser } from '../api/access-contracts';
@@ -140,9 +142,8 @@ export const AccessList = () => {
   const rawPage = Number(params.get('page') ?? 1);
   const validPage = Number.isInteger(rawPage) && rawPage >= 1;
   const page = validPage ? rawPage : 1;
-  const querySearch = (params.get('q') ?? '').slice(0, 100);
-
-  const [search, setSearch] = React.useState(querySearch);
+  const searchBox = useUrlSearch();
+  const querySearch = searchBox.committed;
 
   const change = React.useCallback(
     (name: string, value: string) =>
@@ -156,15 +157,6 @@ export const AccessList = () => {
       }),
     [setParams],
   );
-
-  React.useEffect(() => setSearch(querySearch), [querySearch]);
-
-  React.useEffect(() => {
-    if (search === querySearch) return undefined;
-    const timer = window.setTimeout(() => change('q', search), 250);
-
-    return () => window.clearTimeout(timer);
-  }, [change, querySearch, search]);
 
   const input = { search: querySearch, page, pageSize: 20 };
 
@@ -254,32 +246,20 @@ export const AccessList = () => {
               <ContentActionBar
                 controls={
                   <>
-                    <label
-                      htmlFor="access-search"
-                      className="grid w-full gap-2 text-sm sm:max-w-sm"
-                    >
-                      {t('common:searchAccounts')}
-                      <span className="relative">
-                        <Search
-                          aria-hidden="true"
-                          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                        />
-                        <Input
-                          id="access-search"
-                          className="pl-9"
-                          maxLength={100}
-                          value={search}
-                          onChange={(event) => setSearch(event.target.value)}
-                        />
-                      </span>
-                    </label>
+                    <SearchField
+                      id="access-search"
+                      label={t('common:searchAccounts')}
+                      value={searchBox.value}
+                      onChange={searchBox.onChange}
+                      onCompositionStart={searchBox.onCompositionStart}
+                      onCompositionEnd={searchBox.onCompositionEnd}
+                    />
                     {querySearch && (
                       <Button
                         variant="outline"
                         className="shrink-0"
                         onClick={() => {
-                          setSearch('');
-                          change('q', '');
+                          searchBox.clear();
                         }}
                       >
                         <FilterX aria-hidden="true" className="size-4" />
@@ -376,10 +356,13 @@ export const AccessList = () => {
                       {t('access:searchRoles')}
                       <Input
                         id="role-search"
+                        type="search"
                         className="min-h-11"
                         maxLength={100}
-                        value={search}
-                        onChange={(event) => setSearch(event.target.value)}
+                        value={searchBox.value}
+                        onChange={searchBox.onChange}
+                        onCompositionStart={searchBox.onCompositionStart}
+                        onCompositionEnd={searchBox.onCompositionEnd}
                       />
                     </label>
                     <div className="grid w-36 shrink-0 gap-2 text-sm sm:w-44">

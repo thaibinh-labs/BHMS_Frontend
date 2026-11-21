@@ -99,7 +99,7 @@ export const usePropertyCommand = ({
 
   const fail = (cause: unknown) => feedback.fail(localizeFailure(cause));
 
-  const validate = <Schema extends z.ZodTypeAny>(
+  const validate = <Schema extends z.ZodType>(
     schema: Schema,
     value: unknown,
   ): z.output<Schema> | null => {

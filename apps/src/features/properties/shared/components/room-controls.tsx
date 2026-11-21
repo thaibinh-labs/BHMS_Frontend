@@ -37,7 +37,7 @@ export const RoomChoice = ({
 
   return (
     <div className="grid min-w-0 content-start gap-2">
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className="text-body font-medium">
         {label}
       </label>
       <Select value={value} onValueChange={onChange} disabled={disabled}>

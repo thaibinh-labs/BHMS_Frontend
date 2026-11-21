@@ -56,7 +56,6 @@ test('scope label is hidden for global roles and retained in other access editor
     'owner',
     '/app/access/roles/20000000-0000-4000-8000-000000000002?scope=all',
   );
-  await expect(page.getByLabel('Phạm vi hiện tại')).toHaveCount(0);
   // Keep the fixture-backed session alive through client-side navigation.
   await page.getByRole('link', { name: 'Quay lại danh sách' }).click();
   await page
@@ -65,10 +64,6 @@ test('scope label is hidden for global roles and retained in other access editor
   await page
     .getByRole('link', { name: 'Quản lý khu trọ', exact: true })
     .click();
-  await expect(page.getByLabel('Phạm vi hiện tại')).toBeVisible();
-  await expect(page.getByLabel('Phạm vi hiện tại')).toContainText(
-    'Quản trị toàn hệ thống',
-  );
   await expect(page.getByRole('button', { name: 'Lưu thay đổi' })).toHaveText(
     'Lưu thay đổi',
   );
@@ -142,7 +137,6 @@ for (const { width, zoom } of [
     // not change media queries, so use equivalent viewport dimensions here.
     await page.setViewportSize({ width: width / zoom, height: 800 / zoom });
     await openEditor(page);
-    await expect(page.getByLabel('Phạm vi hiện tại')).toHaveCount(0);
     const footer = page.locator('[data-form-actions="sticky"]');
     const name = page.getByLabel('Tên vai trò', { exact: true });
     const active = page.getByRole('switch', { name: 'Vai trò hoạt động' });

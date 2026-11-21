@@ -75,7 +75,7 @@ export const PropertySwitcher = () => {
       <span
         aria-label={t('app:scopeValue', { v0: fixedLabel })}
         title={fixedLabel}
-        className="inline-flex min-h-11 min-w-0 flex-1 items-center rounded-control border bg-card px-2 text-xs font-medium sm:max-w-64 sm:px-3 sm:text-sm"
+        className="inline-flex min-h-11 min-w-0 flex-1 items-center rounded-control px-2 text-xs font-medium sm:max-w-64 sm:px-3 sm:text-sm"
       >
         <span className="truncate">{fixedLabel}</span>
       </span>
@@ -109,7 +109,7 @@ export const PropertySwitcher = () => {
               ? feedbackId
               : undefined
           }
-          className="min-h-11 min-w-0 gap-2 [&>span]:truncate"
+          className="min-h-11 min-w-0 gap-2 border-transparent bg-transparent font-medium shadow-none hover:bg-muted [&>span]:truncate"
         >
           <SelectValue placeholder={label}>{label}</SelectValue>
         </SelectTrigger>

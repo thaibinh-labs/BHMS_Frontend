@@ -28,10 +28,7 @@ export const SidebarBrand = ({
     >
       <BHMSLogo
         showName={!compact}
-        markClassName={cn(
-          'rounded-full bg-white p-0.5 shadow-sm',
-          compact ? 'size-7' : 'size-9',
-        )}
+        markClassName={compact ? 'size-7' : 'size-9'}
         nameClassName={cn(
           'overflow-hidden whitespace-nowrap text-brand-foreground opacity-100 transition-[max-width,opacity] duration-standard ease-standard [&>span]:text-brand-foreground',
           collapsed ? 'max-w-0 opacity-0' : 'max-w-[6rem]',

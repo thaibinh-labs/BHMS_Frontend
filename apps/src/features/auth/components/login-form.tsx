@@ -1,3 +1,4 @@
+import { Lock, Mail } from 'lucide-react';
 import * as React from 'react';
 import * as z from 'zod';
 
@@ -111,10 +112,21 @@ export const LoginForm = () => {
             render={({ field }) => (
               <FormItem>
                 <FormLabel>{t('common:email')}</FormLabel>
-                <FormControl>
-                  <Input autoComplete="email" disabled={isPending} {...field} />
-                </FormControl>
-                <FormMessage />
+                <span className="relative block">
+                  <Mail
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                  />
+                  <FormControl>
+                    <Input
+                      autoComplete="email"
+                      className="pl-9"
+                      disabled={isPending}
+                      {...field}
+                    />
+                  </FormControl>
+                </span>
+                <FormMessage className="min-h-0" />
               </FormItem>
             )}
           />
@@ -126,6 +138,7 @@ export const LoginForm = () => {
                 label={t('common:password')}
                 error={fieldState.error?.message}
                 autoComplete="current-password"
+                leadingIcon={<Lock aria-hidden="true" className="size-4" />}
                 disabled={isPending}
                 {...field}
               />

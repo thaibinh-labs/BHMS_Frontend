@@ -9,24 +9,18 @@ import {
 } from '@/lib/api-contracts';
 import { validationIssue } from '@/lib/i18n/validation-issue';
 import { normalizeRoomQueryFilters } from '@/lib/room-query-filters';
+import { hasNoControlCharacters } from '@/lib/validation-rules';
 
 export const roomIdentifierSchema = uuidSchema.refine(
   (value) => value !== '00000000-0000-0000-0000-000000000000',
   validationIssue('properties:theIdentifierMustNotBeAnEmptyUUID'),
 );
 
-const hasNoControls = (value: string) =>
-  Array.from(value).every((character) => {
-    const code = character.charCodeAt(0);
-
-    return code > 31 && (code < 127 || code > 159);
-  });
-
 const text = (max: number) =>
   z
     .string()
     .refine(
-      hasNoControls,
+      hasNoControlCharacters,
       validationIssue('properties:controlCharactersAreNotAllowed'),
     )
     .transform((value) => value.trim())
@@ -153,7 +147,8 @@ export const roomReadSchema = base
 
 export const roomPageSchema = pageSchema(roomReadSchema);
 
-const filterText = (max: number) => z.string().max(max).refine(hasNoControls);
+const filterText = (max: number) =>
+  z.string().max(max).refine(hasNoControlCharacters);
 
 export const roomListInputSchema = z
   .object({
@@ -188,7 +183,7 @@ export type RoomUpdate = z.output<typeof roomUpdateSchema>;
 export type RoomLifecycle = z.output<typeof roomLifecycleSchema>;
 export type RoomListInput = z.output<typeof roomListInputSchema>;
 
-export const parseRoom = <S extends z.ZodTypeAny>(
+export const parseRoom = <S extends z.ZodType>(
   schema: S,
   response: unknown,
   expected: {

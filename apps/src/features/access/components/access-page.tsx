@@ -16,14 +16,12 @@ import { accessListHref } from '../lib/access-navigation';
 export const AccessPage = ({
   title: providedTitle,
   back = false,
-  showScope = true,
   width = 'wide',
   actions = [],
   children,
 }: {
   title?: string;
   back?: boolean;
-  showScope?: boolean;
   width?: PageWidth;
   actions?: readonly PageAction[];
   children: ReactNode;
@@ -49,16 +47,6 @@ export const AccessPage = ({
       ]}
       actions={[...(back ? [backToListAction(list, t)] : []), ...actions]}
     >
-      {showScope && context.status === 'ready' && (
-        <p
-          aria-label={t('access:currentScope')}
-          className="break-words text-metadata text-muted-foreground"
-        >
-          {context.property
-            ? `${context.property.code} · ${context.property.name}`
-            : t('common:systemAdministration')}
-        </p>
-      )}
       {children}
     </PageShell>
   );

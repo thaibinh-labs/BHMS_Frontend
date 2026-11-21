@@ -94,7 +94,7 @@ export const auditFilterOptionsSchema = z.object({
   actorKinds: z.array(optionSchema),
 });
 
-export const auditPageSchema = <T extends z.ZodTypeAny>(item: T) =>
+export const auditPageSchema = <T extends z.ZodType>(item: T) =>
   z
     .object({
       items: z.array(item),

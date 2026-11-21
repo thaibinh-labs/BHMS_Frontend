@@ -7,6 +7,7 @@ import {
   Search,
 } from 'lucide-react';
 import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
 import { MobileNav } from '@/app/shell/mobile-nav';
@@ -14,7 +15,6 @@ import { SidebarBrand } from '@/app/shell/sidebar-brand';
 import { SidebarNav } from '@/app/shell/sidebar-nav';
 import { LanguageSelector } from '@/components/language-selector';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -26,9 +26,9 @@ import {
 } from '@/components/ui/dropdown';
 import { Input } from '@/components/ui/input';
 import { notify } from '@/components/ui/notifications';
-import { env } from '@/config/env';
 import { paths } from '@/config/paths';
-import { useTranslate } from '@/lib/i18n/instance';
+import { selectLanguage, useTranslate } from '@/lib/i18n/instance';
+import { normalizeLanguage } from '@/lib/i18n/language';
 import { useSession } from '@/lib/session/session-provider';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 import { cn } from '@/utils/cn';
@@ -45,6 +45,8 @@ export const AppShell = ({
   accountTriggerRef?: React.Ref<HTMLButtonElement>;
 }) => {
   const t = useTranslate();
+  const { i18n } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'vi';
   const { actor, signOut } = useSession();
   const guard = useOptionalUnsavedChanges();
   const navigate = useNavigate();
@@ -129,16 +131,6 @@ export const AppShell = ({
           <div className="flex shrink-0 items-center font-semibold lg:hidden">
             <SidebarBrand compact />
           </div>
-          {import.meta.env.DEV && env.ENABLE_API_MOCKING && (
-            <Badge
-              className="shrink-0 text-label"
-              title="Mock data / development only"
-              variant="warning"
-            >
-              <span className="sm:hidden">Demo</span>
-              <span className="hidden sm:inline">{t('app:simulatedData')}</span>
-            </Badge>
-          )}
           <div className="relative hidden min-w-0 max-w-xs flex-1 xl:block">
             <Search
               aria-hidden="true"
@@ -164,7 +156,7 @@ export const AppShell = ({
             </Button>
           )}
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
-            <LanguageSelector compact />
+            <LanguageSelector compact className="hidden sm:inline-flex" />
             <div className="hidden items-center gap-1 sm:flex">
               <Button
                 aria-label={t('app:notificationsDemoUnavailable')}
@@ -176,9 +168,6 @@ export const AppShell = ({
               >
                 <Bell aria-hidden="true" className="size-4" />
               </Button>
-              <Badge className="text-label" variant="outline">
-                Demo
-              </Badge>
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -210,6 +199,20 @@ export const AppShell = ({
                   {actor?.displayName ?? t('app:notSignedIn')}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  className="min-h-12 px-3 sm:hidden"
+                  onSelect={() =>
+                    void selectLanguage(language === 'vi' ? 'en' : 'vi', i18n)
+                  }
+                >
+                  <span>{t('common:language')}</span>
+                  <span
+                    className="ml-auto text-muted-foreground"
+                    lang={language}
+                  >
+                    {language === 'vi' ? 'Tiếng Việt' : 'English'}
+                  </span>
+                </DropdownMenuItem>
                 {actor?.isActive && onChangePassword && (
                   <DropdownMenuItem
                     className="min-h-12 px-3"

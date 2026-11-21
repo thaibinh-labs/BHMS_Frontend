@@ -3,8 +3,16 @@ import { expect, smokeAt, test, type Page } from './mock-test';
 test.use({ trace: 'off', video: 'off', screenshot: 'off' });
 
 const chooseEnglish = async (page: Page) => {
-  await page.getByRole('button', { name: /^Ngôn ngữ/ }).click();
-  await page.getByRole('menuitemradio', { name: /English/ }).click();
+  const header = page.getByRole('button', { name: /^Ngôn ngữ/ });
+
+  if (await header.isVisible()) {
+    await header.click();
+    await page.getByRole('menuitemradio', { name: /English/ }).click();
+  } else {
+    // Phones keep one row in the account menu that switches the language.
+    await page.getByRole('button', { name: /^Tài khoản/ }).click();
+    await page.getByRole('menuitem', { name: /^Ngôn ngữ/ }).click();
+  }
 };
 
 const signIn = async (page: Page, path: string) => {
@@ -43,9 +51,16 @@ for (const width of [375, 1440]) {
       await expect(
         page.getByLabel('Initial password', { exact: true }),
       ).toHaveValue('Synthetic1!');
-      await expect(
-        page.getByRole('button', { name: 'Language: EN', exact: true }),
-      ).toBeFocused();
+
+      // Phones have no header language button; focus returns to the account menu there.
+      // eslint-disable-next-line playwright/no-conditional-in-test
+      if (width >= 640) {
+        // eslint-disable-next-line playwright/no-conditional-expect
+        await expect(
+          page.getByRole('button', { name: 'Language: EN', exact: true }),
+        ).toBeFocused();
+      }
+
       await expect(page).toHaveTitle(/Account setup/);
       await expect
         .poll(() =>

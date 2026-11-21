@@ -16,39 +16,27 @@ export const AuthLayout = ({ children, title }: LayoutProps) => {
   return (
     <>
       <Head title={title} />
-      <div className="grid min-h-screen bg-brand-gradient lg:grid-cols-2">
-        <aside className="relative hidden overflow-hidden border-r border-brand-border/20 bg-brand-gradient text-brand-foreground lg:flex lg:flex-col lg:justify-between lg:p-10 xl:p-12">
-          <div className="relative w-fit">
-            <BHMSLogo
-              markClassName="size-10"
-              nameClassName="text-brand-foreground [&>span]:text-brand-foreground"
-            />
-          </div>
-          <div className="relative max-w-lg">
-            <h2 className="text-3xl font-semibold leading-snug">
-              {t('common:clearPropertyOperationsManagement')}
-            </h2>
-            <p className="mt-4 max-w-md text-body text-brand-muted">
-              {t(
-                'common:accessOperationalToolsAccordingToYourBHMSAccountPermissions',
-              )}
-            </p>
-          </div>
-          <p className="relative text-label text-brand-muted">
-            {t('common:bHMSPropertyManagement')}
-          </p>
-        </aside>
-
+      <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-brand-gradient px-4 pb-48 pt-16 text-brand-foreground md:py-16">
+        <img
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 size-full select-none object-contain object-bottom md:object-cover"
+          draggable={false}
+          src="/brand/login-scene.svg"
+        />
+        <LanguageSelector className="absolute right-4 top-4 text-brand-foreground hover:bg-brand-foreground/10 hover:text-brand-foreground sm:right-6 sm:top-6" />
         <main
           aria-labelledby="login-heading"
-          className="relative flex w-full flex-col justify-center bg-background px-4 py-16 sm:px-8 lg:px-12"
+          className="relative w-full max-w-md"
         >
-          <LanguageSelector className="absolute right-4 top-4 sm:right-6 sm:top-6" />
-          <div className="mx-auto mb-8 flex w-full max-w-md items-center lg:hidden">
-            <BHMSLogo markClassName="size-8" />
-          </div>
-          <section className="mx-auto w-full max-w-md">
-            <div className="mb-6">
+          <section className="relative rounded-overlay bg-card px-5 pb-6 pt-12 text-card-foreground shadow-raised sm:px-8 sm:pb-8">
+            <div className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2">
+              <BHMSLogo
+                showName={false}
+                markClassName="size-16 shadow-raised"
+              />
+            </div>
+            <div className="mb-6 text-center">
               <h1
                 id="login-heading"
                 className="text-page-title text-foreground"
@@ -59,9 +47,12 @@ export const AuthLayout = ({ children, title }: LayoutProps) => {
                 {t('common:signInToContinue')}
               </p>
             </div>
-            <div className="text-card-foreground">{children}</div>
+            <div>{children}</div>
           </section>
         </main>
+        <p className="relative mt-6 hidden text-label text-brand-muted md:block">
+          {t('common:bHMSPropertyManagement')}
+        </p>
       </div>
     </>
   );

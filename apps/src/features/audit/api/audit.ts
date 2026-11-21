@@ -27,7 +27,7 @@ const parseId = (value: string) => {
     throw createApiError('not-found', { status: 404, code: 'invalid_id' });
 };
 
-const parseRequest = <Schema extends z.ZodTypeAny>(
+const parseRequest = <Schema extends z.ZodType>(
   schema: Schema,
   value: unknown,
 ): z.output<Schema> => {

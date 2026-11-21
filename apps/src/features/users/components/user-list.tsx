@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 
 import {
   DataTable,
+  SearchField,
   StatusBadge,
   TableDetailLink,
   TablePrimaryLink,
@@ -15,11 +16,11 @@ import {
 } from '@/components/layouts';
 import { EmptyState, QueryList } from '@/components/states';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import type { AccessUser } from '@/features/access/user-directory';
 import { usersKeys } from '@/features/users/api/users-keys';
 import { useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
+import { useUrlSearch } from '@/lib/use-url-search';
 
 import { usersApi } from '../api/users';
 import { userDetailHref } from '../lib/user-navigation';
@@ -32,7 +33,8 @@ export const UserList = () => {
   const rawPage = Number(params.get('page') ?? 1);
   const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
   const validPage = Number.isInteger(rawPage) && rawPage > 0;
-  const search = (params.get('q') ?? '').slice(0, 100);
+  const searchBox = useUrlSearch();
+  const search = searchBox.committed;
   const input = { search, page, pageSize: 20 };
 
   const query = useQuery({
@@ -97,30 +99,14 @@ export const UserList = () => {
         toolbar={
           <ContentActionBar
             controls={
-              <label
-                htmlFor="user-search"
-                className="grid w-full gap-2 text-sm sm:max-w-sm"
-              >
-                {t('common:searchAccounts')}
-                <Input
-                  id="user-search"
-                  type="search"
-                  maxLength={100}
-                  value={search}
-                  onChange={(event) =>
-                    setParams(
-                      (current) => {
-                        const next = new URLSearchParams(current);
-                        next.set('q', event.target.value);
-                        next.delete('page');
-
-                        return next;
-                      },
-                      { replace: true },
-                    )
-                  }
-                />
-              </label>
+              <SearchField
+                id="user-search"
+                label={t('common:searchAccounts')}
+                value={searchBox.value}
+                onChange={searchBox.onChange}
+                onCompositionStart={searchBox.onCompositionStart}
+                onCompositionEnd={searchBox.onCompositionEnd}
+              />
             }
           />
         }

@@ -40,7 +40,7 @@ const validate = (valid: boolean, field: string, message: string) => {
   if (!valid) fail(400, 'validation_failed', { [field]: [message] });
 };
 
-const readInput = async <T extends z.ZodTypeAny>(
+const readInput = async <T extends z.ZodType>(
   request: Request,
   schema: T,
 ): Promise<z.output<T>> => {

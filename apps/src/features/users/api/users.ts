@@ -6,18 +6,15 @@ import { api } from '@/lib/api-client';
 import { parseContract, uuidSchema } from '@/lib/api-contracts';
 import { apiRoutes } from '@/lib/api-routes';
 import { sendCreate } from '@/lib/idempotency';
+import {
+  emailAddressPattern,
+  hasNoControlCharacters,
+} from '@/lib/validation-rules';
 
 const accountText = (max: number) =>
   z
     .string()
-    .refine(
-      (value) =>
-        !Array.from(value).some((character) => {
-          const code = character.charCodeAt(0);
-
-          return code <= 31 || (code >= 127 && code <= 159);
-        }),
-    )
+    .refine((value) => hasNoControlCharacters(value))
     .pipe(z.string().trim().min(1).max(max));
 
 const reasonSchema = accountText(500);
@@ -38,7 +35,9 @@ export const userAccountSchema = z.object({
 
 export const createUserAccountSchema = z.object({
   profile: z.object({
-    loginIdentifier: accountText(256).pipe(z.string().email()),
+    loginIdentifier: accountText(256).pipe(
+      z.string().regex(emailAddressPattern),
+    ),
     displayName: accountText(200),
   }),
   credentials: z.object({ initialPassword: passwordSchema }),

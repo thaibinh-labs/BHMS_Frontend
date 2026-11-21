@@ -240,7 +240,7 @@ export const createTenantHandlers = (
     return raw;
   };
 
-  const validate = <S extends z.ZodTypeAny>(
+  const validate = <S extends z.ZodType>(
     schema: S,
     input: unknown,
   ): z.output<S> => {
