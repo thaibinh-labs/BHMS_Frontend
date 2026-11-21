@@ -10,7 +10,7 @@ import {
 import { PageContent, PageShell, backToListAction } from '@/components/layouts';
 import { EmptyState, ForbiddenState, QueryList } from '@/components/states';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Button, IconHoverUnderline } from '@/components/ui/button';
+import { Button, InlineActionButton } from '@/components/ui/button';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
@@ -182,24 +182,20 @@ export const TenantLink = ({ propertyId }: { propertyId: string }) => {
                 }}
                 onPageChange={setPage}
                 rowActions={(tenant) => (
-                  <Button
-                    type="button"
-                    variant="ghost"
+                  <InlineActionButton
                     size="sm"
-                    className="group text-primary hover:bg-transparent active:text-primary-active"
+                    tooltip={false}
                     disabled={command.busy || stale}
-                    aria-label={t('tenants:linkTenantValueToThisProperty', {
+                    label={t('tenants:linkTenantValueToThisProperty', {
                       v0: tenant.fullName,
                     })}
                     onClick={() => void link(tenant)}
                   >
-                    <IconHoverUnderline>
-                      <span className="inline-flex items-center gap-1.5">
-                        <Link2 aria-hidden="true" className="size-4" />
-                        {t('tenants:link')}
-                      </span>
-                    </IconHoverUnderline>
-                  </Button>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Link2 aria-hidden="true" className="size-4" />
+                      {t('tenants:link')}
+                    </span>
+                  </InlineActionButton>
                 )}
               />
             )}
