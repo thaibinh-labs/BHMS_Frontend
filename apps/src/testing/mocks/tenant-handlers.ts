@@ -515,6 +515,7 @@ export const createTenantHandlers = (
           'fullName',
           'phone',
           'documentNumber',
+          'notLinkedToPropertyId',
           'page',
           'pageSize',
         ]);
@@ -525,6 +526,8 @@ export const createTenantHandlers = (
         const matches = mockTenants
           .filter(
             (tenant) =>
+              (!input.notLinkedToPropertyId ||
+                !tenant.propertyIds.includes(input.notLinkedToPropertyId)) &&
               (!input.fullName ||
                 normalizeName(tenant.fullName).includes(
                   normalizeName(input.fullName),

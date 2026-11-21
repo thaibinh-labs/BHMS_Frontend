@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Copy, Eye, EyeOff, Link2Off, Pencil } from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, Link2Off, Pencil } from 'lucide-react';
 import * as React from 'react';
 
 import { StatusBadge } from '@/components/data-display';
@@ -10,11 +10,16 @@ import {
   backToListAction,
 } from '@/components/layouts';
 import { QueryState } from '@/components/states';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
+import { InlineActionButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { notify } from '@/components/ui/notifications';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { formatDateTime } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
@@ -70,26 +75,27 @@ const Section = ({
 
 const CopyButton = ({ value, label }: { value: string; label: string }) => {
   const t = useTranslate();
+  const [copied, setCopied] = React.useState(false);
+  const timer = React.useRef<ReturnType<typeof setTimeout>>();
+
+  React.useEffect(() => () => clearTimeout(timer.current), []);
+
+  const name = t('tenants:copyValue', { v0: label.toLocaleLowerCase('vi-VN') });
 
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      className="shrink-0 text-muted-foreground hover:text-foreground"
-      aria-label={t('tenants:copyValue', {
-        v0: label.toLocaleLowerCase('vi-VN'),
-      })}
+    <InlineActionButton
+      label={name}
+      // Sized to the text line, so a row with a copy button is no taller than one without.
+      className="-my-0.5 size-7"
+      tooltip={copied ? t('tenants:copied') : t('tenants:copy')}
       onClick={() =>
         void navigator.clipboard
           .writeText(value)
-          .then(() =>
-            notify({
-              type: 'success',
-              title: t('tenants:copiedValue', { v0: label }),
-              resource: 'tenants:copy',
-            }),
-          )
+          .then(() => {
+            setCopied(true);
+            clearTimeout(timer.current);
+            timer.current = setTimeout(() => setCopied(false), 2000);
+          })
           .catch(() =>
             notify({
               type: 'error',
@@ -99,8 +105,12 @@ const CopyButton = ({ value, label }: { value: string; label: string }) => {
           )
       }
     >
-      <Copy aria-hidden="true" className="size-4" />
-    </Button>
+      {copied ? (
+        <Check aria-hidden="true" className="size-4 text-success" />
+      ) : (
+        <Copy aria-hidden="true" className="size-4" />
+      )}
+    </InlineActionButton>
   );
 };
 
@@ -162,19 +172,14 @@ export const TenantDetail = ({
     value === undefined ? null : (
       <div className={cn('min-w-0 space-y-1', wide && 'sm:col-span-2')}>
         <dt className="text-metadata text-muted-foreground">{label}</dt>
-        <dd
-          className={cn(
-            'flex min-w-0 items-center gap-1 whitespace-pre-line text-body font-medium [overflow-wrap:anywhere]',
-            copy && '-my-2',
-          )}
-        >
+        <dd className="flex min-w-0 items-center gap-1 whitespace-pre-line text-body font-medium [overflow-wrap:anywhere]">
           <span className="min-w-0">{value ?? missing}</span>
           {copy && <CopyButton value={copy} label={label} />}
         </dd>
       </div>
     );
   const facts = (children: React.ReactNode) => (
-    <dl className="grid gap-x-form gap-y-2 sm:grid-cols-2">{children}</dl>
+    <dl className="grid gap-x-form gap-y-3 sm:grid-cols-2">{children}</dl>
   );
   const link = (href: string, text: string) => (
     <a className="text-primary underline-offset-4 hover:underline" href={href}>
@@ -211,7 +216,7 @@ export const TenantDetail = ({
       ]}
       actions={[
         backToListAction(tenantsHref(propertyId), t),
-        ...(tenant && canEdit
+        ...(tenant && context.can('tenant.manage')
           ? [
               {
                 id: 'edit',
@@ -221,6 +226,10 @@ export const TenantDetail = ({
                 icon: <Pencil aria-hidden="true" />,
                 priority: 'primary' as const,
                 to: tenantEditHref(propertyId, id),
+                // A shared profile is the Owner's to change; say why instead of hiding the action.
+                disabledReason: canEdit
+                  ? undefined
+                  : t('tenants:sharedProfileOwnerOnly'),
               },
             ]
           : []),
@@ -232,6 +241,7 @@ export const TenantDetail = ({
                 label: t('tenants:endLink'),
                 shortLabel: t('tenants:endLink'),
                 icon: <Link2Off aria-hidden="true" />,
+                tone: 'destructive' as const,
                 onSelect: () => setUnlinking(true),
               },
             ]
@@ -254,16 +264,6 @@ export const TenantDetail = ({
       />
       {tenant && (
         <div className="space-y-section">
-          {tenant.shared && (
-            <Alert variant="default">
-              <AlertTitle>{t('tenants:sharedProfileTitle')}</AlertTitle>
-              <AlertDescription>
-                {owner
-                  ? t('tenants:sharedProfileForOwner')
-                  : t('tenants:sharedProfileOnlyOwnerEdits')}
-              </AlertDescription>
-            </Alert>
-          )}
           <div className="flex min-w-0 items-center gap-4">
             <Avatar size="lg" aria-hidden="true">
               <AvatarFallback className="text-body">
@@ -273,10 +273,29 @@ export const TenantDetail = ({
             <EntitySummary
               name={tenant.fullName}
               status={
-                <StatusBadge
-                  label={tenantStatusLabel(tenant.status, t)}
-                  tone={tenantStatusTone(tenant.status)}
-                />
+                <>
+                  <StatusBadge
+                    label={tenantStatusLabel(tenant.status, t)}
+                    tone={tenantStatusTone(tenant.status)}
+                  />
+                  {tenant.shared && (
+                    <TooltipProvider delayDuration={250}>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button type="button" className="rounded-sm">
+                            <StatusBadge
+                              label={t('tenants:sharedProfileTitle')}
+                              tone="outline"
+                            />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          {t('tenants:sharedProfileTooltip')}
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  )}
+                </>
               }
               metadata={t('tenants:createdOnValueAtValue', {
                 v0: date(tenant.createdAt, 'Asia/Ho_Chi_Minh'),
@@ -288,14 +307,14 @@ export const TenantDetail = ({
           <div className="grid min-w-0 items-start gap-section lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
             <aside className="min-w-0 space-y-section lg:sticky lg:top-[calc(var(--header-height)+1rem)]">
               <Section title={t('tenants:contact')}>
-                <dl className="grid gap-y-2">
+                <dl className="grid gap-y-3">
                   {contactFact(t('tenants:phone'), tenant.phone, 'tel')}
                   {contactFact(t('tenants:email'), tenant.email, 'mailto')}
                 </dl>
               </Section>
               <Section title={t('tenants:emergencyContact')}>
                 {contact ? (
-                  <dl className="grid gap-y-2">
+                  <dl className="grid gap-y-3">
                     {fact(
                       t('tenants:contactName'),
                       contact.relationship
@@ -369,16 +388,16 @@ export const TenantDetail = ({
                                 ? document.number
                                 : `•••• ${document.number.slice(-4)}`}
                             </span>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="text-muted-foreground hover:text-foreground"
+                            <InlineActionButton
+                              className="-my-0.5 size-7"
                               aria-pressed={showNumber}
-                              aria-label={
+                              label={
                                 showNumber
                                   ? t('tenants:hideDocumentNumber')
                                   : t('tenants:showDocumentNumber')
+                              }
+                              tooltip={
+                                showNumber ? t('common:hide') : t('common:show')
                               }
                               onClick={() => setShowNumber((shown) => !shown)}
                             >
@@ -387,7 +406,7 @@ export const TenantDetail = ({
                               ) : (
                                 <Eye aria-hidden="true" className="size-4" />
                               )}
-                            </Button>
+                            </InlineActionButton>
                           </span>,
                         )}
                         {fact(

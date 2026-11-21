@@ -334,6 +334,11 @@ test('the scope search is Owner only, needs a criterion and sees every Property'
 
   as('Owner');
   await expect(tenantsApi.searchScope({})).rejects.toBeDefined();
+  // Listing what is not linked to a Property needs no criterion.
+  const linkable = await tenantsApi.searchScope({
+    notLinkedToPropertyId: propertyId,
+  });
+  expect(linkable.items.map((item) => item.id)).toEqual([phuc]);
   const found = await tenantsApi.searchScope({ fullName: 'phuc' });
   expect(found.items.map((item) => item.id)).toEqual([phuc]);
   expect(Object.keys(found.items[0]).sort()).toEqual([

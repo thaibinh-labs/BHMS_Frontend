@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link2 } from 'lucide-react';
-import * as React from 'react';
 
 import {
   DataTable,
@@ -11,31 +10,24 @@ import {
 import { PageContent, PageShell, createPageAction } from '@/components/layouts';
 import { EmptyState, QueryList } from '@/components/states';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { useTranslate } from '@/lib/i18n/instance';
-import { formatValidationIssue } from '@/lib/i18n/validation';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 
-import {
-  isEmptySearch,
-  tenantSearchSchema,
-  type TenantSearch,
-  type TenantSummary,
-} from '../api/tenant-contracts';
-import { tenantKeys, type TenantSearchKey } from '../api/tenant-keys';
+import { type TenantSummary } from '../api/tenant-contracts';
+import { tenantKeys } from '../api/tenant-keys';
 import { tenantsApi } from '../api/tenants';
+import { useTenantSearch } from '../hooks/use-tenant-search';
 import { tenantStatusLabel, tenantStatusTone } from '../lib/tenant-labels';
-import { tenantCreateHref, tenantDetailHref } from '../lib/tenant-links';
+import {
+  tenantCreateHref,
+  tenantDetailHref,
+  tenantLinkHref,
+} from '../lib/tenant-links';
 
-import { TenantLinkDialog } from './tenant-link-dialog';
+import { TenantSearchForm } from './tenant-search-form';
 
 const pageSize = 20;
-const blankDraft = { fullName: '', phone: '', documentNumber: '' };
-const noCriteria = tenantSearchSchema.parse({});
-
-// Opaque id per submitted search: the query key must not carry the criteria themselves.
-let submissions = 0;
 
 export const TenantList = ({ propertyId }: { propertyId: string }) => {
   const t = useTranslate();
@@ -45,16 +37,8 @@ export const TenantList = ({ propertyId }: { propertyId: string }) => {
   // Only the Owner links an existing Tenant; the server decides.
   const canLink =
     context.can('tenant.manage') && Boolean(actor?.hasGlobalPropertyAccess);
-  const [linking, setLinking] = React.useState(false);
-
-  // Criteria stay in memory only: never in the URL, the query string or the query key.
-  const [draft, setDraft] = React.useState(blankDraft);
-  const [phoneError, setPhoneError] = React.useState<string>();
-  const [applied, setApplied] = React.useState<{
-    id: TenantSearchKey['criteria'];
-    criteria: TenantSearch;
-  }>({ id: 'none', criteria: noCriteria });
-  const [page, setPage] = React.useState(1);
+  const search = useTenantSearch(canSearchDocument);
+  const { applied, page, setPage, filtered } = search;
 
   const query = useQuery({
     queryKey: tenantKeys.search(actor, propertyId, {
@@ -69,49 +53,6 @@ export const TenantList = ({ propertyId }: { propertyId: string }) => {
       ),
     enabled: context.can('tenant.read'),
   });
-
-  const apply = (input: typeof blankDraft) => {
-    const result = tenantSearchSchema.safeParse({
-      ...input,
-      documentNumber: canSearchDocument ? input.documentNumber : '',
-    });
-    setPhoneError(
-      result.success
-        ? undefined
-        : formatValidationIssue(result.error.issues[0], t),
-    );
-    if (!result.success) return;
-    setApplied({
-      id: isEmptySearch(result.data) ? 'none' : (submissions += 1),
-      criteria: result.data,
-    });
-    setPage(1);
-  };
-
-  const filtered = applied.id !== 'none';
-  const field = (
-    name: keyof typeof blankDraft,
-    label: string,
-    maxLength: number,
-    props: React.ComponentProps<typeof Input> = {},
-  ) => (
-    <label
-      htmlFor={`tenant-search-${name}`}
-      className="grid min-w-0 flex-1 gap-2 text-sm sm:min-w-48"
-    >
-      {label}
-      <Input
-        id={`tenant-search-${name}`}
-        maxLength={maxLength}
-        autoComplete="off"
-        value={draft[name]}
-        onChange={(event) =>
-          setDraft((current) => ({ ...current, [name]: event.target.value }))
-        }
-        {...props}
-      />
-    </label>
-  );
 
   const columns = [
     {
@@ -167,11 +108,11 @@ export const TenantList = ({ propertyId }: { propertyId: string }) => {
                 ? [
                     {
                       id: 'link-tenant',
-                      kind: 'command' as const,
+                      kind: 'link' as const,
                       label: t('tenants:linkExistingTenant'),
                       shortLabel: t('tenants:link'),
                       icon: <Link2 aria-hidden="true" />,
-                      onSelect: () => setLinking(true),
+                      to: tenantLinkHref(propertyId),
                     },
                   ]
                 : []),
@@ -179,52 +120,13 @@ export const TenantList = ({ propertyId }: { propertyId: string }) => {
           : []
       }
     >
-      {linking && (
-        <TenantLinkDialog
-          propertyId={propertyId}
-          close={() => setLinking(false)}
-        />
-      )}
       <PageContent
         toolbar={
-          <form
-            role="search"
-            aria-label={t('tenants:searchTenants')}
-            className="flex min-w-0 flex-wrap items-end gap-toolbar"
-            onSubmit={(event) => {
-              event.preventDefault();
-              apply(draft);
-            }}
-          >
-            {field('fullName', t('tenants:fullName'), 200)}
-            {field('phone', t('tenants:phone'), 50, {
-              type: 'tel',
-              'aria-invalid': Boolean(phoneError),
-              'aria-describedby': 'tenant-search-phone-error',
-            })}
-            {canSearchDocument &&
-              field('documentNumber', t('tenants:documentNumber'), 100)}
-            <Button type="submit">{t('common:search')}</Button>
-            {filtered && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setDraft(blankDraft);
-                  apply(blankDraft);
-                }}
-              >
-                {t('tenants:clearSearch')}
-              </Button>
-            )}
-            <p
-              id="tenant-search-phone-error"
-              role={phoneError ? 'alert' : undefined}
-              className="w-full text-body font-medium text-destructive-text empty:hidden"
-            >
-              {phoneError}
-            </p>
-          </form>
+          <TenantSearchForm
+            search={search}
+            canSearchDocument={canSearchDocument}
+            label={t('tenants:searchTenants')}
+          />
         }
       >
         <QueryList

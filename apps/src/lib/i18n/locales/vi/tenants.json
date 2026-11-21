@@ -94,7 +94,6 @@
   "noLongerAllowedToEditTenants": "Bạn không còn quyền sửa người thuê ở khu trọ này. Tải lại trang để tiếp tục.",
   "enterASearchCriterion": "Nhập tên, số điện thoại hoặc số giấy tờ để tìm.",
   "linkExistingTenant": "Liên kết người thuê có sẵn",
-  "linkExistingTenantHelp": "Tìm người thuê trong toàn bộ phạm vi quản lý rồi liên kết với khu trọ này. Chỉ Owner làm được.",
   "searchAllTenants": "Tìm người thuê trong toàn bộ phạm vi",
   "noTenantFoundInTheScope": "Không tìm thấy người thuê nào.",
   "searchResults": "Kết quả tìm kiếm",
@@ -113,7 +112,6 @@
   "linkNotEnded": "Chưa kết thúc được liên kết",
   "lastLinkCannotBeEnded": "Không thể kết thúc liên kết đang hoạt động cuối cùng của người thuê.",
   "sharedProfileTitle": "Hồ sơ dùng chung",
-  "sharedProfileForOwner": "Người thuê này đã được liên kết với nhiều khu trọ. Chỉ Owner được sửa hồ sơ.",
   "sharedProfileOnlyOwnerEdits": "Người thuê này đã được liên kết với nhiều khu trọ nên chỉ Owner được sửa hồ sơ. Hãy nhờ Owner thay đổi.",
   "attachmentsTitle": "Tệp giấy tờ",
   "attachmentsHelp": "Tối đa hai tệp: mặt trước và mặt sau. Ảnh hoặc PDF, mỗi tệp tối đa 5 MB.",
@@ -139,5 +137,12 @@
   "addAnIdentityDocumentFirst": "Hãy thêm giấy tờ tùy thân trước khi đính kèm tệp.",
   "removeFileTitle": "Xóa tệp này?",
   "removeFileHelp": "Tệp sẽ bị xóa khỏi kho lưu trữ và không khôi phục được.",
-  "identityFilesAreRemovedWithTheDocument": "Đổi hoặc xóa giấy tờ sẽ xóa luôn các tệp đính kèm."
+  "identityFilesAreRemovedWithTheDocument": "Đổi hoặc xóa giấy tờ sẽ xóa luôn các tệp đính kèm.",
+  "noTenantsToLink": "Không có người thuê nào để liên kết",
+  "everyTenantIsAlreadyLinkedHere": "Mọi người thuê trong phạm vi quản lý đã được liên kết với khu trọ này.",
+  "tenantsToLink": "Người thuê có thể liên kết",
+  "copy": "Sao chép",
+  "copied": "Đã sao chép",
+  "sharedProfileTooltip": "Dùng ở nhiều khu trọ, chỉ Owner được sửa.",
+  "sharedProfileOwnerOnly": "Chỉ Owner được sửa hồ sơ dùng chung."
 }

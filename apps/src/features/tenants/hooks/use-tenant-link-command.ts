@@ -21,6 +21,9 @@ export const useTenantLinkCommand = (propertyId: string) => {
     endLink: (
       tenantId: string,
       input: { version: number; reason?: string | null },
-    ) => write.run({}, () => tenantsApi.endLink(propertyId, tenantId, input)),
+    ) =>
+      write.run({ leaving: tenantId }, () =>
+        tenantsApi.endLink(propertyId, tenantId, input),
+      ),
   };
 };

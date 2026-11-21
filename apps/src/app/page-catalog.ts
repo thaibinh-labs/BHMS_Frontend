@@ -110,6 +110,11 @@ export const appPageCatalog = [
     titleKey: 'tenants:createTenant',
     width: 'narrow',
   }),
+  childPage('tenant-occupancy', 'link', {
+    pattern: 'list',
+    titleKey: 'tenants:linkExistingTenant',
+    width: 'fluid',
+  }),
   childPage('tenant-occupancy', ':tenantId', {
     pattern: 'detail',
     titleKey: 'tenants:tenantDetails',
