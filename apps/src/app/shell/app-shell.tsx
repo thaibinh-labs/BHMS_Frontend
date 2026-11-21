@@ -14,7 +14,6 @@ import { SidebarBrand } from '@/app/shell/sidebar-brand';
 import { SidebarNav } from '@/app/shell/sidebar-nav';
 import { LanguageSelector } from '@/components/language-selector';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -26,7 +25,6 @@ import {
 } from '@/components/ui/dropdown';
 import { Input } from '@/components/ui/input';
 import { notify } from '@/components/ui/notifications';
-import { env } from '@/config/env';
 import { paths } from '@/config/paths';
 import { useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
@@ -129,16 +127,6 @@ export const AppShell = ({
           <div className="flex shrink-0 items-center font-semibold lg:hidden">
             <SidebarBrand compact />
           </div>
-          {import.meta.env.DEV && env.ENABLE_API_MOCKING && (
-            <Badge
-              className="shrink-0 text-label"
-              title="Mock data / development only"
-              variant="warning"
-            >
-              <span className="sm:hidden">Demo</span>
-              <span className="hidden sm:inline">{t('app:simulatedData')}</span>
-            </Badge>
-          )}
           <div className="relative hidden min-w-0 max-w-xs flex-1 xl:block">
             <Search
               aria-hidden="true"
@@ -176,9 +164,6 @@ export const AppShell = ({
               >
                 <Bell aria-hidden="true" className="size-4" />
               </Button>
-              <Badge className="text-label" variant="outline">
-                Demo
-              </Badge>
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
