@@ -16,10 +16,13 @@ export const AuthLayout = ({ children, title }: LayoutProps) => {
   return (
     <>
       <Head title={title} />
-      <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-brand-gradient px-4 py-16 text-brand-foreground">
-        <div
+      <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-brand-gradient px-4 pb-48 pt-16 text-brand-foreground md:py-16">
+        <img
+          alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-60 [background-image:radial-gradient(rgb(var(--brand-foreground)/0.14)_1px,transparent_1px)] [background-size:18px_18px]"
+          className="pointer-events-none absolute inset-0 size-full select-none object-contain object-bottom md:object-cover"
+          draggable={false}
+          src="/brand/login-scene.svg"
         />
         <LanguageSelector className="absolute right-4 top-4 text-brand-foreground hover:bg-brand-foreground/10 hover:text-brand-foreground sm:right-6 sm:top-6" />
         <main
@@ -47,7 +50,7 @@ export const AuthLayout = ({ children, title }: LayoutProps) => {
             <div>{children}</div>
           </section>
         </main>
-        <p className="relative mt-6 text-label text-brand-muted">
+        <p className="relative mt-6 hidden text-label text-brand-muted md:block">
           {t('common:bHMSPropertyManagement')}
         </p>
       </div>
