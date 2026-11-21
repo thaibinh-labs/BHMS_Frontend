@@ -351,7 +351,7 @@ export const TenantCreate = ({ propertyId }: { propertyId: string }) => {
   return (
     <PageShell
       title={t('tenants:createTenant')}
-      headingPresentation="compact"
+      headingPresentation="hidden"
       contentWidth="narrow"
       breadcrumbs={[
         { label: 'BHMS', href: '/app' },
