@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Copy, Eye, EyeOff, Link2Off, Pencil } from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, Link2Off, Pencil } from 'lucide-react';
 import * as React from 'react';
 
 import { StatusBadge } from '@/components/data-display';
@@ -10,11 +10,16 @@ import {
   backToListAction,
 } from '@/components/layouts';
 import { QueryState } from '@/components/states';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
+import { IconActionButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { notify } from '@/components/ui/notifications';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { formatDateTime } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
@@ -70,26 +75,25 @@ const Section = ({
 
 const CopyButton = ({ value, label }: { value: string; label: string }) => {
   const t = useTranslate();
+  const [copied, setCopied] = React.useState(false);
+  const timer = React.useRef<ReturnType<typeof setTimeout>>();
+
+  React.useEffect(() => () => clearTimeout(timer.current), []);
+
+  const name = t('tenants:copyValue', { v0: label.toLocaleLowerCase('vi-VN') });
 
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      className="shrink-0 text-muted-foreground hover:text-foreground"
-      aria-label={t('tenants:copyValue', {
-        v0: label.toLocaleLowerCase('vi-VN'),
-      })}
+    <IconActionButton
+      label={name}
+      tooltip={copied ? t('tenants:copiedValue', { v0: label }) : name}
       onClick={() =>
         void navigator.clipboard
           .writeText(value)
-          .then(() =>
-            notify({
-              type: 'success',
-              title: t('tenants:copiedValue', { v0: label }),
-              resource: 'tenants:copy',
-            }),
-          )
+          .then(() => {
+            setCopied(true);
+            clearTimeout(timer.current);
+            timer.current = setTimeout(() => setCopied(false), 2000);
+          })
           .catch(() =>
             notify({
               type: 'error',
@@ -99,8 +103,12 @@ const CopyButton = ({ value, label }: { value: string; label: string }) => {
           )
       }
     >
-      <Copy aria-hidden="true" className="size-4" />
-    </Button>
+      {copied ? (
+        <Check aria-hidden="true" className="size-4 text-success" />
+      ) : (
+        <Copy aria-hidden="true" className="size-4" />
+      )}
+    </IconActionButton>
   );
 };
 
@@ -211,7 +219,7 @@ export const TenantDetail = ({
       ]}
       actions={[
         backToListAction(tenantsHref(propertyId), t),
-        ...(tenant && canEdit
+        ...(tenant && context.can('tenant.manage')
           ? [
               {
                 id: 'edit',
@@ -221,6 +229,10 @@ export const TenantDetail = ({
                 icon: <Pencil aria-hidden="true" />,
                 priority: 'primary' as const,
                 to: tenantEditHref(propertyId, id),
+                // A shared profile is the Owner's to change; say why instead of hiding the action.
+                disabledReason: canEdit
+                  ? undefined
+                  : t('tenants:sharedProfileOnlyOwnerEdits'),
               },
             ]
           : []),
@@ -232,6 +244,7 @@ export const TenantDetail = ({
                 label: t('tenants:endLink'),
                 shortLabel: t('tenants:endLink'),
                 icon: <Link2Off aria-hidden="true" />,
+                tone: 'destructive' as const,
                 onSelect: () => setUnlinking(true),
               },
             ]
@@ -254,16 +267,6 @@ export const TenantDetail = ({
       />
       {tenant && (
         <div className="space-y-section">
-          {tenant.shared && (
-            <Alert variant="default">
-              <AlertTitle>{t('tenants:sharedProfileTitle')}</AlertTitle>
-              <AlertDescription>
-                {owner
-                  ? t('tenants:sharedProfileForOwner')
-                  : t('tenants:sharedProfileOnlyOwnerEdits')}
-              </AlertDescription>
-            </Alert>
-          )}
           <div className="flex min-w-0 items-center gap-4">
             <Avatar size="lg" aria-hidden="true">
               <AvatarFallback className="text-body">
@@ -273,10 +276,31 @@ export const TenantDetail = ({
             <EntitySummary
               name={tenant.fullName}
               status={
-                <StatusBadge
-                  label={tenantStatusLabel(tenant.status, t)}
-                  tone={tenantStatusTone(tenant.status)}
-                />
+                <>
+                  <StatusBadge
+                    label={tenantStatusLabel(tenant.status, t)}
+                    tone={tenantStatusTone(tenant.status)}
+                  />
+                  {tenant.shared && (
+                    <TooltipProvider delayDuration={250}>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button type="button" className="rounded-sm">
+                            <StatusBadge
+                              label={t('tenants:sharedProfileTitle')}
+                              tone="outline"
+                            />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          {owner
+                            ? t('tenants:sharedProfileForOwner')
+                            : t('tenants:sharedProfileOnlyOwnerEdits')}
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  )}
+                </>
               }
               metadata={t('tenants:createdOnValueAtValue', {
                 v0: date(tenant.createdAt, 'Asia/Ho_Chi_Minh'),
@@ -369,13 +393,9 @@ export const TenantDetail = ({
                                 ? document.number
                                 : `•••• ${document.number.slice(-4)}`}
                             </span>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="text-muted-foreground hover:text-foreground"
+                            <IconActionButton
                               aria-pressed={showNumber}
-                              aria-label={
+                              label={
                                 showNumber
                                   ? t('tenants:hideDocumentNumber')
                                   : t('tenants:showDocumentNumber')
@@ -387,7 +407,7 @@ export const TenantDetail = ({
                               ) : (
                                 <Eye aria-hidden="true" className="size-4" />
                               )}
-                            </Button>
+                            </IconActionButton>
                           </span>,
                         )}
                         {fact(

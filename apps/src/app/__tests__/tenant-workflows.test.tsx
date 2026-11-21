@@ -813,12 +813,13 @@ describe('linking', () => {
 
     const staff = await mount(detail, 'manager');
     expect(await screen.findByText('Hồ sơ dùng chung')).toBeInTheDocument();
+    // The action stays visible but blocked, with the reason on hand.
+    expect(
+      await screen.findByRole('link', { name: 'Sửa người thuê' }),
+    ).toHaveAttribute('aria-disabled', 'true');
     expect(
       screen.getByText(/chỉ Owner được sửa hồ sơ\. Hãy nhờ Owner/),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('link', { name: 'Sửa người thuê' }),
-    ).not.toBeInTheDocument();
     staff.router.navigate(`/app/tenants/${an}/edit?propertyId=${P}`);
     expect(
       await screen.findByText(/chỉ Owner được sửa hồ sơ\. Hãy nhờ Owner/),

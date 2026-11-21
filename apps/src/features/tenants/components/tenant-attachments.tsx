@@ -286,7 +286,7 @@ const Slot = ({
               {attachment && (
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="destructive"
                   size="sm"
                   disabled={busy || stale}
                   onClick={() => setRemoving(true)}
