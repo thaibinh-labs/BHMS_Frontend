@@ -112,7 +112,6 @@
   "linkNotEnded": "The link was not ended",
   "lastLinkCannotBeEnded": "The last active link of a tenant cannot be ended.",
   "sharedProfileTitle": "Shared profile",
-  "sharedProfileForOwner": "This tenant has been linked to several properties. Only the Owner can edit the profile.",
   "sharedProfileOnlyOwnerEdits": "This tenant has been linked to several properties, so only the Owner can edit the profile. Ask the Owner to make the change.",
   "attachmentsTitle": "Document files",
   "attachmentsHelp": "Up to two files: front and back. An image or a PDF, at most 5 MB each.",
@@ -141,5 +140,9 @@
   "identityFilesAreRemovedWithTheDocument": "Changing or removing the document also removes its files.",
   "noTenantsToLink": "No tenants to link",
   "everyTenantIsAlreadyLinkedHere": "Every tenant in the management scope is already linked to this property.",
-  "tenantsToLink": "Tenants available to link"
+  "tenantsToLink": "Tenants available to link",
+  "copy": "Copy",
+  "copied": "Copied",
+  "sharedProfileTooltip": "Used at several properties, only the Owner can edit.",
+  "sharedProfileOwnerOnly": "Only the Owner can edit a shared profile."
 }

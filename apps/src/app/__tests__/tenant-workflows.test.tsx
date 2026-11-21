@@ -837,7 +837,7 @@ describe('linking', () => {
       await screen.findByRole('link', { name: 'Sửa người thuê' }),
     ).toHaveAttribute('aria-disabled', 'true');
     expect(
-      screen.getByText(/chỉ Owner được sửa hồ sơ\. Hãy nhờ Owner/),
+      screen.getByText('Chỉ Owner được sửa hồ sơ dùng chung.'),
     ).toBeInTheDocument();
     staff.router.navigate(`/app/tenants/${an}/edit?propertyId=${P}`);
     expect(

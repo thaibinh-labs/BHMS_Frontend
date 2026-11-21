@@ -87,7 +87,7 @@ const CopyButton = ({ value, label }: { value: string; label: string }) => {
       label={name}
       // Sized to the text line, so a row with a copy button is no taller than one without.
       className="-my-0.5 size-7"
-      tooltip={copied ? t('tenants:copiedValue', { v0: label }) : name}
+      tooltip={copied ? t('tenants:copied') : t('tenants:copy')}
       onClick={() =>
         void navigator.clipboard
           .writeText(value)
@@ -229,7 +229,7 @@ export const TenantDetail = ({
                 // A shared profile is the Owner's to change; say why instead of hiding the action.
                 disabledReason: canEdit
                   ? undefined
-                  : t('tenants:sharedProfileOnlyOwnerEdits'),
+                  : t('tenants:sharedProfileOwnerOnly'),
               },
             ]
           : []),
@@ -290,9 +290,7 @@ export const TenantDetail = ({
                           </button>
                         </TooltipTrigger>
                         <TooltipContent>
-                          {owner
-                            ? t('tenants:sharedProfileForOwner')
-                            : t('tenants:sharedProfileOnlyOwnerEdits')}
+                          {t('tenants:sharedProfileTooltip')}
                         </TooltipContent>
                       </Tooltip>
                     </TooltipProvider>
@@ -397,6 +395,9 @@ export const TenantDetail = ({
                                 showNumber
                                   ? t('tenants:hideDocumentNumber')
                                   : t('tenants:showDocumentNumber')
+                              }
+                              tooltip={
+                                showNumber ? t('common:hide') : t('common:show')
                               }
                               onClick={() => setShowNumber((shown) => !shown)}
                             >
