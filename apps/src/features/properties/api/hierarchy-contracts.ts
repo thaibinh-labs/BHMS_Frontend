@@ -8,16 +8,12 @@ import {
   versionSchema,
 } from '@/lib/api-contracts';
 import { validationIssue } from '@/lib/i18n/validation-issue';
+import { hasNoControlCharacters } from '@/lib/validation-rules';
 
 import { propertySchema } from './property-contracts';
 
 const hasNoControls = (value: string | null) =>
-  value === null ||
-  Array.from(value).every((character) => {
-    const code = character.charCodeAt(0);
-
-    return code > 31 && (code < 127 || code > 159);
-  });
+  value === null || hasNoControlCharacters(value);
 
 const text = (max: number) =>
   z
@@ -102,7 +98,7 @@ export type Floor = z.output<typeof floorSchema>;
 export type { HierarchyListInput } from '@/lib/api-contracts';
 
 /** Response identity is part of the contract, not just its structural shape. */
-export const parseHierarchy = <Schema extends z.ZodTypeAny>(
+export const parseHierarchy = <Schema extends z.ZodType>(
   schema: Schema,
   response: unknown,
   expected: {
