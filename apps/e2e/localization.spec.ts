@@ -53,7 +53,9 @@ for (const width of [375, 1440]) {
       ).toHaveValue('Synthetic1!');
 
       // Phones have no header language button; focus returns to the account menu there.
+      // eslint-disable-next-line playwright/no-conditional-in-test
       if (width >= 640) {
+        // eslint-disable-next-line playwright/no-conditional-expect
         await expect(
           page.getByRole('button', { name: 'Language: EN', exact: true }),
         ).toBeFocused();
