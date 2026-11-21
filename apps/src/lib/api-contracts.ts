@@ -16,7 +16,7 @@ export const versionSchema = integerSchema.pipe(
   z.number().min(1).max(4294967295),
 );
 
-export const pageSchema = <T extends z.ZodTypeAny>(item: T) =>
+export const pageSchema = <T extends z.ZodType>(item: T) =>
   z.object({
     items: z.array(item),
     totalCount: integerSchema.pipe(z.number().min(0)),
@@ -27,7 +27,7 @@ export const pageSchema = <T extends z.ZodTypeAny>(item: T) =>
 export type ListInput = { search?: string; page?: number; pageSize?: number };
 export type HierarchyListInput = ListInput & { status?: 'active' | 'inactive' };
 
-export const parseContract = <Schema extends z.ZodTypeAny>(
+export const parseContract = <Schema extends z.ZodType>(
   schema: Schema,
   response: unknown,
   t: Translate = translate,

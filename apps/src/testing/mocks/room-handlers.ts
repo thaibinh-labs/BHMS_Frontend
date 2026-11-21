@@ -71,7 +71,7 @@ export const createRoomHandlers = (
       return fail(403, 'forbidden');
   };
 
-  const validate = <S extends z.ZodTypeAny>(
+  const validate = <S extends z.ZodType>(
     schema: S,
     input: unknown,
   ): z.output<S> => {

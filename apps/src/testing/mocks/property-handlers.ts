@@ -55,7 +55,7 @@ export const createPropertyHandlers = (
       return fail(403, 'forbidden');
   };
 
-  const validate = <Schema extends z.ZodTypeAny>(
+  const validate = <Schema extends z.ZodType>(
     schema: Schema,
     input: unknown,
   ): z.output<Schema> => {

@@ -41,7 +41,7 @@ const text = (max: number, multiline = false) =>
     .pipe(z.string().min(1).max(max));
 
 /** Optional strings: blank or whitespace becomes null, as the server does. */
-const optional = <S extends z.ZodTypeAny>(schema: S) =>
+const optional = <S extends z.ZodType>(schema: S) =>
   z.preprocess((value) => (blank(value) ? null : value), schema.nullable());
 
 const phone = text(50)
@@ -81,7 +81,7 @@ export const documentTypeSchema = z.enum(documentTypeValues);
 export const tenantStatusSchema = z.enum(tenantStatusValues);
 
 // Blank nested forms mean "not provided": the whole object becomes null.
-const optionalObject = <S extends z.ZodTypeAny>(schema: S) =>
+const optionalObject = <S extends z.ZodType>(schema: S) =>
   z.preprocess(
     (value) =>
       value === undefined ||
@@ -252,7 +252,7 @@ export const isEmptySearch = (input: TenantSearch) =>
   input.documentNumber === null;
 
 // Reads: an absent key means "not visible to you", null means "not provided".
-const visible = <S extends z.ZodTypeAny>(schema: S) =>
+const visible = <S extends z.ZodType>(schema: S) =>
   schema.nullable().optional();
 
 export const tenantSummarySchema = z.object({
@@ -330,7 +330,7 @@ export type TenantCreated = z.output<typeof tenantCreatedSchema>;
 export type TenantUpdated = TenantCreated;
 
 /** Parses a response and checks it belongs to the requested Property and Tenant. */
-export const parseTenant = <S extends z.ZodTypeAny>(
+export const parseTenant = <S extends z.ZodType>(
   schema: S,
   response: unknown,
   expected: { id?: string; propertyId?: string } = {},

@@ -21,8 +21,10 @@ export const hasNoControlCharacters = (
  * `z.email()` is stricter (it rejects `a@localhost` and IDN domains), so it would block
  * values the server accepts.
  */
+export const emailAddressPattern = /^[^\s@]+@[^\s@]+$/;
+
 export const isEmailAddress = (value: string) =>
-  /^[^\s@]+@[^\s@]+$/.test(value);
+  emailAddressPattern.test(value);
 
 /** Digits, spaces, `-`, `.`, `(`, `)` and a leading `+` only. */
 export const hasPhoneCharacters = (value: string) =>

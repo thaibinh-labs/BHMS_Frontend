@@ -78,7 +78,7 @@ export const localizedResolver = <Input extends FieldValues, Output>(
 /** Reword displayed client errors only. No submit, focus, reset, or server-error replacement. */
 export const useLocalizedFormErrors = <T extends FieldValues>(
   form: UseFormReturn<T>,
-  schema: z.ZodTypeAny,
+  schema: z.ZodType,
 ) => {
   const t = useTranslate();
 
