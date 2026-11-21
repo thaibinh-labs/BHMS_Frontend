@@ -126,7 +126,7 @@ export const LoginForm = () => {
                     />
                   </FormControl>
                 </span>
-                <FormMessage />
+                <FormMessage className="min-h-0" />
               </FormItem>
             )}
           />
