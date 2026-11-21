@@ -8,6 +8,9 @@ export const tenantsHref = (propertyId: string) =>
 export const tenantCreateHref = (propertyId: string) =>
   scoped('/app/tenants/new', propertyId);
 
+export const tenantLinkHref = (propertyId: string) =>
+  scoped('/app/tenants/link', propertyId);
+
 export const tenantDetailHref = (propertyId: string, tenantId: string) =>
   scoped(`/app/tenants/${tenantId}`, propertyId);
 

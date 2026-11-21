@@ -250,6 +250,11 @@ test('the scope search needs one criterion', () => {
     false,
   );
   expect(tenantScopeSearchSchema.safeParse({}).success).toBe(false);
+  expect(
+    tenantScopeSearchSchema.safeParse({
+      notLinkedToPropertyId: '10000000-0000-4000-8000-000000000001',
+    }).success,
+  ).toBe(true);
   expect(tenantScopeSearchSchema.safeParse({ phone: '0901' }).success).toBe(
     true,
   );

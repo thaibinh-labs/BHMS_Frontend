@@ -94,7 +94,6 @@
   "noLongerAllowedToEditTenants": "You are no longer allowed to edit tenants at this property. Reload the page to continue.",
   "enterASearchCriterion": "Enter a name, a phone number or a document number to search.",
   "linkExistingTenant": "Link an existing tenant",
-  "linkExistingTenantHelp": "Search every tenant in the management scope, then link one to this property. Only the Owner can do this.",
   "searchAllTenants": "Search tenants in the whole scope",
   "noTenantFoundInTheScope": "No tenant found.",
   "searchResults": "Search results",
@@ -139,5 +138,8 @@
   "addAnIdentityDocumentFirst": "Add an identity document before attaching files.",
   "removeFileTitle": "Remove this file?",
   "removeFileHelp": "The file is deleted from storage and cannot be restored.",
-  "identityFilesAreRemovedWithTheDocument": "Changing or removing the document also removes its files."
+  "identityFilesAreRemovedWithTheDocument": "Changing or removing the document also removes its files.",
+  "noTenantsToLink": "No tenants to link",
+  "everyTenantIsAlreadyLinkedHere": "Every tenant in the management scope is already linked to this property.",
+  "tenantsToLink": "Tenants available to link"
 }

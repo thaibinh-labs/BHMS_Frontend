@@ -20,6 +20,7 @@ import {
   tenantUpdatedSchema,
   type AttachmentSide,
   type TenantCreate,
+  type TenantScopeSearchInput,
   type TenantSearchInput,
   type TenantUpdateInput,
 } from './tenant-contracts';
@@ -75,7 +76,7 @@ export const tenantsApi = {
       { id, propertyId },
     ),
   /** Owner only: searches every Tenant of the scope to link an existing one. */
-  searchScope: async (input: TenantSearchInput, signal?: AbortSignal) =>
+  searchScope: async (input: TenantScopeSearchInput, signal?: AbortSignal) =>
     parseTenant(
       tenantPageSchema,
       await api.post<unknown>(

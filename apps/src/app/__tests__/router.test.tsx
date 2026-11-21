@@ -33,6 +33,7 @@ test('registers all P1 module entries from the route catalogue', () => {
             ? [
                 'tenants',
                 'tenants/new',
+                'tenants/link',
                 'tenants/:tenantId',
                 'tenants/:tenantId/edit',
               ]
@@ -138,6 +139,7 @@ test.each([
   ['/app/properties', 'list'],
   ['/app/tenants', 'list'],
   ['/app/tenants/new', 'form'],
+  ['/app/tenants/link', 'list'],
   ['/app/tenants/example', 'detail'],
   ['/app/contracts', 'state'],
   ['/app/meters', 'state'],

@@ -19,6 +19,13 @@ export const tenantKeys = {
       { ...own, resource: 'tenant-search', propertyId },
       input,
     ),
+  /** The Owner's list of Tenants not yet linked to this Property. */
+  linkable: (actor: QueryActor, propertyId: string, input: TenantSearchKey) =>
+    actorQueryKey(
+      actor,
+      { ...own, resource: 'tenant-linkable', propertyId },
+      input,
+    ),
   tenant: (actor: QueryActor, propertyId: string, tenantId: string) =>
     actorQueryKey(actor, { ...own, resource: 'tenant', propertyId, tenantId }),
   /** The version is part of the key, so a replaced file is fetched again. */

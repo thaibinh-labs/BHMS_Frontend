@@ -215,17 +215,23 @@ export const tenantSearchSchema = z.object({
   pageSize: z.number().int().min(1).max(100).default(20),
 });
 
-/** The Owner's whole-scope search needs one criterion, so it can't list every Tenant. */
-export const tenantScopeSearchSchema = tenantSearchSchema.refine(
-  (value) =>
-    value.fullName !== null ||
-    value.phone !== null ||
-    value.documentNumber !== null,
-  {
-    path: ['fullName'],
-    params: { validationKey: 'tenants:enterASearchCriterion' },
-  },
-);
+/**
+ * The Owner's whole-scope search needs one criterion, so it can't list every Tenant, unless it
+ * lists the Tenants not yet linked to one Property, which is how the Owner picks one to link.
+ */
+export const tenantScopeSearchSchema = tenantSearchSchema
+  .extend({ notLinkedToPropertyId: uuidSchema.optional() })
+  .refine(
+    (value) =>
+      value.notLinkedToPropertyId !== undefined ||
+      value.fullName !== null ||
+      value.phone !== null ||
+      value.documentNumber !== null,
+    {
+      path: ['fullName'],
+      params: { validationKey: 'tenants:enterASearchCriterion' },
+    },
+  );
 
 // Written out: preprocessed fields would otherwise infer as required `unknown`.
 export type TenantSearchInput = {
@@ -234,6 +240,9 @@ export type TenantSearchInput = {
   documentNumber?: string | null;
   page?: number;
   pageSize?: number;
+};
+export type TenantScopeSearchInput = TenantSearchInput & {
+  notLinkedToPropertyId?: string;
 };
 export type TenantSearch = z.output<typeof tenantSearchSchema>;
 

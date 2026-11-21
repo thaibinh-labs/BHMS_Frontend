@@ -94,7 +94,6 @@
   "noLongerAllowedToEditTenants": "Bạn không còn quyền sửa người thuê ở khu trọ này. Tải lại trang để tiếp tục.",
   "enterASearchCriterion": "Nhập tên, số điện thoại hoặc số giấy tờ để tìm.",
   "linkExistingTenant": "Liên kết người thuê có sẵn",
-  "linkExistingTenantHelp": "Tìm người thuê trong toàn bộ phạm vi quản lý rồi liên kết với khu trọ này. Chỉ Owner làm được.",
   "searchAllTenants": "Tìm người thuê trong toàn bộ phạm vi",
   "noTenantFoundInTheScope": "Không tìm thấy người thuê nào.",
   "searchResults": "Kết quả tìm kiếm",
@@ -139,5 +138,8 @@
   "addAnIdentityDocumentFirst": "Hãy thêm giấy tờ tùy thân trước khi đính kèm tệp.",
   "removeFileTitle": "Xóa tệp này?",
   "removeFileHelp": "Tệp sẽ bị xóa khỏi kho lưu trữ và không khôi phục được.",
-  "identityFilesAreRemovedWithTheDocument": "Đổi hoặc xóa giấy tờ sẽ xóa luôn các tệp đính kèm."
+  "identityFilesAreRemovedWithTheDocument": "Đổi hoặc xóa giấy tờ sẽ xóa luôn các tệp đính kèm.",
+  "noTenantsToLink": "Không có người thuê nào để liên kết",
+  "everyTenantIsAlreadyLinkedHere": "Mọi người thuê trong phạm vi quản lý đã được liên kết với khu trọ này.",
+  "tenantsToLink": "Người thuê có thể liên kết"
 }
