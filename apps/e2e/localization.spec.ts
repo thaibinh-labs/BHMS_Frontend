@@ -3,7 +3,16 @@ import { expect, smokeAt, test, type Page } from './mock-test';
 test.use({ trace: 'off', video: 'off', screenshot: 'off' });
 
 const chooseEnglish = async (page: Page) => {
-  await page.getByRole('button', { name: /^Ngôn ngữ/ }).click();
+  const header = page.getByRole('button', { name: /^Ngôn ngữ/ });
+
+  if (await header.isVisible()) {
+    await header.click();
+  } else {
+    // Phones keep the language inside the account menu.
+    await page.getByRole('button', { name: /^Tài khoản/ }).click();
+    await page.getByRole('menuitem', { name: /^Ngôn ngữ/ }).click();
+  }
+
   await page.getByRole('menuitemradio', { name: /English/ }).click();
 };
 
@@ -43,9 +52,14 @@ for (const width of [375, 1440]) {
       await expect(
         page.getByLabel('Initial password', { exact: true }),
       ).toHaveValue('Synthetic1!');
-      await expect(
-        page.getByRole('button', { name: 'Language: EN', exact: true }),
-      ).toBeFocused();
+
+      // Phones have no header language button; focus returns to the account menu there.
+      if (width >= 640) {
+        await expect(
+          page.getByRole('button', { name: 'Language: EN', exact: true }),
+        ).toBeFocused();
+      }
+
       await expect(page).toHaveTitle(/Account setup/);
       await expect
         .poll(() =>
