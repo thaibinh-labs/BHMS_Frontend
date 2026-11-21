@@ -809,6 +809,11 @@ describe('linking', () => {
     expect(rows.getByText('Trần Thị Đào')).toBeInTheDocument();
     expect(rows.queryByText('Nguyễn Văn An')).not.toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/app/tenants');
+    // The Tenant is no longer readable here, which must not read as a failed refresh.
+    expect(await screen.findByText('Đã lưu thay đổi.')).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Không thể xác thực lại dữ liệu/),
+    ).not.toBeInTheDocument();
   });
 
   test('the last active link cannot be ended', async () => {

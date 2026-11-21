@@ -9,6 +9,7 @@ import { createApiError, type ApiError } from '@/lib/api-error';
 import { useTranslate } from '@/lib/i18n/instance';
 import { useOperationFeedback } from '@/lib/operation-feedback';
 import { usePropertyContext } from '@/lib/property-context';
+import { queryDescriptor } from '@/lib/query-keys';
 import {
   invalidateQueriesAndWait,
   withQueryFeedbackOwner,
@@ -25,7 +26,12 @@ export type TenantWriteOutcome =
   | { done?: never; error: ApiError };
 
 /** What the caller must hold at the Property, re-checked before the write. */
-export type TenantWriteNeeds = { owner?: boolean; sensitive?: boolean };
+export type TenantWriteNeeds = {
+  owner?: boolean;
+  sensitive?: boolean;
+  /** The Tenant stops being readable here once saved, so its own read is not refreshed. */
+  leaving?: string;
+};
 
 /**
  * One write to a Tenant at one Property: authority is re-checked first, a committed write
@@ -40,6 +46,7 @@ export const useTenantWrite = (propertyId: string, resource: string) => {
   const client = useQueryClient();
 
   const running = useRef(false);
+  const leaving = useRef<string>();
   const [phase, setPhase] = useState<Phase>('idle');
   const [error, setError] = useState<ApiError>();
 
@@ -49,7 +56,14 @@ export const useTenantWrite = (propertyId: string, resource: string) => {
     resource,
     refresh: () =>
       withQueryFeedbackOwner(client, ownsQuery, () =>
-        invalidateQueriesAndWait(client, ownsQuery),
+        // A Tenant that left the Property would answer 404, which reads as a failed refresh.
+        invalidateQueriesAndWait(
+          client,
+          (query) =>
+            ownsQuery(query) &&
+            (!leaving.current ||
+              queryDescriptor(query)?.tenantId !== leaving.current),
+        ),
       ),
   });
 
@@ -79,6 +93,7 @@ export const useTenantWrite = (propertyId: string, resource: string) => {
   ): Promise<TenantWriteOutcome | undefined> => {
     if (running.current || phase === 'forbidden' || phase === 'saved') return;
     running.current = true;
+    leaving.current = needs.leaving;
     setPhase('submitting');
     setError(undefined);
 
