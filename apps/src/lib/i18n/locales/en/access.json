@@ -24,7 +24,6 @@
   "viewRoleValue": "View role {{v0}}",
   "noMatchingRoles": "No matching roles",
   "tryADifferentKeywordOrStatus": "Try a different keyword or status.",
-  "currentScope": "Current scope",
   "couldNotLoadRoles": "Could not load roles.",
   "fromRoleValueExtraValueEffectiveValue": "From role: {{v0}} · Extra: {{v1}} · Effective: {{v2}}",
   "selectAValidRoleToViewPermissions": "Select a valid role to view permissions",

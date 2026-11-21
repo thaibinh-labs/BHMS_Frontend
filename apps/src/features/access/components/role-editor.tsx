@@ -278,7 +278,6 @@ export const RoleEditor = () => {
           : role?.name ?? t('access:roleInformation')
       }
       back
-      showScope={false}
       actions={
         role &&
         !query.isError &&

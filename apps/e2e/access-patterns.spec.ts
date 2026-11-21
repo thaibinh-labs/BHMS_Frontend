@@ -394,9 +394,6 @@ for (const width of [320, 1280]) {
     await page.getByText(/^Quyền bổ sung \(\d+\)$/).click();
     await expect(grant(page)).toBeEnabled();
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-    await expect(
-      page.getByLabel('Phạm vi hiện tại', { exact: true }),
-    ).toContainText('An Bình');
     const scope = page.getByRole('combobox', { name: /Phạm vi khu trọ:/ });
     const label = scope.locator(':scope > span');
     expect(

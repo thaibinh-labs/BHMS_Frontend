@@ -24,7 +24,6 @@
   "viewRoleValue": "Xem vai trò {{v0}}",
   "noMatchingRoles": "Không có vai trò phù hợp",
   "tryADifferentKeywordOrStatus": "Thử từ khóa hoặc trạng thái khác.",
-  "currentScope": "Phạm vi hiện tại",
   "couldNotLoadRoles": "Không thể tải vai trò.",
   "fromRoleValueExtraValueEffectiveValue": "Từ vai trò: {{v0}} · Bổ sung: {{v1}} · Hiệu lực: {{v2}}",
   "selectAValidRoleToViewPermissions": "Chọn vai trò hợp lệ để xem quyền",
