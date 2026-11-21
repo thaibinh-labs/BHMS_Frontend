@@ -21,12 +21,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown';
 import { Input } from '@/components/ui/input';
@@ -204,42 +199,20 @@ export const AppShell = ({
                   {actor?.displayName ?? t('app:notSignedIn')}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger className="min-h-12 px-3 sm:hidden">
-                    <span>{t('common:language')}</span>
-                    <span
-                      className="ml-auto text-muted-foreground"
-                      lang={language}
-                    >
-                      {language === 'vi' ? 'Tiếng Việt' : 'English'}
-                    </span>
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent>
-                    <DropdownMenuRadioGroup
-                      aria-label={t('common:language')}
-                      value={language}
-                      onValueChange={(next) => {
-                        const selected = normalizeLanguage(next);
-                        if (selected) void selectLanguage(selected, i18n);
-                      }}
-                    >
-                      <DropdownMenuRadioItem
-                        className="min-h-12"
-                        lang="vi"
-                        value="vi"
-                      >
-                        Tiếng Việt
-                      </DropdownMenuRadioItem>
-                      <DropdownMenuRadioItem
-                        className="min-h-12"
-                        lang="en"
-                        value="en"
-                      >
-                        English
-                      </DropdownMenuRadioItem>
-                    </DropdownMenuRadioGroup>
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
+                <DropdownMenuItem
+                  className="min-h-12 px-3 sm:hidden"
+                  onSelect={() =>
+                    void selectLanguage(language === 'vi' ? 'en' : 'vi', i18n)
+                  }
+                >
+                  <span>{t('common:language')}</span>
+                  <span
+                    className="ml-auto text-muted-foreground"
+                    lang={language}
+                  >
+                    {language === 'vi' ? 'Tiếng Việt' : 'English'}
+                  </span>
+                </DropdownMenuItem>
                 {actor?.isActive && onChangePassword && (
                   <DropdownMenuItem
                     className="min-h-12 px-3"

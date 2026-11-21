@@ -7,13 +7,12 @@ const chooseEnglish = async (page: Page) => {
 
   if (await header.isVisible()) {
     await header.click();
+    await page.getByRole('menuitemradio', { name: /English/ }).click();
   } else {
-    // Phones keep the language inside the account menu.
+    // Phones keep one row in the account menu that switches the language.
     await page.getByRole('button', { name: /^Tài khoản/ }).click();
     await page.getByRole('menuitem', { name: /^Ngôn ngữ/ }).click();
   }
-
-  await page.getByRole('menuitemradio', { name: /English/ }).click();
 };
 
 const signIn = async (page: Page, path: string) => {
