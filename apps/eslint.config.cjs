@@ -82,6 +82,11 @@ module.exports = defineConfig([
           message:
             "Don't join translated text with +. Put the value in the message: t('ns:key', { v0 }) or <Trans>.",
         },
+        // Deprecated in Zod 4.
+        {
+          selector: 'Identifier[name=/^(ZodTypeAny|ZodSchema)$/]',
+          message: 'ZodTypeAny and ZodSchema are deprecated. Use z.ZodType.',
+        },
       ],
     },
   },
