@@ -7,6 +7,7 @@ import {
   Search,
 } from 'lucide-react';
 import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
 import { MobileNav } from '@/app/shell/mobile-nav';
@@ -20,13 +21,16 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown';
 import { Input } from '@/components/ui/input';
 import { notify } from '@/components/ui/notifications';
 import { paths } from '@/config/paths';
-import { useTranslate } from '@/lib/i18n/instance';
+import { selectLanguage, useTranslate } from '@/lib/i18n/instance';
+import { normalizeLanguage } from '@/lib/i18n/language';
 import { useSession } from '@/lib/session/session-provider';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 import { cn } from '@/utils/cn';
@@ -43,6 +47,8 @@ export const AppShell = ({
   accountTriggerRef?: React.Ref<HTMLButtonElement>;
 }) => {
   const t = useTranslate();
+  const { i18n } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'vi';
   const { actor, signOut } = useSession();
   const guard = useOptionalUnsavedChanges();
   const navigate = useNavigate();
@@ -152,7 +158,7 @@ export const AppShell = ({
             </Button>
           )}
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
-            <LanguageSelector compact />
+            <LanguageSelector compact className="hidden sm:inline-flex" />
             <div className="hidden items-center gap-1 sm:flex">
               <Button
                 aria-label={t('app:notificationsDemoUnavailable')}
@@ -195,6 +201,32 @@ export const AppShell = ({
                   {actor?.displayName ?? t('app:notSignedIn')}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                <DropdownMenuRadioGroup
+                  aria-label={t('common:language')}
+                  className="sm:hidden"
+                  value={language}
+                  onValueChange={(next) => {
+                    const selected = normalizeLanguage(next);
+                    if (selected) void selectLanguage(selected, i18n);
+                  }}
+                >
+                  <DropdownMenuLabel>{t('common:language')}</DropdownMenuLabel>
+                  <DropdownMenuRadioItem
+                    className="min-h-12 px-3"
+                    lang="vi"
+                    value="vi"
+                  >
+                    Tiếng Việt
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem
+                    className="min-h-12 px-3"
+                    lang="en"
+                    value="en"
+                  >
+                    English
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuSeparator />
+                </DropdownMenuRadioGroup>
                 {actor?.isActive && onChangePassword && (
                   <DropdownMenuItem
                     className="min-h-12 px-3"
