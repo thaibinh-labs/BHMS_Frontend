@@ -30,6 +30,12 @@ export const contractKeys = {
       propertyId,
       contractId,
     }),
+  deposits: (actor: QueryActor, propertyId: string, input: DepositSearchKey) =>
+    actorQueryKey(
+      actor,
+      { ...own, resource: 'deposit-search', propertyId },
+      input,
+    ),
   /** Room names are not personal data, so the typed code may sit in the key. */
   roomOptions: (actor: QueryActor, propertyId: string, search: string) =>
     actorQueryKey(
@@ -38,6 +44,9 @@ export const contractKeys = {
       { search },
     ),
 };
+
+/** Deposit filters are not personal data, so the criteria sit in the key. */
+export type DepositSearchKey = { criteria: string; page: number };
 
 /** Current-revision Contract reads at one Property. */
 export const contractRefreshPolicy = (actor: QueryActor, propertyId: string) =>

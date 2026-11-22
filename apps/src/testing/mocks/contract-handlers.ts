@@ -4,6 +4,9 @@ import { z } from 'zod';
 import {
   contractCreateSchema,
   contractParticipantsSchema,
+  depositRecordSchema,
+  depositSearchSchema,
+  depositVoidSchema,
   contractSearchSchema,
   contractUpdateSchema,
   missingTermValues,
@@ -33,6 +36,19 @@ type StoredContract = ContractCreate & {
   holderTenantId: string;
   coTenantIds?: string[];
   occupants?: { tenantId: string; plannedStartDate: string }[];
+  deposits?: StoredDeposit[];
+};
+
+export type StoredDeposit = {
+  id: string;
+  amount: number;
+  collectedOn: string;
+  method: 'cash' | 'bank_transfer';
+  reference: string | null;
+  status: 'collected' | 'held' | 'voided';
+  voidReason: string | null;
+  voidedAt: string | null;
+  recordedAt: string;
 };
 
 export let mockContracts: StoredContract[] = [];
@@ -152,6 +168,9 @@ export const createContractHandlers = (
     return room;
   };
 
+  const standing = (contract: StoredContract) =>
+    contract.deposits?.find((deposit) => deposit.status !== 'voided');
+
   const missing = (contract: StoredContract) =>
     missingTermValues.filter(
       (term) =>
@@ -212,8 +231,8 @@ export const createContractHandlers = (
         textTerms: contract.textTerms,
         note: contract.note,
       },
-      termsLocked: false,
-      deposits: [],
+      termsLocked: standing(contract) !== undefined,
+      deposits: contract.deposits ?? [],
       attachments: [],
       missingTerms: missing(contract),
       primaryHolderPhone: holder?.phone ?? null,
@@ -393,6 +412,22 @@ export const createContractHandlers = (
           if (contract.status !== 'draft')
             return fail(409, 'lifecycle_conflict');
           roomOf(propertyId, input.roomId);
+
+          if (standing(contract)) {
+            const locked = [
+              input.roomId !== contract.roomId && 'RoomId',
+              input.rentAmount !== contract.rentAmount && 'RentAmount',
+              input.agreedDepositAmount !== contract.agreedDepositAmount &&
+                'AgreedDepositAmount',
+            ].filter((name): name is string => Boolean(name));
+            if (locked.length)
+              return fail(
+                400,
+                'validation_failed',
+                Object.fromEntries(locked.map((name) => [name, ['Locked.']])),
+              );
+          }
+
           const { version, ...terms } = input;
           void version;
           Object.assign(contract, terms, { version: contract.version + 1 });
@@ -413,6 +448,10 @@ export const createContractHandlers = (
             return fail(409, 'concurrency_conflict');
           if (contract.status !== 'draft')
             return fail(409, 'lifecycle_conflict');
+          if (standing(contract))
+            return fail(400, 'validation_failed', {
+              Participants: ['Locked by a deposit.'],
+            });
           const everyone = [
             input.primaryContractHolderTenantId,
             ...input.coTenantIds,
@@ -446,6 +485,145 @@ export const createContractHandlers = (
           contract.version += 1;
 
           return updated(contract);
+        }),
+    ),
+    http.post(
+      `*${apiRoutes.contracts.deposits(':propertyId', ':contractId')}`,
+      ({ request, params }) =>
+        execute(async () => {
+          const propertyId = String(params.propertyId);
+          const text = await request.text();
+          authorize(request, propertyId, 'deposit.record');
+          const key = request.headers.get('Idempotency-Key');
+          if (!key) return fail(400, 'validation_failed');
+          const replay = receipts.get(key);
+
+          if (replay) {
+            if (replay.body !== text)
+              return fail(409, 'idempotency_key_conflict');
+
+            return HttpResponse.json(replay.response, { status: 201 });
+          }
+
+          const contract = find(propertyId, String(params.contractId));
+          if (
+            contract.status !== 'draft' &&
+            contract.status !== 'pending_signature'
+          )
+            return fail(409, 'lifecycle_conflict');
+          const input = validate(depositRecordSchema, JSON.parse(text));
+          if (!contract.agreedDepositAmount)
+            return fail(409, 'lifecycle_conflict');
+          if (input.amount !== contract.agreedDepositAmount)
+            return fail(400, 'validation_failed', {
+              Amount: ['The amount must equal the agreed deposit.'],
+            });
+          if (standing(contract)) return fail(409, 'duplicate_resource');
+          const deposit: StoredDeposit = {
+            id: crypto.randomUUID(),
+            amount: input.amount,
+            collectedOn: input.collectedOn,
+            method: input.method,
+            reference: input.reference,
+            status: 'collected',
+            voidReason: null,
+            voidedAt: null,
+            recordedAt: new Date().toISOString(),
+          };
+          contract.deposits = [...(contract.deposits ?? []), deposit];
+          const response = {
+            id: deposit.id,
+            contractId: contract.id,
+            status: deposit.status,
+          };
+          receipts.set(key, { body: text, response });
+
+          return HttpResponse.json(response, { status: 201 });
+        }),
+    ),
+    http.post(
+      `*${apiRoutes.contracts.voidDeposit(':propertyId', ':contractId', ':depositId')}`,
+      ({ request, params }) =>
+        execute(async () => {
+          const propertyId = String(params.propertyId);
+          const body = await request.json();
+          authorize(request, propertyId, 'deposit.record');
+          const input = validate(depositVoidSchema, body);
+          const contract = find(propertyId, String(params.contractId));
+          const deposit = contract.deposits?.find(
+            (candidate) => candidate.id === String(params.depositId),
+          );
+          if (!deposit) return fail(404, 'resource_not_found');
+          if (
+            (contract.status !== 'draft' &&
+              contract.status !== 'pending_signature') ||
+            deposit.status !== 'collected'
+          )
+            return fail(409, 'lifecycle_conflict');
+          deposit.status = 'voided';
+          deposit.voidReason = input.reason;
+          deposit.voidedAt = new Date().toISOString();
+
+          return updated(contract);
+        }),
+    ),
+    http.post(
+      `*${apiRoutes.deposits.search(':propertyId')}`,
+      ({ request, params }) =>
+        execute(async () => {
+          const propertyId = String(params.propertyId);
+          authorize(request, propertyId, 'contract.read');
+          const input = validate(
+            depositSearchSchema,
+            await request.json().catch(() => ({})),
+          );
+          const rows = mockContracts
+            .filter((contract) => contract.propertyId === propertyId)
+            .flatMap((contract) =>
+              (contract.deposits ?? []).map((deposit) => ({
+                contract,
+                deposit,
+              })),
+            )
+            .filter(
+              ({ contract, deposit }) =>
+                (!input.contractId || contract.id === input.contractId) &&
+                (!input.roomId || contract.roomId === input.roomId) &&
+                (!input.status || deposit.status === input.status) &&
+                (!input.method || deposit.method === input.method) &&
+                (!input.collectedFrom ||
+                  deposit.collectedOn >= input.collectedFrom) &&
+                (!input.collectedTo ||
+                  deposit.collectedOn <= input.collectedTo),
+            )
+            .sort((a, b) =>
+              b.deposit.collectedOn.localeCompare(a.deposit.collectedOn),
+            );
+          const start = (input.page - 1) * input.pageSize;
+
+          return {
+            items: rows
+              .slice(start, start + input.pageSize)
+              .map(({ contract, deposit }) => ({
+                id: deposit.id,
+                contractId: contract.id,
+                contractCode: contract.code,
+                roomId: contract.roomId,
+                roomCode:
+                  mockRooms.find((room) => room.id === contract.roomId)?.code ??
+                  '',
+                amount: deposit.amount,
+                collectedOn: deposit.collectedOn,
+                method: deposit.method,
+                reference: deposit.reference,
+                status: deposit.status,
+                voidReason: deposit.voidReason,
+                recordedAt: deposit.recordedAt,
+              })),
+            totalCount: rows.length,
+            page: input.page,
+            pageSize: input.pageSize,
+          };
         }),
     ),
     ...(['submit', 'revise'] as const).map((action) =>

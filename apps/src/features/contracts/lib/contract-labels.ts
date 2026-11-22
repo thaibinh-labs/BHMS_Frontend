@@ -87,3 +87,34 @@ export const occupantStatusLabel = (status: string, t: Translate) => {
       return status;
   }
 };
+
+export const depositStatusLabel = (status: string, t: Translate) => {
+  switch (status) {
+    case 'collected':
+      return t('contracts:depositCollected');
+    case 'held':
+      return t('contracts:depositHeld');
+    case 'voided':
+      return t('contracts:depositVoided');
+    default:
+      return status;
+  }
+};
+
+export const depositStatusTone = (status: string): StatusTone =>
+  status === 'held'
+    ? 'success'
+    : status === 'collected'
+      ? 'information'
+      : 'secondary';
+
+export const depositMethodLabel = (method: string, t: Translate) => {
+  switch (method) {
+    case 'cash':
+      return t('contracts:methodCash');
+    case 'bank_transfer':
+      return t('contracts:methodBankTransfer');
+    default:
+      return method;
+  }
+};

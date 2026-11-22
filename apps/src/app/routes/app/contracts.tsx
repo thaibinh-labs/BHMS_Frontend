@@ -1,11 +1,15 @@
-import { useMatch, useParams } from 'react-router';
+import { useMatch, useParams, useSearchParams } from 'react-router';
 
 import { PageShell, backToListAction } from '@/components/layouts';
 import { EmptyState } from '@/components/states';
 import { ContractCreate } from '@/features/contracts/components/contract-create';
 import { ContractDetail } from '@/features/contracts/components/contract-detail';
 import { ContractList } from '@/features/contracts/components/contract-list';
-import { contractsHref } from '@/features/contracts/lib/contract-links';
+import { DepositList } from '@/features/contracts/components/deposit-list';
+import {
+  contractsHref,
+  contractsView,
+} from '@/features/contracts/lib/contract-links';
 import { uuidSchema } from '@/lib/api-contracts';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
@@ -13,7 +17,8 @@ import { usePropertyContext } from '@/lib/property-context';
 /** CatalogGuard has already checked the session, the context and `contract.read`. */
 const ContractsRoute = () => {
   const t = useTranslate();
-  const { selection } = usePropertyContext();
+  const { selection, can } = usePropertyContext();
+  const [params] = useSearchParams();
   const { contractId } = useParams();
   const create = useMatch('/app/contracts/new');
 
@@ -64,6 +69,8 @@ const ContractsRoute = () => {
       propertyId={propertyId}
       id={contractId}
     />
+  ) : contractsView(params.get('view'), can) === 'deposits' ? (
+    <DepositList key={propertyId} propertyId={propertyId} />
   ) : (
     <ContractList key={propertyId} propertyId={propertyId} />
   );

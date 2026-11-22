@@ -1,3 +1,5 @@
+import type { CapabilityKey } from '@/lib/capabilities';
+
 /** Contract pages live under the selected Property; the Property travels in the query string. */
 const scoped = (
   path: string,
@@ -16,3 +18,28 @@ export const contractDetailHref = (
   contractId: string,
   tab?: string,
 ) => scoped(`/app/contracts/${contractId}`, propertyId, tab ? { tab } : {});
+
+export const depositsHref = (propertyId: string, contractId?: string) =>
+  scoped(
+    '/app/contracts',
+    propertyId,
+    contractId ? { view: 'deposits', contractId } : { view: 'deposits' },
+  );
+
+export type ContractsView = 'contracts' | 'deposits';
+
+/** A Cashier records deposits without managing Contracts, so the module opens on the deposits. */
+export const contractsView = (
+  requested: string | null,
+  can: (capability: CapabilityKey) => boolean,
+): ContractsView =>
+  requested === 'deposits'
+    ? 'deposits'
+    : requested === 'contracts'
+      ? 'contracts'
+      : can('deposit.record') && !can('contract.manage')
+        ? 'deposits'
+        : 'contracts';
+
+export const contractsTabHref = (propertyId: string) =>
+  scoped('/app/contracts', propertyId, { view: 'contracts' });

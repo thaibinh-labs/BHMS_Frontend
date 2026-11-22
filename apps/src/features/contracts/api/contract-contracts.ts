@@ -7,7 +7,7 @@ import {
   uuidSchema,
   versionSchema,
 } from '@/lib/api-contracts';
-import { isCalendarDate } from '@/lib/business-date';
+import { businessToday, isCalendarDate } from '@/lib/business-date';
 import { validationIssue } from '@/lib/i18n/validation-issue';
 import { hasNoControlCharacters } from '@/lib/validation-rules';
 
@@ -34,6 +34,11 @@ export const missingTermValues = [
   'ChargeStartBasis',
   'AgreedDepositAmount',
 ] as const;
+
+export const depositStatusValues = ['collected', 'held', 'voided'] as const;
+export const depositMethodValues = ['cash', 'bank_transfer'] as const;
+export const depositStatusSchema = z.enum(depositStatusValues);
+export const depositMethodSchema = z.enum(depositMethodValues);
 
 export const contractStatusSchema = z.enum(contractStatusValues);
 export const chargeStartBasisSchema = z.enum(chargeStartBasisValues);
@@ -123,6 +128,11 @@ const billingDay = z.preprocess(
     ),
 );
 
+const pastOrToday = date.refine(
+  (value) => value <= businessToday(),
+  validationIssue('contracts:dateCannotBeInTheFuture'),
+);
+
 const termFields = {
   roomId: uuidSchema,
   startDate: date,
@@ -176,6 +186,66 @@ export const contractParticipantsSchema = z.object({
   ),
   version: versionSchema,
 });
+/**
+ * The amount must equal the agreed deposit exactly, which the screen fills in; a bank
+ * transfer needs the transaction reference. The server checks both again.
+ */
+export const depositRecordSchema = z
+  .object({
+    amount: moneyInput,
+    collectedOn: pastOrToday,
+    method: depositMethodSchema,
+    reference: optional(text(200)),
+  })
+  .refine((value) => value.method !== 'bank_transfer' || value.reference, {
+    path: ['reference'],
+    params: { validationKey: 'contracts:aBankTransferNeedsAReference' },
+  });
+export type DepositRecordInput = z.input<typeof depositRecordSchema>;
+export type DepositRecord = z.output<typeof depositRecordSchema>;
+
+export const depositVoidSchema = z.object({ reason: text(500) });
+
+export const depositSearchSchema = z
+  .object({
+    contractId: optional(uuidSchema),
+    roomId: optional(uuidSchema),
+    status: optional(depositStatusSchema),
+    method: optional(depositMethodSchema),
+    collectedFrom: optional(date),
+    collectedTo: optional(date),
+    page: z.number().int().min(1).default(1),
+    pageSize: z.number().int().min(1).max(100).default(20),
+  })
+  .refine(
+    (value) =>
+      !value.collectedFrom ||
+      !value.collectedTo ||
+      value.collectedTo >= value.collectedFrom,
+    {
+      path: ['collectedTo'],
+      params: { validationKey: 'contracts:endDateBeforeStartDate' },
+    },
+  );
+export type DepositSearchInput = {
+  contractId?: string | null;
+  roomId?: string | null;
+  status?: (typeof depositStatusValues)[number] | null;
+  method?: (typeof depositMethodValues)[number] | null;
+  collectedFrom?: string | null;
+  collectedTo?: string | null;
+  page?: number;
+  pageSize?: number;
+};
+export type DepositSearch = z.output<typeof depositSearchSchema>;
+export const isEmptyDepositSearch = (input: DepositSearch) =>
+  input.contractId === null &&
+  input.roomId === null &&
+  input.status === null &&
+  input.method === null &&
+  input.collectedFrom === null &&
+  input.collectedTo === null;
+
 export type ContractParticipantsInput = z.input<
   typeof contractParticipantsSchema
 >;
@@ -260,6 +330,28 @@ export const contractSummarySchema = z.object({
   holderPhone: z.string().nullable(),
   version: versionSchema,
 });
+
+export const depositSummarySchema = z.object({
+  id: uuidSchema,
+  contractId: uuidSchema,
+  contractCode: z.string(),
+  roomId: uuidSchema,
+  roomCode: z.string(),
+  amount: money,
+  collectedOn: dateOnly,
+  method: z.string(),
+  reference: z.string().nullable(),
+  status: z.string(),
+  voidReason: z.string().nullable(),
+  recordedAt: instant,
+});
+export const depositPageSchema = pageSchema(depositSummarySchema);
+export const depositRecordedSchema = z.object({
+  id: uuidSchema,
+  contractId: uuidSchema,
+  status: z.string(),
+});
+export type DepositSummary = z.output<typeof depositSummarySchema>;
 
 export const contractPageSchema = pageSchema(contractSummarySchema);
 
@@ -362,6 +454,7 @@ export const contractUpdatedSchema = z.object({
   version: versionSchema,
 });
 
+export type ContractDeposit = z.output<typeof depositSchema>;
 export type ContractSummary = z.output<typeof contractSummarySchema>;
 export type ContractPage = z.output<typeof contractPageSchema>;
 export type Contract = z.output<typeof contractSchema>;
@@ -375,7 +468,7 @@ export type ChargeStartBasis = z.output<typeof chargeStartBasisSchema>;
 export const parseContractResponse = <S extends z.ZodTypeAny>(
   schema: S,
   response: unknown,
-  expected: { id?: string; propertyId?: string } = {},
+  expected: Record<string, string | undefined> = {},
 ): z.output<S> =>
   parseContract(
     schema.refine((value) =>

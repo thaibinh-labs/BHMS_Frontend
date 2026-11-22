@@ -3,6 +3,8 @@ import { expect, test } from 'vitest';
 import {
   contractCreateSchema,
   contractParticipantsSchema,
+  depositRecordSchema,
+  depositVoidSchema,
   contractPageSchema,
   contractSchema,
   contractSearchSchema,
@@ -271,4 +273,48 @@ test('participants default an occupant start to null and need every member and t
     contractParticipantsSchema.safeParse({ ...body, version: undefined })
       .success,
   ).toBe(false);
+});
+
+test('a deposit needs a date that is not in the future, and a reference for a bank transfer', () => {
+  const cash = {
+    amount: '3.000.000',
+    collectedOn: '2026-11-20',
+    method: 'cash',
+    reference: '',
+  };
+
+  expect(depositRecordSchema.parse(cash)).toEqual({
+    amount: 3000000,
+    collectedOn: '2026-11-20',
+    method: 'cash',
+    reference: null,
+  });
+  expect(
+    depositRecordSchema.safeParse({ ...cash, collectedOn: '2999-01-01' })
+      .success,
+  ).toBe(false);
+  expect(
+    depositRecordSchema.safeParse({ ...cash, method: 'bank_transfer' }).success,
+  ).toBe(false);
+  expect(
+    depositRecordSchema.safeParse({
+      ...cash,
+      method: 'bank_transfer',
+      reference: 'FT123',
+    }).success,
+  ).toBe(true);
+  expect(
+    depositRecordSchema.safeParse({ ...cash, method: 'card' }).success,
+  ).toBe(false);
+});
+
+test('a void reason is one required line of at most 500 characters', () => {
+  expect(depositVoidSchema.safeParse({ reason: '  ' }).success).toBe(false);
+  expect(depositVoidSchema.safeParse({ reason: 'a\nb' }).success).toBe(false);
+  expect(depositVoidSchema.safeParse({ reason: 'x'.repeat(501) }).success).toBe(
+    false,
+  );
+  expect(depositVoidSchema.parse({ reason: ' Ghi sai ' }).reason).toBe(
+    'Ghi sai',
+  );
 });

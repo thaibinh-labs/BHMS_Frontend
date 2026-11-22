@@ -42,6 +42,7 @@ import {
 } from '../lib/contract-labels';
 import { contractCreateHref, contractDetailHref } from '../lib/contract-links';
 
+import { ContractsViewTabs } from './contracts-view-tabs';
 import { RoomPicker } from './room-picker';
 
 const pageSize = 20;
@@ -259,6 +260,7 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
           : []
       }
     >
+      <ContractsViewTabs propertyId={propertyId} view="contracts" />
       <PageContent
         toolbar={
           <form

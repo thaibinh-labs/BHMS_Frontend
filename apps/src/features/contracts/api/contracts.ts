@@ -13,11 +13,18 @@ import {
   contractUpdateSchema,
   contractUpdatedSchema,
   contractVersionSchema,
+  depositPageSchema,
+  depositRecordSchema,
+  depositRecordedSchema,
+  depositSearchSchema,
+  depositVoidSchema,
   parseContractResponse,
   type ContractCreate,
   type ContractParticipantsInput,
   type ContractSearchInput,
   type ContractUpdateInput,
+  type DepositRecordInput,
+  type DepositSearchInput,
 } from './contract-contracts';
 
 export const contractsApi = {
@@ -88,6 +95,56 @@ export const contractsApi = {
         { lossless: true },
       ),
       { id, propertyId },
+    ),
+  /** The same body after an unknown outcome resends the same Idempotency-Key. */
+  recordDeposit: async (
+    propertyId: string,
+    id: string,
+    input: DepositRecordInput,
+  ) =>
+    parseContractResponse(
+      depositRecordedSchema,
+      await sendCreate(
+        apiRoutes.contracts.deposits(
+          uuidSchema.parse(propertyId),
+          uuidSchema.parse(id),
+        ),
+        depositRecordSchema.parse(input),
+        { lossless: true },
+      ),
+      { contractId: id },
+    ),
+  voidDeposit: async (
+    propertyId: string,
+    id: string,
+    depositId: string,
+    input: { reason: string },
+  ) =>
+    parseContractResponse(
+      contractUpdatedSchema,
+      await api.post<unknown>(
+        apiRoutes.contracts.voidDeposit(
+          uuidSchema.parse(propertyId),
+          uuidSchema.parse(id),
+          uuidSchema.parse(depositId),
+        ),
+        depositVoidSchema.parse(input),
+        { lossless: true },
+      ),
+      { id, propertyId },
+    ),
+  searchDeposits: async (
+    propertyId: string,
+    input: DepositSearchInput,
+    signal?: AbortSignal,
+  ) =>
+    parseContractResponse(
+      depositPageSchema,
+      await api.post<unknown>(
+        apiRoutes.deposits.search(uuidSchema.parse(propertyId)),
+        depositSearchSchema.parse(input),
+        { signal, lossless: true },
+      ),
     ),
   submit: async (propertyId: string, id: string, version: number) =>
     parseContractResponse(
