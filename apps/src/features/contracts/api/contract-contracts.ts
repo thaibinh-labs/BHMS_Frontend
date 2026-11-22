@@ -8,6 +8,7 @@ import {
   versionSchema,
 } from '@/lib/api-contracts';
 import { businessToday, isCalendarDate } from '@/lib/business-date';
+import { checkFile, type FileRules } from '@/lib/files/file-rules';
 import { validationIssue } from '@/lib/i18n/validation-issue';
 import { hasNoControlCharacters } from '@/lib/validation-rules';
 
@@ -246,6 +247,28 @@ export const isEmptyDepositSearch = (input: DepositSearch) =>
   input.collectedFrom === null &&
   input.collectedTo === null;
 
+/** The server's limits. It checks the real bytes; these only save a pointless upload. */
+export const attachmentRules = {
+  maxBytes: 10 * 1024 * 1024,
+  extensions: [
+    'jpg',
+    'jpeg',
+    'png',
+    'webp',
+    'gif',
+    'bmp',
+    'tif',
+    'tiff',
+    'heic',
+    'heif',
+    'pdf',
+  ],
+} as const satisfies FileRules;
+export const attachmentLimit = 5;
+
+export const attachmentFileProblem = (file: { name: string; size: number }) =>
+  checkFile(file, attachmentRules);
+
 export type ContractParticipantsInput = z.input<
   typeof contractParticipantsSchema
 >;
@@ -378,7 +401,7 @@ const depositSchema = z.object({
   recordedAt: instant,
 });
 
-const attachmentSchema = z.object({
+export const attachmentSchema = z.object({
   id: uuidSchema,
   contentType: z.string(),
   size: integerSchema,
@@ -454,6 +477,7 @@ export const contractUpdatedSchema = z.object({
   version: versionSchema,
 });
 
+export type ContractAttachment = z.output<typeof attachmentSchema>;
 export type ContractDeposit = z.output<typeof depositSchema>;
 export type ContractSummary = z.output<typeof contractSummarySchema>;
 export type ContractPage = z.output<typeof contractPageSchema>;

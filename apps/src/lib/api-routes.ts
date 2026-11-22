@@ -101,6 +101,14 @@ export const apiRoutes = {
       `${properties}/${propertyId}/contracts/${contractId}/deposits`,
     voidDeposit: (propertyId: string, contractId: string, depositId: string) =>
       `${properties}/${propertyId}/contracts/${contractId}/deposits/${depositId}/void`,
+    attachments: (propertyId: string, contractId: string) =>
+      `${properties}/${propertyId}/contracts/${contractId}/attachments`,
+    attachment: (
+      propertyId: string,
+      contractId: string,
+      attachmentId: string,
+    ) =>
+      `${properties}/${propertyId}/contracts/${contractId}/attachments/${attachmentId}`,
     participants: (propertyId: string, contractId: string) =>
       `${properties}/${propertyId}/contracts/${contractId}/participants`,
   },

@@ -37,7 +37,41 @@ type StoredContract = ContractCreate & {
   coTenantIds?: string[];
   occupants?: { tenantId: string; plannedStartDate: string }[];
   deposits?: StoredDeposit[];
+  attachments?: StoredAttachment[];
 };
+
+export type StoredAttachment = {
+  id: string;
+  contentType: string;
+  size: number;
+  uploadedAt: string;
+  bytes: ArrayBuffer;
+};
+
+const startsWith = (bytes: Uint8Array, text: string) =>
+  [...text].every((char, index) => bytes[index] === char.charCodeAt(0));
+
+/** A small subset of the server's magic-byte check, enough for the mock. */
+const sniffContentType = (bytes: Uint8Array) =>
+  bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+    ? 'image/jpeg'
+    : bytes[0] === 0x89 && bytes[1] === 0x50
+      ? 'image/png'
+      : startsWith(bytes, '%PDF-')
+        ? 'application/pdf'
+        : null;
+
+const publicAttachment = ({
+  id,
+  contentType,
+  size,
+  uploadedAt,
+}: StoredAttachment) => ({
+  id,
+  contentType,
+  size,
+  uploadedAt,
+});
 
 export type StoredDeposit = {
   id: string;
@@ -171,6 +205,11 @@ export const createContractHandlers = (
   const standing = (contract: StoredContract) =>
     contract.deposits?.find((deposit) => deposit.status !== 'voided');
 
+  const writableForFiles = (contract: StoredContract) =>
+    contract.status === 'draft' ||
+    contract.status === 'pending_signature' ||
+    contract.status === 'active';
+
   const missing = (contract: StoredContract) =>
     missingTermValues.filter(
       (term) =>
@@ -233,7 +272,7 @@ export const createContractHandlers = (
       },
       termsLocked: standing(contract) !== undefined,
       deposits: contract.deposits ?? [],
-      attachments: [],
+      attachments: (contract.attachments ?? []).map(publicAttachment),
       missingTerms: missing(contract),
       primaryHolderPhone: holder?.phone ?? null,
       // Absent, not null, for a reader without contract.manage.
@@ -624,6 +663,76 @@ export const createContractHandlers = (
             page: input.page,
             pageSize: input.pageSize,
           };
+        }),
+    ),
+    http.post(
+      `*${apiRoutes.contracts.attachments(':propertyId', ':contractId')}`,
+      ({ request, params }) =>
+        execute(async () => {
+          const propertyId = String(params.propertyId);
+          authorize(request, propertyId, 'contract.manage');
+          const contract = find(propertyId, String(params.contractId));
+          if (!writableForFiles(contract))
+            return fail(409, 'lifecycle_conflict');
+          if ((contract.attachments ?? []).length >= 5)
+            return fail(409, 'lifecycle_conflict');
+          const bytes = await request.arrayBuffer();
+          const contentType = sniffContentType(new Uint8Array(bytes));
+          if (
+            bytes.byteLength === 0 ||
+            bytes.byteLength > 10 * 1024 * 1024 ||
+            !contentType
+          )
+            return fail(400, 'validation_failed', {
+              File: ['The file is not an accepted image or PDF.'],
+            });
+          const stored: StoredAttachment = {
+            id: crypto.randomUUID(),
+            contentType,
+            size: bytes.byteLength,
+            uploadedAt: new Date().toISOString(),
+            bytes,
+          };
+          contract.attachments = [...(contract.attachments ?? []), stored];
+
+          return HttpResponse.json(publicAttachment(stored), { status: 201 });
+        }),
+    ),
+    http.get(
+      `*${apiRoutes.contracts.attachment(':propertyId', ':contractId', ':attachmentId')}`,
+      ({ request, params }) =>
+        execute(() => {
+          const propertyId = String(params.propertyId);
+          authorize(request, propertyId, 'contract.read');
+          const contract = find(propertyId, String(params.contractId));
+          const stored = contract.attachments?.find(
+            (candidate) => candidate.id === String(params.attachmentId),
+          );
+          if (!stored) return fail(404, 'resource_not_found');
+
+          return new HttpResponse(stored.bytes, {
+            headers: { 'Content-Type': stored.contentType },
+          });
+        }),
+    ),
+    http.delete(
+      `*${apiRoutes.contracts.attachment(':propertyId', ':contractId', ':attachmentId')}`,
+      ({ request, params }) =>
+        execute(() => {
+          const propertyId = String(params.propertyId);
+          authorize(request, propertyId, 'contract.manage');
+          const contract = find(propertyId, String(params.contractId));
+          const stored = contract.attachments?.find(
+            (candidate) => candidate.id === String(params.attachmentId),
+          );
+          if (!stored) return fail(404, 'resource_not_found');
+          if (!writableForFiles(contract))
+            return fail(409, 'lifecycle_conflict');
+          contract.attachments = contract.attachments?.filter(
+            (candidate) => candidate !== stored,
+          );
+
+          return publicAttachment(stored);
         }),
     ),
     ...(['submit', 'revise'] as const).map((action) =>

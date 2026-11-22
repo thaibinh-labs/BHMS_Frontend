@@ -118,3 +118,35 @@ export const depositMethodLabel = (method: string, t: Translate) => {
       return method;
   }
 };
+
+const kinds: Record<string, string> = {
+  'application/pdf': 'PDF',
+  'image/jpeg': 'JPEG',
+  'image/png': 'PNG',
+  'image/webp': 'WebP',
+  'image/gif': 'GIF',
+  'image/bmp': 'BMP',
+  'image/tiff': 'TIFF',
+  'image/heif': 'HEIC',
+  'image/heic': 'HEIC',
+};
+
+/** The server detects the type from the bytes; this only names it for the user. */
+export const attachmentKindLabel = (contentType: string) =>
+  kinds[contentType] ?? contentType;
+
+const extensions: Record<string, string> = {
+  'application/pdf': 'pdf',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'image/bmp': 'bmp',
+  'image/tiff': 'tiff',
+  'image/heif': 'heic',
+  'image/heic': 'heic',
+};
+
+/** The API keeps no file name, so a download is named by its position. */
+export const attachmentDownloadName = (position: number, contentType: string) =>
+  `tep-${position}.${extensions[contentType] ?? 'bin'}`;

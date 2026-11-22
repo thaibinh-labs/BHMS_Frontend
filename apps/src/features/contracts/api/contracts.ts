@@ -1,9 +1,12 @@
 import { api } from '@/lib/api-client';
 import { uuidSchema } from '@/lib/api-contracts';
 import { apiRoutes } from '@/lib/api-routes';
+import { readAsArrayBuffer } from '@/lib/files/file-io';
 import { sendCreate } from '@/lib/idempotency';
 
 import {
+  attachmentFileProblem,
+  attachmentSchema,
   contractCreateSchema,
   contractCreatedSchema,
   contractPageSchema,
@@ -145,6 +148,57 @@ export const contractsApi = {
         depositSearchSchema.parse(input),
         { signal, lossless: true },
       ),
+    ),
+  /** The file is the raw request body; the server judges the bytes, not the name or type. */
+  addAttachment: async (propertyId: string, id: string, file: File) => {
+    if (attachmentFileProblem(file))
+      throw new Error('Invalid attachment file.');
+
+    return parseContractResponse(
+      attachmentSchema,
+      await api.post<unknown>(
+        apiRoutes.contracts.attachments(
+          uuidSchema.parse(propertyId),
+          uuidSchema.parse(id),
+        ),
+        await readAsArrayBuffer(file),
+        {
+          headers: { 'Content-Type': 'application/octet-stream' },
+          lossless: true,
+        },
+      ),
+    );
+  },
+  removeAttachment: async (
+    propertyId: string,
+    id: string,
+    attachmentId: string,
+  ) =>
+    parseContractResponse(
+      attachmentSchema,
+      await api.delete<unknown>(
+        apiRoutes.contracts.attachment(
+          uuidSchema.parse(propertyId),
+          uuidSchema.parse(id),
+          uuidSchema.parse(attachmentId),
+        ),
+        { lossless: true },
+      ),
+    ),
+  /** The file's data. A plain link would carry no bearer token. */
+  downloadAttachment: (
+    propertyId: string,
+    id: string,
+    attachmentId: string,
+    signal?: AbortSignal,
+  ) =>
+    api.download(
+      apiRoutes.contracts.attachment(
+        uuidSchema.parse(propertyId),
+        uuidSchema.parse(id),
+        uuidSchema.parse(attachmentId),
+      ),
+      { signal },
     ),
   submit: async (propertyId: string, id: string, version: number) =>
     parseContractResponse(

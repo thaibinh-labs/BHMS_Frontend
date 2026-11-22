@@ -36,6 +36,20 @@ export const contractKeys = {
       { ...own, resource: 'deposit-search', propertyId },
       input,
     ),
+  /** The id is the version: a stored file is never replaced under the same id. */
+  attachment: (
+    actor: QueryActor,
+    propertyId: string,
+    contractId: string,
+    attachmentId: string,
+  ) =>
+    actorQueryKey(actor, {
+      ...own,
+      resource: 'contract-attachment',
+      propertyId,
+      contractId,
+      attachmentId,
+    }),
   /** Room names are not personal data, so the typed code may sit in the key. */
   roomOptions: (actor: QueryActor, propertyId: string, search: string) =>
     actorQueryKey(

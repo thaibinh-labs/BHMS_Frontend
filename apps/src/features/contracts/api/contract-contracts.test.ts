@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 
 import {
   contractCreateSchema,
+  attachmentFileProblem,
   contractParticipantsSchema,
   depositRecordSchema,
   depositVoidSchema,
@@ -316,5 +317,19 @@ test('a void reason is one required line of at most 500 characters', () => {
   );
   expect(depositVoidSchema.parse({ reason: ' Ghi sai ' }).reason).toBe(
     'Ghi sai',
+  );
+});
+
+test('a file is checked by size and extension before any upload', () => {
+  const ok = { name: 'scan.PDF', size: 1024 };
+
+  expect(attachmentFileProblem(ok)).toBeNull();
+  expect(attachmentFileProblem({ name: 'scan.heic', size: 1 })).toBeNull();
+  expect(attachmentFileProblem({ ...ok, size: 0 })).toBe('empty');
+  expect(attachmentFileProblem({ ...ok, size: 10 * 1024 * 1024 + 1 })).toBe(
+    'tooLarge',
+  );
+  expect(attachmentFileProblem({ name: 'notes.txt', size: 5 })).toBe(
+    'unsupported',
   );
 });

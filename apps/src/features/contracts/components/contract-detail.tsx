@@ -35,11 +35,18 @@ import {
 import { contractsHref } from '../lib/contract-links';
 
 import { ContractDeposit } from './contract-deposit';
+import { ContractFiles } from './contract-files';
 import { ContractParticipants } from './contract-participants';
 import { ContractTermsEdit } from './contract-terms-edit';
 
 /** The tab is a view choice, not a permission. Later tabs join this list with their slice. */
-const tabs = ['tong-quan', 'dieu-khoan', 'nguoi-tham-gia', 'tien-coc'] as const;
+const tabs = [
+  'tong-quan',
+  'dieu-khoan',
+  'nguoi-tham-gia',
+  'tien-coc',
+  'tep',
+] as const;
 type Tab = (typeof tabs)[number];
 
 const Section = ({
@@ -294,6 +301,7 @@ export const ContractDetail = ({
               <TabsTrigger value="tien-coc">
                 {t('contracts:deposit')}
               </TabsTrigger>
+              <TabsTrigger value="tep">{t('contracts:files')}</TabsTrigger>
             </TabsList>
 
             <TabsContent value="tong-quan" className="space-y-section">
@@ -444,6 +452,13 @@ export const ContractDetail = ({
             )}
             <TabsContent value="tien-coc">
               <ContractDeposit
+                propertyId={propertyId}
+                contract={contract}
+                reload={() => void query.refetch()}
+              />
+            </TabsContent>
+            <TabsContent value="tep">
+              <ContractFiles
                 propertyId={propertyId}
                 contract={contract}
                 reload={() => void query.refetch()}
