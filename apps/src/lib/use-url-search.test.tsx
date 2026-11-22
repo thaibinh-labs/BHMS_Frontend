@@ -67,3 +67,15 @@ test('clear removes the parameter at once', () => {
   expect(view.result.current.location.search).toBe('');
   expect(view.result.current.search.value).toBe('');
 });
+
+test('applyTo writes the pending text with another change and cancels its own commit', () => {
+  const view = setup();
+  type(view, 'an');
+
+  const next = new URLSearchParams('status=active');
+  act(() => view.result.current.search.applyTo(next));
+  expect(next.toString()).toBe('status=active&q=an');
+
+  act(() => vi.advanceTimersByTime(1000));
+  expect(view.result.current.location.search).toBe('');
+});
