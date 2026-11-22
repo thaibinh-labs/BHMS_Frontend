@@ -1,0 +1,417 @@
+import { http, HttpResponse, type JsonBodyType } from 'msw';
+import { z } from 'zod';
+
+import {
+  contractCreateSchema,
+  contractSearchSchema,
+  contractUpdateSchema,
+  missingTermValues,
+  type Contract,
+  type ContractCreate,
+} from '@/features/contracts/api/contract-contracts';
+import { apiRoutes } from '@/lib/api-routes';
+import type { CapabilityKey } from '@/lib/capabilities';
+import type { FixtureRole } from '@/lib/session/fixture-actors';
+
+import {
+  fixtureActor,
+  mockProperties,
+  mockPropertyAccess,
+  mockRooms,
+} from './access-fixtures';
+import { mockTenants } from './tenant-handlers';
+
+type StoredContract = ContractCreate & {
+  id: string;
+  propertyId: string;
+  code: string;
+  status: Contract['status'];
+  version: number;
+  createdAt: string;
+  rentAmount: number;
+  holderTenantId: string;
+};
+
+export let mockContracts: StoredContract[] = [];
+let receipts = new Map<string, { body: string; response: JsonBodyType }>();
+let counters = new Map<string, number>();
+
+export const resetContractFixtures = () => {
+  mockContracts = [];
+  receipts = new Map();
+  counters = new Map();
+};
+
+/** UI simulation of the draft contract; activation, deposits and files remain backend acceptance. */
+export const createContractHandlers = (
+  authenticate: (request: Request) => FixtureRole | null,
+) => {
+  const fail = (
+    status: number,
+    code: string,
+    errors?: Record<string, string[]>,
+  ): never => {
+    throw { status, code, errors };
+  };
+
+  const execute = async (work: () => unknown | Promise<unknown>) => {
+    try {
+      const data = await work();
+
+      return data instanceof HttpResponse
+        ? data
+        : HttpResponse.json(data as JsonBodyType);
+    } catch (cause) {
+      const fault = cause as {
+        status?: number;
+        code?: string;
+        errors?: Record<string, string[]>;
+      };
+
+      return HttpResponse.json(
+        {
+          title: 'Không thể hoàn tất yêu cầu.',
+          code: fault.code ?? 'unexpected_error',
+          errors: fault.errors,
+        },
+        { status: fault.status ?? 500 },
+      );
+    }
+  };
+
+  const authorize = (
+    request: Request,
+    propertyId: string,
+    ...needed: CapabilityKey[]
+  ) => {
+    const role = authenticate(request);
+    if (!role) return fail(401, 'authentication_required');
+    const access = mockPropertyAccess(fixtureActor(role).id, propertyId);
+    if (!access || !mockProperties.some((p) => p.id === propertyId))
+      return fail(404, 'resource_not_found');
+    const can = (capability: CapabilityKey) =>
+      access.effectiveCapabilities.includes(capability);
+    if (!needed.every(can)) return fail(403, 'forbidden');
+
+    return { can };
+  };
+
+  const validate = <S extends z.ZodTypeAny>(
+    schema: S,
+    input: unknown,
+  ): z.output<S> => {
+    const result = schema.safeParse(input);
+    if (!result.success)
+      return fail(
+        400,
+        'validation_failed',
+        Object.fromEntries(
+          result.error.issues.map((issue) => [
+            issue.path
+              .map((part) =>
+                String(part).replace(/^./, (first) => first.toUpperCase()),
+              )
+              .join('.'),
+            [issue.message],
+          ]),
+        ),
+      );
+
+    return result.data;
+  };
+
+  const find = (propertyId: string, contractId: string) =>
+    mockContracts.find(
+      (contract) =>
+        contract.id === contractId && contract.propertyId === propertyId,
+    ) ?? fail(404, 'resource_not_found');
+
+  const eligibleHolder = (propertyId: string, tenantId: string) =>
+    mockTenants.find(
+      (tenant) =>
+        tenant.id === tenantId &&
+        tenant.propertyIds.includes(propertyId) &&
+        tenant.status === 'active' &&
+        (tenant.phone || tenant.email),
+    ) ??
+    fail(400, 'validation_failed', {
+      PrimaryContractHolderTenantId: ['The holder is not eligible.'],
+    });
+
+  const roomOf = (propertyId: string, roomId: string) => {
+    const room = mockRooms.find(
+      (candidate) =>
+        candidate.id === roomId && candidate.propertyId === propertyId,
+    );
+    if (!room) return fail(404, 'resource_not_found');
+    if (room.status === 'inactive') return fail(409, 'lifecycle_conflict');
+
+    return room;
+  };
+
+  const missing = (contract: StoredContract) =>
+    missingTermValues.filter(
+      (term) =>
+        (term === 'BillingDay' && contract.billingDay === null) ||
+        (term === 'ChargeStartBasis' && contract.chargeStartBasis === null) ||
+        (term === 'AgreedDepositAmount' &&
+          contract.agreedDepositAmount === null),
+    );
+
+  const updated = ({
+    id,
+    propertyId,
+    code,
+    status,
+    version,
+  }: StoredContract) => ({
+    id,
+    propertyId,
+    code,
+    status,
+    version,
+  });
+
+  const detail = (contract: StoredContract, manage: boolean) => {
+    const room = mockRooms.find(
+      (candidate) => candidate.id === contract.roomId,
+    );
+    const holder = mockTenants.find(
+      (tenant) => tenant.id === contract.holderTenantId,
+    );
+
+    return {
+      ...updated(contract),
+      createdAt: contract.createdAt,
+      roomId: contract.roomId,
+      roomCode: room?.code ?? '',
+      startDate: contract.startDate,
+      plannedEndDate: contract.plannedEndDate,
+      roomStatus: room?.status ?? 'available',
+      roomCapacity: room?.capacity ?? 1,
+      occupantCount: 0,
+      signedOn: null,
+      signedAt: null,
+      movedInOn: null,
+      actualEndDate: null,
+      closureReason: null,
+      closedAt: null,
+      cancelReason: null,
+      cancelledAt: null,
+      activationBlockers: [],
+      terms: {
+        rentAmount: contract.rentAmount,
+        currency: 'VND',
+        billingCycle: 'monthly',
+        billingDay: contract.billingDay,
+        chargeStartBasis: contract.chargeStartBasis,
+        agreedDepositAmount: contract.agreedDepositAmount,
+        textTerms: contract.textTerms,
+        note: contract.note,
+      },
+      termsLocked: false,
+      deposits: [],
+      attachments: [],
+      missingTerms: missing(contract),
+      primaryHolderPhone: holder?.phone ?? null,
+      // Absent, not null, for a reader without contract.manage.
+      ...(manage
+        ? {
+            members: holder
+              ? [
+                  {
+                    tenantId: holder.id,
+                    fullName: holder.fullName,
+                    phone: holder.phone,
+                    email: holder.email,
+                    role: 'primary_contract_holder',
+                    isPrimary: true,
+                  },
+                ]
+              : [],
+            occupants: [],
+          }
+        : {}),
+    };
+  };
+
+  return [
+    http.post(
+      `*${apiRoutes.contracts.search(':propertyId')}`,
+      ({ request, params }) =>
+        execute(async () => {
+          const propertyId = String(params.propertyId);
+          const raw = (await request.json().catch(() => ({}))) as Record<
+            string,
+            unknown
+          >;
+          const { can } = authorize(request, propertyId, 'contract.read');
+          if (raw.holderName != null && !can('contract.manage'))
+            return fail(403, 'forbidden');
+          const input = validate(contractSearchSchema, raw);
+          const matches = mockContracts
+            .filter(
+              (contract) =>
+                contract.propertyId === propertyId &&
+                (!input.code ||
+                  contract.code
+                    .toLowerCase()
+                    .includes(input.code.toLowerCase())) &&
+                (!input.roomId || contract.roomId === input.roomId) &&
+                (!input.status || contract.status === input.status) &&
+                (!input.startFrom || contract.startDate >= input.startFrom) &&
+                (!input.startTo || contract.startDate <= input.startTo) &&
+                (!input.holderName ||
+                  mockTenants
+                    .find((tenant) => tenant.id === contract.holderTenantId)
+                    ?.fullName.toLowerCase()
+                    .includes(input.holderName.toLowerCase())),
+            )
+            .sort((a, b) => b.code.localeCompare(a.code));
+          const start = (input.page - 1) * input.pageSize;
+
+          return {
+            items: matches
+              .slice(start, start + input.pageSize)
+              .map((contract) => {
+                const holder = mockTenants.find(
+                  (tenant) => tenant.id === contract.holderTenantId,
+                );
+
+                return {
+                  id: contract.id,
+                  code: contract.code,
+                  roomId: contract.roomId,
+                  roomCode:
+                    mockRooms.find((room) => room.id === contract.roomId)
+                      ?.code ?? '',
+                  status: contract.status,
+                  startDate: contract.startDate,
+                  plannedEndDate: contract.plannedEndDate,
+                  rentAmount: contract.rentAmount,
+                  holderName: can('contract.manage')
+                    ? holder?.fullName ?? null
+                    : null,
+                  holderPhone: holder?.phone ?? null,
+                  version: contract.version,
+                };
+              }),
+            totalCount: matches.length,
+            page: input.page,
+            pageSize: input.pageSize,
+          };
+        }),
+    ),
+    http.post(
+      `*${apiRoutes.contracts.collection(':propertyId')}`,
+      ({ request, params }) =>
+        execute(async () => {
+          const propertyId = String(params.propertyId);
+          const text = await request.text();
+          authorize(request, propertyId, 'contract.manage');
+          const key = request.headers.get('Idempotency-Key');
+          if (!key) return fail(400, 'validation_failed');
+          const replay = receipts.get(key);
+
+          if (replay) {
+            if (replay.body !== text)
+              return fail(409, 'idempotency_key_conflict');
+
+            return HttpResponse.json(replay.response, { status: 201 });
+          }
+
+          const input = validate(contractCreateSchema, JSON.parse(text));
+          const room = roomOf(propertyId, input.roomId);
+          eligibleHolder(propertyId, input.primaryContractHolderTenantId);
+          const property = mockProperties.find((p) => p.id === propertyId);
+          const next = (counters.get(propertyId) ?? 0) + 1;
+          counters.set(propertyId, next);
+          const contract: StoredContract = {
+            ...input,
+            id: crypto.randomUUID(),
+            propertyId,
+            code: `HD-${property?.code ?? 'P'}-${String(next).padStart(4, '0')}`,
+            status: 'draft',
+            version: 1,
+            createdAt: new Date().toISOString(),
+            rentAmount: input.rentAmount ?? Number(room.currentRentalAmount),
+            holderTenantId: input.primaryContractHolderTenantId,
+          };
+          mockContracts.push(contract);
+          const response = {
+            id: contract.id,
+            propertyId,
+            code: contract.code,
+            version: contract.version,
+          };
+          receipts.set(key, { body: text, response });
+
+          return HttpResponse.json(response, { status: 201 });
+        }),
+    ),
+    http.get(
+      `*${apiRoutes.contracts.detail(':propertyId', ':contractId')}`,
+      ({ request, params }) =>
+        execute(() => {
+          const propertyId = String(params.propertyId);
+          const { can } = authorize(request, propertyId, 'contract.read');
+
+          return detail(
+            find(propertyId, String(params.contractId)),
+            can('contract.manage'),
+          );
+        }),
+    ),
+    http.put(
+      `*${apiRoutes.contracts.detail(':propertyId', ':contractId')}`,
+      ({ request, params }) =>
+        execute(async () => {
+          const propertyId = String(params.propertyId);
+          const body = await request.json();
+          authorize(request, propertyId, 'contract.manage');
+          const input = validate(contractUpdateSchema, body);
+          const contract = find(propertyId, String(params.contractId));
+          if (input.version !== contract.version)
+            return fail(409, 'concurrency_conflict');
+          if (contract.status !== 'draft')
+            return fail(409, 'lifecycle_conflict');
+          roomOf(propertyId, input.roomId);
+          const { version, ...terms } = input;
+          void version;
+          Object.assign(contract, terms, { version: contract.version + 1 });
+
+          return updated(contract);
+        }),
+    ),
+    ...(['submit', 'revise'] as const).map((action) =>
+      http.post(
+        `*${apiRoutes.contracts[action](':propertyId', ':contractId')}`,
+        ({ request, params }) =>
+          execute(async () => {
+            const propertyId = String(params.propertyId);
+            const body = (await request.json()) as { version?: number };
+            authorize(request, propertyId, 'contract.manage');
+            const contract = find(propertyId, String(params.contractId));
+            if (body.version !== contract.version)
+              return fail(409, 'concurrency_conflict');
+            const from = action === 'submit' ? 'draft' : 'pending_signature';
+            if (contract.status !== from)
+              return fail(409, 'lifecycle_conflict');
+            if (action === 'submit' && missing(contract).length)
+              return fail(
+                400,
+                'validation_failed',
+                Object.fromEntries(
+                  missing(contract).map((term) => [term, ['Required.']]),
+                ),
+              );
+            contract.status =
+              action === 'submit' ? 'pending_signature' : 'draft';
+            contract.version += 1;
+
+            return updated(contract);
+          }),
+      ),
+    ),
+  ];
+};

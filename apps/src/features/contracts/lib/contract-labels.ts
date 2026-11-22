@@ -1,0 +1,74 @@
+import type { StatusTone } from '@/components/data-display';
+import type { Translate } from '@/lib/i18n/resources';
+
+import type {
+  ChargeStartBasis,
+  Contract,
+  ContractStatus,
+} from '../api/contract-contracts';
+
+// API values stay canonical and are never shown raw; each maps to a translated label.
+export const contractStatusLabel = (status: ContractStatus, t: Translate) => {
+  switch (status) {
+    case 'draft':
+      return t('contracts:statusDraft');
+    case 'pending_signature':
+      return t('contracts:statusPendingSignature');
+    case 'active':
+      return t('contracts:statusActive');
+    case 'ended':
+      return t('contracts:statusEnded');
+    case 'cancelled':
+      return t('contracts:statusCancelled');
+  }
+};
+
+export const contractStatusTone = (status: ContractStatus): StatusTone => {
+  switch (status) {
+    case 'draft':
+      return 'secondary';
+    case 'pending_signature':
+      return 'information';
+    case 'active':
+      return 'success';
+    case 'ended':
+      return 'secondary';
+    case 'cancelled':
+      return 'destructive';
+  }
+};
+
+export const chargeStartBasisLabel = (basis: ChargeStartBasis, t: Translate) =>
+  basis === 'contract_start'
+    ? t('contracts:chargeFromContractStart')
+    : t('contracts:chargeFromActualMoveIn');
+
+export const roomStatusLabel = (
+  status: Contract['roomStatus'],
+  t: Translate,
+) => {
+  switch (status) {
+    case 'available':
+      return t('contracts:roomAvailable');
+    case 'pending_move_in':
+      return t('contracts:roomPendingMoveIn');
+    case 'occupied':
+      return t('contracts:roomOccupied');
+    case 'inactive':
+      return t('contracts:roomInactive');
+  }
+};
+
+/** A term this release does not know is shown by its name rather than hidden. */
+export const missingTermLabel = (term: string, t: Translate) => {
+  switch (term) {
+    case 'BillingDay':
+      return t('contracts:missingBillingDay');
+    case 'ChargeStartBasis':
+      return t('contracts:missingChargeStartBasis');
+    case 'AgreedDepositAmount':
+      return t('contracts:missingAgreedDeposit');
+    default:
+      return term;
+  }
+};

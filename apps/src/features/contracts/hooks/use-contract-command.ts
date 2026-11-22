@@ -1,0 +1,269 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+
+import {
+  normalizeFeedbackError,
+  notifyApiError,
+} from '@/components/ui/notifications';
+import { createApiError, type ApiError } from '@/lib/api-error';
+import { useTranslate } from '@/lib/i18n/instance';
+import { useOperationFeedback } from '@/lib/operation-feedback';
+import { usePropertyContext } from '@/lib/property-context';
+import {
+  invalidateQueriesAndWait,
+  withQueryFeedbackOwner,
+} from '@/lib/react-query';
+import { useSession } from '@/lib/session/session-provider';
+
+import type {
+  ContractCreate,
+  ContractCreated,
+  ContractUpdateInput,
+  ContractUpdated,
+} from '../api/contract-contracts';
+import { contractRefreshPolicy } from '../api/contract-keys';
+import { contractsApi } from '../api/contracts';
+
+type Phase =
+  | 'idle'
+  | 'submitting'
+  | 'saved'
+  | 'rejected'
+  | 'uncertain'
+  | 'forbidden';
+
+export type ContractCreateOutcome =
+  | { created: ContractCreated; error?: never }
+  | { created?: never; error: ApiError };
+
+// No response, a server failure, or a retry racing the first attempt: the Contract may
+// exist, so the form stays locked and the resend reuses the same Idempotency-Key.
+const isUncertain = (error: ApiError) =>
+  error.status === null ||
+  error.status >= 500 ||
+  error.kind === 'concurrency-conflict';
+
+/** Re-checks the caller's authority at the Property just before a write. */
+const useAuthorize = (propertyId: string) => {
+  const t = useTranslate();
+  const session = useSession();
+  const context = usePropertyContext();
+
+  return async (capability: string) => {
+    const { actor, access } = await context.revalidateAuthority({
+      errorScope: 'caller',
+    });
+    if (
+      !actor.isActive ||
+      actor.id !== session.actor?.id ||
+      access?.propertyId !== propertyId ||
+      !access.effectiveCapabilities.includes(capability)
+    )
+      throw createApiError('forbidden', {
+        status: 403,
+        title: t('common:actionNotPermitted'),
+      });
+  };
+};
+
+const useRefresh = (propertyId: string, resource: string) => {
+  const session = useSession();
+  const client = useQueryClient();
+  const ownsQuery = contractRefreshPolicy(session.actor, propertyId);
+
+  return useOperationFeedback({
+    actorId: session.actor?.id,
+    resource,
+    refresh: () =>
+      withQueryFeedbackOwner(client, ownsQuery, () =>
+        invalidateQueriesAndWait(client, ownsQuery),
+      ),
+  });
+};
+
+/**
+ * Contract create for one Property. After an unknown outcome the form stays locked and
+ * `resend` repeats the same body, so `sendCreate` reuses the same Idempotency-Key.
+ */
+export const useContractCreateCommand = (propertyId: string) => {
+  const t = useTranslate();
+  const session = useSession();
+  const authorize = useAuthorize(propertyId);
+  const feedback = useRefresh(propertyId, 'contracts:create');
+
+  const running = useRef(false);
+  const pending = useRef<ContractCreate>();
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [error, setError] = useState<ApiError>();
+  const [retryAt, setRetryAt] = useState(0);
+  const [now, setNow] = useState(Date.now);
+
+  useEffect(() => {
+    if (retryAt <= Date.now()) return;
+    const timer = window.setInterval(() => {
+      const time = Date.now();
+      setNow(time);
+      if (time >= retryAt) window.clearInterval(timer);
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [retryAt]);
+
+  const retrySeconds = Math.max(0, Math.ceil((retryAt - now) / 1000));
+  const locked =
+    phase === 'uncertain' || phase === 'forbidden' || phase === 'saved';
+
+  const send = async (
+    input: ContractCreate,
+  ): Promise<ContractCreateOutcome | undefined> => {
+    if (running.current) return;
+    running.current = true;
+    setPhase('submitting');
+    setError(undefined);
+    let sent = false;
+
+    try {
+      await authorize('contract.manage');
+      sent = true;
+      pending.current = input;
+      const created = await contractsApi.create(propertyId, input);
+
+      pending.current = undefined;
+      setPhase('saved');
+      await feedback.afterSave();
+
+      return { created };
+    } catch (cause) {
+      const failure = normalizeFeedbackError(cause, t);
+      const uncertain = sent && isUncertain(failure);
+      setError(failure);
+      setPhase(
+        uncertain
+          ? 'uncertain'
+          : failure.kind === 'forbidden'
+            ? 'forbidden'
+            : 'rejected',
+      );
+      if (!uncertain) pending.current = undefined;
+
+      if (failure.status === 429 && failure.retryAfterSeconds) {
+        setNow(Date.now());
+        setRetryAt(Date.now() + failure.retryAfterSeconds * 1000);
+      }
+
+      // Field errors are shown in the form; the rest get a notification.
+      if (!uncertain && failure.kind !== 'validation')
+        notifyApiError(
+          failure,
+          { actorId: session.actor?.id, resource: 'contracts:create' },
+          t,
+        );
+
+      return { error: failure };
+    } finally {
+      running.current = false;
+    }
+  };
+
+  return {
+    phase,
+    error,
+    retrySeconds,
+    locked,
+    blocked: locked || retrySeconds > 0,
+    busy: phase === 'submitting' || phase === 'saved',
+    create: (input: ContractCreate) =>
+      locked || retrySeconds > 0 ? Promise.resolve(undefined) : send(input),
+    /** Repeats the request whose outcome is unknown, with the same body and key. */
+    resend: () =>
+      phase === 'uncertain' && pending.current
+        ? send(pending.current)
+        : Promise.resolve(undefined),
+  };
+};
+
+export type ContractWrite =
+  | { kind: 'update'; input: ContractUpdateInput }
+  | { kind: 'submit'; version: number }
+  | { kind: 'revise'; version: number };
+
+export type ContractWriteOutcome =
+  | { updated: ContractUpdated; error?: never }
+  | { updated?: never; error: ApiError };
+
+/**
+ * Update, submit and revise of one Contract. The `version` in the body makes a repeat
+ * safe: a second send is a stale version, so no Idempotency-Key is needed and an
+ * unknown outcome is settled by reloading. No status or money is shown before the
+ * response arrives.
+ */
+export const useContractWriteCommand = (
+  propertyId: string,
+  contractId: string,
+) => {
+  const t = useTranslate();
+  const session = useSession();
+  const authorize = useAuthorize(propertyId);
+  const feedback = useRefresh(propertyId, 'contracts:write');
+
+  const running = useRef(false);
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [error, setError] = useState<ApiError>();
+
+  const run = async (
+    write: ContractWrite,
+  ): Promise<ContractWriteOutcome | undefined> => {
+    if (running.current || phase === 'forbidden') return;
+    running.current = true;
+    setPhase('submitting');
+    setError(undefined);
+
+    try {
+      await authorize('contract.manage');
+      const updated =
+        write.kind === 'update'
+          ? await contractsApi.update(propertyId, contractId, write.input)
+          : write.kind === 'submit'
+            ? await contractsApi.submit(propertyId, contractId, write.version)
+            : await contractsApi.revise(propertyId, contractId, write.version);
+
+      setPhase('saved');
+      await feedback.afterSave();
+      setPhase('idle');
+
+      return { updated };
+    } catch (cause) {
+      const failure = normalizeFeedbackError(cause, t);
+      setError(failure);
+      setPhase(failure.kind === 'forbidden' ? 'forbidden' : 'rejected');
+
+      // Field and conflict errors are shown in place; the rest get a notification.
+      if (
+        failure.kind !== 'validation' &&
+        failure.kind !== 'concurrency-conflict' &&
+        failure.kind !== 'lifecycle-conflict'
+      )
+        notifyApiError(
+          failure,
+          { actorId: session.actor?.id, resource: 'contracts:write' },
+          t,
+        );
+
+      return { error: failure };
+    } finally {
+      running.current = false;
+    }
+  };
+
+  return {
+    phase,
+    error,
+    busy: phase === 'submitting' || phase === 'saved',
+    forbidden: phase === 'forbidden',
+    run,
+    clearError: () => {
+      setError(undefined);
+      setPhase((current) => (current === 'rejected' ? 'idle' : current));
+    },
+  };
+};

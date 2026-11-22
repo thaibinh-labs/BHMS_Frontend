@@ -87,6 +87,17 @@ export const apiRoutes = {
     attachment: (propertyId: string, tenantId: string, side: string) =>
       `${properties}/${propertyId}/tenants/${tenantId}/attachments/${side}`,
   },
+  contracts: {
+    collection: (propertyId: string) => `${properties}/${propertyId}/contracts`,
+    search: (propertyId: string) =>
+      `${properties}/${propertyId}/contracts/search`,
+    detail: (propertyId: string, contractId: string) =>
+      `${properties}/${propertyId}/contracts/${contractId}`,
+    submit: (propertyId: string, contractId: string) =>
+      `${properties}/${propertyId}/contracts/${contractId}/submit`,
+    revise: (propertyId: string, contractId: string) =>
+      `${properties}/${propertyId}/contracts/${contractId}/revise`,
+  },
   roles: {
     collection: roles,
     detail: (roleId: string) => `${roles}/${roleId}`,
