@@ -2,7 +2,9 @@ import { http, HttpResponse, type JsonBodyType } from 'msw';
 import { z } from 'zod';
 
 import {
+  contractActivateSchema,
   contractCreateSchema,
+  contractMoveInSchema,
   contractParticipantsSchema,
   depositRecordSchema,
   depositSearchSchema,
@@ -38,6 +40,9 @@ type StoredContract = ContractCreate & {
   occupants?: { tenantId: string; plannedStartDate: string }[];
   deposits?: StoredDeposit[];
   attachments?: StoredAttachment[];
+  signedOn?: string | null;
+  movedInOn?: string | null;
+  occupantsActive?: boolean;
 };
 
 export type StoredAttachment = {
@@ -210,6 +215,38 @@ export const createContractHandlers = (
     contract.status === 'pending_signature' ||
     contract.status === 'active';
 
+  /** In the order the server lists them; empty for any status but pending signature. */
+  const blockersOf = (contract: StoredContract) => {
+    if (contract.status !== 'pending_signature') return [];
+    const room = mockRooms.find(
+      (candidate) => candidate.id === contract.roomId,
+    );
+    const occupants = contract.occupants ?? [];
+    const held = mockContracts.some(
+      (other) =>
+        other !== contract &&
+        other.roomId === contract.roomId &&
+        other.status === 'active',
+    );
+    const deposited = contract.deposits?.some(
+      (deposit) => deposit.status === 'collected' || deposit.status === 'held',
+    );
+
+    return [
+      (room?.status !== 'available' || held) && 'room_not_available',
+      Number(contract.agreedDepositAmount ?? 0) > 0 &&
+        !deposited &&
+        'deposit_required',
+      occupants.length === 0 && 'no_occupants',
+      occupants.some(
+        (occupant) =>
+          mockTenants.find((tenant) => tenant.id === occupant.tenantId)
+            ?.status !== 'active',
+      ) && 'participant_not_eligible',
+      occupants.length > (room?.capacity ?? 1) && 'capacity_exceeded',
+    ].filter((blocker): blocker is string => Boolean(blocker));
+  };
+
   const missing = (contract: StoredContract) =>
     missingTermValues.filter(
       (term) =>
@@ -251,15 +288,15 @@ export const createContractHandlers = (
       roomStatus: room?.status ?? 'available',
       roomCapacity: room?.capacity ?? 1,
       occupantCount: contract.occupants?.length ?? 0,
-      signedOn: null,
-      signedAt: null,
-      movedInOn: null,
+      signedOn: contract.signedOn ?? null,
+      signedAt: contract.signedOn ? `${contract.signedOn}T03:00:00Z` : null,
+      movedInOn: contract.movedInOn ?? null,
       actualEndDate: null,
       closureReason: null,
       closedAt: null,
       cancelReason: null,
       cancelledAt: null,
-      activationBlockers: [],
+      activationBlockers: blockersOf(contract),
       terms: {
         rentAmount: contract.rentAmount,
         currency: 'VND',
@@ -301,7 +338,7 @@ export const createContractHandlers = (
               fullName:
                 mockTenants.find((tenant) => tenant.id === occupant.tenantId)
                   ?.fullName ?? '',
-              status: 'planned',
+              status: contract.occupantsActive ? 'active' : 'planned',
               startDate: occupant.plannedStartDate,
               endDate: null,
             })),
@@ -733,6 +770,84 @@ export const createContractHandlers = (
           );
 
           return publicAttachment(stored);
+        }),
+    ),
+    http.post(
+      `*${apiRoutes.contracts.activate(':propertyId', ':contractId')}`,
+      ({ request, params }) =>
+        execute(async () => {
+          const propertyId = String(params.propertyId);
+          const body = await request.json();
+          authorize(request, propertyId, 'contract.manage');
+          const input = validate(contractActivateSchema, body);
+          const contract = find(propertyId, String(params.contractId));
+          if (input.version !== contract.version)
+            return fail(409, 'concurrency_conflict');
+          if (contract.status !== 'pending_signature')
+            return fail(409, 'lifecycle_conflict');
+          if (input.signedOn < contract.startDate)
+            return fail(400, 'validation_failed', {
+              SignedOn: ['Before the start date.'],
+            });
+          if (input.moveInDate && input.moveInDate < contract.startDate)
+            return fail(400, 'validation_failed', {
+              MoveInDate: ['Before the start date.'],
+            });
+          const [blocker] = blockersOf(contract);
+          if (
+            blocker === 'room_not_available' ||
+            blocker === 'deposit_required'
+          )
+            return fail(409, 'lifecycle_conflict');
+          if (blocker)
+            return fail(400, 'validation_failed', {
+              Occupants: ['The occupants cannot be activated.'],
+            });
+          const room = mockRooms.find(
+            (candidate) => candidate.id === contract.roomId,
+          );
+          if (room)
+            room.status = input.moveInDate ? 'occupied' : 'pending_move_in';
+          for (const deposit of contract.deposits ?? [])
+            if (deposit.status === 'collected') deposit.status = 'held';
+          contract.status = 'active';
+          contract.signedOn = input.signedOn;
+          contract.movedInOn = input.moveInDate ?? null;
+          contract.occupantsActive = Boolean(input.moveInDate);
+          contract.version += 1;
+
+          return updated(contract);
+        }),
+    ),
+    http.post(
+      `*${apiRoutes.contracts.moveIn(':propertyId', ':contractId')}`,
+      ({ request, params }) =>
+        execute(async () => {
+          const propertyId = String(params.propertyId);
+          const body = await request.json();
+          authorize(request, propertyId, 'contract.manage');
+          const input = validate(contractMoveInSchema, body);
+          const contract = find(propertyId, String(params.contractId));
+          if (input.version !== contract.version)
+            return fail(409, 'concurrency_conflict');
+          const room = mockRooms.find(
+            (candidate) => candidate.id === contract.roomId,
+          );
+          if (
+            contract.status !== 'active' ||
+            room?.status !== 'pending_move_in'
+          )
+            return fail(409, 'lifecycle_conflict');
+          if (input.moveInDate < contract.startDate)
+            return fail(400, 'validation_failed', {
+              MoveInDate: ['Before the start date.'],
+            });
+          room.status = 'occupied';
+          contract.movedInOn = input.moveInDate;
+          contract.occupantsActive = true;
+          contract.version += 1;
+
+          return updated(contract);
         }),
     ),
     ...(['submit', 'revise'] as const).map((action) =>

@@ -8,7 +8,9 @@ import {
   attachmentFileProblem,
   attachmentSchema,
   contractCreateSchema,
+  contractActivateSchema,
   contractCreatedSchema,
+  contractMoveInSchema,
   contractPageSchema,
   contractSchema,
   contractSearchSchema,
@@ -22,7 +24,9 @@ import {
   depositSearchSchema,
   depositVoidSchema,
   parseContractResponse,
+  type ContractActivateInput,
   type ContractCreate,
+  type ContractMoveInInput,
   type ContractParticipantsInput,
   type ContractSearchInput,
   type ContractUpdateInput,
@@ -199,6 +203,36 @@ export const contractsApi = {
         uuidSchema.parse(attachmentId),
       ),
       { signal },
+    ),
+  activate: async (
+    propertyId: string,
+    id: string,
+    input: ContractActivateInput,
+  ) =>
+    parseContractResponse(
+      contractUpdatedSchema,
+      await api.post<unknown>(
+        apiRoutes.contracts.activate(
+          uuidSchema.parse(propertyId),
+          uuidSchema.parse(id),
+        ),
+        contractActivateSchema.parse(input),
+        { lossless: true },
+      ),
+      { id, propertyId },
+    ),
+  moveIn: async (propertyId: string, id: string, input: ContractMoveInInput) =>
+    parseContractResponse(
+      contractUpdatedSchema,
+      await api.post<unknown>(
+        apiRoutes.contracts.moveIn(
+          uuidSchema.parse(propertyId),
+          uuidSchema.parse(id),
+        ),
+        contractMoveInSchema.parse(input),
+        { lossless: true },
+      ),
+      { id, propertyId },
     ),
   submit: async (propertyId: string, id: string, version: number) =>
     parseContractResponse(

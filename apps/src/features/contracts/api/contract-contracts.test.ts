@@ -3,6 +3,8 @@ import { expect, test } from 'vitest';
 import {
   contractCreateSchema,
   attachmentFileProblem,
+  contractActivateSchema,
+  contractMoveInSchema,
   contractParticipantsSchema,
   depositRecordSchema,
   depositVoidSchema,
@@ -332,4 +334,38 @@ test('a file is checked by size and extension before any upload', () => {
   expect(attachmentFileProblem({ name: 'notes.txt', size: 5 })).toBe(
     'unsupported',
   );
+});
+
+test('activation needs a signed date that is not in the future and an optional move-in day', () => {
+  const body = { signedOn: '2026-11-20', moveInDate: '', version: 5 };
+
+  expect(contractActivateSchema.parse(body)).toEqual({
+    signedOn: '2026-11-20',
+    moveInDate: null,
+    version: 5,
+  });
+  expect(
+    contractActivateSchema.parse({ ...body, moveInDate: '2026-11-21' })
+      .moveInDate,
+  ).toBe('2026-11-21');
+  expect(
+    contractActivateSchema.safeParse({ ...body, signedOn: '2999-01-01' })
+      .success,
+  ).toBe(false);
+  expect(
+    contractActivateSchema.safeParse({ ...body, moveInDate: '2999-01-01' })
+      .success,
+  ).toBe(false);
+  expect(
+    contractActivateSchema.safeParse({ ...body, version: 0 }).success,
+  ).toBe(false);
+});
+
+test('a move-in needs its day', () => {
+  expect(
+    contractMoveInSchema.safeParse({ moveInDate: '', version: 1 }).success,
+  ).toBe(false);
+  expect(
+    contractMoveInSchema.parse({ moveInDate: '2026-11-21', version: 1 }),
+  ).toEqual({ moveInDate: '2026-11-21', version: 1 });
 });

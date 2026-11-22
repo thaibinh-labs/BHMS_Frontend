@@ -3,12 +3,15 @@ import { expect, test } from 'vitest';
 import { createAppI18n, translatorFor } from '@/lib/i18n/instance';
 
 import {
+  activationBlockerValues,
   chargeStartBasisValues,
   contractStatusValues,
   roomStatusValues,
 } from '../api/contract-contracts';
 
 import {
+  activationBlockerFix,
+  activationBlockerLabel,
   chargeStartBasisLabel,
   contractStatusLabel,
   contractStatusTone,
@@ -45,4 +48,16 @@ test('a term this release does not know is shown by its name', () => {
     'Tiền cọc thỏa thuận',
   );
   expect(missingTermLabel('SomethingNew', vi)).toBe('SomethingNew');
+});
+
+test('every activation blocker has a label and a place to fix it', () => {
+  for (const blocker of activationBlockerValues)
+    expect(activationBlockerLabel(blocker, vi)).not.toBe(blocker);
+  expect(activationBlockerFix('deposit_required')).toEqual({
+    tab: 'tien-coc',
+    needsDraft: false,
+  });
+  expect(activationBlockerFix('no_occupants').needsDraft).toBe(true);
+  expect(activationBlockerFix('room_not_available').tab).toBeNull();
+  expect(activationBlockerLabel('brand_new', vi)).toBe('brand_new');
 });

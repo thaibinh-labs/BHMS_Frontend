@@ -150,3 +150,40 @@ const extensions: Record<string, string> = {
 /** The API keeps no file name, so a download is named by its position. */
 export const attachmentDownloadName = (position: number, contentType: string) =>
   `tep-${position}.${extensions[contentType] ?? 'bin'}`;
+
+/** Where a blocker is fixed: a tab of the detail, or nowhere when only a cancel helps. */
+export const activationBlockerFix = (
+  blocker: string,
+): { tab: string | null; needsDraft: boolean } => {
+  switch (blocker) {
+    case 'deposit_required':
+      return { tab: 'tien-coc', needsDraft: false };
+    case 'no_occupants':
+    case 'participant_not_eligible':
+    case 'capacity_exceeded':
+    case 'stay_overlap':
+      return { tab: 'nguoi-tham-gia', needsDraft: true };
+    default:
+      return { tab: null, needsDraft: false };
+  }
+};
+
+/** A blocker this release does not know is shown by its code rather than hidden. */
+export const activationBlockerLabel = (blocker: string, t: Translate) => {
+  switch (blocker) {
+    case 'deposit_required':
+      return t('contracts:blockerDepositRequired');
+    case 'no_occupants':
+      return t('contracts:blockerNoOccupants');
+    case 'participant_not_eligible':
+      return t('contracts:blockerParticipantNotEligible');
+    case 'capacity_exceeded':
+      return t('contracts:blockerCapacityExceeded');
+    case 'stay_overlap':
+      return t('contracts:blockerStayOverlap');
+    case 'room_not_available':
+      return t('contracts:blockerRoomNotAvailable');
+    default:
+      return blocker;
+  }
+};

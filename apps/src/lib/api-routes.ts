@@ -109,6 +109,10 @@ export const apiRoutes = {
       attachmentId: string,
     ) =>
       `${properties}/${propertyId}/contracts/${contractId}/attachments/${attachmentId}`,
+    activate: (propertyId: string, contractId: string) =>
+      `${properties}/${propertyId}/contracts/${contractId}/activate`,
+    moveIn: (propertyId: string, contractId: string) =>
+      `${properties}/${propertyId}/contracts/${contractId}/move-in`,
     participants: (propertyId: string, contractId: string) =>
       `${properties}/${propertyId}/contracts/${contractId}/participants`,
   },

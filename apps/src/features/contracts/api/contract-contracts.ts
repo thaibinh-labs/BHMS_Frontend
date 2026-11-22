@@ -269,6 +269,33 @@ export const attachmentLimit = 5;
 export const attachmentFileProblem = (file: { name: string; size: number }) =>
   checkFile(file, attachmentRules);
 
+/** What stops a pending Contract from activating, in the order the server lists them. */
+export const activationBlockerValues = [
+  'room_not_available',
+  'deposit_required',
+  'no_occupants',
+  'participant_not_eligible',
+  'capacity_exceeded',
+  'stay_overlap',
+] as const;
+
+/**
+ * The signed date and the optional move-in day may not be after today. The lower bound is
+ * the Contract start, which the dialog checks because the schema does not know it.
+ */
+export const contractActivateSchema = z.object({
+  signedOn: pastOrToday,
+  moveInDate: optional(pastOrToday),
+  version: versionSchema,
+});
+export type ContractActivateInput = z.input<typeof contractActivateSchema>;
+
+export const contractMoveInSchema = z.object({
+  moveInDate: pastOrToday,
+  version: versionSchema,
+});
+export type ContractMoveInInput = z.input<typeof contractMoveInSchema>;
+
 export type ContractParticipantsInput = z.input<
   typeof contractParticipantsSchema
 >;

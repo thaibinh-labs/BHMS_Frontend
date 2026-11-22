@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Pencil, Send, Undo2 } from 'lucide-react';
+import { LogIn, Pencil, PenLine, Send, Undo2 } from 'lucide-react';
 import * as React from 'react';
 import { useSearchParams } from 'react-router';
 
@@ -34,6 +34,11 @@ import {
 } from '../lib/contract-labels';
 import { contractsHref } from '../lib/contract-links';
 
+import {
+  ActivateDialog,
+  ActivationChecklist,
+  MoveInDialog,
+} from './contract-activation';
 import { ContractDeposit } from './contract-deposit';
 import { ContractFiles } from './contract-files';
 import { ContractParticipants } from './contract-participants';
@@ -78,6 +83,7 @@ export const ContractDetail = ({
   const context = usePropertyContext();
   const [params, setParams] = useSearchParams();
   const [editing, setEditing] = React.useState(false);
+  const [dialog, setDialog] = React.useState<'activate' | 'move-in'>();
   const command = useContractWriteCommand(propertyId, id);
 
   const query = useQuery({
@@ -193,14 +199,43 @@ export const ContractDetail = ({
         ...(contract && canManage && contract.status === 'pending_signature'
           ? [
               {
+                id: 'activate',
+                kind: 'command' as const,
+                label: t('contracts:signAndActivate'),
+                shortLabel: t('contracts:signAndActivate'),
+                icon: <PenLine aria-hidden="true" />,
+                priority: 'primary' as const,
+                pending: command.busy,
+                // Never the only guard: the server rechecks every condition.
+                disabledReason: contract.activationBlockers.length
+                  ? t('contracts:resolveTheChecklistFirst')
+                  : undefined,
+                onSelect: () => setDialog('activate'),
+              },
+              {
                 id: 'revise',
                 kind: 'command' as const,
                 label: t('contracts:backToDraft'),
                 shortLabel: t('contracts:backToDraft'),
                 icon: <Undo2 aria-hidden="true" />,
-                priority: 'primary' as const,
                 pending: command.busy,
                 onSelect: () => void run('revise'),
+              },
+            ]
+          : []),
+        ...(contract &&
+        canManage &&
+        contract.status === 'active' &&
+        contract.roomStatus === 'pending_move_in'
+          ? [
+              {
+                id: 'move-in',
+                kind: 'command' as const,
+                label: t('contracts:confirmMoveIn'),
+                shortLabel: t('contracts:confirmMoveIn'),
+                icon: <LogIn aria-hidden="true" />,
+                priority: 'primary' as const,
+                onSelect: () => setDialog('move-in'),
               },
             ]
           : []),
@@ -211,6 +246,22 @@ export const ContractDetail = ({
         error={query.error}
         retry={() => void query.refetch()}
       />
+      {contract && dialog === 'activate' && (
+        <ActivateDialog
+          propertyId={propertyId}
+          contract={contract}
+          close={() => setDialog(undefined)}
+          reload={() => void query.refetch()}
+        />
+      )}
+      {contract && dialog === 'move-in' && (
+        <MoveInDialog
+          propertyId={propertyId}
+          contract={contract}
+          close={() => setDialog(undefined)}
+          reload={() => void query.refetch()}
+        />
+      )}
       {contract && (
         <div className="space-y-section">
           <EntitySummary
@@ -305,6 +356,15 @@ export const ContractDetail = ({
             </TabsList>
 
             <TabsContent value="tong-quan" className="space-y-section">
+              {contract.status === 'pending_signature' && (
+                <ActivationChecklist
+                  contract={contract}
+                  canManage={canManage}
+                  busy={command.busy}
+                  onOpenTab={selectTab}
+                  onRevise={() => void run('revise')}
+                />
+              )}
               {editable && missing.length > 0 && (
                 <Alert variant="warning">
                   <AlertTitle>{t('contracts:termsStillMissing')}</AlertTitle>
