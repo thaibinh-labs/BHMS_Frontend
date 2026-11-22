@@ -149,13 +149,14 @@ export const AccessList = () => {
     (name: string, value: string) =>
       setParams((current) => {
         const next = new URLSearchParams(current);
+        searchBox.applyTo(next);
         if (value) next.set(name, value);
         else next.delete(name);
         if (name !== 'page') next.delete('page');
 
         return next;
       }),
-    [setParams],
+    [searchBox, setParams],
   );
 
   const input = { search: querySearch, page, pageSize: 20 };

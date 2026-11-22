@@ -45,7 +45,10 @@ export const useUrlSearch = ({
 
   React.useEffect(() => {
     if (composing.current || draft === committed) return undefined;
-    const timer = window.setTimeout(() => commit(draft), delay);
+    const timer = window.setTimeout(() => {
+      // applyTo already wrote this text together with another parameter.
+      if (pushed.current !== draft) commit(draft);
+    }, delay);
 
     return () => window.clearTimeout(timer);
   }, [commit, committed, delay, draft]);
@@ -63,6 +66,17 @@ export const useUrlSearch = ({
     onCompositionEnd: (event: React.CompositionEvent<HTMLInputElement>) => {
       composing.current = false;
       setDraft(event.currentTarget.value);
+    },
+    /**
+     * Put the pending text into a URLSearchParams another writer is about to commit, so the two
+     * changes land in one navigation. Two navigations in a row would each start from a stale copy
+     * and the later one would drop the earlier one's parameter.
+     */
+    applyTo: (next: URLSearchParams) => {
+      if (composing.current) return;
+      pushed.current = draft;
+      if (draft) next.set(name, draft);
+      else next.delete(name);
     },
     clear: () => {
       setDraft('');
