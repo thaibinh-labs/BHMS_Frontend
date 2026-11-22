@@ -213,6 +213,87 @@ describe('create draft', () => {
   });
 });
 
+describe('participants', () => {
+  const tab = `/app/contracts/70000000-0000-4000-8000-000000000001?propertyId=${P}&tab=nguoi-tham-gia`;
+
+  test('plans a member and an occupant, then saves them as one replace', async () => {
+    seed();
+    const bodies: unknown[] = [];
+    server.events.on('request:start', async ({ request }) => {
+      if (request.method === 'PUT' && request.url.endsWith('/participants'))
+        bodies.push(await request.clone().json());
+    });
+    const { user } = await mount(tab);
+
+    expect(await screen.findByText('Nguyễn Văn An')).toBeInTheDocument();
+    expect(screen.getByText('Đứng tên chính')).toBeInTheDocument();
+    expect(screen.getByText('0 / 2 người ở')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Lưu người tham gia' }),
+    ).toBeDisabled();
+
+    await user.click(screen.getByRole('combobox', { name: 'Thêm người ở' }));
+    await user.click(
+      await screen.findByRole('option', { name: /Trần Thị Đào/ }),
+    );
+    expect(screen.getByText('1 / 2 người ở')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('combobox', { name: 'Thêm thành viên' }));
+    await user.click(
+      await screen.findByRole('option', { name: /Trần Thị Đào/ }),
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Lưu người tham gia' }),
+    );
+    expect(
+      await screen.findByText('Đã lưu người tham gia.'),
+    ).toBeInTheDocument();
+    expect(bodies).toEqual([
+      {
+        primaryContractHolderTenantId: '60000000-0000-4000-8000-000000000001',
+        coTenantIds: ['60000000-0000-4000-8000-000000000002'],
+        occupants: [
+          {
+            tenantId: '60000000-0000-4000-8000-000000000002',
+            plannedStartDate: '2026-12-01',
+          },
+        ],
+        version: 1,
+      },
+    ]);
+    expect(mockContracts[0].version).toBe(2);
+  });
+
+  test('moving the primary role leaves exactly one primary holder', async () => {
+    seed({ coTenantIds: ['60000000-0000-4000-8000-000000000002'] });
+    const { user } = await mount(tab);
+
+    await screen.findByText('Trần Thị Đào');
+    await user.click(
+      screen.getByRole('button', { name: 'Đặt làm người đứng tên chính' }),
+    );
+
+    expect(screen.getAllByText('Đứng tên chính')).toHaveLength(1);
+    expect(
+      screen.getByRole('button', { name: 'Đặt làm người đứng tên chính' }),
+    ).toBeInTheDocument();
+  });
+
+  test('a Contract that is not a draft shows the participants read only', async () => {
+    seed({ status: 'pending_signature' });
+    await mount(tab);
+
+    expect(await screen.findByText('Nguyễn Văn An')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Lưu người tham gia' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/chỉ sửa được khi hợp đồng còn là bản nháp/),
+    ).toBeInTheDocument();
+  });
+});
+
 describe('contract detail', () => {
   const detail = `/app/contracts/70000000-0000-4000-8000-000000000001?propertyId=${P}`;
 

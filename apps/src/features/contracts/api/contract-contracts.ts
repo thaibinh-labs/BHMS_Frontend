@@ -160,6 +160,26 @@ export const contractUpdateSchema = z
 
 export const contractVersionSchema = z.object({ version: versionSchema });
 
+export const occupantStatusValues = [
+  'planned',
+  'active',
+  'ended',
+  'cancelled',
+] as const;
+
+/** A full replace of the members and the plan of initial Occupants of a draft. */
+export const contractParticipantsSchema = z.object({
+  primaryContractHolderTenantId: uuidSchema,
+  coTenantIds: z.array(uuidSchema),
+  occupants: z.array(
+    z.object({ tenantId: uuidSchema, plannedStartDate: optional(date) }),
+  ),
+  version: versionSchema,
+});
+export type ContractParticipantsInput = z.input<
+  typeof contractParticipantsSchema
+>;
+
 export type ContractCreateInput = z.input<typeof contractCreateSchema>;
 export type ContractCreate = z.output<typeof contractCreateSchema>;
 export type ContractUpdateInput = z.input<typeof contractUpdateSchema>;

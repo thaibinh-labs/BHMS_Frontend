@@ -37,6 +37,7 @@ export const TenantPicker = ({
   disabled,
   canCreate,
   createHref,
+  excludeIds = [],
   id,
 }: {
   propertyId: string;
@@ -47,6 +48,8 @@ export const TenantPicker = ({
   disabled?: boolean;
   canCreate: boolean;
   createHref: string;
+  /** Tenants already chosen elsewhere in the form are listed but not selectable. */
+  excludeIds?: readonly string[];
   id?: string;
 }) => {
   const t = useTranslate();
@@ -99,7 +102,7 @@ export const TenantPicker = ({
       .filter(Boolean)
       .join(' · '),
     keywords: [tenant.fullName, tenant.phone ?? ''],
-    disabled: tenant.status !== 'active',
+    disabled: tenant.status !== 'active' || excludeIds.includes(tenant.id),
   });
 
   const options = items.map(option);

@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 
 import {
   contractCreateSchema,
+  contractParticipantsSchema,
   contractPageSchema,
   contractSchema,
   contractSearchSchema,
@@ -248,4 +249,26 @@ test('the list shows the phone alone when the holder name is hidden', () => {
     holderPhone: '0900000000',
     rentAmount: '3000000',
   });
+});
+
+test('participants default an occupant start to null and need every member and the version', () => {
+  const body = {
+    primaryContractHolderTenantId: tenantId,
+    coTenantIds: [],
+    occupants: [{ tenantId, plannedStartDate: '' }],
+    version: 2,
+  };
+
+  expect(contractParticipantsSchema.parse(body).occupants[0]).toEqual({
+    tenantId,
+    plannedStartDate: null,
+  });
+  expect(
+    contractParticipantsSchema.safeParse({ ...body, coTenantIds: undefined })
+      .success,
+  ).toBe(false);
+  expect(
+    contractParticipantsSchema.safeParse({ ...body, version: undefined })
+      .success,
+  ).toBe(false);
 });

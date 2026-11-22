@@ -34,10 +34,11 @@ import {
 } from '../lib/contract-labels';
 import { contractsHref } from '../lib/contract-links';
 
+import { ContractParticipants } from './contract-participants';
 import { ContractTermsEdit } from './contract-terms-edit';
 
 /** The tab is a view choice, not a permission. Later tabs join this list with their slice. */
-const tabs = ['tong-quan', 'dieu-khoan'] as const;
+const tabs = ['tong-quan', 'dieu-khoan', 'nguoi-tham-gia'] as const;
 type Tab = (typeof tabs)[number];
 
 const Section = ({
@@ -80,7 +81,11 @@ export const ContractDetail = ({
   const canManage = context.can('contract.manage');
 
   const requested = params.get('tab');
-  const tab: Tab = tabs.find((value) => value === requested) ?? 'tong-quan';
+  // The participants are left out of the response without contract.manage, so the tab is not offered.
+  const offered = tabs.filter(
+    (value) => value !== 'nguoi-tham-gia' || contract?.members !== undefined,
+  );
+  const tab: Tab = offered.find((value) => value === requested) ?? 'tong-quan';
   const selectTab = (next: string) =>
     setParams(
       (current) => {
@@ -280,6 +285,11 @@ export const ContractDetail = ({
               <TabsTrigger value="dieu-khoan">
                 {t('contracts:terms')}
               </TabsTrigger>
+              {offered.includes('nguoi-tham-gia') && (
+                <TabsTrigger value="nguoi-tham-gia">
+                  {t('contracts:participants')}
+                </TabsTrigger>
+              )}
             </TabsList>
 
             <TabsContent value="tong-quan" className="space-y-section">
@@ -418,6 +428,16 @@ export const ContractDetail = ({
                 </Section>
               )}
             </TabsContent>
+            {offered.includes('nguoi-tham-gia') && (
+              <TabsContent value="nguoi-tham-gia">
+                <ContractParticipants
+                  propertyId={propertyId}
+                  contract={contract}
+                  onOpenTab={selectTab}
+                  reload={() => void query.refetch()}
+                />
+              </TabsContent>
+            )}
           </Tabs>
         </div>
       )}

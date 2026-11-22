@@ -51,9 +51,10 @@ const ContractForm = ({ propertyId }: { propertyId: string }) => {
   const finish = (outcome: Awaited<ReturnType<typeof command.create>>) => {
     if (outcome?.created) {
       const go = () =>
-        navigate(contractDetailHref(propertyId, outcome.created.id), {
-          replace: true,
-        });
+        navigate(
+          contractDetailHref(propertyId, outcome.created.id, 'nguoi-tham-gia'),
+          { replace: true },
+        );
       if (guard) guard.approved(go);
       else go();
 

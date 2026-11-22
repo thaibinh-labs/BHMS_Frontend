@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import {
   contractCreateSchema,
+  contractParticipantsSchema,
   contractSearchSchema,
   contractUpdateSchema,
   missingTermValues,
@@ -30,6 +31,8 @@ type StoredContract = ContractCreate & {
   createdAt: string;
   rentAmount: number;
   holderTenantId: string;
+  coTenantIds?: string[];
+  occupants?: { tenantId: string; plannedStartDate: string }[];
 };
 
 export let mockContracts: StoredContract[] = [];
@@ -189,7 +192,7 @@ export const createContractHandlers = (
       plannedEndDate: contract.plannedEndDate,
       roomStatus: room?.status ?? 'available',
       roomCapacity: room?.capacity ?? 1,
-      occupantCount: 0,
+      occupantCount: contract.occupants?.length ?? 0,
       signedOn: null,
       signedAt: null,
       movedInOn: null,
@@ -217,19 +220,33 @@ export const createContractHandlers = (
       // Absent, not null, for a reader without contract.manage.
       ...(manage
         ? {
-            members: holder
-              ? [
-                  {
-                    tenantId: holder.id,
-                    fullName: holder.fullName,
-                    phone: holder.phone,
-                    email: holder.email,
-                    role: 'primary_contract_holder',
-                    isPrimary: true,
-                  },
-                ]
-              : [],
-            occupants: [],
+            members: [contract.holderTenantId, ...(contract.coTenantIds ?? [])]
+              .map((tenantId) =>
+                mockTenants.find((tenant) => tenant.id === tenantId),
+              )
+              .filter((tenant): tenant is NonNullable<typeof tenant> =>
+                Boolean(tenant),
+              )
+              .map((tenant) => ({
+                tenantId: tenant.id,
+                fullName: tenant.fullName,
+                phone: tenant.phone,
+                email: tenant.email,
+                role:
+                  tenant.id === contract.holderTenantId
+                    ? 'primary_contract_holder'
+                    : 'co_tenant',
+                isPrimary: tenant.id === contract.holderTenantId,
+              })),
+            occupants: (contract.occupants ?? []).map((occupant) => ({
+              tenantId: occupant.tenantId,
+              fullName:
+                mockTenants.find((tenant) => tenant.id === occupant.tenantId)
+                  ?.fullName ?? '',
+              status: 'planned',
+              startDate: occupant.plannedStartDate,
+              endDate: null,
+            })),
           }
         : {}),
     };
@@ -379,6 +396,54 @@ export const createContractHandlers = (
           const { version, ...terms } = input;
           void version;
           Object.assign(contract, terms, { version: contract.version + 1 });
+
+          return updated(contract);
+        }),
+    ),
+    http.put(
+      `*${apiRoutes.contracts.participants(':propertyId', ':contractId')}`,
+      ({ request, params }) =>
+        execute(async () => {
+          const propertyId = String(params.propertyId);
+          const body = await request.json();
+          authorize(request, propertyId, 'contract.manage');
+          const input = validate(contractParticipantsSchema, body);
+          const contract = find(propertyId, String(params.contractId));
+          if (input.version !== contract.version)
+            return fail(409, 'concurrency_conflict');
+          if (contract.status !== 'draft')
+            return fail(409, 'lifecycle_conflict');
+          const everyone = [
+            input.primaryContractHolderTenantId,
+            ...input.coTenantIds,
+            ...input.occupants.map((occupant) => occupant.tenantId),
+          ];
+          for (const tenantId of everyone)
+            if (
+              !mockTenants.some(
+                (tenant) =>
+                  tenant.id === tenantId &&
+                  tenant.propertyIds.includes(propertyId) &&
+                  tenant.status === 'active',
+              )
+            )
+              return fail(400, 'validation_failed', {
+                CoTenantIds: ['A participant is not eligible.'],
+              });
+          const room = mockRooms.find(
+            (candidate) => candidate.id === contract.roomId,
+          );
+          if (input.occupants.length > (room?.capacity ?? 1))
+            return fail(400, 'validation_failed', {
+              Occupants: ['More Occupants than the Room capacity.'],
+            });
+          contract.holderTenantId = input.primaryContractHolderTenantId;
+          contract.coTenantIds = input.coTenantIds;
+          contract.occupants = input.occupants.map((occupant) => ({
+            tenantId: occupant.tenantId,
+            plannedStartDate: occupant.plannedStartDate ?? contract.startDate,
+          }));
+          contract.version += 1;
 
           return updated(contract);
         }),

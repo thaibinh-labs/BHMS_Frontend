@@ -97,6 +97,8 @@ export const apiRoutes = {
       `${properties}/${propertyId}/contracts/${contractId}/submit`,
     revise: (propertyId: string, contractId: string) =>
       `${properties}/${propertyId}/contracts/${contractId}/revise`,
+    participants: (propertyId: string, contractId: string) =>
+      `${properties}/${propertyId}/contracts/${contractId}/participants`,
   },
   roles: {
     collection: roles,

@@ -18,6 +18,7 @@ import { useSession } from '@/lib/session/session-provider';
 import type {
   ContractCreate,
   ContractCreated,
+  ContractParticipantsInput,
   ContractUpdateInput,
   ContractUpdated,
 } from '../api/contract-contracts';
@@ -185,17 +186,22 @@ export const useContractCreateCommand = (propertyId: string) => {
 export type ContractWrite =
   | { kind: 'update'; input: ContractUpdateInput }
   | { kind: 'submit'; version: number }
-  | { kind: 'revise'; version: number };
+  | { kind: 'revise'; version: number }
+  | { kind: 'participants'; input: ContractParticipantsInput };
 
 export type ContractWriteOutcome =
   | { updated: ContractUpdated; error?: never }
   | { updated?: never; error: ApiError };
 
+export type ContractExecOutcome<T> =
+  | { result: T; error?: never }
+  | { result?: never; error: ApiError };
+
 /**
- * Update, submit and revise of one Contract. The `version` in the body makes a repeat
- * safe: a second send is a stale version, so no Idempotency-Key is needed and an
- * unknown outcome is settled by reloading. No status or money is shown before the
- * response arrives.
+ * Writes on one Contract. The `version` in the body makes a repeat safe: a second send
+ * is a stale version, so no Idempotency-Key is needed and an unknown outcome is settled
+ * by reloading. No status or money is shown before the response arrives. `exec` runs
+ * any write after re-checking the capability; `run` is the draft's own set of writes.
  */
 export const useContractWriteCommand = (
   propertyId: string,
@@ -210,28 +216,24 @@ export const useContractWriteCommand = (
   const [phase, setPhase] = useState<Phase>('idle');
   const [error, setError] = useState<ApiError>();
 
-  const run = async (
-    write: ContractWrite,
-  ): Promise<ContractWriteOutcome | undefined> => {
+  const exec = async <T>(
+    capability: 'contract.manage' | 'deposit.record',
+    work: () => Promise<T>,
+  ): Promise<ContractExecOutcome<T> | undefined> => {
     if (running.current || phase === 'forbidden') return;
     running.current = true;
     setPhase('submitting');
     setError(undefined);
 
     try {
-      await authorize('contract.manage');
-      const updated =
-        write.kind === 'update'
-          ? await contractsApi.update(propertyId, contractId, write.input)
-          : write.kind === 'submit'
-            ? await contractsApi.submit(propertyId, contractId, write.version)
-            : await contractsApi.revise(propertyId, contractId, write.version);
+      await authorize(capability);
+      const result = await work();
 
       setPhase('saved');
       await feedback.afterSave();
       setPhase('idle');
 
-      return { updated };
+      return { result };
     } catch (cause) {
       const failure = normalizeFeedbackError(cause, t);
       setError(failure);
@@ -241,7 +243,8 @@ export const useContractWriteCommand = (
       if (
         failure.kind !== 'validation' &&
         failure.kind !== 'concurrency-conflict' &&
-        failure.kind !== 'lifecycle-conflict'
+        failure.kind !== 'lifecycle-conflict' &&
+        failure.kind !== 'duplicate-conflict'
       )
         notifyApiError(
           failure,
@@ -255,12 +258,33 @@ export const useContractWriteCommand = (
     }
   };
 
+  const run = async (
+    write: ContractWrite,
+  ): Promise<ContractWriteOutcome | undefined> => {
+    const outcome = await exec('contract.manage', () =>
+      write.kind === 'update'
+        ? contractsApi.update(propertyId, contractId, write.input)
+        : write.kind === 'submit'
+          ? contractsApi.submit(propertyId, contractId, write.version)
+          : write.kind === 'revise'
+            ? contractsApi.revise(propertyId, contractId, write.version)
+            : contractsApi.saveParticipants(
+                propertyId,
+                contractId,
+                write.input,
+              ),
+    );
+
+    return outcome && (outcome.error ? outcome : { updated: outcome.result });
+  };
+
   return {
     phase,
     error,
     busy: phase === 'submitting' || phase === 'saved',
     forbidden: phase === 'forbidden',
     run,
+    exec,
     clearError: () => {
       setError(undefined);
       setPhase((current) => (current === 'rejected' ? 'idle' : current));

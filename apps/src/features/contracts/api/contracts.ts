@@ -9,11 +9,13 @@ import {
   contractPageSchema,
   contractSchema,
   contractSearchSchema,
+  contractParticipantsSchema,
   contractUpdateSchema,
   contractUpdatedSchema,
   contractVersionSchema,
   parseContractResponse,
   type ContractCreate,
+  type ContractParticipantsInput,
   type ContractSearchInput,
   type ContractUpdateInput,
 } from './contract-contracts';
@@ -66,6 +68,23 @@ export const contractsApi = {
           uuidSchema.parse(id),
         ),
         contractUpdateSchema.parse(input),
+        { lossless: true },
+      ),
+      { id, propertyId },
+    ),
+  saveParticipants: async (
+    propertyId: string,
+    id: string,
+    input: ContractParticipantsInput,
+  ) =>
+    parseContractResponse(
+      contractUpdatedSchema,
+      await api.put<unknown>(
+        apiRoutes.contracts.participants(
+          uuidSchema.parse(propertyId),
+          uuidSchema.parse(id),
+        ),
+        contractParticipantsSchema.parse(input),
         { lossless: true },
       ),
       { id, propertyId },

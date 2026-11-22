@@ -72,3 +72,18 @@ export const missingTermLabel = (term: string, t: Translate) => {
       return term;
   }
 };
+
+export const occupantStatusLabel = (status: string, t: Translate) => {
+  switch (status) {
+    case 'planned':
+      return t('contracts:occupantPlanned');
+    case 'active':
+      return t('contracts:occupantActive');
+    case 'ended':
+      return t('contracts:occupantEnded');
+    case 'cancelled':
+      return t('contracts:occupantCancelled');
+    default:
+      return status;
+  }
+};
