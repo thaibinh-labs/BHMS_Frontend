@@ -6,7 +6,7 @@
 | Status | draft |
 | Owner | Binh Vo |
 | Authority | [Page-pattern handbook](page-pattern-handbook.md), [DESIGN.md](../DESIGN.md), [Operational UI contracts](operational-ui-contracts.md); backend [Contract API contract](../../../BHMS_Backend/docs/integration/contracts/contract-contract.md) and [Tenant API contract](../../../BHMS_Backend/docs/integration/tenants/tenant-contract.md); MG-03, MG-02 and DEC-086 in BHMS_Specifications |
-| Last reviewed | 2026-11-22 (design from the implemented backend contract; no code written, nothing verified in a browser) |
+| Last reviewed | 2026-11-22 (checked against the implemented backend contracts and the MG-03 specification; no code written, nothing verified in a browser) |
 
 This document turns the Stage 4 business workflow and the backend contract into screens. It follows the
 [UI change template](ui-change-template.md) for each new surface. It does not create routes, strings or
@@ -39,7 +39,7 @@ checkout (Future P2), moving in only some Occupants, any refund or deduction of 
 | W12 | Reconcile deposits | Cashier, Owner, Manager | Deposits tab of the module | `POST /deposits/search` |
 | W13 | Retire a Tenant | Owner, Manager | Tenant detail | `POST .../deactivate`, `.../reactivate` |
 | W14 | Read a Tenant's Contracts and stays | all with `tenant.read` and `contract.read` | Tenant detail sections | `GET .../contract-roles`, `.../occupancies` |
-| W15 | See who lives in a Room | all with `property.read` | Room detail | Room read, `POST /contracts/search {roomId}` |
+| W15 | See who lives in a Room | all with `property.read`; the Contract history also needs `contract.read` | Room detail | Room read, `POST /contracts/search {roomId}` |
 
 The normal path is W1, W3, W4, W6, W7, then W8 if nobody arrived yet, then W10 at the end. W9 is the way
 out before W7. W5 is the way out of a mistaken W4.
@@ -82,10 +82,10 @@ A narrow form with one action bar (short form, inline actions).
 
 | Field | Control | Rule shown to the user |
 | --- | --- | --- |
-| Phòng | Combobox of Rooms of the Property that are not inactive | Hint: "Hợp đồng nháp không giữ phòng". A Room already held shows its status as a badge but stays selectable, because several drafts may name one Room |
+| Phòng | Combobox of Rooms of the Property that are not inactive (the Room list filters one status at a time, so the picker filters `inactive` out on the client) | Hint: "Hợp đồng nháp không giữ phòng". A Room already held shows its status as a badge but stays selectable, because several drafts may name one Room |
 | Ngày bắt đầu | Date | Required; any date |
 | Ngày kết thúc dự kiến | Date | Optional; not before the start |
-| Người đứng tên chính | Tenant combobox over the Property's Tenants | Only active Tenants with a phone or email are offered; the others are listed disabled with the reason |
+| Người đứng tên chính | Tenant combobox that searches the Property's Tenants as the user types (`POST .../tenants/search`, page size at most 100; the list is never loaded whole) | Inactive Tenants are disabled with the reason. The search returns a phone but no email, so a missing phone is not treated as ineligible on the client: the backend answers `400` on `PrimaryContractHolderTenantId` when the Tenant has neither a phone nor an email. Footer link **Tenant chưa có trong danh sách?** (see 6.5) |
 | Tiền thuê (VND) | Money input | Prefilled from the Room price, editable; note "Giá được lưu riêng trong hợp đồng, đổi giá phòng sau này không ảnh hưởng" |
 | Ngày chốt, Cách tính tiền, Tiền cọc, Điều khoản, Ghi chú | Optional, collapsed under **Thêm điều khoản** | Required later at submit |
 
@@ -113,7 +113,9 @@ Status chips use semantic tokens and always carry the label:
 | `cancelled` | Đã hủy | destructive surface |
 
 The header also shows a one-line **Room status** while the Contract is active and the Room is
-`pending_move_in`: "Đang chờ dọn vào".
+`pending_move_in`: "Đang chờ dọn vào". A `draft` or `pending_signature` Contract shows "Hợp đồng chưa
+giữ phòng. Phòng có thể được hợp đồng khác kích hoạt trước" in the header, because activation can lose
+the Room.
 
 ### 6.2 What each status allows
 
@@ -154,9 +156,17 @@ Two lists on one screen, because a member is not necessarily an Occupant:
 - **Người ở dự kiến:** the planned Occupants, each with an optional start date (default: the Contract
   start). A counter shows `occupantCount / roomCapacity` and turns to an error state beyond it.
 
-A person can be added from the Property's Tenants (combobox) and appears once per list. The editor is a
-draft that saves as one full replace with the `version`; leaving with unsaved changes asks for
-confirmation. Errors map as follows:
+A person can be added from the Property's Tenants (a combobox that searches as the user types, with
+inactive Tenants disabled) and appears once per list.
+
+**A person who is not in the list.** The editor cannot create or link a Tenant. The combobox footer
+offers **Tạo Tenant mới** (needs `tenant.manage`; opens the Tenant create form of this Property, then
+returns here with the draft kept) and, for a Tenant that exists only at another Property, the text "Chỉ
+Owner liên kết được Tenant vào Property này" (only the Owner links; the footer has no link action for
+other roles).
+
+The editor is a draft that saves as one full replace with the `version`; leaving with unsaved changes
+asks for confirmation. Errors map as follows:
 
 | API answer | UI |
 | --- | --- |
@@ -284,7 +294,8 @@ chính của hợp đồng cần có số điện thoại hoặc email".
 
 **Room detail.** `currentOccupantCount` is always a number now; remove the "chưa có dữ liệu" fallback.
 Add a **Hợp đồng** section with the Contract history of the Room (`POST /contracts/search {roomId}`),
-newest first. Room status labels gain the two orchestrated states already in the API.
+newest first. The search needs `contract.read`, so the section is not rendered without it, as on the
+Tenant detail. Room status labels gain the two orchestrated states already in the API.
 
 ## 9. Permissions
 
@@ -344,8 +355,9 @@ are `YYYY-MM-DD` strings in Asia/Ho_Chi_Minh and are never converted through `Da
 comes from the same business calendar the app already uses.
 
 **Mutations.** A feature-local `use-contracts-command` on `useOperationFeedback`, re-checking authority
-before each write. The API client needs `DELETE` for file removal and a binary `GET` for downloads;
-extend it once for both.
+before each write. The API client already has `delete` and `download` (the Tenant files use them).
+The file upload sends the raw bytes as the request body; check that the client's request options let a
+call set `Content-Type` before FD, and extend them there if not.
 
 **Idempotency.** Create and record-deposit generate a key per form or dialog instance and keep it across
 retries of the same intent; a new intent gets a new key.
@@ -390,7 +402,7 @@ They mirror the backend slices so each can be reviewed and run on its own:
 | FA | Module becomes available; list; create; detail summary and terms; submit and revise | A |
 | FB | Participants tab | B |
 | FC | Deposit tab, deposit list, locks | C |
-| FD | Files tab (adds `DELETE` and download to the client) | D |
+| FD | Files tab (raw-bytes upload) | D |
 | FE | Activation checklist, activation and move-in dialogs | E |
 | FF | Cancel and closure dialogs | F |
 | FG | Tenant roles, stays and status actions; Room count and history | G |
