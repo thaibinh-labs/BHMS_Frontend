@@ -271,7 +271,8 @@ export const ContractTermFields = ({
         {text('billingDay', t('contracts:billingDay'), {
           inputMode: 'numeric',
           maxLength: 2,
-          placeholder: t('contracts:billingDayPlaceholder'),
+          placeholder: '1–31',
+          title: t('contracts:billingDayPlaceholder'),
         })}
 
         <FormField

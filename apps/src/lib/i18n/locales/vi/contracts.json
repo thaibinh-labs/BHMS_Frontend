@@ -355,5 +355,5 @@
   "listCouldNotBeLoaded": "Không tải được danh sách.",
   "suggestions": "Gợi ý:",
   "suggestMonthsValue": "{{v0}} tháng tiền thuê",
-  "billingDayPlaceholder": "1–31 · tháng ngắn dùng ngày cuối"
+  "billingDayPlaceholder": "Từ 1 đến 31; tháng ngắn hơn thì dùng ngày cuối tháng"
 }

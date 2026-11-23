@@ -355,5 +355,5 @@
   "listCouldNotBeLoaded": "The list could not be loaded.",
   "suggestions": "Suggestions:",
   "suggestMonthsValue": "{{v0}} months of rent",
-  "billingDayPlaceholder": "1–31 · short months use the last day"
+  "billingDayPlaceholder": "From 1 to 31; a shorter month uses its last day"
 }
