@@ -96,7 +96,8 @@ export const FormDialogBody = ({
 }: HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      'min-h-0 flex-1 space-y-form overflow-y-auto px-card pb-form',
+      // The top padding keeps the focus ring of the first control inside the scroll area.
+      'min-h-0 flex-1 space-y-form overflow-y-auto px-card pb-form pt-1',
       className,
     )}
     {...props}
