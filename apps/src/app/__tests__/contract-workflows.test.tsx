@@ -267,7 +267,7 @@ describe('create draft', () => {
     const summary = within(
       await screen.findByRole('region', { name: 'Tóm tắt' }),
     );
-    expect(summary.getByText('Ngày chốt tiền')).toBeInTheDocument();
+    expect(summary.getByText('Ngày thu tiền')).toBeInTheDocument();
     expect(summary.getByText('Tiền cọc thỏa thuận')).toBeInTheDocument();
 
     await user.type(screen.getByLabelText('Tiền thuê (VND)'), '3200000');
@@ -1342,7 +1342,7 @@ describe('contract detail', () => {
     seed({ billingDay: null, chargeStartBasis: null });
     await mount(detail);
 
-    expect(await screen.findByText('Ngày chốt tiền')).toBeInTheDocument();
+    expect(await screen.findByText('Ngày thu tiền')).toBeInTheDocument();
     expect(screen.getByText('Cách tính tiền')).toBeInTheDocument();
     expect(screen.getByText('Có ít nhất 1 người ở')).toBeInTheDocument();
     expect(screen.getByText('Còn 3 việc ở bản nháp')).toBeInTheDocument();
