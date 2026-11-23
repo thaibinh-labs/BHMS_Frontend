@@ -201,7 +201,7 @@ describe('detail', () => {
     // Visible but not provided is said so; it is not hidden.
     expect(screen.getByText('Địa chỉ thường trú')).toBeInTheDocument();
     expect(screen.getAllByText('Chưa cung cấp').length).toBeGreaterThan(0);
-    // The Contract roles and the stays load apart from the profile and follow it.
+    // The Contracts and the stays are tabs of their own, apart from the profile.
     expect(
       within(screen.getByRole('main'))
         .getAllByRole('heading', { level: 2 })
@@ -213,8 +213,6 @@ describe('detail', () => {
       'Giấy tờ tùy thân',
       'Tệp giấy tờ',
       'Ghi chú',
-      'Vai trò hợp đồng',
-      'Lịch sử ở',
     ]);
   });
 

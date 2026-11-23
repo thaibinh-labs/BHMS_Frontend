@@ -11,8 +11,6 @@ import { formatValidationIssue } from '@/lib/i18n/validation';
 import { tenantStatusChangeSchema } from '../api/tenant-contracts';
 import { useTenantStatusCommand } from '../hooks/use-tenant-status-command';
 
-import { contractRolesSectionId } from './tenant-contract-sections';
-
 /**
  * Retires a Tenant from new work, or brings it back, with a one-line reason. The server
  * refuses a deactivation while the Tenant is in an active Contract or lives in a Room, and
@@ -23,6 +21,7 @@ export const TenantStatusDialog = ({
   tenantId,
   version,
   mode,
+  onSeeContracts,
   close,
   reload,
 }: {
@@ -30,6 +29,8 @@ export const TenantStatusDialog = ({
   tenantId: string;
   version: number;
   mode: 'deactivate' | 'reactivate';
+  /** Opens the Contracts tab, where the Tenant's roles are listed. */
+  onSeeContracts: () => void;
   close: () => void;
   reload: () => void;
 }) => {
@@ -123,9 +124,7 @@ export const TenantStatusDialog = ({
                 className="mt-2"
                 onClick={() => {
                   close();
-                  document
-                    .getElementById(contractRolesSectionId)
-                    ?.scrollIntoView({ block: 'start' });
+                  onSeeContracts();
                 }}
               >
                 {t('tenants:seeContractRoles')}

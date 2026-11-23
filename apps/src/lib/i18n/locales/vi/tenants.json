@@ -162,5 +162,9 @@
   "tenantNotDeactivated": "Chưa ngừng hoạt động được người thuê",
   "tenantNotReactivated": "Chưa kích hoạt lại được người thuê",
   "tenantIsInAnActiveContractOrLivesInARoom": "Người thuê đang là thành viên của hợp đồng đang hiệu lực hoặc đang ở trong một phòng.",
-  "seeContractRoles": "Xem vai trò hợp đồng"
+  "seeContractRoles": "Xem vai trò hợp đồng",
+  "tenantSections": "Các phần của hồ sơ người thuê",
+  "profileTab": "Hồ sơ",
+  "contractsTab": "Hợp đồng",
+  "livingInRoomValue": "Đang ở phòng {{v0}} theo {{v1}}"
 }

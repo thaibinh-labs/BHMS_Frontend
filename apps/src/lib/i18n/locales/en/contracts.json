@@ -322,5 +322,8 @@
   "depositNoneHelp": "No deposit was agreed. Nothing to do.",
   "depositNotCollectedHelp": "Agreed. It must be collected before signing.",
   "depositHeldSince": "Held since {{v0}}. It is not refunded or deducted when the contract ends.",
-  "filesFullValue": "All {{v0}} files are used. Remove one before adding another."
+  "filesFullValue": "All {{v0}} files are used. Remove one before adding another.",
+  "groupInForce": "In force",
+  "groupUpcoming": "Coming up",
+  "groupOver": "Ended or cancelled"
 }

@@ -322,5 +322,8 @@
   "depositNoneHelp": "Thỏa thuận không thu cọc. Không cần làm gì.",
   "depositNotCollectedHelp": "Đã thỏa thuận. Cần thu trước khi ký.",
   "depositHeldSince": "Đang giữ từ {{v0}}. Không tự hoàn hay trừ khi kết thúc hợp đồng.",
-  "filesFullValue": "Đã đủ {{v0}} tệp. Gỡ một tệp trước khi thêm tệp khác."
+  "filesFullValue": "Đã đủ {{v0}} tệp. Gỡ một tệp trước khi thêm tệp khác.",
+  "groupInForce": "Đang hiệu lực",
+  "groupUpcoming": "Sắp tới",
+  "groupOver": "Đã kết thúc hoặc hủy"
 }

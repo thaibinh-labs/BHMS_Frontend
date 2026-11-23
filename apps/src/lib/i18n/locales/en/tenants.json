@@ -162,5 +162,9 @@
   "tenantNotDeactivated": "The tenant was not deactivated",
   "tenantNotReactivated": "The tenant was not reactivated",
   "tenantIsInAnActiveContractOrLivesInARoom": "The tenant is a member of an active contract or lives in a room.",
-  "seeContractRoles": "See the contract roles"
+  "seeContractRoles": "See the contract roles",
+  "tenantSections": "Sections of the tenant",
+  "profileTab": "Profile",
+  "contractsTab": "Contracts",
+  "livingInRoomValue": "Living in room {{v0}} under {{v1}}"
 }
