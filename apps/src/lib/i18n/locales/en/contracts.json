@@ -48,8 +48,6 @@
   "roomInactive": "Inactive",
   "chargeFromContractStart": "From the contract start",
   "chargeFromActualMoveIn": "From the actual move-in",
-  "monthly": "Monthly",
-  "billingCycle": "Billing cycle",
   "billingDay": "Monthly rent due day",
   "chargeStartBasis": "Charge start basis",
   "textTerms": "Terms text",
@@ -346,5 +344,6 @@
   "roleHelpCo": "Named in the contract and shares the responsibility.",
   "roleHelpOccupant": "Only lives in the room and is not named in the contract.",
   "occupantAlwaysLives": "A person who lives with them always lives in the room.",
-  "editPerson": "Edit"
+  "editPerson": "Edit",
+  "dayNumberValue": "Day {{v0}}"
 }

@@ -42,15 +42,20 @@ const Item = ({
 
 const Card2 = ({
   title,
+  aside,
   children,
 }: {
   title: string;
+  aside?: React.ReactNode;
   children: React.ReactNode;
 }) => (
   <Card className="min-w-0 space-y-form p-card">
-    <h3 className="text-metadata font-medium uppercase tracking-wide text-muted-foreground">
-      {title}
-    </h3>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h3 className="text-metadata font-medium uppercase tracking-wide text-muted-foreground">
+        {title}
+      </h3>
+      {aside}
+    </div>
     <dl className="grid gap-x-form gap-y-3 sm:grid-cols-2">{children}</dl>
   </Card>
 );
@@ -97,7 +102,7 @@ export const ContractTermsView = ({
     </span>
   );
   const locked = contract.termsLocked && (
-    <span className="inline-flex flex-wrap items-center gap-1 font-normal">
+    <span className="inline-flex flex-wrap items-center gap-1 text-metadata font-normal text-muted-foreground">
       <Lock aria-hidden="true" className="size-3.5" />
       {t('contracts:lockedByDepositShort')}
     </span>
@@ -120,8 +125,8 @@ export const ContractTermsView = ({
       )}
       <div className="grid items-start gap-section xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="min-w-0 space-y-form">
-          <Card2 title={t('contracts:rentAndBilling')}>
-            <Item label={t('contracts:rentAmount')} hint={locked} wide>
+          <Card2 title={t('contracts:rentAndBilling')} aside={locked}>
+            <Item label={t('contracts:rentAmount')}>
               <span className="text-section-title tabular-nums">
                 {format.money(terms.rentAmount)}
               </span>{' '}
@@ -129,11 +134,10 @@ export const ContractTermsView = ({
                 {t('contracts:perMonth')}
               </span>
             </Item>
-            <Item label={t('contracts:billingCycle')}>
-              {t('contracts:monthly')}
-            </Item>
             <Item label={t('contracts:billingDay')}>
-              {terms.billingDay ?? missing}
+              {terms.billingDay === null
+                ? missing
+                : t('contracts:dayNumberValue', { v0: terms.billingDay })}
             </Item>
             <Item
               label={t('contracts:chargeStartBasis')}
@@ -192,7 +196,7 @@ export const ContractTermsView = ({
               hint={
                 ratio
                   ? t('contracts:equalsMonthsOfRent', { v0: ratio })
-                  : locked
+                  : undefined
               }
               wide
             >

@@ -48,8 +48,6 @@
   "roomInactive": "Ngừng cho thuê",
   "chargeFromContractStart": "Từ ngày bắt đầu hợp đồng",
   "chargeFromActualMoveIn": "Từ ngày dọn vào thực tế",
-  "monthly": "Hàng tháng",
-  "billingCycle": "Chu kỳ tính tiền",
   "billingDay": "Ngày thu tiền hàng tháng",
   "chargeStartBasis": "Cách tính tiền",
   "textTerms": "Điều khoản",
@@ -346,5 +344,6 @@
   "roleHelpCo": "Có tên trong hợp đồng và cùng chịu trách nhiệm.",
   "roleHelpOccupant": "Chỉ sinh sống trong phòng, không có tên trong hợp đồng.",
   "occupantAlwaysLives": "Người ở cùng luôn ở tại phòng.",
-  "editPerson": "Sửa"
+  "editPerson": "Sửa",
+  "dayNumberValue": "Ngày {{v0}}"
 }
