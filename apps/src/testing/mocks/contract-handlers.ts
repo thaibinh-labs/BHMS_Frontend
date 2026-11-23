@@ -161,7 +161,7 @@ export const createContractHandlers = (
     return { can };
   };
 
-  const validate = <S extends z.ZodTypeAny>(
+  const validate = <S extends z.ZodType>(
     schema: S,
     input: unknown,
   ): z.output<S> => {

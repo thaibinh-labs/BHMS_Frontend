@@ -49,7 +49,7 @@ const blank = (value: unknown) =>
   value === null ||
   (typeof value === 'string' && value.trim() === '');
 
-const optional = <S extends z.ZodTypeAny>(schema: S) =>
+const optional = <S extends z.ZodType>(schema: S) =>
   z.preprocess((value) => (blank(value) ? null : value), schema.nullable());
 
 const text = (max: number, multiline = false) =>
@@ -537,7 +537,7 @@ export type ContractStatus = z.output<typeof contractStatusSchema>;
 export type ChargeStartBasis = z.output<typeof chargeStartBasisSchema>;
 
 /** Parses a response and checks it belongs to the requested Property and Contract. */
-export const parseContractResponse = <S extends z.ZodTypeAny>(
+export const parseContractResponse = <S extends z.ZodType>(
   schema: S,
   response: unknown,
   expected: Record<string, string | undefined> = {},
