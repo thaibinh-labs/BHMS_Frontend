@@ -1,9 +1,10 @@
-import { Pencil, UserPlus, X } from 'lucide-react';
+import { Pencil, Trash2, UserPlus } from 'lucide-react';
 import * as React from 'react';
 
 import {
   DataTable,
   StatusBadge,
+  TableActionButton,
   type DataTableColumn,
 } from '@/components/data-display';
 import { Button } from '@/components/ui/button';
@@ -130,9 +131,7 @@ export const ContractParticipants = ({
 
   return (
     <div className="space-y-section">
-      {dialog?.kind === 'add' && (
-        <AddPeopleDialog {...shared} canCreate={context.can('tenant.manage')} />
-      )}
+      {dialog?.kind === 'add' && <AddPeopleDialog {...shared} />}
       {dialog?.kind === 'edit' && target && (
         <EditPersonDialog {...shared} person={target} />
       )}
@@ -195,34 +194,27 @@ export const ContractParticipants = ({
           rowActions={
             editable
               ? (person) => (
-                  <div className="flex justify-end gap-1">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      aria-label={t('contracts:editPersonValue', {
+                  <div className="flex justify-end">
+                    <TableActionButton
+                      icon={Pencil}
+                      label={t('contracts:editPersonValue', {
                         v0: person.fullName,
                       })}
                       onClick={() =>
                         setDialog({ kind: 'edit', id: person.tenantId })
                       }
-                    >
-                      <Pencil aria-hidden="true" className="size-4" />
-                    </Button>
+                    />
                     {person.tenantId !== people.primaryId && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t('contracts:removePersonValue', {
+                      <TableActionButton
+                        icon={Trash2}
+                        tone="destructive"
+                        label={t('contracts:removePersonValue', {
                           v0: person.fullName,
                         })}
                         onClick={() =>
                           setDialog({ kind: 'remove', id: person.tenantId })
                         }
-                      >
-                        <X aria-hidden="true" className="size-4" />
-                      </Button>
+                      />
                     )}
                   </div>
                 )

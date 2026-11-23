@@ -1,6 +1,6 @@
-import { UserPlus, X } from 'lucide-react';
 import * as React from 'react';
 
+import { DataTable, type DataTableColumn } from '@/components/data-display';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -13,11 +13,11 @@ import {
 import { Input } from '@/components/ui/input';
 import {
   searchTenants,
-  tenantCreateHref,
   type TenantSummary,
 } from '@/features/tenants/tenant-reads';
 import { isApiError } from '@/lib/api-error';
 import { useTranslate } from '@/lib/i18n/instance';
+import { cn } from '@/utils/cn';
 
 import type { Contract } from '../api/contract-contracts';
 import { useContractWriteCommand } from '../hooks/use-contract-command';
@@ -121,18 +121,17 @@ const SaveProblem = ({
   );
 };
 
-const pageSize = 20;
+const pageSize = 10;
 const debounceMs = 300;
 
-/** Picks one or many Tenants of the Property to add. They live in the Room and do not sign until edited. */
+/** Picks one or many Tenants of the Property: 10 at a time, more on request, or found by search. */
 export const AddPeopleDialog = ({
   propertyId,
   contract,
   people,
   close,
   reload,
-  canCreate,
-}: Common & { canCreate: boolean }) => {
+}: Common) => {
   const t = useTranslate();
   const { command, save } = useSave({ propertyId, contract, close });
   const [search, setSearch] = React.useState('');
@@ -148,8 +147,10 @@ export const AddPeopleDialog = ({
   >(new Map());
 
   const known = new Set(listPeople(people).map((person) => person.tenantId));
-  const count = people.occupants.length + selected.size;
-  const over = count > contract.roomCapacity;
+  const free = contract.roomCapacity - people.occupants.length - selected.size;
+  const over = free < 0;
+  const pickable = (tenant: TenantSummary) =>
+    tenant.status === 'active' && !known.has(tenant.id);
 
   React.useEffect(() => {
     const controller = new AbortController();
@@ -208,12 +209,54 @@ export const AddPeopleDialog = ({
     );
   };
 
+  const columns: DataTableColumn<TenantSummary>[] = [
+    {
+      id: 'pick',
+      header: <span className="sr-only">{t('contracts:selectColumn')}</span>,
+      className: 'w-12',
+      cell: (tenant) => (
+        <Checkbox
+          aria-label={tenant.fullName}
+          checked={known.has(tenant.id) || selected.has(tenant.id)}
+          disabled={!pickable(tenant)}
+          onCheckedChange={(on) => toggle(tenant, on === true)}
+        />
+      ),
+    },
+    {
+      id: 'person',
+      header: t('contracts:personColumn'),
+      cell: (tenant) => (
+        <span className="break-words font-medium">{tenant.fullName}</span>
+      ),
+    },
+    {
+      id: 'phone',
+      header: t('contracts:phoneColumn'),
+      cell: (tenant) => tenant.phone ?? '',
+    },
+    {
+      id: 'status',
+      header: t('contracts:statusColumn'),
+      cell: (tenant) =>
+        known.has(tenant.id) ? (
+          <span className="text-muted-foreground">
+            {t('contracts:alreadyInContract')}
+          </span>
+        ) : tenant.status !== 'active' ? (
+          <span className="text-muted-foreground">
+            {t('contracts:tenantInactive')}
+          </span>
+        ) : null,
+    },
+  ];
+
   return (
     <FormDialog
-      title={t('contracts:addPeopleTitle')}
-      description={t('contracts:addPeopleHelp')}
+      title={t('contracts:addPerson')}
       busy={command.busy}
       close={close}
+      className="max-w-2xl"
     >
       <form
         noValidate
@@ -224,8 +267,8 @@ export const AddPeopleDialog = ({
           <Input
             type="search"
             autoComplete="off"
-            aria-label={t('contracts:searchForATenant')}
-            placeholder={t('contracts:searchForATenant')}
+            aria-label={t('contracts:searchByNameOrPhone')}
+            placeholder={t('contracts:searchByNameOrPhone')}
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);
@@ -235,28 +278,6 @@ export const AddPeopleDialog = ({
               if (event.key === 'Enter') event.preventDefault();
             }}
           />
-          {selected.size > 0 && (
-            <ul
-              aria-label={t('contracts:selectedPeople')}
-              className="flex flex-wrap gap-2"
-            >
-              {[...selected.values()].map((tenant) => (
-                <li key={tenant.id}>
-                  <button
-                    type="button"
-                    aria-label={t('contracts:unselectValue', {
-                      v0: tenant.fullName,
-                    })}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-full border bg-muted px-3 text-metadata"
-                    onClick={() => toggle(tenant, false)}
-                  >
-                    {tenant.fullName}
-                    <X aria-hidden="true" className="size-3" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
           {state === 'error' ? (
             <Alert variant="destructive">
               <AlertDescription>
@@ -271,86 +292,43 @@ export const AddPeopleDialog = ({
                 </Button>
               </AlertDescription>
             </Alert>
-          ) : items.length === 0 && state === 'ready' ? (
-            <p className="text-body text-muted-foreground">
-              {t('contracts:noMatchingTenants')}
+          ) : items.length === 0 ? (
+            <p role="status" className="text-body text-muted-foreground">
+              {state === 'loading'
+                ? t('common:loadingData')
+                : t('contracts:noMatchingTenants')}
             </p>
           ) : (
-            <ul className="divide-y rounded-md border">
-              {items.map((tenant) => {
-                const joined = known.has(tenant.id);
-                const inactive = tenant.status !== 'active';
-                const note = joined
-                  ? t('contracts:alreadyInContract')
-                  : inactive
-                    ? t('contracts:tenantInactive')
-                    : null;
-
-                return (
-                  <li key={tenant.id}>
-                    {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- the Checkbox is a nested button control */}
-                    <label
-                      className={`flex min-h-touch items-center gap-3 px-3 py-2 text-body ${joined || inactive ? 'opacity-60' : 'cursor-pointer'}`}
-                    >
-                      <Checkbox
-                        checked={joined || selected.has(tenant.id)}
-                        disabled={joined || inactive}
-                        onCheckedChange={(on) => toggle(tenant, on === true)}
-                      />
-                      <span className="min-w-0">
-                        <span className="block break-words font-medium">
-                          {tenant.fullName}
-                        </span>
-                        <span className="block text-metadata text-muted-foreground">
-                          {[tenant.phone, note].filter(Boolean).join(' · ')}
-                        </span>
-                      </span>
-                    </label>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {state === 'loading' && (
-            <p role="status" className="text-metadata text-muted-foreground">
-              {t('common:loadingData')}
-            </p>
-          )}
-          {state === 'ready' && items.length < total && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setPage((current) => current + 1)}
-            >
-              {t('common:loadMore')}
-            </Button>
-          )}
-          <div className="space-y-1 text-metadata text-muted-foreground">
-            {canCreate && (
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() =>
-                  window.open(
-                    tenantCreateHref(propertyId),
-                    '_blank',
-                    'noopener,noreferrer',
-                  )
-                }
-              >
-                <UserPlus aria-hidden="true" className="size-4" />
-                {t('contracts:createANewTenant')}
-              </Button>
-            )}
-            <p>{t('contracts:tenantOfAnotherPropertyHint')}</p>
-          </div>
-          {over && (
-            <p role="alert" className="text-body text-destructive">
-              {t('contracts:exceedsCapacityValueOfValue', {
-                v0: count,
-                v1: contract.roomCapacity,
-              })}
-            </p>
+            <>
+              <DataTable
+                label={t('contracts:tenants')}
+                data={items}
+                columns={columns}
+                getRowId={(tenant) => tenant.id}
+                onRowClick={(tenant) => {
+                  if (pickable(tenant))
+                    toggle(tenant, !selected.has(tenant.id));
+                }}
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-metadata text-muted-foreground">
+                  {t('contracts:shownOfTotalValue', {
+                    v0: items.length,
+                    v1: total,
+                  })}
+                </p>
+                {items.length < total && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    isLoading={state === 'loading'}
+                    onClick={() => setPage((current) => current + 1)}
+                  >
+                    {t('contracts:showMore')}
+                  </Button>
+                )}
+              </div>
+            </>
           )}
           <SaveProblem
             command={command}
@@ -360,26 +338,45 @@ export const AddPeopleDialog = ({
             }}
           />
         </FormDialogBody>
-        <FormDialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={command.busy}
-            onClick={close}
+        <FormDialogFooter className="sm:justify-between">
+          <p
+            role="status"
+            className={cn(
+              'text-body',
+              over ? 'text-destructive' : 'text-muted-foreground',
+            )}
           >
-            {t('common:cancel')}
-          </Button>
-          <Button
-            type="submit"
-            isLoading={command.busy}
-            disabled={
-              command.busy || command.forbidden || !selected.size || over
-            }
-          >
-            {selected.size
-              ? t('contracts:addPeopleValue', { v0: selected.size })
-              : t('contracts:addPerson')}
-          </Button>
+            {over
+              ? t('contracts:exceedsCapacityValueOfValue', {
+                  v0: contract.roomCapacity - free,
+                  v1: contract.roomCapacity,
+                })
+              : t('contracts:selectedFreeValue', {
+                  v0: selected.size,
+                  v1: free,
+                })}
+          </p>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={command.busy}
+              onClick={close}
+            >
+              {t('common:cancel')}
+            </Button>
+            <Button
+              type="submit"
+              isLoading={command.busy}
+              disabled={
+                command.busy || command.forbidden || !selected.size || over
+              }
+            >
+              {selected.size
+                ? t('contracts:addPeopleValue', { v0: selected.size })
+                : t('contracts:addPerson')}
+            </Button>
+          </div>
         </FormDialogFooter>
       </form>
     </FormDialog>

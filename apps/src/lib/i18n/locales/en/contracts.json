@@ -322,12 +322,7 @@
   "editPersonValue": "Edit {{v0}}",
   "capacityTitle": "Capacity",
   "notMovedInYet": "Not moved in yet",
-  "addPeopleTitle": "Add people to the contract",
-  "addPeopleHelp": "Pick one or more tenants. New people live in the room from the contract start and do not sign; change the role after adding.",
-  "selectedPeople": "Selected people",
-  "unselectValue": "Unselect {{v0}}",
   "alreadyInContract": "Already in the contract",
-  "tenantOfAnotherPropertyHint": "A tenant of another property must be linked by an Owner first.",
   "exceedsCapacityValueOfValue": "Over the room capacity: {{v0}} / {{v1}} people.",
   "addPeopleValue": "Add {{v0}} people",
   "primaryHolderChangeHelp": "To change the primary holder, open another person and make them the primary holder.",
@@ -336,5 +331,13 @@
   "removePersonHelp": "This person is also removed from the people who live in the room.",
   "removePerson": "Remove",
   "participantsChangedTitle": "The list has changed",
-  "participantsChangedReload": "The participants were changed elsewhere. Reload to see the latest list, then repeat the action."
+  "participantsChangedReload": "The participants were changed elsewhere. Reload to see the latest list, then repeat the action.",
+  "selectColumn": "Select",
+  "phoneColumn": "Phone",
+  "statusColumn": "Status",
+  "tenants": "Tenants",
+  "searchByNameOrPhone": "Search by name or phone",
+  "shownOfTotalValue": "Showing {{v0}} / {{v1}}",
+  "showMore": "Show more",
+  "selectedFreeValue": "{{v0}} selected · {{v1}} places left"
 }

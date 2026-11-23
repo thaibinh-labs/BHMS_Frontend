@@ -322,12 +322,7 @@
   "editPersonValue": "Sửa {{v0}}",
   "capacityTitle": "Sức chứa",
   "notMovedInYet": "Chưa dọn vào",
-  "addPeopleTitle": "Thêm người vào hợp đồng",
-  "addPeopleHelp": "Chọn một hoặc nhiều người thuê. Người mới ở tại phòng từ ngày bắt đầu hợp đồng và không đứng tên; đổi vai trò sau khi thêm.",
-  "selectedPeople": "Người đã chọn",
-  "unselectValue": "Bỏ chọn {{v0}}",
   "alreadyInContract": "Đã tham gia",
-  "tenantOfAnotherPropertyHint": "Người thuê của khu trọ khác cần được Owner liên kết trước.",
   "exceedsCapacityValueOfValue": "Vượt sức chứa: {{v0}} / {{v1}} người ở.",
   "addPeopleValue": "Thêm {{v0}} người",
   "primaryHolderChangeHelp": "Muốn đổi người đứng tên chính, hãy mở người khác và đặt họ làm đứng tên chính.",
@@ -336,5 +331,13 @@
   "removePersonHelp": "Người này cũng bị bỏ khỏi danh sách người ở.",
   "removePerson": "Gỡ",
   "participantsChangedTitle": "Danh sách vừa thay đổi",
-  "participantsChangedReload": "Người tham gia vừa được thay đổi ở nơi khác. Tải lại để xem bản mới rồi làm lại thao tác."
+  "participantsChangedReload": "Người tham gia vừa được thay đổi ở nơi khác. Tải lại để xem bản mới rồi làm lại thao tác.",
+  "selectColumn": "Chọn",
+  "phoneColumn": "Điện thoại",
+  "statusColumn": "Trạng thái",
+  "tenants": "Người thuê",
+  "searchByNameOrPhone": "Tìm theo tên hoặc số điện thoại",
+  "shownOfTotalValue": "Hiển thị {{v0}} / {{v1}}",
+  "showMore": "Xem thêm",
+  "selectedFreeValue": "Đã chọn {{v0}} · còn {{v1}} chỗ"
 }

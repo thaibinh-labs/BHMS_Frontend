@@ -348,12 +348,11 @@ describe('participants', () => {
     await user.click(
       await dialog.findByRole('checkbox', { name: /Trần Thị Đào/ }),
     );
-    await user.click(
-      dialog.getByRole('button', { name: 'Bỏ chọn Trần Thị Đào' }),
-    );
-    await user.click(
-      await dialog.findByRole('checkbox', { name: /Trần Thị Đào/ }),
-    );
+    expect(dialog.getByText('Đã chọn 1 · còn 1 chỗ')).toBeInTheDocument();
+    // Selecting again from the row unticks it.
+    await user.click(dialog.getByText('Trần Thị Đào'));
+    expect(dialog.getByText('Đã chọn 0 · còn 2 chỗ')).toBeInTheDocument();
+    await user.click(dialog.getByText('Trần Thị Đào'));
     await user.click(dialog.getByRole('button', { name: 'Thêm 1 người' }));
 
     await vi.waitFor(() =>
