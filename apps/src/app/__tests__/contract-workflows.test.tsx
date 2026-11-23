@@ -821,9 +821,11 @@ describe('activation', () => {
     );
     const dialog = within(await screen.findByRole('dialog'));
     await user.click(dialog.getByRole('radio', { name: 'Rồi' }));
-    expect(
-      dialog.getByText('Phòng chuyển sang có người ở.'),
-    ).toBeInTheDocument();
+    // The panel shows the Room's change before the click.
+    const after = within(
+      dialog.getByRole('region', { name: 'Sau khi xác nhận' }),
+    );
+    expect(after.getByText('Đang có người ở')).toBeInTheDocument();
     await user.click(dialog.getByRole('button', { name: 'Ký và kích hoạt' }));
 
     expect(await screen.findByText('Đang hiệu lực')).toBeInTheDocument();
@@ -1246,6 +1248,10 @@ describe('contract detail', () => {
     expect(screen.getByText(/Hợp đồng chưa giữ phòng/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Chốt và gửi ký' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByText(/bị khóa để in và ký/)).toBeInTheDocument();
+    expect(mockContracts[0].status).toBe('draft');
+    await user.click(dialog.getByRole('button', { name: 'Chốt và gửi ký' }));
     expect(await screen.findByText('Chờ ký')).toBeInTheDocument();
 
     await user.click(

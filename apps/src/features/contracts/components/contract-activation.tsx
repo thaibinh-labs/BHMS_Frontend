@@ -16,6 +16,14 @@ import {
 } from '../api/contract-contracts';
 import { contractsApi } from '../api/contracts';
 import { useContractWriteCommand } from '../hooks/use-contract-command';
+import {
+  contractStatusLabel,
+  depositStatusLabel,
+  roomStatusLabel,
+} from '../lib/contract-labels';
+import { useContractFormat } from '../lib/use-contract-format';
+
+import { ConsequencePanel } from './consequence-panel';
 
 type Field = 'signedOn' | 'moveInDate';
 
@@ -104,6 +112,10 @@ export const ActivateDialog = ({
     {},
   );
   const { field } = useDialogError(command);
+  const format = useContractFormat();
+  const collected = contract.deposits.some(
+    (deposit) => deposit.status === 'collected',
+  );
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -186,19 +198,55 @@ export const ActivateDialog = ({
             onValueChange={setMoveInDate}
           />
         )}
-        <div className="rounded-md border bg-muted p-3 text-body">
-          <p className="font-medium">{t('contracts:whatWillHappen')}</p>
-          <ul className="mt-1 list-disc space-y-1 pl-5">
-            <li>{t('contracts:effectContractActive')}</li>
-            <li>{t('contracts:effectDepositHeld')}</li>
-            <li>
-              {movedIn
-                ? t('contracts:effectRoomOccupied')
-                : t('contracts:effectRoomPendingMoveIn')}
-            </li>
-            <li>{t('contracts:effectEveryoneMovesInTogether')}</li>
-          </ul>
-        </div>
+        <ConsequencePanel
+          items={[
+            {
+              kind: 'change',
+              subject: t('contracts:subjectContract'),
+              from: {
+                label: contractStatusLabel('pending_signature', t),
+                tone: 'information',
+              },
+              to: { label: contractStatusLabel('active', t), tone: 'success' },
+              note: t('contracts:effectContractCannotBeCancelled'),
+            },
+            ...(collected
+              ? [
+                  {
+                    kind: 'change' as const,
+                    subject: t('contracts:subjectDeposit'),
+                    from: {
+                      label: depositStatusLabel('collected', t),
+                      tone: 'information' as const,
+                    },
+                    to: {
+                      label: depositStatusLabel('held', t),
+                      tone: 'success' as const,
+                    },
+                  },
+                ]
+              : []),
+            {
+              kind: 'change',
+              subject: t('contracts:roomValue', { v0: contract.roomCode }),
+              from: { label: roomStatusLabel(contract.roomStatus, t) },
+              to: {
+                label: movedIn
+                  ? roomStatusLabel('occupied', t)
+                  : roomStatusLabel('pending_move_in', t),
+                tone: 'information',
+              },
+            },
+            {
+              kind: 'note',
+              text: movedIn
+                ? t('contracts:effectStaysBegin', {
+                    v0: format.date(moveInDate),
+                  })
+                : t('contracts:effectEveryoneMovesInTogether'),
+            },
+          ]}
+        />
         <ConflictAlert
           command={command}
           title={t('contracts:contractNotActivated')}
@@ -259,6 +307,7 @@ export const MoveInDialog = ({
   const [moveInDate, setMoveInDate] = React.useState(businessToday());
   const [problem, setProblem] = React.useState<string>();
   const { field } = useDialogError(command);
+  const format = useContractFormat();
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -313,6 +362,25 @@ export const MoveInDialog = ({
         <p className="text-body text-muted-foreground">
           {t('contracts:everyonePlannedMovesInOnTheSameDay')}
         </p>
+        <ConsequencePanel
+          items={[
+            {
+              kind: 'change',
+              subject: t('contracts:roomValue', { v0: contract.roomCode }),
+              from: { label: roomStatusLabel('pending_move_in', t) },
+              to: {
+                label: roomStatusLabel('occupied', t),
+                tone: 'information',
+              },
+            },
+            {
+              kind: 'note',
+              text: t('contracts:effectStaysBegin', {
+                v0: format.date(moveInDate),
+              }),
+            },
+          ]}
+        />
         <ConflictAlert
           command={command}
           title={t('contracts:moveInNotConfirmed')}
@@ -336,6 +404,99 @@ export const MoveInDialog = ({
             disabled={command.busy || command.forbidden}
           >
             {t('contracts:confirmMoveIn')}
+          </Button>
+        </DialogFooter>
+      </form>
+    </FormDialog>
+  );
+};
+
+/**
+ * Settles the draft for printing and signing. It locks the Room, the people and the terms
+ * until the Contract is reopened, so the dialog says so before it asks.
+ */
+export const SubmitDialog = ({
+  propertyId,
+  contract,
+  close,
+  reload,
+}: {
+  propertyId: string;
+  contract: Contract;
+  close: () => void;
+  reload: () => void;
+}) => {
+  const t = useTranslate();
+  const command = useContractWriteCommand(propertyId, contract.id);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const outcome = await command.run({
+      kind: 'submit',
+      version: contract.version,
+    });
+    if (outcome?.updated) close();
+    else if (
+      outcome?.error?.kind === 'lifecycle-conflict' ||
+      outcome?.error?.kind === 'concurrency-conflict'
+    )
+      reload();
+  };
+
+  return (
+    <FormDialog
+      title={t('contracts:submitForSignature')}
+      description={t('contracts:submitForSignatureHelp')}
+      busy={command.busy}
+      close={close}
+    >
+      <form
+        noValidate
+        className="min-h-0 space-y-form overflow-y-auto px-card pb-card"
+        onSubmit={(event) => void submit(event)}
+      >
+        <ConsequencePanel
+          items={[
+            {
+              kind: 'change',
+              subject: t('contracts:subjectContract'),
+              from: { label: contractStatusLabel('draft', t) },
+              to: {
+                label: contractStatusLabel('pending_signature', t),
+                tone: 'information',
+              },
+            },
+            {
+              kind: 'note',
+              text: t('contracts:effectSubmitLocks'),
+              warning: true,
+            },
+            { kind: 'note', text: t('contracts:effectReopenAnytime') },
+          ]}
+        />
+        <ConflictAlert
+          command={command}
+          title={t('contracts:contractNotSubmitted')}
+          reload={() => {
+            close();
+            reload();
+          }}
+        />
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={command.busy}
+            onClick={close}
+          >
+            {t('common:cancel')}
+          </Button>
+          <Button
+            type="submit"
+            isLoading={command.busy}
+            disabled={command.busy || command.forbidden}
+          >
+            {t('contracts:submitForSignature')}
           </Button>
         </DialogFooter>
       </form>

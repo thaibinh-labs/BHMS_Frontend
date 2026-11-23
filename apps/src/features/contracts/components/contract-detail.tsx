@@ -35,7 +35,11 @@ import {
   type ContractTab,
 } from '../lib/contract-readiness';
 
-import { ActivateDialog, MoveInDialog } from './contract-activation';
+import {
+  ActivateDialog,
+  MoveInDialog,
+  SubmitDialog,
+} from './contract-activation';
 import { ContractDeposit } from './contract-deposit';
 import { CancelDialog, CloseDialog } from './contract-ending';
 import { ContractFiles } from './contract-files';
@@ -63,7 +67,7 @@ export const ContractDetail = ({
   const [params, setParams] = useSearchParams();
   const [editing, setEditing] = React.useState(false);
   const [dialog, setDialog] = React.useState<
-    'activate' | 'move-in' | 'cancel' | 'close'
+    'submit' | 'activate' | 'move-in' | 'cancel' | 'close'
   >();
   const command = useContractWriteCommand(propertyId, id);
 
@@ -186,7 +190,7 @@ export const ContractDetail = ({
                 disabledReason: !readiness?.canSubmit
                   ? t('contracts:submitDisabledTasksLeft', { v0: tasksLeft })
                   : undefined,
-                onSelect: () => void run('submit'),
+                onSelect: () => setDialog('submit'),
               },
             ]
           : []),
@@ -268,6 +272,14 @@ export const ContractDetail = ({
         error={query.error}
         retry={() => void query.refetch()}
       />
+      {contract && dialog === 'submit' && (
+        <SubmitDialog
+          propertyId={propertyId}
+          contract={contract}
+          close={() => setDialog(undefined)}
+          reload={() => void query.refetch()}
+        />
+      )}
       {contract && dialog === 'activate' && (
         <ActivateDialog
           propertyId={propertyId}

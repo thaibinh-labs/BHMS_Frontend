@@ -18,7 +18,13 @@ import {
 } from '../api/contract-contracts';
 import { contractsApi } from '../api/contracts';
 import { useContractWriteCommand } from '../hooks/use-contract-command';
+import {
+  contractStatusLabel,
+  contractStatusTone,
+  roomStatusLabel,
+} from '../lib/contract-labels';
 
+import { ConsequencePanel } from './consequence-panel';
 import { ConflictAlert, useDialogError } from './contract-activation';
 
 type Common = {
@@ -135,14 +141,37 @@ export const CancelDialog = ({
             </AlertDescription>
           </Alert>
         ) : (
-          <Reason
-            value={reason}
-            error={problem ?? field('Reason')}
-            onChange={(next) => {
-              setReason(next);
-              setProblem(undefined);
-            }}
-          />
+          <>
+            <Reason
+              value={reason}
+              error={problem ?? field('Reason')}
+              onChange={(next) => {
+                setReason(next);
+                setProblem(undefined);
+              }}
+            />
+            <ConsequencePanel
+              items={[
+                {
+                  kind: 'change',
+                  subject: t('contracts:subjectContract'),
+                  from: {
+                    label: contractStatusLabel(contract.status, t),
+                    tone: contractStatusTone(contract.status),
+                  },
+                  to: {
+                    label: contractStatusLabel('cancelled', t),
+                    tone: 'destructive',
+                  },
+                },
+                { kind: 'note', text: t('contracts:effectRoomUnchanged') },
+                {
+                  kind: 'note',
+                  text: t('contracts:effectPlannedStaysCancelled'),
+                },
+              ]}
+            />
+          </>
         )}
         <ConflictAlert
           command={command}
@@ -307,6 +336,36 @@ export const CloseDialog = ({
             setReason(next);
             setErrors((current) => ({ ...current, reason: undefined }));
           }}
+        />
+        <ConsequencePanel
+          items={[
+            {
+              kind: 'change',
+              subject: t('contracts:subjectContract'),
+              from: {
+                label: contractStatusLabel('active', t),
+                tone: 'success',
+              },
+              to: { label: contractStatusLabel('ended', t) },
+            },
+            {
+              kind: 'change',
+              subject: t('contracts:roomValue', { v0: contract.roomCode }),
+              from: { label: roomStatusLabel(contract.roomStatus, t) },
+              to: {
+                label: roomStatusLabel(roomTarget, t),
+                tone: roomTarget === 'available' ? 'success' : 'secondary',
+              },
+            },
+            ...(nobodyMovedIn
+              ? []
+              : [
+                  {
+                    kind: 'note' as const,
+                    text: t('contracts:effectStaysEnd'),
+                  },
+                ]),
+          ]}
         />
         <div className="rounded-md border bg-muted p-3 text-body">
           <p className="font-medium">{t('contracts:whatStays')}</p>
