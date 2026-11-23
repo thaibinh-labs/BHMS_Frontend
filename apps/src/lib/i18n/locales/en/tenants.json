@@ -166,5 +166,9 @@
   "tenantSections": "Sections of the tenant",
   "profileTab": "Profile",
   "contractsTab": "Contracts",
-  "livingInRoomValue": "Living in room {{v0}} under {{v1}}"
+  "livingInRoomValue": "Living in room {{v0}} under {{v1}}",
+  "groupInForce": "In force",
+  "groupUpcoming": "Coming up",
+  "groupOver": "Ended or cancelled",
+  "retryStays": "Reload stays"
 }

@@ -200,7 +200,7 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
     emptyLabel: string,
     options: readonly { value: string; label: string }[],
   ) => (
-    <label className="grid min-w-0 flex-1 gap-2 text-sm sm:min-w-48">
+    <label className="grid min-w-0 gap-2 text-sm">
       {label}
       <Select
         value={draft[name] || SELECT_EMPTY_VALUE}
@@ -211,7 +211,7 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
           }))
         }
       >
-        <SelectTrigger>
+        <SelectTrigger className="min-h-11">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -240,13 +240,13 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
           <form
             role="search"
             aria-label={t('contracts:searchDeposits')}
-            className="flex min-w-0 flex-wrap items-end gap-toolbar"
+            className="grid min-w-0 items-end gap-form sm:grid-cols-2 lg:grid-cols-4"
             onSubmit={(event) => {
               event.preventDefault();
               apply(draft);
             }}
           >
-            <div className="min-w-0 flex-1 sm:min-w-48">
+            <div className="min-w-0">
               <RoomPicker
                 propertyId={propertyId}
                 label={t('contracts:room')}
@@ -276,7 +276,7 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
                 label: depositMethodLabel(value, t),
               })),
             )}
-            <div className="min-w-0 flex-1 sm:min-w-48">
+            <div className="min-w-0">
               <DatePicker
                 label={t('contracts:collectedFrom')}
                 name="collectedFrom"
@@ -287,7 +287,7 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
                 }
               />
             </div>
-            <div className="min-w-0 flex-1 sm:min-w-48">
+            <div className="min-w-0">
               <DatePicker
                 label={t('contracts:collectedTo')}
                 name="collectedTo"
@@ -298,23 +298,27 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
                 }
               />
             </div>
-            <Button type="submit">{t('common:search')}</Button>
-            {filtered && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  const blank = draftFrom(new URLSearchParams());
-                  setDraft(blank);
-                  apply(blank);
-                }}
-              >
-                {t('contracts:clearFilters')}
+            <div className="flex min-w-0 flex-wrap gap-toolbar sm:col-span-2 lg:col-span-1">
+              <Button type="submit" className="min-h-11">
+                {t('common:search')}
               </Button>
-            )}
+              {filtered && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    const blank = draftFrom(new URLSearchParams());
+                    setDraft(blank);
+                    apply(blank);
+                  }}
+                >
+                  {t('contracts:clearFilters')}
+                </Button>
+              )}
+            </div>
             <p
               role={error ? 'alert' : undefined}
-              className="w-full text-body font-medium text-destructive-text empty:hidden"
+              className="text-body font-medium text-destructive-text empty:hidden sm:col-span-2 lg:col-span-4"
             >
               {error}
             </p>

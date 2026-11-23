@@ -223,10 +223,11 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
   const text = (name: 'code', label: string, maxLength: number) => (
     <label
       htmlFor={`contract-search-${name}`}
-      className="grid min-w-0 flex-1 gap-2 text-sm sm:min-w-48"
+      className="grid min-w-0 gap-2 text-sm"
     >
       {label}
       <Input
+        className="min-h-11"
         id={`contract-search-${name}`}
         maxLength={maxLength}
         autoComplete="off"
@@ -266,14 +267,14 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
           <form
             role="search"
             aria-label={t('contracts:searchContracts')}
-            className="flex min-w-0 flex-wrap items-end gap-toolbar"
+            className="grid min-w-0 items-end gap-form sm:grid-cols-2 lg:grid-cols-4"
             onSubmit={(event) => {
               event.preventDefault();
               apply(draft, holderDraft);
             }}
           >
             {text('code', t('contracts:code'), 50)}
-            <div className="min-w-0 flex-1 sm:min-w-48">
+            <div className="min-w-0">
               <RoomPicker
                 propertyId={propertyId}
                 label={t('contracts:room')}
@@ -285,7 +286,7 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
                 }
               />
             </div>
-            <label className="grid min-w-0 flex-1 gap-2 text-sm sm:min-w-48">
+            <label className="grid min-w-0 gap-2 text-sm">
               {t('common:status')}
               <Select
                 value={draft.status || SELECT_EMPTY_VALUE}
@@ -296,7 +297,7 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
                   }))
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger className="min-h-11">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -311,7 +312,7 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
                 </SelectContent>
               </Select>
             </label>
-            <div className="min-w-0 flex-1 sm:min-w-48">
+            <div className="min-w-0">
               <DatePicker
                 label={t('contracts:startFrom')}
                 name="startFrom"
@@ -322,7 +323,7 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
                 }
               />
             </div>
-            <div className="min-w-0 flex-1 sm:min-w-48">
+            <div className="min-w-0">
               <DatePicker
                 label={t('contracts:startTo')}
                 name="startTo"
@@ -336,10 +337,11 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
             {canManage && (
               <label
                 htmlFor="contract-search-holder"
-                className="grid min-w-0 flex-1 gap-2 text-sm sm:min-w-48"
+                className="grid min-w-0 gap-2 text-sm"
               >
                 {t('contracts:holderName')}
                 <Input
+                  className="min-h-11"
                   id="contract-search-holder"
                   maxLength={200}
                   autoComplete="off"
@@ -348,24 +350,28 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
                 />
               </label>
             )}
-            <Button type="submit">{t('common:search')}</Button>
-            {filtered && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  const blank = draftFrom(new URLSearchParams());
-                  setDraft(blank);
-                  setHolderDraft('');
-                  apply(blank, '');
-                }}
-              >
-                {t('contracts:clearFilters')}
+            <div className="flex min-w-0 flex-wrap gap-toolbar sm:col-span-2 lg:col-span-1">
+              <Button type="submit" className="min-h-11">
+                {t('common:search')}
               </Button>
-            )}
+              {filtered && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    const blank = draftFrom(new URLSearchParams());
+                    setDraft(blank);
+                    setHolderDraft('');
+                    apply(blank, '');
+                  }}
+                >
+                  {t('contracts:clearFilters')}
+                </Button>
+              )}
+            </div>
             <p
               role={error ? 'alert' : undefined}
-              className="w-full text-body font-medium text-destructive-text empty:hidden"
+              className="text-body font-medium text-destructive-text empty:hidden sm:col-span-2 lg:col-span-4"
             >
               {error}
             </p>

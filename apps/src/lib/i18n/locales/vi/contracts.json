@@ -334,5 +334,10 @@
   "effectSubmitLocks": "Phòng, người tham gia và điều khoản bị khóa để in và ký.",
   "effectReopenAnytime": "Có thể mở lại để sửa. Nếu đã thu cọc thì giá, phòng và người tham gia vẫn bị khóa.",
   "submitForSignatureHelp": "Chốt nội dung hợp đồng để in và ký.",
-  "contractNotSubmitted": "Chưa gửi ký được hợp đồng"
+  "contractNotSubmitted": "Chưa gửi ký được hợp đồng",
+  "timelineNotSignedYet": "Chưa ký",
+  "createdAt": "Tạo lúc",
+  "editPersonValue": "Sửa {{v0}}",
+  "capacityTitle": "Sức chứa",
+  "notMovedInYet": "Chưa dọn vào"
 }

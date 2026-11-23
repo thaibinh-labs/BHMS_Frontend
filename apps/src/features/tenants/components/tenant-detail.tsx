@@ -21,7 +21,6 @@ import {
 } from '@/components/layouts';
 import { QueryState } from '@/components/states';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { InlineActionButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { notify } from '@/components/ui/notifications';
@@ -52,7 +51,6 @@ import { tenantEditHref, tenantsHref } from '../lib/tenant-links';
 import { TenantAttachments } from './tenant-attachments';
 import {
   TenantContractsTab,
-  TenantStaysTab,
   useTenantContracts,
 } from './tenant-contract-sections';
 import { TenantStatusDialog } from './tenant-status-dialog';
@@ -133,7 +131,7 @@ const CopyButton = ({ value, label }: { value: string; label: string }) => {
 };
 
 /** The tab is a view choice, not a permission; the Contract tabs need contract.read. */
-const tenantTabs = ['ho-so', 'hop-dong', 'lich-su-o'] as const;
+const tenantTabs = ['ho-so', 'hop-dong'] as const;
 type TenantTab = (typeof tenantTabs)[number];
 
 /**
@@ -399,21 +397,8 @@ export const TenantDetail = ({
               <TabsTrigger value="ho-so">{t('tenants:profileTab')}</TabsTrigger>
               {contracts.enabled && (
                 <>
-                  <TabsTrigger value="hop-dong" className="gap-2">
+                  <TabsTrigger value="hop-dong">
                     {t('tenants:contractsTab')}
-                    {contracts.roles.data && (
-                      <Badge variant="secondary">
-                        {contracts.roles.data.length}
-                      </Badge>
-                    )}
-                  </TabsTrigger>
-                  <TabsTrigger value="lich-su-o" className="gap-2">
-                    {t('tenants:stayHistory')}
-                    {contracts.stays.data && (
-                      <Badge variant="secondary">
-                        {contracts.stays.data.length}
-                      </Badge>
-                    )}
                   </TabsTrigger>
                 </>
               )}
@@ -578,12 +563,6 @@ export const TenantDetail = ({
               <>
                 <TabsContent value="hop-dong">
                   <TenantContractsTab
-                    propertyId={propertyId}
-                    tenantId={tenant.id}
-                  />
-                </TabsContent>
-                <TabsContent value="lich-su-o">
-                  <TenantStaysTab
                     propertyId={propertyId}
                     tenantId={tenant.id}
                   />

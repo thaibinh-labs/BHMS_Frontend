@@ -15,7 +15,6 @@ import { formatDateTime } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
-import { cn } from '@/utils/cn';
 
 import { tenantKeys } from '../api/tenant-keys';
 import { tenantsApi } from '../api/tenants';
@@ -86,7 +85,12 @@ const CodeLink = ({
   </Link>
 );
 
-/** One Card per Contract the Tenant belongs to: code, status, role, Room and dates. */
+/**
+ * Every Contract the Tenant belongs to, in three groups: in force, coming up (draft and
+ * waiting for the signature) and over. Each card carries the stays of that Contract, so
+ * the history is part of the Contract and not a tab of its own. The two reads load
+ * apart: a failing stays read shows its own retry inside the cards.
+ */
 export const TenantContractsTab = ({
   propertyId,
   tenantId,
@@ -96,10 +100,33 @@ export const TenantContractsTab = ({
 }) => {
   const t = useTranslate();
   const date = useDate();
-  const { roles } = useTenantContracts(propertyId, tenantId);
+  const { roles, stays } = useTenantContracts(propertyId, tenantId);
+  const items = roles.data ?? [];
+  const upcoming = ['draft', 'pending_signature'];
+  const groups = [
+    {
+      key: 'inForce',
+      title: t('tenants:groupInForce'),
+      items: items.filter((role) => role.contractStatus === 'active'),
+    },
+    {
+      key: 'upcoming',
+      title: t('tenants:groupUpcoming'),
+      items: items.filter((role) => upcoming.includes(role.contractStatus)),
+    },
+    {
+      key: 'over',
+      title: t('tenants:groupOver'),
+      items: items.filter(
+        (role) =>
+          role.contractStatus !== 'active' &&
+          !upcoming.includes(role.contractStatus),
+      ),
+    },
+  ].filter((group) => group.items.length > 0);
 
   return (
-    <div className="space-y-form">
+    <div className="space-y-section">
       <QueryState
         pending={roles.isPending}
         error={roles.error}
@@ -110,115 +137,90 @@ export const TenantContractsTab = ({
           {t('tenants:noContractRoles')}
         </p>
       )}
-      <ul className="grid gap-form lg:grid-cols-2">
-        {roles.data?.map((role) => (
-          <li key={role.contractId} className="min-w-0">
-            <Card className="space-y-2 p-card">
-              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-                <CodeLink
-                  propertyId={propertyId}
-                  contractId={role.contractId}
-                  code={role.contractCode}
-                />
-                {knownStatus(role.contractStatus) ? (
-                  <StatusBadge
-                    label={contractStatusLabel(role.contractStatus, t)}
-                    tone={contractStatusTone(role.contractStatus)}
-                  />
-                ) : (
-                  <StatusBadge label={role.contractStatus} tone="secondary" />
-                )}
-              </div>
-              <div className="flex flex-wrap items-center gap-2 text-metadata text-muted-foreground">
-                <StatusBadge
-                  label={
-                    role.isPrimary
-                      ? t('tenants:primaryContractHolder')
-                      : t('tenants:coTenant')
-                  }
-                  tone={role.isPrimary ? 'information' : 'secondary'}
-                />
-                <span>{t('tenants:roomValue', { v0: role.roomCode })}</span>
-                <span>
-                  {date(role.startDate)}
-                  {role.actualEndDate
-                    ? ` – ${date(role.actualEndDate)}`
-                    : role.plannedEndDate
-                      ? ` – ${date(role.plannedEndDate)}`
-                      : ''}
-                </span>
-              </div>
-            </Card>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-};
-
-/** The stays as a timeline, newest first as the server orders them. */
-export const TenantStaysTab = ({
-  propertyId,
-  tenantId,
-}: {
-  propertyId: string;
-  tenantId: string;
-}) => {
-  const t = useTranslate();
-  const date = useDate();
-  const { stays } = useTenantContracts(propertyId, tenantId);
-
-  return (
-    <div className="space-y-form">
-      <QueryState
-        pending={stays.isPending}
-        error={stays.error}
-        retry={() => void stays.refetch()}
-      />
-      {stays.data?.length === 0 && (
-        <p className="text-body text-muted-foreground">
-          {t('tenants:noStays')}
-        </p>
-      )}
-      <ol className="space-y-4">
-        {stays.data?.map((stay) => (
-          <li key={stay.id} className="flex min-w-0 gap-3">
-            <span
-              aria-hidden="true"
-              className={cn(
-                'mt-1.5 size-3 shrink-0 rounded-full border-2',
-                stay.status === 'active' && 'border-success bg-success',
-                stay.status === 'ended' && 'border-input bg-input',
-                stay.status !== 'active' &&
-                  stay.status !== 'ended' &&
-                  'border-input',
-              )}
-            />
-            <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">
-                  {t('tenants:roomValue', { v0: stay.roomCode })}
-                </span>
-                <StatusBadge
-                  label={occupantStatusLabel(stay.status, t)}
-                  tone={stay.status === 'active' ? 'success' : 'secondary'}
-                />
-              </div>
-              <p className="text-metadata text-muted-foreground">
-                {date(stay.startDate)}
-                {stay.endDate
-                  ? ` – ${date(stay.endDate)}`
-                  : ` – ${t('tenants:stillThere')}`}
-              </p>
-              <CodeLink
-                propertyId={propertyId}
-                contractId={stay.contractId}
-                code={stay.contractCode}
-              />
-            </div>
-          </li>
-        ))}
-      </ol>
+      {groups.map((group) => (
+        <section key={group.key} className="space-y-2">
+          <h2 className="text-section-title">{group.title}</h2>
+          <ul className="grid gap-form lg:grid-cols-2">
+            {group.items.map((role) => (
+              <li key={role.contractId} className="min-w-0">
+                <Card className="space-y-2 p-card">
+                  <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                    <CodeLink
+                      propertyId={propertyId}
+                      contractId={role.contractId}
+                      code={role.contractCode}
+                    />
+                    {knownStatus(role.contractStatus) ? (
+                      <StatusBadge
+                        label={contractStatusLabel(role.contractStatus, t)}
+                        tone={contractStatusTone(role.contractStatus)}
+                      />
+                    ) : (
+                      <StatusBadge
+                        label={role.contractStatus}
+                        tone="secondary"
+                      />
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-metadata text-muted-foreground">
+                    <StatusBadge
+                      label={
+                        role.isPrimary
+                          ? t('tenants:primaryContractHolder')
+                          : t('tenants:coTenant')
+                      }
+                      tone={role.isPrimary ? 'information' : 'secondary'}
+                    />
+                    <span>{t('tenants:roomValue', { v0: role.roomCode })}</span>
+                    <span>
+                      {date(role.startDate)}
+                      {role.actualEndDate
+                        ? ` – ${date(role.actualEndDate)}`
+                        : role.plannedEndDate
+                          ? ` – ${date(role.plannedEndDate)}`
+                          : ''}
+                    </span>
+                  </div>
+                  <ul className="space-y-1 border-t pt-2">
+                    {stays.isError && (
+                      <li>
+                        <button
+                          type="button"
+                          className="text-metadata text-primary underline-offset-4 hover:underline"
+                          onClick={() => void stays.refetch()}
+                        >
+                          {t('tenants:retryStays')}
+                        </button>
+                      </li>
+                    )}
+                    {stays.data
+                      ?.filter((stay) => stay.contractId === role.contractId)
+                      .map((stay) => (
+                        <li
+                          key={stay.id}
+                          className="flex flex-wrap items-center gap-2 text-metadata"
+                        >
+                          <StatusBadge
+                            label={occupantStatusLabel(stay.status, t)}
+                            tone={
+                              stay.status === 'active' ? 'success' : 'secondary'
+                            }
+                          />
+                          <span className="text-muted-foreground">
+                            {date(stay.startDate)}
+                            {stay.endDate
+                              ? ` – ${date(stay.endDate)}`
+                              : ` – ${t('tenants:stillThere')}`}
+                          </span>
+                        </li>
+                      ))}
+                  </ul>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 };

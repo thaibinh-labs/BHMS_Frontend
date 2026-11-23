@@ -375,12 +375,10 @@ export const ContractDeposit = ({
   propertyId,
   contract,
   reload,
-  onOpenTab,
 }: {
   propertyId: string;
   contract: Contract;
   reload: () => void;
-  onOpenTab?: (tab: string) => void;
 }) => {
   const t = useTranslate();
   const format = useContractFormat();
@@ -462,7 +460,6 @@ export const ContractDeposit = ({
 
       <Card className="min-w-0 space-y-form p-card">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-section-title">{t('contracts:deposit')}</h2>
           <StatusBadge
             label={depositStateLabel(state, t)}
             tone={depositStateTone(state)}
@@ -478,16 +475,6 @@ export const ContractDeposit = ({
             <p className="text-body text-muted-foreground">
               {t('contracts:noAgreedDepositYet')}
             </p>
-            {onOpenTab && contract.status === 'draft' && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => onOpenTab('dieu-khoan')}
-              >
-                {t('contracts:enterInTheTermsTab')}
-              </Button>
-            )}
           </div>
         )}
         {state === 'none' && (

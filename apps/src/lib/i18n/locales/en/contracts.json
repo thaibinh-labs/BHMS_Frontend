@@ -334,5 +334,10 @@
   "effectSubmitLocks": "The room, the participants and the terms are locked for printing and signing.",
   "effectReopenAnytime": "You can reopen it to edit. If a deposit was collected, the rent, the room and the participants stay locked.",
   "submitForSignatureHelp": "Settle the contract content for printing and signing.",
-  "contractNotSubmitted": "The contract was not sent for signature"
+  "contractNotSubmitted": "The contract was not sent for signature",
+  "timelineNotSignedYet": "Not signed yet",
+  "createdAt": "Created",
+  "editPersonValue": "Edit {{v0}}",
+  "capacityTitle": "Capacity",
+  "notMovedInYet": "Not moved in yet"
 }

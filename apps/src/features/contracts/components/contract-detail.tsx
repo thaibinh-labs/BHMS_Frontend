@@ -143,8 +143,6 @@ export const ContractDetail = ({
           <span className="sr-only"> {t('contracts:tasksLeftSr')}</span>
         </Badge>
       );
-    if (value === 'tep' && contract && contract.attachments.length > 0)
-      return <Badge variant="secondary">{contract.attachments.length}</Badge>;
 
     return null;
   };
@@ -294,7 +292,6 @@ export const ContractDetail = ({
           contract={contract}
           close={() => setDialog(undefined)}
           reload={() => void query.refetch()}
-          onOpenTab={selectTab}
         />
       )}
       {contract && dialog === 'close' && (
@@ -402,7 +399,6 @@ export const ContractDetail = ({
                     contract={contract}
                     readiness={readiness}
                     busy={command.busy}
-                    onOpenTab={selectTab}
                     onReopen={() => void run('revise')}
                     footer={
                       readiness.stage === 1 && canManage ? (
@@ -426,7 +422,6 @@ export const ContractDetail = ({
                 propertyId={propertyId}
                 contract={contract}
                 holder={holder(contract) ?? null}
-                onOpenTab={selectTab}
               />
             </TabsContent>
 
@@ -443,7 +438,6 @@ export const ContractDetail = ({
                   contract={contract}
                   canEdit={editable}
                   onEdit={() => setEditing(true)}
-                  onOpenDeposit={() => selectTab('tien-coc')}
                 />
               )}
             </TabsContent>
@@ -452,7 +446,6 @@ export const ContractDetail = ({
                 <ContractParticipants
                   propertyId={propertyId}
                   contract={contract}
-                  onOpenTab={selectTab}
                   reload={() => void query.refetch()}
                 />
               </TabsContent>
@@ -462,7 +455,6 @@ export const ContractDetail = ({
                 propertyId={propertyId}
                 contract={contract}
                 reload={() => void query.refetch()}
-                onOpenTab={selectTab}
               />
             </TabsContent>
             <TabsContent value="tep">

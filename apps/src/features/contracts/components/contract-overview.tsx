@@ -2,7 +2,6 @@ import * as React from 'react';
 import { Link } from 'react-router';
 
 import { StatusBadge } from '@/components/data-display';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { standaloneLinkDecoration } from '@/components/ui/link';
 import { useTranslate } from '@/lib/i18n/instance';
@@ -17,7 +16,6 @@ import {
   roomStatusLabel,
 } from '../lib/contract-labels';
 import { contractDetailHref } from '../lib/contract-links';
-import type { ContractTab } from '../lib/contract-readiness';
 import { useContractFormat } from '../lib/use-contract-format';
 
 const SummaryCard = ({
@@ -40,26 +38,6 @@ const SummaryCard = ({
   </Card>
 );
 
-const TabLink = ({
-  label,
-  tab,
-  onOpenTab,
-}: {
-  label: string;
-  tab: ContractTab;
-  onOpenTab: (tab: ContractTab) => void;
-}) => (
-  <Button
-    type="button"
-    variant="ghost"
-    size="sm"
-    className="h-auto px-0 text-primary"
-    onClick={() => onOpenTab(tab)}
-  >
-    {label}
-  </Button>
-);
-
 const Meter = ({ value, max }: { value: number; max: number }) => (
   <div
     role="progressbar"
@@ -80,102 +58,80 @@ const Meter = ({ value, max }: { value: number; max: number }) => (
 type Milestone = {
   key: string;
   label: string;
-  when?: string;
+  when: string;
   note?: string | null;
-  tone?: 'done' | 'next' | 'plain';
+  tone: 'done' | 'next' | 'plain' | 'stopped';
 };
 
-/** Built only from what the detail already carries; later milestones are muted. */
+/**
+ * Four steps in the order a Contract goes through them: signed, starts, moved in, ends.
+ * Built only from what the detail carries. The deposit has its own history on its tab.
+ */
 const milestones = (
   contract: Contract,
   format: ReturnType<typeof useContractFormat>,
   t: ReturnType<typeof useTranslate>,
 ): Milestone[] => {
-  const items: Milestone[] = [
+  const open =
+    contract.status === 'draft' || contract.status === 'pending_signature';
+  const ended = contract.actualEndDate;
+
+  return [
     {
-      key: 'created',
-      label: t('contracts:timelineCreated'),
-      when: format.instant(contract.createdAt),
-      tone: 'done',
-    },
-  ];
-
-  for (const deposit of contract.deposits) {
-    items.push({
-      key: `deposit-${deposit.id}`,
-      label: t('contracts:timelineDepositCollected', {
-        v0: format.money(deposit.amount),
-      }),
-      when: format.date(deposit.collectedOn),
-      tone: 'done',
-    });
-    if (deposit.status === 'voided')
-      items.push({
-        key: `void-${deposit.id}`,
-        label: t('contracts:timelineDepositVoided', {
-          v0: format.money(deposit.amount),
-        }),
-        when: deposit.voidedAt ? format.instant(deposit.voidedAt) : undefined,
-        note: deposit.voidReason,
-        tone: 'done',
-      });
-  }
-
-  if (contract.signedOn)
-    items.push({
       key: 'signed',
       label: t('contracts:timelineSigned'),
-      when: format.date(contract.signedOn),
-      tone: 'done',
-    });
-  else if (
-    contract.status === 'draft' ||
-    contract.status === 'pending_signature'
-  )
-    items.push({
-      key: 'sign',
-      label: t('contracts:timelineSignPending'),
-      when: t('contracts:timelinePlanned'),
-      tone: 'next',
-    });
-  if (contract.movedInOn)
-    items.push({
+      when: contract.signedOn
+        ? format.date(contract.signedOn)
+        : contract.status === 'cancelled'
+          ? '—'
+          : t('contracts:timelineNotSignedYet'),
+      tone: contract.signedOn ? 'done' : open ? 'next' : 'plain',
+    },
+    {
+      key: 'start',
+      label: t('contracts:timelineStart'),
+      when: format.date(contract.startDate),
+      tone: contract.signedOn ? 'done' : 'plain',
+    },
+    {
       key: 'moved-in',
       label: t('contracts:timelineMovedIn'),
-      when: format.date(contract.movedInOn),
-      tone: 'done',
-    });
-  items.push({
-    key: 'start',
-    label: t('contracts:timelineStart'),
-    when: format.date(contract.startDate),
-    tone: 'plain',
-  });
-  if (contract.plannedEndDate)
-    items.push({
-      key: 'planned-end',
-      label: t('contracts:timelinePlannedEnd'),
-      when: format.date(contract.plannedEndDate),
-      tone: 'plain',
-    });
-  if (contract.actualEndDate)
-    items.push({
-      key: 'ended',
-      label: t('contracts:timelineEnded'),
-      when: format.date(contract.actualEndDate),
-      note: contract.closureReason,
-      tone: 'done',
-    });
-  if (contract.cancelledAt)
-    items.push({
-      key: 'cancelled',
-      label: t('contracts:timelineCancelled'),
-      when: format.instant(contract.cancelledAt),
-      note: contract.cancelReason,
-      tone: 'done',
-    });
-
-  return items;
+      when: contract.movedInOn
+        ? format.date(contract.movedInOn)
+        : contract.status === 'active'
+          ? t('contracts:notMovedInYet')
+          : '—',
+      tone: contract.movedInOn
+        ? 'done'
+        : contract.status === 'active'
+          ? 'next'
+          : 'plain',
+    },
+    contract.cancelledAt
+      ? {
+          key: 'cancelled',
+          label: t('contracts:timelineCancelled'),
+          when: format.instant(contract.cancelledAt),
+          note: contract.cancelReason,
+          tone: 'stopped',
+        }
+      : ended
+        ? {
+            key: 'ended',
+            label: t('contracts:timelineEnded'),
+            when: format.date(ended),
+            note: contract.closureReason,
+            tone: 'done',
+          }
+        : {
+            key: 'planned-end',
+            label: t('contracts:timelinePlannedEnd'),
+            when: contract.plannedEndDate
+              ? format.date(contract.plannedEndDate)
+              : t('contracts:openEnded'),
+            tone: 'plain',
+          },
+  ];
 };
 
 /**
@@ -187,12 +143,10 @@ export const ContractOverview = ({
   propertyId,
   contract,
   holder,
-  onOpenTab,
 }: {
   propertyId: string;
   contract: Contract;
   holder: string | null;
-  onOpenTab: (tab: ContractTab) => void;
 }) => {
   const t = useTranslate();
   const format = useContractFormat();
@@ -259,18 +213,7 @@ export const ContractOverview = ({
           )}
         </SummaryCard>
 
-        <SummaryCard
-          title={t('contracts:primaryContractHolder')}
-          action={
-            contract.members && (
-              <TabLink
-                label={t('contracts:seeAll')}
-                tab="nguoi-tham-gia"
-                onOpenTab={onOpenTab}
-              />
-            )
-          }
-        >
+        <SummaryCard title={t('contracts:primaryContractHolder')}>
           <p className="font-medium">
             {holder ?? (
               <span className="font-normal text-muted-foreground">
@@ -292,16 +235,7 @@ export const ContractOverview = ({
           )}
         </SummaryCard>
 
-        <SummaryCard
-          title={t('contracts:moneyCard')}
-          action={
-            <TabLink
-              label={t('contracts:seeTerms')}
-              tab="dieu-khoan"
-              onOpenTab={onOpenTab}
-            />
-          }
-        >
+        <SummaryCard title={t('contracts:moneyCard')}>
           <div>
             <p className="text-section-title tabular-nums">
               {format.money(contract.terms.rentAmount)}
@@ -330,37 +264,40 @@ export const ContractOverview = ({
       </div>
 
       <SummaryCard title={t('contracts:milestones')}>
-        <ol className="space-y-3">
+        <ol className="grid gap-form sm:grid-cols-4">
           {milestones(contract, format, t).map((item) => (
-            <li key={item.key} className="flex min-w-0 gap-3">
-              <span
-                aria-hidden="true"
+            <li
+              key={item.key}
+              className={cn(
+                'min-w-0 space-y-1 border-t-4 pt-3',
+                item.tone === 'done' && 'border-success',
+                item.tone === 'next' && 'border-primary',
+                item.tone === 'plain' && 'border-border',
+                item.tone === 'stopped' && 'border-destructive',
+              )}
+            >
+              <p className="text-metadata text-muted-foreground">
+                {item.label}
+              </p>
+              <p
                 className={cn(
-                  'mt-1.5 size-3 shrink-0 rounded-full border-2',
-                  item.tone === 'done' && 'border-success bg-success',
-                  item.tone === 'next' && 'border-primary',
-                  item.tone === 'plain' && 'border-input',
+                  'font-medium',
+                  item.tone === 'plain' && 'text-muted-foreground',
                 )}
-              />
-              <div className="min-w-0">
-                <p className="text-body">
-                  <span className="font-medium">{item.label}</span>
-                  {item.when && (
-                    <span className="text-muted-foreground">
-                      {' '}
-                      · {item.when}
-                    </span>
-                  )}
+              >
+                {item.when}
+              </p>
+              {item.note && (
+                <p className="whitespace-pre-line text-metadata text-muted-foreground [overflow-wrap:anywhere]">
+                  {item.note}
                 </p>
-                {item.note && (
-                  <p className="whitespace-pre-line text-metadata text-muted-foreground [overflow-wrap:anywhere]">
-                    {item.note}
-                  </p>
-                )}
-              </div>
+              )}
             </li>
           ))}
         </ol>
+        <p className="text-metadata text-muted-foreground">
+          {t('contracts:createdAt')} {format.instant(contract.createdAt)}
+        </p>
       </SummaryCard>
     </div>
   );

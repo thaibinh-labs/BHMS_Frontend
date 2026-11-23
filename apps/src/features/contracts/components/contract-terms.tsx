@@ -75,12 +75,10 @@ export const ContractTermsView = ({
   contract,
   canEdit,
   onEdit,
-  onOpenDeposit,
 }: {
   contract: Contract;
   canEdit: boolean;
   onEdit: () => void;
-  onOpenDeposit: () => void;
 }) => {
   const t = useTranslate();
   const format = useContractFormat();
@@ -102,15 +100,6 @@ export const ContractTermsView = ({
     <span className="inline-flex flex-wrap items-center gap-1 font-normal">
       <Lock aria-hidden="true" className="size-3.5" />
       {t('contracts:lockedByDepositShort')}
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="h-auto px-1 text-primary"
-        onClick={onOpenDeposit}
-      >
-        {t('contracts:openTheDepositTab')}
-      </Button>
     </span>
   );
 
@@ -129,97 +118,101 @@ export const ContractTermsView = ({
           </Button>
         </div>
       )}
-      <div className="grid gap-form lg:grid-cols-2">
-        <Card2 title={t('contracts:rentAndBilling')}>
-          <Item label={t('contracts:rentAmount')} hint={locked} wide>
-            <span className="text-section-title tabular-nums">
-              {format.money(terms.rentAmount)}
-            </span>{' '}
-            <span className="text-metadata font-normal text-muted-foreground">
-              {t('contracts:perMonth')}
-            </span>
-          </Item>
-          <Item label={t('contracts:billingCycle')}>
-            {t('contracts:monthly')}
-          </Item>
-          <Item label={t('contracts:billingDay')}>
-            {terms.billingDay ?? missing}
-          </Item>
-          <Item
-            label={t('contracts:chargeStartBasis')}
-            hint={
-              terms.chargeStartBasis
-                ? terms.chargeStartBasis === 'contract_start'
-                  ? t('contracts:chargeFromContractStartHelp')
-                  : t('contracts:chargeFromActualMoveInHelp')
-                : undefined
-            }
-            wide
-          >
-            {terms.chargeStartBasis
-              ? chargeStartBasisLabel(terms.chargeStartBasis, t)
-              : missing}
-          </Item>
-        </Card2>
-
-        <Card2 title={t('contracts:period')}>
-          <Item label={t('contracts:startDate')}>
-            {format.date(contract.startDate)}
-          </Item>
-          <Item
-            label={t('contracts:plannedEndDate')}
-            hint={
-              months ? t('contracts:monthsValue', { v0: months }) : undefined
-            }
-          >
-            {contract.plannedEndDate ? (
-              format.date(contract.plannedEndDate)
-            ) : (
-              <span className="font-normal text-muted-foreground">
-                {t('contracts:openEnded')}
+      <div className="grid items-start gap-section xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="min-w-0 space-y-form">
+          <Card2 title={t('contracts:rentAndBilling')}>
+            <Item label={t('contracts:rentAmount')} hint={locked} wide>
+              <span className="text-section-title tabular-nums">
+                {format.money(terms.rentAmount)}
+              </span>{' '}
+              <span className="text-metadata font-normal text-muted-foreground">
+                {t('contracts:perMonth')}
               </span>
-            )}
-          </Item>
-          <Item
-            label={t('contracts:agreedDeposit')}
-            hint={
-              ratio ? t('contracts:equalsMonthsOfRent', { v0: ratio }) : locked
-            }
-            wide
-          >
-            {terms.agreedDepositAmount === null ? (
-              missing
-            ) : (
-              <span className="inline-flex flex-wrap items-center gap-2">
-                <span className="text-section-title tabular-nums">
-                  {format.money(terms.agreedDepositAmount)}
+            </Item>
+            <Item label={t('contracts:billingCycle')}>
+              {t('contracts:monthly')}
+            </Item>
+            <Item label={t('contracts:billingDay')}>
+              {terms.billingDay ?? missing}
+            </Item>
+            <Item
+              label={t('contracts:chargeStartBasis')}
+              hint={
+                terms.chargeStartBasis
+                  ? terms.chargeStartBasis === 'contract_start'
+                    ? t('contracts:chargeFromContractStartHelp')
+                    : t('contracts:chargeFromActualMoveInHelp')
+                  : undefined
+              }
+              wide
+            >
+              {terms.chargeStartBasis
+                ? chargeStartBasisLabel(terms.chargeStartBasis, t)
+                : missing}
+            </Item>
+          </Card2>
+          <Card2 title={t('contracts:textTerms')}>
+            <Item label={t('contracts:textTerms')} wide>
+              {terms.textTerms ?? (
+                <span className="font-normal text-muted-foreground">
+                  {t('contracts:notProvided')}
                 </span>
-                <StatusBadge
-                  label={depositStateLabel(deposit, t)}
-                  tone={depositStateTone(deposit)}
-                />
-              </span>
-            )}
-          </Item>
-        </Card2>
+              )}
+            </Item>
+            <Item label={t('contracts:note')} wide>
+              {terms.note ?? (
+                <span className="font-normal text-muted-foreground">
+                  {t('contracts:notProvided')}
+                </span>
+              )}
+            </Item>
+          </Card2>
+        </div>
+        <div className="min-w-0">
+          <Card2 title={t('contracts:period')}>
+            <Item label={t('contracts:startDate')}>
+              {format.date(contract.startDate)}
+            </Item>
+            <Item
+              label={t('contracts:plannedEndDate')}
+              hint={
+                months ? t('contracts:monthsValue', { v0: months }) : undefined
+              }
+            >
+              {contract.plannedEndDate ? (
+                format.date(contract.plannedEndDate)
+              ) : (
+                <span className="font-normal text-muted-foreground">
+                  {t('contracts:openEnded')}
+                </span>
+              )}
+            </Item>
+            <Item
+              label={t('contracts:agreedDeposit')}
+              hint={
+                ratio
+                  ? t('contracts:equalsMonthsOfRent', { v0: ratio })
+                  : locked
+              }
+              wide
+            >
+              {terms.agreedDepositAmount === null ? (
+                missing
+              ) : (
+                <span className="inline-flex flex-wrap items-center gap-2">
+                  <span className="text-section-title tabular-nums">
+                    {format.money(terms.agreedDepositAmount)}
+                  </span>
+                  <StatusBadge
+                    label={depositStateLabel(deposit, t)}
+                    tone={depositStateTone(deposit)}
+                  />
+                </span>
+              )}
+            </Item>
+          </Card2>
+        </div>
       </div>
-
-      <Card2 title={t('contracts:textTerms')}>
-        <Item label={t('contracts:textTerms')} wide>
-          {terms.textTerms ?? (
-            <span className="font-normal text-muted-foreground">
-              {t('contracts:notProvided')}
-            </span>
-          )}
-        </Item>
-        <Item label={t('contracts:note')} wide>
-          {terms.note ?? (
-            <span className="font-normal text-muted-foreground">
-              {t('contracts:notProvided')}
-            </span>
-          )}
-        </Item>
-      </Card2>
     </div>
   );
 };

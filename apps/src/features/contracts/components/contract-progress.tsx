@@ -211,7 +211,6 @@ export const ContractTaskCard = ({
   contract,
   readiness,
   busy,
-  onOpenTab,
   onReopen,
   footer,
 }: {
@@ -219,7 +218,6 @@ export const ContractTaskCard = ({
   contract: Contract;
   readiness: ContractReadiness;
   busy: boolean;
-  onOpenTab: (tab: ContractTab) => void;
   onReopen: () => void;
   footer?: React.ReactNode;
 }) => {
@@ -284,24 +282,17 @@ export const ContractTaskCard = ({
                     contract={contract}
                   />
                 )}
-                {(task.state === 'open' || task.state === 'blocked') &&
-                  task.tab !== 'tong-quan' && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={busy}
-                      onClick={() =>
-                        task.reopen ? onReopen() : onOpenTab(task.tab)
-                      }
-                    >
-                      {task.reopen
-                        ? t('contracts:backToDraft')
-                        : t('contracts:goToTabValue', {
-                            v0: tabLabel(task.tab, t),
-                          })}
-                    </Button>
-                  )}
+                {task.reopen && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={onReopen}
+                  >
+                    {t('contracts:backToDraft')}
+                  </Button>
+                )}
               </li>
             ))}
           </ul>

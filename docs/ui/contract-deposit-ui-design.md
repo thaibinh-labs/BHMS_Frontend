@@ -67,6 +67,8 @@ Tabs inside the detail are URL tabs in working order: `tong-quan` (default), `ng
 The holder column shows the name for a user with `contract.manage` and only the phone otherwise
 (`holderName` is null for a Cashier). Newest code first, as the API orders it.
 
+**Filter layout:** one grid, four columns from 1024 px and two from 640 px. Every cell is a label above a control of the same height (44 px), and the search and clear buttons share the last cell. The deposit list uses the same grid.
+
 **Filters:** code (contains), room, status (five values), start date range, and holder name. Code, room,
 status and dates live in the URL. **The holder name stays out of the URL**, like Tenant search criteria,
 and the control is hidden without `contract.manage`, because the API answers `403` for a Cashier.
@@ -135,7 +137,7 @@ the task card, the numbers on the tabs and the primary action all read it, so th
 Task state: done (success), open (warning), blocked outside this Contract (destructive; for example the
 Room is held by another Contract, with a link to it), or later (muted: a task of the next stage, not
 counted). The stage names are Soạn thảo, Ký hợp đồng, Hiệu lực and Kết thúc, so none repeats a status chip. A tab shows the number of open tasks as a warning badge, a red badge when it holds a blocked
-task (the overview holds the task card itself, so it has no number), and a grey badge for plain counts (for example files). A stage-2 task is not counted while the
+task (the overview holds the task card itself, so it has no number), and a tab with nothing to do has no number; plain counts are never shown. A stage-2 task is not counted while the
 Contract is a draft, so the draft is never told to do what the next stage needs.
 
 **Where the list comes from.** For a draft the backend returns `activationBlockers` too (it did only for
@@ -167,11 +169,7 @@ deposit) and no stage-change action; the participants tab is not offered.
 Answers "what is this Contract and how is it going". Order: the task card (stages 1 to 3), then three
 summary cards, then the milestone timeline.
 
-- **Task card (Việc cần làm):** the tasks of the current stage with their tab, a link to where each is
-  fixed. The primary action stays in the page header only, so one name never labels two buttons; the card
-  footer holds a one-line hint. When nothing is open: "Đã đủ điều kiện". For
-  `active`, `ended` and `cancelled` it is replaced by one information line: since when the Contract is in force, or the end or cancel date and reason, and that
-  the deposit stays held.
+- **Task card (Việc cần làm):** the tasks of the current stage with the tab that holds each. There is no link or button that only switches tab: the tab name and its number are the pointer. The only button is **Mở lại để sửa**, an action. The primary action stays in the page header; the card footer holds a one-line hint. When nothing is open: "Đã đủ điều kiện". For `active`, `ended` and `cancelled` it is replaced by one information line.
 - **Phòng:** code, status chip, building and floor, Occupants against capacity as a bar, and the line "Hợp
   đồng chưa giữ phòng cho đến khi ký" while the Contract is not active. When other unfinished Contracts name
   the same Room: "Phòng này còn n hợp đồng chưa hiệu lực khác" with links.
@@ -179,16 +177,11 @@ summary cards, then the milestone timeline.
   Not rendered without `contract.manage`; the phone alone is shown.
 - **Tiền:** rent per month and billing day; the agreed deposit with its state chip (chưa thu, đã thu, đang
   giữ, không có tiền cọc).
-- **Mốc thời gian:** built from fields the detail already carries: created, each deposit collected or voided,
-  signed, moved in, ended or cancelled, plus the start and planned end. Future milestones are muted.
+- **Mốc thời gian:** one horizontal strip of four steps: Ký hợp đồng, Bắt đầu, Dọn vào, then Kết thúc (or Hủy, or Kết thúc dự kiến). A step is green when done, blue when it is next, grey when later, red for a cancel; a closure or cancel reason sits under its step. Deposit events live in the deposit history, not here.
 
 ### 6.4 Người tham gia tab
 
-Answers "who is responsible, who lives in the Room". One table of people, each person once, with two
-columns: **Vai trò hợp đồng** (primary holder, co-tenant, or "Chỉ ở, không ký") and **Ở tại phòng** (a
-check and the start date). It maps to the API's `members` and `occupants`; the save is still one full
-replace with the `version`. The header shows Occupants against capacity as a bar and **+ Thêm người**. A
-person who is a co-tenant but not an Occupant gets a soft hint, not an error.
+Answers "who is responsible, who lives in the Room". The page uses the system detail frame: a main column (3/5) and a side column (2/5). The main column is the system `DataTable`, one row per person (name and phone, role badge, stay start), with a row action that opens a dialog to edit the role (Đứng tên chính, Đồng thuê, Chỉ ở) and whether the person lives in the Room, with the start date. The side column holds the capacity bar, **Thêm người** and the hints. Save and Cancel are the standard form action bar. It maps to `members` and `occupants`; the save is one full replace with the `version`. A co-tenant who does not live there gets a soft hint, not an error.
 
 Errors are shown above the save bar, because the API does not say which person an eligibility error
 concerns (the detail carries no Tenant status). A person already in another Contract is named with a link
@@ -331,13 +324,7 @@ by default when the user has `deposit.record` and not `contract.manage`.
 
 ## 8. Tenant and Room
 
-**Tenant detail (SF-29).** Tabs on the URL (`?tab=`): **Hồ sơ** (contact, emergency contact, personal
-details, identity document, files, note), **Hợp đồng** (from `contract-roles`) and **Lịch sử ở** (from
-`occupancies`). Each of the two new tabs loads on its own, shows a grey count and its own retry, and never
-blanks the profile. Both need `tenant.read` and `contract.read`; without the second capability the tabs
-are not rendered. The header gains one line: "Đang ở P203 theo HD-…" when a stay is active. In the
-Contract tab each Contract is a card (code, status, Room, dates, role); in the stays tab a timeline (Room,
-status Dự kiến, Đang ở, Đã rời or Đã hủy, dates, Contract). Codes link to the Contract.
+**Tenant detail (SF-29).** Two tabs on the URL (`?tab=`): **Hồ sơ** and **Hợp đồng** (from `contract-roles` and `occupancies`). The Contracts tab lists every Contract in three groups: **Đang hiệu lực**, **Sắp tới** (draft and pending signature) and **Đã kết thúc hoặc hủy**. Each card shows the code (a link), status, role, Room, dates and the stays of that Contract. There is no stays tab and no count on the tabs. The two reads load apart, so a failing stays read shows its own retry inside the cards. Both need `tenant.read` and `contract.read`; without the second the tab is not rendered. The header says "Đang ở phòng … theo …" when a stay is active.
 
 **Status actions.** **Ngừng hoạt động** and **Kích hoạt lại** (needs `tenant.manage`; only the Owner on a
 shared Tenant) open a reason dialog. `409 lifecycle_conflict` on deactivate reads "Tenant đang là thành

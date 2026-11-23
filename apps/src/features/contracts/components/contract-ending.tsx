@@ -73,8 +73,7 @@ export const CancelDialog = ({
   contract,
   close,
   reload,
-  onOpenTab,
-}: Common & { onOpenTab: (tab: string) => void }) => {
+}: Common) => {
   const t = useTranslate();
   const command = useContractWriteCommand(propertyId, contract.id);
   const [reason, setReason] = React.useState('');
@@ -127,17 +126,6 @@ export const CancelDialog = ({
               <p>
                 {t('contracts:aDepositStandsSoTheContractCannotBeCancelled')}
               </p>
-              <Button
-                type="button"
-                className="mt-2"
-                variant="outline"
-                onClick={() => {
-                  close();
-                  onOpenTab('tien-coc');
-                }}
-              >
-                {t('contracts:openTheDepositTab')}
-              </Button>
             </AlertDescription>
           </Alert>
         ) : (

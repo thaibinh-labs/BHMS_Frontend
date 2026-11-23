@@ -169,7 +169,6 @@ export const ContractFiles = ({
       <Card className="min-w-0 space-y-form p-card">
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-form">
           <div className="flex min-w-0 flex-wrap items-center gap-3">
-            <h2 className="text-section-title">{t('contracts:files')}</h2>
             <p role="status" className="text-body tabular-nums">
               {t('contracts:fileCountValueOfValue', {
                 v0: files.length,

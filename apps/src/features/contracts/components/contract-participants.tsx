@@ -1,12 +1,19 @@
-import { X } from 'lucide-react';
+import { Pencil, X } from 'lucide-react';
 import * as React from 'react';
 
-import { StatusBadge } from '@/components/data-display';
+import {
+  DataTable,
+  StatusBadge,
+  type DataTableColumn,
+} from '@/components/data-display';
+import { FormActionBar } from '@/components/layouts';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DatePicker } from '@/components/ui/date-time-picker';
+import { DialogFooter } from '@/components/ui/dialog';
+import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import { tenantCreateHref } from '@/features/tenants/tenant-reads';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
@@ -62,24 +69,127 @@ const peopleOf = (draft: Draft): Person[] => {
   );
 };
 
-const columns =
-  'sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.2fr)_2.5rem]';
+type Role = 'primary' | 'co' | 'none';
+
+/** Edits one person: the role in the Contract, whether they live in the Room, and from when. */
+const PersonDialog = ({
+  person,
+  role,
+  plan,
+  contractStart,
+  onApply,
+  close,
+}: {
+  person: Person;
+  role: Role;
+  plan?: Plan;
+  contractStart: string;
+  onApply: (role: Role, plan: Plan | undefined) => void;
+  close: () => void;
+}) => {
+  const t = useTranslate();
+  const [nextRole, setNextRole] = React.useState<Role>(role);
+  const [lives, setLives] = React.useState(Boolean(plan));
+  const [start, setStart] = React.useState(
+    plan?.plannedStartDate ?? contractStart,
+  );
+  const early = lives && start < contractStart;
+
+  const roles: { value: Role; label: string }[] = [
+    { value: 'primary', label: t('contracts:primaryHolderMark') },
+    { value: 'co', label: t('contracts:coTenantRole') },
+    { value: 'none', label: t('contracts:occupantOnly') },
+  ];
+
+  return (
+    <FormDialog
+      title={person.fullName}
+      description={person.phone ?? undefined}
+      close={close}
+    >
+      <form
+        noValidate
+        className="min-h-0 space-y-form overflow-y-auto px-card pb-card"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (early) return;
+          onApply(
+            nextRole,
+            lives ? { person, plannedStartDate: start } : undefined,
+          );
+          close();
+        }}
+      >
+        <fieldset className="space-y-2">
+          <legend className="text-body font-medium">
+            {t('contracts:roleColumn')}
+          </legend>
+          {roles.map((item) => (
+            <label
+              key={item.value}
+              className="flex min-h-touch items-center gap-2 text-body"
+            >
+              <input
+                type="radio"
+                name="person-role"
+                className="size-4 accent-primary"
+                checked={nextRole === item.value}
+                onChange={() => setNextRole(item.value)}
+              />
+              {item.label}
+            </label>
+          ))}
+        </fieldset>
+        <div className="space-y-2">
+          <label className="flex min-h-touch items-center gap-2 text-body">
+            <Checkbox
+              checked={lives}
+              onCheckedChange={(on) => setLives(on === true)}
+            />
+            {t('contracts:livesInTheRoom')}
+          </label>
+          {lives && (
+            <DatePicker
+              label={t('contracts:plannedStartOfValue', {
+                v0: person.fullName,
+              })}
+              name="person-start"
+              value={start}
+              timeZone="Asia/Ho_Chi_Minh"
+              error={
+                early
+                  ? t('contracts:plannedStartBeforeContractStart')
+                  : undefined
+              }
+              onValueChange={setStart}
+            />
+          )}
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={close}>
+            {t('common:cancel')}
+          </Button>
+          <Button type="submit">{t('common:done')}</Button>
+        </DialogFooter>
+      </form>
+    </FormDialog>
+  );
+};
 
 /**
  * The people of a draft in one table, saved as one full replace. A person has a role in
  * the Contract (primary holder, co-tenant, or neither) and may live in the Room; the
- * table keeps those two apart as the API does (`members` and `occupants`). The editor
- * starts from the server's copy and is rebuilt only when the Contract version changes.
+ * two are kept apart as the API does (`members` and `occupants`). A row opens a dialog to
+ * edit both. The editor starts from the server's copy and is rebuilt only when the
+ * Contract version changes.
  */
 export const ContractParticipants = ({
   propertyId,
   contract,
-  onOpenTab,
   reload,
 }: {
   propertyId: string;
   contract: Contract;
-  onOpenTab: (tab: string) => void;
   reload: () => void;
 }) => {
   const t = useTranslate();
@@ -90,8 +200,9 @@ export const ContractParticipants = ({
   const original = React.useMemo(() => initialDraft(contract), [contract]);
   const [draft, setDraft] = React.useState(original);
   const [saved, setSaved] = React.useState(false);
+  const [editing, setEditing] = React.useState<string>();
   const canManage = context.can('contract.manage');
-  // A standing deposit locks the people, so the table says so instead of failing on save.
+  // A standing deposit locks the people, so the tab says so instead of failing on save.
   const editable =
     contract.status === 'draft' && canManage && !contract.termsLocked;
   const changed = !sameDraft(draft, original);
@@ -111,12 +222,12 @@ export const ContractParticipants = ({
     draft.occupants.find((plan) => plan.person.tenantId === id);
   const isMember = (id: string) =>
     draft.members.some((member) => member.tenantId === id);
+  const roleOf = (id: string): Role =>
+    id === draft.primaryId ? 'primary' : isMember(id) ? 'co' : 'none';
 
-  const update = (change: (current: Draft) => Draft) => setDraft(change);
-
-  // A new person lives in the Room and does not sign; the roles are set on the row.
+  // A new person lives in the Room and does not sign; the roles are set in the dialog.
   const addPerson = (person: Person) =>
-    update((current) =>
+    setDraft((current) =>
       peopleOf(current).some((entry) => entry.tenantId === person.tenantId)
         ? current
         : {
@@ -127,44 +238,27 @@ export const ContractParticipants = ({
             ],
           },
     );
-  const makePrimary = (person: Person) =>
-    update((current) => ({
-      ...current,
-      primaryId: person.tenantId,
-      members: current.members.some((m) => m.tenantId === person.tenantId)
-        ? current.members
-        : [...current.members, person],
-    }));
-  const setCoTenant = (person: Person, on: boolean) =>
-    update((current) => ({
-      ...current,
-      members: on
-        ? [...current.members, person]
-        : current.members.filter((m) => m.tenantId !== person.tenantId),
-    }));
-  const setLives = (person: Person, on: boolean) =>
-    update((current) => ({
-      ...current,
-      occupants: on
-        ? [
-            ...current.occupants,
-            { person, plannedStartDate: contract.startDate },
-          ]
-        : current.occupants.filter(
-            (plan) => plan.person.tenantId !== person.tenantId,
-          ),
-    }));
-  const setStart = (person: Person, value: string) =>
-    update((current) => ({
-      ...current,
-      occupants: current.occupants.map((plan) =>
-        plan.person.tenantId === person.tenantId
-          ? { ...plan, plannedStartDate: value }
-          : plan,
-      ),
-    }));
+
+  const apply = (person: Person, role: Role, plan: Plan | undefined) =>
+    setDraft((current) => {
+      const id = person.tenantId;
+      const others = current.members.filter((m) => m.tenantId !== id);
+      const primaryId = role === 'primary' ? id : current.primaryId;
+      const members =
+        role === 'none' && id !== primaryId ? others : [...others, person];
+
+      return {
+        ...current,
+        primaryId,
+        members,
+        occupants: [
+          ...current.occupants.filter((entry) => entry.person.tenantId !== id),
+          ...(plan ? [plan] : []),
+        ],
+      };
+    });
   const remove = (person: Person) =>
-    update((current) => ({
+    setDraft((current) => ({
       ...current,
       members: current.members.filter((m) => m.tenantId !== person.tenantId),
       occupants: current.occupants.filter(
@@ -201,147 +295,129 @@ export const ContractParticipants = ({
     : [];
   const stale = error?.kind === 'concurrency-conflict';
   const signsButDoesNotLive = people.filter(
-    (person) =>
-      !lives(person.tenantId) &&
-      (person.tenantId === draft.primaryId || isMember(person.tenantId)),
+    (person) => !lives(person.tenantId) && roleOf(person.tenantId) !== 'none',
   );
 
-  const roleCell = (person: Person) => {
-    const primary = person.tenantId === draft.primaryId;
-    if (!editable)
-      return primary ? (
-        <StatusBadge
-          label={t('contracts:primaryHolderMark')}
-          tone="information"
-        />
-      ) : isMember(person.tenantId) ? (
-        <StatusBadge label={t('contracts:coTenantRole')} />
-      ) : (
-        <span className="text-metadata text-muted-foreground">
-          {t('contracts:occupantOnly')}
-        </span>
-      );
+  const columns: DataTableColumn<Person>[] = [
+    {
+      id: 'person',
+      header: t('contracts:personColumn'),
+      cell: (person) => (
+        <div className="min-w-0">
+          <p className="break-words font-medium">{person.fullName}</p>
+          {person.phone && (
+            <p className="text-metadata text-muted-foreground">
+              {person.phone}
+            </p>
+          )}
+        </div>
+      ),
+    },
+    {
+      id: 'role',
+      header: t('contracts:roleColumn'),
+      cell: (person) => {
+        const role = roleOf(person.tenantId);
 
-    return (
-      <div className="space-y-1">
-        <label className="flex min-h-touch items-center gap-2 text-body">
-          <input
-            type="radio"
-            name="primary-holder"
-            className="size-4 accent-primary"
-            checked={primary}
-            aria-label={t('contracts:primaryHolderOfValue', {
-              v0: person.fullName,
-            })}
-            onChange={() => makePrimary(person)}
+        return role === 'primary' ? (
+          <StatusBadge
+            label={t('contracts:primaryHolderMark')}
+            tone="information"
           />
-          {t('contracts:primaryHolderMark')}
-        </label>
-        {!primary && (
-          <label className="flex min-h-touch items-center gap-2 text-body">
-            <Checkbox
-              checked={isMember(person.tenantId)}
-              aria-label={t('contracts:coTenantOfValue', {
-                v0: person.fullName,
-              })}
-              onCheckedChange={(on) => setCoTenant(person, on === true)}
-            />
-            {t('contracts:coTenantRole')}
-          </label>
-        )}
-      </div>
-    );
-  };
-
-  const livesCell = (person: Person) => {
-    const plan = lives(person.tenantId);
-
-    if (!editable) {
-      const stored = contract.occupants?.find(
-        (occupant) => occupant.tenantId === person.tenantId,
-      );
-      if (!plan && !stored)
-        return (
-          <span className="text-metadata text-muted-foreground">
-            {t('contracts:doesNotLive')}
+        ) : role === 'co' ? (
+          <StatusBadge label={t('contracts:coTenantRole')} />
+        ) : (
+          <span className="text-muted-foreground">
+            {t('contracts:occupantOnly')}
           </span>
         );
+      },
+    },
+    {
+      id: 'lives',
+      header: t('contracts:livesColumn'),
+      cell: (person) => {
+        const plan = lives(person.tenantId);
+        const stored = contract.occupants?.find(
+          (occupant) => occupant.tenantId === person.tenantId,
+        );
+        if (!plan && !stored)
+          return (
+            <span className="text-muted-foreground">
+              {t('contracts:doesNotLive')}
+            </span>
+          );
 
-      return (
-        <span className="text-body">
-          {stored
-            ? `${occupantStatusLabel(stored.status, t)} · ${format.date(stored.startDate)}${stored.endDate ? ` – ${format.date(stored.endDate)}` : ''}`
-            : format.date(plan?.plannedStartDate ?? contract.startDate)}
-        </span>
-      );
-    }
-
-    return (
-      <div className="space-y-1">
-        <label className="flex min-h-touch items-center gap-2 text-body">
-          <Checkbox
-            checked={Boolean(plan)}
-            aria-label={t('contracts:livesInTheRoomOfValue', {
-              v0: person.fullName,
-            })}
-            onCheckedChange={(on) => setLives(person, on === true)}
-          />
-          {t('contracts:livesInTheRoom')}
-        </label>
-        {plan && (
-          <DatePicker
-            label={t('contracts:plannedStartOfValue', { v0: person.fullName })}
-            name={`start-${person.tenantId}`}
-            value={plan.plannedStartDate}
-            timeZone="Asia/Ho_Chi_Minh"
-            error={
-              plan.plannedStartDate < contract.startDate
-                ? t('contracts:plannedStartBeforeContractStart')
-                : undefined
-            }
-            onValueChange={(value) => setStart(person, value)}
-          />
-        )}
-      </div>
-    );
-  };
+        return stored && !editable
+          ? `${occupantStatusLabel(stored.status, t)} · ${format.date(stored.startDate)}${stored.endDate ? ` – ${format.date(stored.endDate)}` : ''}`
+          : format.date(plan?.plannedStartDate ?? contract.startDate);
+      },
+    },
+  ];
+  const editingPerson = people.find((person) => person.tenantId === editing);
 
   return (
     <div className="space-y-section">
-      {!editable && contract.status !== 'draft' && (
-        <p className="text-body text-muted-foreground">
-          {t('contracts:participantsAreLocked')}
-        </p>
+      {editingPerson && (
+        <PersonDialog
+          person={editingPerson}
+          role={roleOf(editingPerson.tenantId)}
+          plan={lives(editingPerson.tenantId)}
+          contractStart={contract.startDate}
+          onApply={(role, plan) => apply(editingPerson, role, plan)}
+          close={() => setEditing(undefined)}
+        />
       )}
-      {contract.status === 'draft' && contract.termsLocked && canManage && (
-        <Alert variant="default">
-          <AlertDescription>
-            <p>{t('contracts:participantsLockedByDeposit')}</p>
-            <Button
-              type="button"
-              className="mt-2"
-              variant="outline"
-              onClick={() => onOpenTab('tien-coc')}
-            >
-              {t('contracts:openTheDepositTab')}
-            </Button>
-          </AlertDescription>
-        </Alert>
-      )}
+      <div className="grid items-start gap-section xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <Card className="min-w-0 p-card">
+          <DataTable
+            label={t('contracts:participants')}
+            data={people}
+            columns={columns}
+            getRowId={(person) => person.tenantId}
+            rowActions={
+              editable
+                ? (person) => (
+                    <div className="flex justify-end gap-1">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        aria-label={t('contracts:editPersonValue', {
+                          v0: person.fullName,
+                        })}
+                        onClick={() => setEditing(person.tenantId)}
+                      >
+                        <Pencil aria-hidden="true" className="size-4" />
+                      </Button>
+                      {person.tenantId !== draft.primaryId && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={t('contracts:removePersonValue', {
+                            v0: person.fullName,
+                          })}
+                          onClick={() => remove(person)}
+                        >
+                          <X aria-hidden="true" className="size-4" />
+                        </Button>
+                      )}
+                    </div>
+                  )
+                : undefined
+            }
+          />
+        </Card>
 
-      <Card className="min-w-0 space-y-form p-card">
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-form">
-          <div className="min-w-0 space-y-1">
-            <h2 className="text-section-title">
-              {t('contracts:participants')}
-            </h2>
+        <Card className="min-w-0 space-y-form p-card">
+          <h2 className="text-section-title">{t('contracts:capacityTitle')}</h2>
+          <div className="space-y-1">
             <p
               role="status"
               className={cn(
-                'text-body tabular-nums',
-                over
-                  ? 'font-medium text-destructive-text'
-                  : 'text-muted-foreground',
+                'tabular-nums',
+                over && 'font-medium text-destructive-text',
               )}
             >
               {t('contracts:occupantCountValueOfValue', {
@@ -350,97 +426,69 @@ export const ContractParticipants = ({
               })}
               {over && ` ${t('contracts:exceedsTheRoomCapacity')}`}
             </p>
-          </div>
-          {editable && (
-            <div className="w-full sm:w-72">
-              <TenantPicker
-                propertyId={propertyId}
-                label={t('contracts:addPerson')}
-                value=""
-                excludeIds={people.map((person) => person.tenantId)}
-                canCreate={context.can('tenant.manage')}
-                createHref={tenantCreateHref(propertyId)}
-                onChange={(tenantId, tenant) => {
-                  if (tenant)
-                    addPerson({
-                      tenantId,
-                      fullName: tenant.fullName,
-                      phone: tenant.phone,
-                    });
+            <div
+              aria-hidden="true"
+              className="h-2 overflow-hidden rounded-full bg-muted"
+            >
+              <div
+                className={cn('h-full', over ? 'bg-destructive' : 'bg-primary')}
+                style={{
+                  width: `${contract.roomCapacity === 0 ? 0 : Math.min(100, (draft.occupants.length / contract.roomCapacity) * 100)}%`,
                 }}
               />
             </div>
+          </div>
+          {editable && (
+            <TenantPicker
+              propertyId={propertyId}
+              label={t('contracts:addPerson')}
+              value=""
+              excludeIds={people.map((person) => person.tenantId)}
+              canCreate={context.can('tenant.manage')}
+              createHref={tenantCreateHref(propertyId)}
+              onChange={(tenantId, tenant) => {
+                if (tenant)
+                  addPerson({
+                    tenantId,
+                    fullName: tenant.fullName,
+                    phone: tenant.phone,
+                  });
+              }}
+            />
           )}
-        </div>
-
-        <div
-          aria-hidden="true"
-          className={cn(
-            'hidden gap-form border-b pb-2 text-metadata font-medium text-muted-foreground sm:grid',
-            columns,
-          )}
-        >
-          <span>{t('contracts:personColumn')}</span>
-          <span>{t('contracts:roleColumn')}</span>
-          <span>{t('contracts:livesColumn')}</span>
-          <span />
-        </div>
-        <ul>
-          {people.map((person) => {
-            const primary = person.tenantId === draft.primaryId;
-
-            return (
-              <li
+          {editable &&
+            signsButDoesNotLive.map((person) => (
+              <p
                 key={person.tenantId}
-                className={cn(
-                  'grid min-w-0 items-start gap-x-form gap-y-2 border-b py-3 last:border-b-0',
-                  columns,
-                )}
+                className="text-metadata text-muted-foreground"
               >
-                <div className="min-w-0">
-                  <p className="break-words text-body font-medium">
-                    {person.fullName}
-                  </p>
-                  {person.phone && (
-                    <p className="text-metadata text-muted-foreground">
-                      {person.phone}
-                    </p>
-                  )}
-                </div>
-                <div className="min-w-0">{roleCell(person)}</div>
-                <div className="min-w-0">{livesCell(person)}</div>
-                <div className="flex justify-end">
-                  {editable && !primary && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={t('contracts:removePersonValue', {
-                        v0: person.fullName,
-                      })}
-                      onClick={() => remove(person)}
-                    >
-                      <X aria-hidden="true" className="size-4" />
-                    </Button>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-        {editable &&
-          signsButDoesNotLive.map((person) => (
-            <p
-              key={person.tenantId}
-              className="text-metadata text-muted-foreground"
-            >
-              {t('contracts:signsButDoesNotLiveValue', { v0: person.fullName })}
+                {t('contracts:signsButDoesNotLiveValue', {
+                  v0: person.fullName,
+                })}
+              </p>
+            ))}
+          {!editable && contract.status !== 'draft' && (
+            <p className="text-metadata text-muted-foreground">
+              {t('contracts:participantsAreLocked')}
             </p>
-          ))}
-      </Card>
+          )}
+          {contract.status === 'draft' && contract.termsLocked && canManage && (
+            <p className="text-metadata text-muted-foreground">
+              {t('contracts:participantsLockedByDeposit')}
+            </p>
+          )}
+        </Card>
+      </div>
 
       {editable && (
-        <>
+        <form
+          className="space-y-form"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save();
+          }}
+        >
           {stale && (
             <Alert variant="warning">
               <AlertTitle>{t('contracts:contractChangedTitle')}</AlertTitle>
@@ -465,14 +513,6 @@ export const ContractParticipants = ({
               <AlertTitle>{t('contracts:participantsNotSaved')}</AlertTitle>
               <AlertDescription>
                 <p>{t('contracts:participantsLockedByDeposit')}</p>
-                <Button
-                  type="button"
-                  className="mt-2"
-                  variant="outline"
-                  onClick={() => onOpenTab('tien-coc')}
-                >
-                  {t('contracts:openTheDepositTab')}
-                </Button>
               </AlertDescription>
             </Alert>
           )}
@@ -508,34 +548,23 @@ export const ContractParticipants = ({
               {t('contracts:participantsSaved')}
             </p>
           )}
-          <div className="flex flex-wrap gap-toolbar">
-            <Button
-              type="button"
-              isLoading={command.busy}
-              disabled={
-                command.busy ||
-                !changed ||
-                over ||
-                earlyStart ||
-                !draft.primaryId
-              }
-              onClick={() => void save()}
-            >
-              {t('contracts:saveParticipants')}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={command.busy || !changed}
-              onClick={() => {
-                command.clearError();
-                setDraft(original);
-              }}
-            >
-              {t('common:cancel')}
-            </Button>
-          </div>
-        </>
+          <FormActionBar
+            submitLabel={t('contracts:saveParticipants')}
+            pending={command.busy}
+            unchanged={!changed}
+            disabledReason={
+              over
+                ? t('contracts:exceedsTheRoomCapacity')
+                : earlyStart
+                  ? t('contracts:plannedStartBeforeContractStart')
+                  : undefined
+            }
+            onCancel={() => {
+              command.clearError();
+              setDraft(original);
+            }}
+          />
+        </form>
       )}
     </div>
   );

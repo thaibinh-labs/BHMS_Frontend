@@ -308,7 +308,14 @@ describe('create draft', () => {
 describe('participants', () => {
   const tab = `/app/contracts/70000000-0000-4000-8000-000000000001?propertyId=${P}&tab=nguoi-tham-gia`;
 
-  test('adds a person, sets the roles on the row and saves one replace', async () => {
+  const openEdit = async (
+    user: ReturnType<typeof userEvent.setup>,
+    name: string,
+  ) => {
+    await user.click(screen.getByRole('button', { name: `Sửa ${name}` }));
+  };
+
+  test('adds a person, sets the roles in the dialog and saves one replace', async () => {
     seed();
     const bodies: unknown[] = [];
     server.events.on('request:start', async ({ request }) => {
@@ -329,13 +336,14 @@ describe('participants', () => {
     );
     // A new person lives in the Room and does not sign.
     expect(screen.getByText('1 / 2 người ở')).toBeInTheDocument();
-    expect(
-      screen.getByRole('checkbox', { name: 'Đồng thuê: Trần Thị Đào' }),
-    ).not.toBeChecked();
+    expect(screen.getByText('Chỉ ở, không ký')).toBeInTheDocument();
 
-    await user.click(
-      screen.getByRole('checkbox', { name: 'Đồng thuê: Trần Thị Đào' }),
-    );
+    await openEdit(user, 'Trần Thị Đào');
+    const dialog = within(await screen.findByRole('dialog'));
+    await user.click(dialog.getByRole('radio', { name: 'Đồng thuê' }));
+    await user.click(dialog.getByRole('button', { name: 'Xong' }));
+    expect(screen.getByText('Đồng thuê')).toBeInTheDocument();
+
     await user.click(
       screen.getByRole('button', { name: 'Lưu người tham gia' }),
     );
@@ -366,9 +374,10 @@ describe('participants', () => {
     expect(
       screen.getByText(/Nguyễn Văn An có tên trong hợp đồng nhưng không ở/),
     ).toBeInTheDocument();
-    await user.click(
-      screen.getByRole('checkbox', { name: 'Ở tại phòng: Nguyễn Văn An' }),
-    );
+    await openEdit(user, 'Nguyễn Văn An');
+    const dialog = within(await screen.findByRole('dialog'));
+    await user.click(dialog.getByRole('checkbox', { name: 'Ở tại phòng' }));
+    await user.click(dialog.getByRole('button', { name: 'Xong' }));
     expect(screen.getByText('1 / 2 người ở')).toBeInTheDocument();
     expect(
       screen.queryByText(/có tên trong hợp đồng nhưng không ở/),
@@ -380,23 +389,17 @@ describe('participants', () => {
     const { user } = await mount(tab);
 
     await screen.findByText('Trần Thị Đào');
-    await user.click(
-      screen.getByRole('radio', { name: 'Đứng tên chính: Trần Thị Đào' }),
-    );
+    await openEdit(user, 'Trần Thị Đào');
+    const dialog = within(await screen.findByRole('dialog'));
+    await user.click(dialog.getByRole('radio', { name: 'Đứng tên chính' }));
+    await user.click(dialog.getByRole('button', { name: 'Xong' }));
 
-    expect(
-      screen.getByRole('radio', { name: 'Đứng tên chính: Trần Thị Đào' }),
-    ).toBeChecked();
-    expect(
-      screen.getByRole('radio', { name: 'Đứng tên chính: Nguyễn Văn An' }),
-    ).not.toBeChecked();
+    expect(screen.getAllByText('Đứng tên chính')).toHaveLength(1);
     // The previous holder stays on as a co-tenant.
-    expect(
-      screen.getByRole('checkbox', { name: 'Đồng thuê: Nguyễn Văn An' }),
-    ).toBeChecked();
+    expect(screen.getByText('Đồng thuê')).toBeInTheDocument();
   });
 
-  test('a standing deposit locks the people and points to the deposit', async () => {
+  test('a standing deposit locks the people and says why', async () => {
     seed({
       deposits: [
         {
@@ -415,10 +418,15 @@ describe('participants', () => {
     await mount(tab);
 
     expect(
-      await screen.findByRole('button', { name: 'Mở tab Tiền cọc' }),
+      await screen.findByText(
+        /Đã thu tiền cọc nên người tham gia đang bị khóa/,
+      ),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Lưu người tham gia' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /^Sửa / }),
     ).not.toBeInTheDocument();
   });
 
@@ -764,9 +772,10 @@ describe('activation', () => {
       screen.getByRole('button', { name: 'Ký và kích hoạt' }),
     ).toBeDisabled();
     expect(screen.getByText('Còn 2 việc trước khi ký')).toBeInTheDocument();
+    // The task names its tab; there is no extra link between tabs.
     expect(
-      screen.getByRole('button', { name: 'Đến Tiền cọc' }),
-    ).toBeInTheDocument();
+      screen.queryByRole('button', { name: /^Đến / }),
+    ).not.toBeInTheDocument();
 
     // A participant problem is fixed in the draft, so that task offers the way back.
     await user.click(screen.getByRole('button', { name: 'Mở lại để sửa' }));
@@ -966,8 +975,9 @@ describe('cancel and close', () => {
       dialog.queryByRole('button', { name: 'Hủy hợp đồng' }),
     ).not.toBeInTheDocument();
 
-    await user.click(dialog.getByRole('button', { name: 'Mở tab Tiền cọc' }));
-    expect(await screen.findByText('Hủy khoản cọc')).toBeInTheDocument();
+    expect(
+      dialog.queryByRole('button', { name: 'Mở tab Tiền cọc' }),
+    ).not.toBeInTheDocument();
     expect(mockContracts[0].status).toBe('draft');
   });
 
@@ -1090,7 +1100,7 @@ describe('tenant and room views', () => {
     await user.click(await screen.findByRole('menuitem', { name }));
   };
 
-  test('the Tenant keeps its Contracts and stays on their own tabs, linked to the Contract', async () => {
+  test('the Tenant lists its Contracts by group with their stays', async () => {
     living();
     const { user } = await mount(`/app/tenants/${an}?propertyId=${P}`);
 
@@ -1100,10 +1110,13 @@ describe('tenant and room views', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText('Vai trò hợp đồng')).not.toBeInTheDocument();
     expect(
-      await screen.findByRole('tab', { name: /Hợp đồng\s*1/ }),
-    ).toBeInTheDocument();
+      screen.queryByRole('tab', { name: /Lịch sử ở/ }),
+    ).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('tab', { name: /Hợp đồng/ }));
+    await user.click(await screen.findByRole('tab', { name: 'Hợp đồng' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Đang hiệu lực' }),
+    ).toBeInTheDocument();
     const link = await screen.findByRole('link', { name: 'HD-TRO01-0001' });
     expect(link).toHaveAttribute(
       'href',
@@ -1112,15 +1125,11 @@ describe('tenant and room views', () => {
       ),
     );
     expect(screen.getByText('Người đứng tên chính')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('tab', { name: /Lịch sử ở/ }));
+    // The stay sits inside its Contract.
     expect(await screen.findByText('Đang ở')).toBeInTheDocument();
-    expect(
-      screen.getByRole('link', { name: 'HD-TRO01-0001' }),
-    ).toBeInTheDocument();
   });
 
-  test('one tab failing keeps its own retry and leaves the profile and the other tab', async () => {
+  test('the stays failing keeps the Contracts and its own retry', async () => {
     living();
     server.use(
       http.get('*/tenants/:tenantId/occupancies', () =>
@@ -1130,21 +1139,14 @@ describe('tenant and room views', () => {
         ),
       ),
     );
-    const { user } = await mount(
-      `/app/tenants/${an}?propertyId=${P}&tab=lich-su-o`,
-    );
+    await mount(`/app/tenants/${an}?propertyId=${P}&tab=hop-dong`);
 
-    expect(
-      await screen.findByRole('button', { name: /Thử lại/ }),
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: /Hợp đồng/ }));
     expect(
       await screen.findByRole('link', { name: 'HD-TRO01-0001' }),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: 'Hồ sơ' }));
     expect(
-      (await screen.findAllByText('Nguyễn Văn An')).length,
-    ).toBeGreaterThan(0);
+      await screen.findByRole('button', { name: 'Tải lại lượt ở' }),
+    ).toBeInTheDocument();
   });
 
   test('a reader without contract.read gets no Contract tabs', async () => {
