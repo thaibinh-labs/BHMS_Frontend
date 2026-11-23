@@ -273,7 +273,6 @@
   "roomRunningContract": "The room has {{v0}} in force{{v1}}. You can still create a contract for the next customer; the new one can only be signed after that contract ends.",
   "untilValue": " until {{v0}}",
   "startsBeforeRunningEnds": "The start date is not after the planned end of {{v0}} ({{v1}}). Check the date.",
-  "createDraftContract": "Create draft contract",
   "createSummary": "Summary",
   "stillNeededToSubmit": "Still needed to send for signature",
   "afterCreating": "After creating",
@@ -355,5 +354,6 @@
   "listCouldNotBeLoaded": "The list could not be loaded.",
   "suggestions": "Suggestions:",
   "suggestMonthsValue": "{{v0}} months of rent",
-  "billingDayPlaceholder": "From 1 to 31; a shorter month uses its last day"
+  "billingDayPlaceholder": "From 1 to 31; a shorter month uses its last day",
+  "saveDraft": "Save draft"
 }

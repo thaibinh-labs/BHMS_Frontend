@@ -273,7 +273,6 @@
   "roomRunningContract": "Phòng đang có {{v0}} hiệu lực{{v1}}. Bạn vẫn tạo được hợp đồng cho khách tiếp theo; hợp đồng mới chỉ ký được sau khi hợp đồng đó kết thúc.",
   "untilValue": " đến {{v0}}",
   "startsBeforeRunningEnds": "Ngày bắt đầu không sau ngày kết thúc dự kiến của {{v0}} ({{v1}}). Kiểm tra lại ngày.",
-  "createDraftContract": "Tạo hợp đồng nháp",
   "createSummary": "Tóm tắt",
   "stillNeededToSubmit": "Còn thiếu để gửi ký",
   "afterCreating": "Sau khi tạo",
@@ -355,5 +354,6 @@
   "listCouldNotBeLoaded": "Không tải được danh sách.",
   "suggestions": "Gợi ý:",
   "suggestMonthsValue": "{{v0}} tháng tiền thuê",
-  "billingDayPlaceholder": "Từ 1 đến 31; tháng ngắn hơn thì dùng ngày cuối tháng"
+  "billingDayPlaceholder": "Từ 1 đến 31; tháng ngắn hơn thì dùng ngày cuối tháng",
+  "saveDraft": "Lưu nháp"
 }

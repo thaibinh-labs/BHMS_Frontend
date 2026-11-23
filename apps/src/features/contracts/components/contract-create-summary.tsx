@@ -124,7 +124,7 @@ export const ContractCreateSummary = ({
     <Card
       role="region"
       aria-label={t('contracts:createSummary')}
-      className="min-w-0 space-y-form p-card xl:sticky xl:top-4"
+      className="min-w-0 space-y-form p-card xl:sticky xl:top-[calc(var(--header-height)+1rem)] xl:max-h-[calc(100dvh-var(--header-height)-2rem)] xl:overflow-y-auto"
     >
       <h2 className="text-section-title">{t('contracts:createSummary')}</h2>
 

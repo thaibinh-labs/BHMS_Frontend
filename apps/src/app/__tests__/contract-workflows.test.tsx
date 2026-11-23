@@ -211,7 +211,7 @@ describe('create draft', () => {
     await pickHolder(user);
 
     await user.type(screen.getByLabelText('Ngày bắt đầu'), '2026-12-01');
-    await user.click(screen.getByRole('button', { name: 'Tạo hợp đồng nháp' }));
+    await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
 
     expect((await screen.findAllByText(/^HD-.+-0001$/)).length).toBeGreaterThan(
       0,
@@ -263,7 +263,7 @@ describe('create draft', () => {
       screen.getByRole('checkbox', { name: 'Người này cũng ở tại phòng' }),
     );
     await user.type(screen.getByLabelText('Ngày bắt đầu'), '2026-12-01');
-    await user.click(screen.getByRole('button', { name: 'Tạo hợp đồng nháp' }));
+    await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
 
     await vi.waitFor(() => expect(mockContracts).toHaveLength(1));
     expect(mockContracts[0].occupants ?? []).toEqual([]);
