@@ -8,20 +8,11 @@ import {
 } from '@/features/tenants/tenant-reads';
 import { isApiError } from '@/lib/api-error';
 import { useTranslate } from '@/lib/i18n/instance';
-import { phoneDigitCount } from '@/lib/validation-rules';
+
+import { tenantCriteria } from '../lib/contract-people';
 
 const pageSize = 20;
 const debounceMs = 300;
-
-/** Digits and phone punctuation only: search by phone. Anything else: by name. */
-const criteria = (search: string) => {
-  const term = search.trim();
-  if (!term) return {};
-
-  return /^\+?[\d\s\-.()]+$/.test(term) && phoneDigitCount(term) >= 3
-    ? { phone: term }
-    : { fullName: term };
-};
 
 /**
  * Tenants of one Property, searched on the server as the user types. The list is never
@@ -70,7 +61,7 @@ export const TenantPicker = ({
       () =>
         void searchTenants(
           propertyId,
-          { ...criteria(search), pageSize },
+          { ...tenantCriteria(search), pageSize },
           controller.signal,
         )
           .then((page) => {
