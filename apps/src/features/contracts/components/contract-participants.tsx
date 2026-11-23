@@ -7,6 +7,7 @@ import {
   TableActionButton,
   type DataTableColumn,
 } from '@/components/data-display';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useTranslate } from '@/lib/i18n/instance';
@@ -29,6 +30,15 @@ import {
   EditPersonDialog,
   RemovePersonDialog,
 } from './participant-dialogs';
+
+const initialsOf = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(-2)
+    .map((word) => word.charAt(0))
+    .join('')
+    .toUpperCase();
 
 type Dialog = { kind: 'add' } | { kind: 'edit' | 'remove'; id: string };
 
@@ -77,13 +87,18 @@ export const ContractParticipants = ({
       id: 'person',
       header: t('contracts:personColumn'),
       cell: (person) => (
-        <div className="min-w-0">
-          <p className="break-words font-medium">{person.fullName}</p>
-          {person.phone && (
-            <p className="text-metadata text-muted-foreground">
-              {person.phone}
-            </p>
-          )}
+        <div className="flex min-w-0 items-center gap-3">
+          <Avatar aria-hidden="true">
+            <AvatarFallback>{initialsOf(person.fullName)}</AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <p className="break-words font-medium">{person.fullName}</p>
+            {person.phone && (
+              <p className="text-metadata text-muted-foreground">
+                {person.phone}
+              </p>
+            )}
+          </div>
         </div>
       ),
     },
@@ -101,9 +116,7 @@ export const ContractParticipants = ({
         ) : role === 'co' ? (
           <StatusBadge label={t('contracts:coTenantRole')} />
         ) : (
-          <span className="text-muted-foreground">
-            {t('contracts:occupantOnly')}
-          </span>
+          <StatusBadge label={t('contracts:occupantOnly')} tone="outline" />
         );
       },
     },
@@ -124,7 +137,9 @@ export const ContractParticipants = ({
 
         return stored && !editable
           ? `${occupantStatusLabel(stored.status, t)} · ${format.date(stored.startDate)}${stored.endDate ? ` – ${format.date(stored.endDate)}` : ''}`
-          : format.date(plan?.plannedStartDate ?? contract.startDate);
+          : t('contracts:livesFromValue', {
+              v0: format.date(plan?.plannedStartDate ?? contract.startDate),
+            });
       },
     },
   ];
@@ -200,6 +215,7 @@ export const ContractParticipants = ({
                       label={t('contracts:editPersonValue', {
                         v0: person.fullName,
                       })}
+                      tooltip={t('contracts:editPerson')}
                       onClick={() =>
                         setDialog({ kind: 'edit', id: person.tenantId })
                       }
@@ -211,6 +227,7 @@ export const ContractParticipants = ({
                         label={t('contracts:removePersonValue', {
                           v0: person.fullName,
                         })}
+                        tooltip={t('contracts:removePerson')}
                         onClick={() =>
                           setDialog({ kind: 'remove', id: person.tenantId })
                         }

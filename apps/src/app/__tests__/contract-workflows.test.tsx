@@ -359,7 +359,7 @@ describe('participants', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
     expect(await screen.findByText('1 / 2 người ở')).toBeInTheDocument();
-    expect(screen.getByText('Chỉ ở, không ký')).toBeInTheDocument();
+    expect(screen.getByText('Người ở cùng')).toBeInTheDocument();
     expect(bodies).toEqual([
       {
         primaryContractHolderTenantId: '60000000-0000-4000-8000-000000000001',
@@ -398,7 +398,9 @@ describe('participants', () => {
     await screen.findByText('Trần Thị Đào');
     await openEdit(user, 'Trần Thị Đào');
     const dialog = within(await screen.findByRole('dialog'));
-    await user.click(dialog.getByRole('radio', { name: 'Đứng tên chính' }));
+    await user.click(
+      dialog.getByRole('radio', { name: 'Người đứng tên chính' }),
+    );
     expect(
       dialog.getByText('Người đứng tên hiện tại sẽ thành đồng thuê.'),
     ).toBeInTheDocument();
@@ -407,9 +409,26 @@ describe('participants', () => {
     await vi.waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
-    expect(await screen.findAllByText('Đứng tên chính')).toHaveLength(1);
+    expect(await screen.findAllByText('Người đứng tên chính')).toHaveLength(1);
     // The previous holder stays on as a co-tenant.
-    expect(screen.getByText('Đồng thuê')).toBeInTheDocument();
+    expect(screen.getByText('Người đồng thuê')).toBeInTheDocument();
+  });
+
+  test('a person who only lives there is always listed as living there', async () => {
+    seed({ coTenantIds: ['60000000-0000-4000-8000-000000000002'] });
+    const { user } = await mount(tab);
+
+    await screen.findByText('Trần Thị Đào');
+    await openEdit(user, 'Trần Thị Đào');
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(
+      dialog.getByRole('checkbox', { name: 'Ở tại phòng' }),
+    ).not.toBeChecked();
+    await user.click(dialog.getByRole('radio', { name: 'Người ở cùng' }));
+    expect(dialog.getByRole('checkbox', { name: 'Ở tại phòng' })).toBeChecked();
+    expect(
+      dialog.getByRole('checkbox', { name: 'Ở tại phòng' }),
+    ).toBeDisabled();
   });
 
   test('removing a person asks first and then saves', async () => {

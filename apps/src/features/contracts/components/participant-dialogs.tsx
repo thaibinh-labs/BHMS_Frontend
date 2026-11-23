@@ -256,7 +256,7 @@ export const AddPeopleDialog = ({
       title={t('contracts:addPerson')}
       busy={command.busy}
       close={close}
-      className="max-w-2xl"
+      className="max-w-4xl"
     >
       <form
         noValidate
@@ -409,11 +409,25 @@ export const EditPersonDialog = ({
     ).length + (lives ? 1 : 0);
   const over = count > contract.roomCapacity;
 
-  const roles: { value: Role; label: string }[] = [
-    { value: 'primary', label: t('contracts:primaryHolderMark') },
-    { value: 'co', label: t('contracts:coTenantRole') },
-    { value: 'none', label: t('contracts:occupantOnly') },
+  const roles: { value: Role; label: string; help: string }[] = [
+    {
+      value: 'primary',
+      label: t('contracts:primaryHolderMark'),
+      help: t('contracts:roleHelpPrimary'),
+    },
+    {
+      value: 'co',
+      label: t('contracts:coTenantRole'),
+      help: t('contracts:roleHelpCo'),
+    },
+    {
+      value: 'none',
+      label: t('contracts:occupantOnly'),
+      help: t('contracts:roleHelpOccupant'),
+    },
   ];
+  const prefix = React.useId();
+  const occupantOnly = nextRole === 'none';
 
   return (
     <FormDialog
@@ -442,7 +456,7 @@ export const EditPersonDialog = ({
           {role === 'primary' ? (
             <div className="space-y-1">
               <p className="text-body font-medium">
-                {t('contracts:roleColumn')}
+                {t('contracts:standingTitle')}
               </p>
               <p className="text-body">{t('contracts:primaryHolderMark')}</p>
               <p className="text-metadata text-muted-foreground">
@@ -452,21 +466,45 @@ export const EditPersonDialog = ({
           ) : (
             <fieldset className="space-y-2">
               <legend className="text-body font-medium">
-                {t('contracts:roleColumn')}
+                {t('contracts:standingTitle')}
               </legend>
               {roles.map((item) => (
+                // The input is named by the title only; the help is its description.
+
                 <label
                   key={item.value}
-                  className="flex min-h-touch items-center gap-2 text-body"
+                  className={cn(
+                    'flex cursor-pointer items-start gap-3 rounded-md border p-3',
+                    nextRole === item.value && 'border-primary bg-muted',
+                  )}
                 >
                   <input
                     type="radio"
                     name="person-role"
-                    className="size-4 accent-primary"
+                    className="mt-1 size-4 accent-primary"
+                    aria-labelledby={`${prefix}-${item.value}`}
+                    aria-describedby={`${prefix}-${item.value}-help`}
                     checked={nextRole === item.value}
-                    onChange={() => setNextRole(item.value)}
+                    onChange={() => {
+                      setNextRole(item.value);
+                      // Someone who only lives there has no other reason to be listed.
+                      if (item.value === 'none') setLives(true);
+                    }}
                   />
-                  {item.label}
+                  <span className="min-w-0">
+                    <span
+                      id={`${prefix}-${item.value}`}
+                      className="block text-body font-medium"
+                    >
+                      {item.label}
+                    </span>
+                    <span
+                      id={`${prefix}-${item.value}-help`}
+                      className="block text-metadata text-muted-foreground"
+                    >
+                      {item.help}
+                    </span>
+                  </span>
                 </label>
               ))}
               {nextRole === 'primary' && (
@@ -476,14 +514,23 @@ export const EditPersonDialog = ({
               )}
             </fieldset>
           )}
-          <div className="space-y-2">
+          <fieldset className="space-y-2">
+            <legend className="text-body font-medium">
+              {t('contracts:livesColumn')}
+            </legend>
             <label className="flex min-h-touch items-center gap-2 text-body">
               <Checkbox
                 checked={lives}
+                disabled={occupantOnly}
                 onCheckedChange={(on) => setLives(on === true)}
               />
               {t('contracts:livesInTheRoom')}
             </label>
+            {occupantOnly && (
+              <p className="text-metadata text-muted-foreground">
+                {t('contracts:occupantAlwaysLives')}
+              </p>
+            )}
             {over && (
               <p role="alert" className="text-body text-destructive">
                 {t('contracts:exceedsCapacityValueOfValue', {
@@ -508,7 +555,7 @@ export const EditPersonDialog = ({
                 onValueChange={setStart}
               />
             )}
-          </div>
+          </fieldset>
           <SaveProblem
             command={command}
             reload={() => {

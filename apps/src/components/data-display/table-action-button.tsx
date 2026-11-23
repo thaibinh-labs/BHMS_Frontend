@@ -13,11 +13,14 @@ import { cn } from '@/utils/cn';
 export const TableActionButton = ({
   icon: Icon,
   label,
+  tooltip,
   tone = 'primary',
   onClick,
 }: {
   icon: LucideIcon;
+  /** The accessible name; the tooltip shows `tooltip` when it is shorter. */
   label: string;
+  tooltip?: string;
   tone?: 'primary' | 'destructive';
   onClick: () => void;
 }) => (
@@ -38,7 +41,7 @@ export const TableActionButton = ({
           </IconHoverUnderline>
         </button>
       </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
+      <TooltipContent>{tooltip ?? label}</TooltipContent>
     </Tooltip>
   </TooltipProvider>
 );
