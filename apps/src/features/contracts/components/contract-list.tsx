@@ -223,7 +223,7 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
   const text = (name: 'code', label: string, maxLength: number) => (
     <label
       htmlFor={`contract-search-${name}`}
-      className="grid min-w-0 gap-2 text-sm"
+      className="grid min-w-0 gap-2 text-body font-medium"
     >
       {label}
       <Input
@@ -267,7 +267,7 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
           <form
             role="search"
             aria-label={t('contracts:searchContracts')}
-            className="grid min-w-0 items-end gap-form sm:grid-cols-2 lg:grid-cols-4"
+            className="grid min-w-0 items-start gap-form sm:grid-cols-2 lg:grid-cols-4"
             onSubmit={(event) => {
               event.preventDefault();
               apply(draft, holderDraft);
@@ -286,7 +286,7 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
                 }
               />
             </div>
-            <label className="grid min-w-0 gap-2 text-sm">
+            <label className="grid min-w-0 gap-2 text-body font-medium">
               {t('common:status')}
               <Select
                 value={draft.status || SELECT_EMPTY_VALUE}
@@ -337,7 +337,7 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
             {canManage && (
               <label
                 htmlFor="contract-search-holder"
-                className="grid min-w-0 gap-2 text-sm"
+                className="grid min-w-0 gap-2 text-body font-medium"
               >
                 {t('contracts:holderName')}
                 <Input
@@ -350,7 +350,7 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
                 />
               </label>
             )}
-            <div className="flex min-w-0 flex-wrap gap-toolbar sm:col-span-2 lg:col-span-1">
+            <div className="flex min-w-0 flex-wrap gap-toolbar sm:pt-7">
               <Button type="submit" className="min-h-11">
                 {t('common:search')}
               </Button>

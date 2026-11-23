@@ -200,7 +200,7 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
     emptyLabel: string,
     options: readonly { value: string; label: string }[],
   ) => (
-    <label className="grid min-w-0 gap-2 text-sm">
+    <label className="grid min-w-0 gap-2 text-body font-medium">
       {label}
       <Select
         value={draft[name] || SELECT_EMPTY_VALUE}
@@ -240,7 +240,7 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
           <form
             role="search"
             aria-label={t('contracts:searchDeposits')}
-            className="grid min-w-0 items-end gap-form sm:grid-cols-2 lg:grid-cols-4"
+            className="grid min-w-0 items-start gap-form sm:grid-cols-2 lg:grid-cols-4"
             onSubmit={(event) => {
               event.preventDefault();
               apply(draft);
@@ -298,7 +298,7 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
                 }
               />
             </div>
-            <div className="flex min-w-0 flex-wrap gap-toolbar sm:col-span-2 lg:col-span-1">
+            <div className="flex min-w-0 flex-wrap gap-toolbar sm:pt-7">
               <Button type="submit" className="min-h-11">
                 {t('common:search')}
               </Button>
