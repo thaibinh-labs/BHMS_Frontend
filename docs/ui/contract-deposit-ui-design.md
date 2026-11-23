@@ -80,18 +80,18 @@ clear-filters action; recoverable error with retry; forbidden by the route guard
 
 ## 5. Create draft (SF-31)
 
-A wide page with two columns (`contentWidth="wide"`): one form card on the left (3/5) and a sticky summary on the right (2/5). The page has no visible title, the breadcrumb says where the user is. One action bar (**Tạo hợp đồng nháp**). The card is one grid in working order, without sub-cards:
+A wide page: one form card, and from 1280 px a sticky summary of 20 rem on its right; below that the summary stacks under the form. The page has no visible title, the breadcrumb says where the user is. The action bar (**Hủy**, **Tạo hợp đồng nháp**) and the messages of a failed create sit at the bottom of the summary, so they stay in view. The card is one grid in working order, without sub-cards:
 
 1. **Phòng** and **Người đứng tên chính**, side by side. Each is a field that shows the choice (or a prompt) and opens a modal. The checkbox **Người này cũng ở tại phòng** (on by default) sits under the holder. Under the row, only when it applies, the note built from `POST /contracts/search {roomId}`: a Contract in force ("Phòng đang có HD-… hiệu lực đến dd/mm/yyyy") with a warning when the start date is not after its planned end, and "Phòng này còn n hợp đồng chưa hiệu lực khác".
-2. **Ngày bắt đầu** and **Ngày kết thúc dự kiến**. Under the end date a chip shows the length in years, months and days, counting the end day ("1 năm 2 tháng 15 ngày"), or "Không thời hạn" when there is no end.
+2. **Ngày bắt đầu** and **Ngày kết thúc dự kiến**. The length is shown in the summary only.
 3. **Tiền thuê** (prefilled from the Room price) and **Ngày thu tiền hàng tháng**.
 4. **Cách tính tiền** as two option cards ("Từ ngày bắt đầu hợp đồng" / "Từ ngày dọn vào thực tế").
-5. **Tiền cọc thỏa thuận** with the shortcuts "= 1 tháng", "= 2 tháng", "Không cọc" on the same row. It starts as one month of rent and follows the rent until the user edits it or picks a shortcut.
+5. **Tiền cọc thỏa thuận** with small suggestion chips beside it ("1 tháng tiền thuê", "2 tháng tiền thuê", "Không cọc"). It starts as one month of rent and follows the rent until the user edits it or picks a shortcut.
 6. A button to add other terms and a note (collapsed, optional).
 
 **Pickers.** Both modals use the same table that loads ten rows and **Xem thêm**, with a server search. A click on a row, or its button for the keyboard, picks it and closes the modal. The Room modal searches by code, filters by status (Tất cả, Trống, Đang chờ dọn vào, Đang có người ở), shows type, capacity, rent and status, and locks `inactive` Rooms. A draft does not hold the Room, so the modal says so in one line. The holder modal searches by name or phone and locks inactive Tenants; the empty result tells a user with `tenant.manage` to create the Tenant under Tenants.
 
-**Summary.** Room (with type and capacity), holder, period with its length, then rent, deposit (with "Bằng n tháng tiền thuê"), billing day and charge basis, then the three steps after creating (submit, collect the deposit, sign). A value that is still missing says "Chưa chọn" or "Chưa nhập" in the warning colour on its own line, so there is no separate list of what is missing. Billing day and basis are required at submit, not at create.
+**Summary.** Room (with type and capacity), holder, period with its length (the only place that shows it), icons solid primary when filled and muted when not, then rent, deposit (with "Bằng n tháng tiền thuê"), billing day and charge basis, then the three steps after creating (submit, collect the deposit, sign). A value that is still missing says "Chưa chọn" or "Chưa nhập" in the warning colour on its own line, so there is no separate list of what is missing. Billing day and basis are required at submit, not at create.
 
 **Submit.** One `Idempotency-Key` per form instance, reused on a retry. An unknown outcome locks the form
 and offers "Kiểm tra lại". On `201` go to the detail on the **Tổng quan** tab, where the task list shows

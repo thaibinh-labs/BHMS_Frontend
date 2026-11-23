@@ -264,10 +264,8 @@
   "holderAlsoLives": "Người này cũng ở tại phòng",
   "period": "Thời hạn",
   "rentAndBilling": "Tiền thuê và thanh toán",
-  "shortMonthsUseTheLastDay": "Tháng ngắn hơn thì dùng ngày cuối tháng",
   "chargeFromContractStartHelp": "Tính tiền kể cả khi người ở chưa dọn vào.",
   "chargeFromActualMoveInHelp": "Chỉ tính tiền từ ngày người ở dọn vào.",
-  "depositMonthsValue": "= {{v0}} tháng tiền thuê",
   "noDeposit": "Không cọc",
   "depositIsAgreedOnly": "Đây là số tiền thỏa thuận, thu tiền ở bước sau",
   "addOtherTermsAndNote": "Thêm điều khoản khác và ghi chú",
@@ -344,7 +342,6 @@
   "durationYearsValue": "{{v0}} năm",
   "durationMonthsValue": "{{v0}} tháng",
   "durationDaysValue": "{{v0}} ngày",
-  "durationLabel": "Thời hạn:",
   "notChosenYet": "Chưa chọn",
   "pickRoomTitle": "Chọn phòng",
   "pickHolderTitle": "Chọn người đứng tên chính",
@@ -355,5 +352,8 @@
   "peopleValue": "{{v0}} người",
   "noMatchingRooms": "Không có phòng phù hợp",
   "noTenantYetHint": "Chưa có người thuê này? Tạo ở mục Người thuê.",
-  "listCouldNotBeLoaded": "Không tải được danh sách."
+  "listCouldNotBeLoaded": "Không tải được danh sách.",
+  "suggestions": "Gợi ý:",
+  "suggestMonthsValue": "{{v0}} tháng tiền thuê",
+  "billingDayPlaceholder": "1–31 · tháng ngắn dùng ngày cuối"
 }

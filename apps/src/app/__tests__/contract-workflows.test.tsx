@@ -282,9 +282,7 @@ describe('create draft', () => {
     const deposit = screen.getByLabelText('Tiền cọc thỏa thuận (VND)');
     await user.type(screen.getByLabelText('Tiền thuê (VND)'), '3200000');
     expect(deposit).toHaveValue('3200000');
-    await user.click(
-      screen.getByRole('button', { name: '= 2 tháng tiền thuê' }),
-    );
+    await user.click(screen.getByRole('button', { name: '2 tháng tiền thuê' }));
     expect(deposit).toHaveValue('6400000');
     await user.type(screen.getByLabelText('Tiền thuê (VND)'), '0');
     // Once set by hand, the deposit stays.

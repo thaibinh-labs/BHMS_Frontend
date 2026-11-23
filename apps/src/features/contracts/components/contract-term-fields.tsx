@@ -22,7 +22,6 @@ import { chargeStartBasisValues } from '../api/contract-contracts';
 import { monthsOfRent } from '../lib/contract-dates';
 import type { ContractFormValues } from '../lib/contract-form-values';
 import { chargeStartBasisLabel } from '../lib/contract-labels';
-import { useContractFormat } from '../lib/use-contract-format';
 
 import { HolderPickerDialog, type HolderChoice } from './holder-picker';
 import { PickerField } from './picker-field';
@@ -69,7 +68,6 @@ export const ContractTermFields = ({
   onHolderLivesChange?: (value: boolean) => void;
 }) => {
   const t = useTranslate();
-  const format = useContractFormat();
   const create = mode === 'create';
   const lockedText = locked ? t('contracts:lockedByDeposit') : undefined;
   const [showOther, setShowOther] = React.useState(mode === 'edit');
@@ -82,17 +80,10 @@ export const ContractTermFields = ({
     onSelect?.({ room, holder });
   }, [room, holder, onSelect]);
 
-  const [roomId, startDate, plannedEndDate, rentAmount, basis] = useWatch({
+  const [roomId, startDate, rentAmount, basis] = useWatch({
     control: form.control,
-    name: [
-      'roomId',
-      'startDate',
-      'plannedEndDate',
-      'rentAmount',
-      'chargeStartBasis',
-    ],
+    name: ['roomId', 'startDate', 'rentAmount', 'chargeStartBasis'],
   });
-  const duration = format.duration(startDate, plannedEndDate);
 
   // The deposit follows the rent as one month until the user sets it.
   React.useEffect(() => {
@@ -136,18 +127,6 @@ export const ContractTermFields = ({
             onValueChange={field.onChange}
             onBlur={field.onBlur}
           />
-          {name === 'plannedEndDate' && startDate && (
-            <p className="text-metadata text-muted-foreground">
-              {t('contracts:durationLabel')}{' '}
-              {plannedEndDate
-                ? duration && (
-                    <span className="rounded-full bg-accent px-2 py-0.5 font-medium text-accent-foreground">
-                      {duration}
-                    </span>
-                  )
-                : t('contracts:openEnded')}
-            </p>
-          )}
         </div>
       )}
     />
@@ -155,11 +134,11 @@ export const ContractTermFields = ({
 
   const shortcuts: { label: string; value: string | null }[] = [
     {
-      label: t('contracts:depositMonthsValue', { v0: 1 }),
+      label: t('contracts:suggestMonthsValue', { v0: 1 }),
       value: monthsOfRent(rentAmount, 1),
     },
     {
-      label: t('contracts:depositMonthsValue', { v0: 2 }),
+      label: t('contracts:suggestMonthsValue', { v0: 2 }),
       value: monthsOfRent(rentAmount, 2),
     },
     { label: t('contracts:noDeposit'), value: '0' },
@@ -262,7 +241,7 @@ export const ContractTermFields = ({
                 />
               )}
             />
-            <label className="flex min-h-touch items-center gap-2 text-body">
+            <label className="flex items-center gap-2 py-1 text-body">
               <Checkbox
                 checked={holderLives}
                 onCheckedChange={(on) => onHolderLivesChange?.(on === true)}
@@ -289,12 +268,11 @@ export const ContractTermFields = ({
           { inputMode: 'numeric', readOnly: locked },
           lockedText,
         )}
-        {text(
-          'billingDay',
-          t('contracts:billingDay'),
-          { inputMode: 'numeric', maxLength: 2 },
-          t('contracts:shortMonthsUseTheLastDay'),
-        )}
+        {text('billingDay', t('contracts:billingDay'), {
+          inputMode: 'numeric',
+          maxLength: 2,
+          placeholder: t('contracts:billingDayPlaceholder'),
+        })}
 
         <FormField
           control={form.control}
@@ -349,13 +327,13 @@ export const ContractTermFields = ({
           render={({ field }) => (
             <FormItem className="min-w-0 sm:col-span-2">
               <FormLabel>{t('contracts:agreedDepositVnd')}</FormLabel>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <FormControl>
                   <Input
                     autoComplete="off"
                     inputMode="numeric"
                     readOnly={locked}
-                    className="w-full sm:w-44"
+                    className="w-full sm:w-72"
                     {...field}
                     onChange={(event) => {
                       depositTouched.current = true;
@@ -363,26 +341,35 @@ export const ContractTermFields = ({
                     }}
                   />
                 </FormControl>
-                {!locked &&
-                  shortcuts.map((shortcut) => (
-                    <Button
-                      key={shortcut.label}
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={shortcut.value === null}
-                      onClick={() => {
-                        depositTouched.current = true;
-                        form.setValue(
-                          'agreedDepositAmount',
-                          shortcut.value ?? '',
-                          { shouldDirty: true, shouldValidate: true },
-                        );
-                      }}
-                    >
-                      {shortcut.label}
-                    </Button>
-                  ))}
+                {!locked && (
+                  <div
+                    role="group"
+                    aria-label={t('contracts:suggestions')}
+                    className="flex flex-wrap items-center gap-1.5"
+                  >
+                    <span className="text-metadata text-muted-foreground">
+                      {t('contracts:suggestions')}
+                    </span>
+                    {shortcuts.map((shortcut) => (
+                      <button
+                        key={shortcut.label}
+                        type="button"
+                        disabled={shortcut.value === null}
+                        className="rounded-full border border-input px-2.5 py-0.5 text-metadata text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                        onClick={() => {
+                          depositTouched.current = true;
+                          form.setValue(
+                            'agreedDepositAmount',
+                            shortcut.value ?? '',
+                            { shouldDirty: true, shouldValidate: true },
+                          );
+                        }}
+                      >
+                        {shortcut.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
               <FormDescription>
                 {lockedText ?? t('contracts:depositIsAgreedOnly')}

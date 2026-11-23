@@ -264,10 +264,8 @@
   "holderAlsoLives": "This person also lives in the room",
   "period": "Period",
   "rentAndBilling": "Rent and billing",
-  "shortMonthsUseTheLastDay": "A shorter month uses its last day",
   "chargeFromContractStartHelp": "Charges start even if the occupants have not moved in.",
   "chargeFromActualMoveInHelp": "Charges start on the day the occupants move in.",
-  "depositMonthsValue": "= {{v0}} months of rent",
   "noDeposit": "No deposit",
   "depositIsAgreedOnly": "This is the agreed amount; the money is collected in a later step",
   "addOtherTermsAndNote": "Add other terms and a note",
@@ -344,7 +342,6 @@
   "durationYearsValue": "{{v0}} years",
   "durationMonthsValue": "{{v0}} months",
   "durationDaysValue": "{{v0}} days",
-  "durationLabel": "Duration:",
   "notChosenYet": "Not chosen yet",
   "pickRoomTitle": "Choose a room",
   "pickHolderTitle": "Choose the primary holder",
@@ -355,5 +352,8 @@
   "peopleValue": "{{v0}} people",
   "noMatchingRooms": "No matching rooms",
   "noTenantYetHint": "Not a tenant yet? Create them under Tenants.",
-  "listCouldNotBeLoaded": "The list could not be loaded."
+  "listCouldNotBeLoaded": "The list could not be loaded.",
+  "suggestions": "Suggestions:",
+  "suggestMonthsValue": "{{v0}} months of rent",
+  "billingDayPlaceholder": "1–31 · short months use the last day"
 }

@@ -14,6 +14,7 @@ import { useWatch, type UseFormReturn } from 'react-hook-form';
 import { Card } from '@/components/ui/card';
 import { formatRent } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
+import { cn } from '@/utils/cn';
 
 import type { ContractFormValues } from '../lib/contract-form-values';
 import { chargeStartBasisLabel } from '../lib/contract-labels';
@@ -21,21 +22,29 @@ import { useContractFormat } from '../lib/use-contract-format';
 
 import type { Selection } from './contract-term-fields';
 
+/** A filled row has a solid icon; one still to fill has a quiet one, both readable on the card. */
 const Row = ({
   icon: Icon,
   label,
   children,
   detail,
+  filled,
 }: {
   icon: LucideIcon;
   label: string;
   children: React.ReactNode;
   detail?: React.ReactNode;
+  filled: boolean;
 }) => (
   <div className="flex gap-3">
     <span
       aria-hidden="true"
-      className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground"
+      className={cn(
+        'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full',
+        filled
+          ? 'bg-primary text-primary-foreground'
+          : 'bg-muted text-foreground',
+      )}
     >
       <Icon className="size-4" />
     </span>
@@ -70,9 +79,12 @@ const months = (rent: string, deposit: string) => {
 export const ContractCreateSummary = ({
   form,
   selection,
+  footer,
 }: {
   form: UseFormReturn<ContractFormValues>;
   selection: Selection;
+  /** The create action and its messages, under the summary. */
+  footer?: React.ReactNode;
 }) => {
   const t = useTranslate();
   const language = useLanguage();
@@ -112,12 +124,13 @@ export const ContractCreateSummary = ({
     <Card
       role="region"
       aria-label={t('contracts:createSummary')}
-      className="min-w-0 space-y-form p-card lg:sticky lg:top-4"
+      className="min-w-0 space-y-form p-card xl:sticky xl:top-4"
     >
       <h2 className="text-section-title">{t('contracts:createSummary')}</h2>
 
       <div className="space-y-3">
         <Row
+          filled={Boolean(room)}
           icon={Home}
           label={t('contracts:room')}
           detail={
@@ -134,6 +147,7 @@ export const ContractCreateSummary = ({
           {room ? t('contracts:roomValue', { v0: room.code }) : notChosen}
         </Row>
         <Row
+          filled={Boolean(holder)}
           icon={User}
           label={t('contracts:primaryContractHolder')}
           detail={holder?.phone}
@@ -145,6 +159,7 @@ export const ContractCreateSummary = ({
       <hr className="border-border" />
 
       <Row
+        filled={Boolean(startDate)}
         icon={CalendarDays}
         label={t('contracts:period')}
         detail={
@@ -169,6 +184,7 @@ export const ContractCreateSummary = ({
 
       <div className="space-y-3">
         <Row
+          filled={money(rent) !== null}
           icon={Banknote}
           label={t('contracts:rentAmount')}
           detail={money(rent) ? t('contracts:perMonth') : undefined}
@@ -176,6 +192,7 @@ export const ContractCreateSummary = ({
           {money(rent) ?? notEntered}
         </Row>
         <Row
+          filled={agreed === '0' || money(agreed) !== null}
           icon={PiggyBank}
           label={t('contracts:agreedDeposit')}
           detail={
@@ -186,12 +203,20 @@ export const ContractCreateSummary = ({
             ? t('contracts:noDeposit')
             : money(agreed) ?? notEntered}
         </Row>
-        <Row icon={CalendarClock} label={t('contracts:taskBillingDay')}>
+        <Row
+          filled={billingDay.trim() !== ''}
+          icon={CalendarClock}
+          label={t('contracts:taskBillingDay')}
+        >
           {billingDay.trim()
             ? t('contracts:dayNumberValue', { v0: billingDay.trim() })
             : notEntered}
         </Row>
-        <Row icon={FileText} label={t('contracts:taskChargeBasis')}>
+        <Row
+          filled={Boolean(basis)}
+          icon={FileText}
+          label={t('contracts:taskChargeBasis')}
+        >
           {basis === 'contract_start' || basis === 'actual_move_in'
             ? chargeStartBasisLabel(basis, t)
             : notEntered}
@@ -209,7 +234,7 @@ export const ContractCreateSummary = ({
             <li key={step} className="inline-flex items-center gap-1">
               <span
                 aria-hidden="true"
-                className="flex size-5 items-center justify-center rounded-full bg-muted text-metadata font-medium"
+                className="flex size-5 items-center justify-center rounded-full bg-muted text-metadata font-medium text-foreground"
               >
                 {index + 1}
               </span>
@@ -218,6 +243,7 @@ export const ContractCreateSummary = ({
           ))}
         </ol>
       </div>
+      {footer}
     </Card>
   );
 };

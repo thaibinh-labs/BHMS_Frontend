@@ -116,7 +116,7 @@ const ContractForm = ({ propertyId }: { propertyId: string }) => {
         noValidate
         onSubmit={handleSubmitWithFeedback(form, onValid, undefined, t)}
       >
-        <div className="grid gap-section lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+        <div className="grid gap-section xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
           <fieldset
             disabled={command.busy || command.locked}
             className="min-w-0 space-y-section"
@@ -130,61 +130,71 @@ const ContractForm = ({ propertyId }: { propertyId: string }) => {
               onHolderLivesChange={setHolderLives}
             />
           </fieldset>
-          <ContractCreateSummary form={form} selection={selection} />
+          <ContractCreateSummary
+            form={form}
+            selection={selection}
+            footer={
+              <>
+                {command.phase === 'uncertain' ? (
+                  <Alert variant="warning">
+                    <AlertTitle>
+                      {t('contracts:createOutcomeUnknownTitle')}
+                    </AlertTitle>
+                    <AlertDescription>
+                      <p>{t('contracts:createOutcomeUnknownDescription')}</p>
+                      <div className="mt-2 flex flex-wrap items-center gap-toolbar">
+                        <Button
+                          type="button"
+                          onClick={() => void command.resend().then(finish)}
+                        >
+                          {t('contracts:checkAgain')}
+                        </Button>
+                      </div>
+                    </AlertDescription>
+                  </Alert>
+                ) : error && error.kind !== 'validation' ? (
+                  <Alert
+                    variant={
+                      command.phase === 'forbidden' ? 'destructive' : 'warning'
+                    }
+                  >
+                    <AlertTitle>{t('contracts:contractNotCreated')}</AlertTitle>
+                    <AlertDescription>
+                      {command.phase === 'forbidden'
+                        ? t('contracts:noLongerAllowedToCreateContracts')
+                        : error.kind === 'rate-limited'
+                          ? command.retrySeconds > 0
+                            ? t('contracts:waitValueSecondsBeforeCreating', {
+                                v0: command.retrySeconds,
+                              })
+                            : t('common:waitAMomentBeforeRetrying')
+                          : t('contracts:reviewTheFormAndTryAgain')}
+                    </AlertDescription>
+                  </Alert>
+                ) : null}
+                {formErrors.length > 0 && (
+                  <Alert variant="destructive">
+                    <AlertTitle>{t('contracts:contractNotCreated')}</AlertTitle>
+                    <AlertDescription>
+                      <ul className="list-disc space-y-1 pl-5">
+                        {formErrors.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                <FormActionBar
+                  submitLabel={t('contracts:createDraftContract')}
+                  pending={command.busy}
+                  disabledReason={disabledReason}
+                  onCancel={() => navigate(contractsHref(propertyId))}
+                />
+              </>
+            }
+          />
         </div>
-
-        {command.phase === 'uncertain' ? (
-          <Alert variant="warning">
-            <AlertTitle>{t('contracts:createOutcomeUnknownTitle')}</AlertTitle>
-            <AlertDescription>
-              <p>{t('contracts:createOutcomeUnknownDescription')}</p>
-              <div className="mt-2 flex flex-wrap items-center gap-toolbar">
-                <Button
-                  type="button"
-                  onClick={() => void command.resend().then(finish)}
-                >
-                  {t('contracts:checkAgain')}
-                </Button>
-              </div>
-            </AlertDescription>
-          </Alert>
-        ) : error && error.kind !== 'validation' ? (
-          <Alert
-            variant={command.phase === 'forbidden' ? 'destructive' : 'warning'}
-          >
-            <AlertTitle>{t('contracts:contractNotCreated')}</AlertTitle>
-            <AlertDescription>
-              {command.phase === 'forbidden'
-                ? t('contracts:noLongerAllowedToCreateContracts')
-                : error.kind === 'rate-limited'
-                  ? command.retrySeconds > 0
-                    ? t('contracts:waitValueSecondsBeforeCreating', {
-                        v0: command.retrySeconds,
-                      })
-                    : t('common:waitAMomentBeforeRetrying')
-                  : t('contracts:reviewTheFormAndTryAgain')}
-            </AlertDescription>
-          </Alert>
-        ) : null}
-        {formErrors.length > 0 && (
-          <Alert variant="destructive">
-            <AlertTitle>{t('contracts:contractNotCreated')}</AlertTitle>
-            <AlertDescription>
-              <ul className="list-disc space-y-1 pl-5">
-                {formErrors.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </AlertDescription>
-          </Alert>
-        )}
-
-        <FormActionBar
-          submitLabel={t('contracts:createDraftContract')}
-          pending={command.busy}
-          disabledReason={disabledReason}
-          onCancel={() => navigate(contractsHref(propertyId))}
-        />
       </form>
     </FormProvider>
   );
