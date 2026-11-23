@@ -300,7 +300,7 @@ export const ContractTermFields = ({
         />
       </FormCard>
 
-      <FormCard title={t('contracts:agreedDeposit')}>
+      <FormCard title={t('contracts:agreedDeposit')} className="sm:grid-cols-1">
         {text(
           'agreedDepositAmount',
           t('contracts:agreedDepositVnd'),
