@@ -9,6 +9,8 @@ import {
   attachmentSchema,
   contractCreateSchema,
   contractActivateSchema,
+  contractCancelSchema,
+  contractCloseSchema,
   contractCreatedSchema,
   contractMoveInSchema,
   contractPageSchema,
@@ -25,6 +27,8 @@ import {
   depositVoidSchema,
   parseContractResponse,
   type ContractActivateInput,
+  type ContractCancelInput,
+  type ContractCloseInput,
   type ContractCreate,
   type ContractMoveInInput,
   type ContractParticipantsInput,
@@ -230,6 +234,32 @@ export const contractsApi = {
           uuidSchema.parse(id),
         ),
         contractMoveInSchema.parse(input),
+        { lossless: true },
+      ),
+      { id, propertyId },
+    ),
+  cancel: async (propertyId: string, id: string, input: ContractCancelInput) =>
+    parseContractResponse(
+      contractUpdatedSchema,
+      await api.post<unknown>(
+        apiRoutes.contracts.cancel(
+          uuidSchema.parse(propertyId),
+          uuidSchema.parse(id),
+        ),
+        contractCancelSchema.parse(input),
+        { lossless: true },
+      ),
+      { id, propertyId },
+    ),
+  close: async (propertyId: string, id: string, input: ContractCloseInput) =>
+    parseContractResponse(
+      contractUpdatedSchema,
+      await api.post<unknown>(
+        apiRoutes.contracts.close(
+          uuidSchema.parse(propertyId),
+          uuidSchema.parse(id),
+        ),
+        contractCloseSchema.parse(input),
         { lossless: true },
       ),
       { id, propertyId },

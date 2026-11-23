@@ -296,6 +296,27 @@ export const contractMoveInSchema = z.object({
 });
 export type ContractMoveInInput = z.input<typeof contractMoveInSchema>;
 
+/** A reason is one required line of at most 500 characters. */
+export const contractCancelSchema = z.object({
+  reason: text(500),
+  version: versionSchema,
+});
+export type ContractCancelInput = z.input<typeof contractCancelSchema>;
+
+export const roomTargetValues = ['available', 'inactive'] as const;
+
+/**
+ * The first day the Occupants are no longer there. The lower bounds (the Contract start
+ * and the move-in day) are checked by the dialog, which knows them.
+ */
+export const contractCloseSchema = z.object({
+  actualEndDate: pastOrToday,
+  roomTarget: z.enum(roomTargetValues),
+  reason: text(500),
+  version: versionSchema,
+});
+export type ContractCloseInput = z.input<typeof contractCloseSchema>;
+
 export type ContractParticipantsInput = z.input<
   typeof contractParticipantsSchema
 >;

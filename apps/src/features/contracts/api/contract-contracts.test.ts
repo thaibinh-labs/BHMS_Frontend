@@ -4,6 +4,8 @@ import {
   contractCreateSchema,
   attachmentFileProblem,
   contractActivateSchema,
+  contractCancelSchema,
+  contractCloseSchema,
   contractMoveInSchema,
   contractParticipantsSchema,
   depositRecordSchema,
@@ -368,4 +370,35 @@ test('a move-in needs its day', () => {
   expect(
     contractMoveInSchema.parse({ moveInDate: '2026-11-21', version: 1 }),
   ).toEqual({ moveInDate: '2026-11-21', version: 1 });
+});
+
+test('a cancel and a close need one line of reason, and a close needs a Room target and a day', () => {
+  expect(
+    contractCancelSchema.safeParse({ reason: '', version: 1 }).success,
+  ).toBe(false);
+  expect(
+    contractCancelSchema.safeParse({ reason: 'a\nb', version: 1 }).success,
+  ).toBe(false);
+  expect(contractCancelSchema.parse({ reason: ' Đổi ý ', version: 2 })).toEqual(
+    { reason: 'Đổi ý', version: 2 },
+  );
+
+  const close = {
+    actualEndDate: '2026-11-20',
+    roomTarget: 'available',
+    reason: 'Hết thuê',
+    version: 8,
+  };
+
+  expect(contractCloseSchema.parse(close)).toEqual(close);
+  expect(
+    contractCloseSchema.safeParse({ ...close, roomTarget: 'occupied' }).success,
+  ).toBe(false);
+  expect(
+    contractCloseSchema.safeParse({ ...close, actualEndDate: '2999-01-01' })
+      .success,
+  ).toBe(false);
+  expect(
+    contractCloseSchema.safeParse({ ...close, reason: '  ' }).success,
+  ).toBe(false);
 });

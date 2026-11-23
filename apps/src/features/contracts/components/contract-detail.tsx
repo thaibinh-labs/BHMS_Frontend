@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { LogIn, Pencil, PenLine, Send, Undo2 } from 'lucide-react';
+import { Ban, LogIn, Pencil, PenLine, Power, Send, Undo2 } from 'lucide-react';
 import * as React from 'react';
 import { useSearchParams } from 'react-router';
 
@@ -40,6 +40,7 @@ import {
   MoveInDialog,
 } from './contract-activation';
 import { ContractDeposit } from './contract-deposit';
+import { CancelDialog, CloseDialog } from './contract-ending';
 import { ContractFiles } from './contract-files';
 import { ContractParticipants } from './contract-participants';
 import { ContractTermsEdit } from './contract-terms-edit';
@@ -83,7 +84,9 @@ export const ContractDetail = ({
   const context = usePropertyContext();
   const [params, setParams] = useSearchParams();
   const [editing, setEditing] = React.useState(false);
-  const [dialog, setDialog] = React.useState<'activate' | 'move-in'>();
+  const [dialog, setDialog] = React.useState<
+    'activate' | 'move-in' | 'cancel' | 'close'
+  >();
   const command = useContractWriteCommand(propertyId, id);
 
   const query = useQuery({
@@ -239,6 +242,34 @@ export const ContractDetail = ({
               },
             ]
           : []),
+        ...(contract &&
+        canManage &&
+        (contract.status === 'draft' || contract.status === 'pending_signature')
+          ? [
+              {
+                id: 'cancel',
+                kind: 'command' as const,
+                label: t('contracts:cancelContract'),
+                shortLabel: t('contracts:cancelContract'),
+                icon: <Ban aria-hidden="true" />,
+                tone: 'destructive' as const,
+                onSelect: () => setDialog('cancel'),
+              },
+            ]
+          : []),
+        ...(contract && canManage && contract.status === 'active'
+          ? [
+              {
+                id: 'close',
+                kind: 'command' as const,
+                label: t('contracts:closeContract'),
+                shortLabel: t('contracts:closeContract'),
+                icon: <Power aria-hidden="true" />,
+                tone: 'destructive' as const,
+                onSelect: () => setDialog('close'),
+              },
+            ]
+          : []),
       ]}
     >
       <QueryState
@@ -248,6 +279,23 @@ export const ContractDetail = ({
       />
       {contract && dialog === 'activate' && (
         <ActivateDialog
+          propertyId={propertyId}
+          contract={contract}
+          close={() => setDialog(undefined)}
+          reload={() => void query.refetch()}
+        />
+      )}
+      {contract && dialog === 'cancel' && (
+        <CancelDialog
+          propertyId={propertyId}
+          contract={contract}
+          close={() => setDialog(undefined)}
+          reload={() => void query.refetch()}
+          onOpenTab={selectTab}
+        />
+      )}
+      {contract && dialog === 'close' && (
+        <CloseDialog
           propertyId={propertyId}
           contract={contract}
           close={() => setDialog(undefined)}

@@ -113,7 +113,7 @@ const messageFor = (
   return next;
 };
 
-const useDialogError = (
+export const useDialogError = (
   command: ReturnType<typeof useContractWriteCommand>,
 ) => {
   const error = command.error;
@@ -122,7 +122,7 @@ const useDialogError = (
   return { error, field };
 };
 
-const ConflictAlert = ({
+export const ConflictAlert = ({
   command,
   title,
   reload,

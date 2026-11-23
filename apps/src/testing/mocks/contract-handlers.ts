@@ -3,6 +3,8 @@ import { z } from 'zod';
 
 import {
   contractActivateSchema,
+  contractCancelSchema,
+  contractCloseSchema,
   contractCreateSchema,
   contractMoveInSchema,
   contractParticipantsSchema,
@@ -43,6 +45,10 @@ type StoredContract = ContractCreate & {
   signedOn?: string | null;
   movedInOn?: string | null;
   occupantsActive?: boolean;
+  occupantStatus?: 'planned' | 'active' | 'ended' | 'cancelled';
+  cancelReason?: string | null;
+  closureReason?: string | null;
+  actualEndDate?: string | null;
 };
 
 export type StoredAttachment = {
@@ -291,10 +297,10 @@ export const createContractHandlers = (
       signedOn: contract.signedOn ?? null,
       signedAt: contract.signedOn ? `${contract.signedOn}T03:00:00Z` : null,
       movedInOn: contract.movedInOn ?? null,
-      actualEndDate: null,
-      closureReason: null,
+      actualEndDate: contract.actualEndDate ?? null,
+      closureReason: contract.closureReason ?? null,
       closedAt: null,
-      cancelReason: null,
+      cancelReason: contract.cancelReason ?? null,
       cancelledAt: null,
       activationBlockers: blockersOf(contract),
       terms: {
@@ -338,7 +344,9 @@ export const createContractHandlers = (
               fullName:
                 mockTenants.find((tenant) => tenant.id === occupant.tenantId)
                   ?.fullName ?? '',
-              status: contract.occupantsActive ? 'active' : 'planned',
+              status:
+                contract.occupantStatus ??
+                (contract.occupantsActive ? 'active' : 'planned'),
               startDate: occupant.plannedStartDate,
               endDate: null,
             })),
@@ -845,6 +853,73 @@ export const createContractHandlers = (
           room.status = 'occupied';
           contract.movedInOn = input.moveInDate;
           contract.occupantsActive = true;
+          contract.version += 1;
+
+          return updated(contract);
+        }),
+    ),
+    http.post(
+      `*${apiRoutes.contracts.cancel(':propertyId', ':contractId')}`,
+      ({ request, params }) =>
+        execute(async () => {
+          const propertyId = String(params.propertyId);
+          const body = await request.json();
+          authorize(request, propertyId, 'contract.manage');
+          const input = validate(contractCancelSchema, body);
+          const contract = find(propertyId, String(params.contractId));
+          if (input.version !== contract.version)
+            return fail(409, 'concurrency_conflict');
+          if (
+            contract.status !== 'draft' &&
+            contract.status !== 'pending_signature'
+          )
+            return fail(409, 'lifecycle_conflict');
+          if (standing(contract)) return fail(409, 'lifecycle_conflict');
+          contract.status = 'cancelled';
+          contract.cancelReason = input.reason;
+          contract.occupantStatus = 'cancelled';
+          contract.version += 1;
+
+          return updated(contract);
+        }),
+    ),
+    http.post(
+      `*${apiRoutes.contracts.close(':propertyId', ':contractId')}`,
+      ({ request, params }) =>
+        execute(async () => {
+          const propertyId = String(params.propertyId);
+          const body = await request.json();
+          authorize(request, propertyId, 'contract.manage');
+          const input = validate(contractCloseSchema, body);
+          const contract = find(propertyId, String(params.contractId));
+          if (input.version !== contract.version)
+            return fail(409, 'concurrency_conflict');
+          if (contract.status !== 'active')
+            return fail(409, 'lifecycle_conflict');
+          const room = mockRooms.find(
+            (candidate) => candidate.id === contract.roomId,
+          );
+          if (
+            input.roomTarget === 'inactive' &&
+            room?.status === 'pending_move_in'
+          )
+            return fail(400, 'validation_failed', {
+              RoomTarget: ['The Room is waiting for move-in.'],
+            });
+          const earliest = contract.movedInOn ?? contract.startDate;
+          if (
+            input.actualEndDate < contract.startDate ||
+            input.actualEndDate < earliest
+          )
+            return fail(400, 'validation_failed', {
+              ActualEndDate: ['Before the start or the move-in.'],
+            });
+          const movedIn = Boolean(contract.occupantsActive);
+          if (room) room.status = input.roomTarget;
+          contract.status = 'ended';
+          contract.actualEndDate = input.actualEndDate;
+          contract.closureReason = input.reason;
+          contract.occupantStatus = movedIn ? 'ended' : 'cancelled';
           contract.version += 1;
 
           return updated(contract);
