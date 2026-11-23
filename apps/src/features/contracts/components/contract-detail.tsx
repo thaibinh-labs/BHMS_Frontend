@@ -362,6 +362,11 @@ export const ContractDetail = ({
             </TabsList>
 
             <TabsContent value="tong-quan" className="space-y-section">
+              <ContractOverview
+                propertyId={propertyId}
+                contract={contract}
+                holder={holder(contract) ?? null}
+              />
               {readiness &&
                 (readiness.stage <= 2 ||
                 (readiness.stage === 3 && tasksLeft > 0) ? (
@@ -380,11 +385,6 @@ export const ContractDetail = ({
                     }
                   />
                 ) : null)}
-              <ContractOverview
-                propertyId={propertyId}
-                contract={contract}
-                holder={holder(contract) ?? null}
-              />
             </TabsContent>
 
             <TabsContent value="dieu-khoan" className="space-y-section">
