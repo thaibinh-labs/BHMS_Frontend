@@ -7,7 +7,6 @@ import { Card } from '@/components/ui/card';
 import { useTranslate } from '@/lib/i18n/instance';
 
 import type { Contract } from '../api/contract-contracts';
-import { wholeMonths } from '../lib/contract-dates';
 import {
   chargeStartBasisLabel,
   contractDepositState,
@@ -89,8 +88,8 @@ export const ContractTermsView = ({
   const format = useContractFormat();
   const terms = contract.terms;
   const deposit = contractDepositState(contract);
-  const months = contract.plannedEndDate
-    ? wholeMonths(contract.startDate, contract.plannedEndDate)
+  const duration = contract.plannedEndDate
+    ? format.duration(contract.startDate, contract.plannedEndDate)
     : null;
   const ratio = rentMonths(terms.rentAmount, terms.agreedDepositAmount);
   const draft = contract.status === 'draft';
@@ -179,9 +178,7 @@ export const ContractTermsView = ({
             </Item>
             <Item
               label={t('contracts:plannedEndDate')}
-              hint={
-                months ? t('contracts:monthsValue', { v0: months }) : undefined
-              }
+              hint={duration ?? undefined}
             >
               {contract.plannedEndDate ? (
                 format.date(contract.plannedEndDate)

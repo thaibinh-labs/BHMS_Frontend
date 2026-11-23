@@ -1,5 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
+import * as React from 'react';
 
+import {
+  StatusBadge,
+  type DataTableColumn,
+  StatusTone,
+} from '@/components/data-display';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { listRooms, type RoomRead } from '@/features/properties/room-reads';
@@ -10,6 +16,8 @@ import { contractKeys } from '../api/contract-keys';
 import { useRoomContracts } from '../hooks/use-room-contracts';
 import { roomStatusLabel } from '../lib/contract-labels';
 import { useContractFormat } from '../lib/use-contract-format';
+
+import { RecordPickerDialog } from './record-picker-dialog';
 
 const pageSize = 100;
 
@@ -157,5 +165,115 @@ export const RoomContractsNote = ({
         </p>
       )}
     </div>
+  );
+};
+
+/** What the form and the summary keep of the chosen Room. */
+export type RoomChoice = {
+  id: string;
+  code: string;
+  typeLabel: string | null;
+  capacity: number;
+};
+
+export const choiceOfRoom = (room: RoomRead): RoomChoice => ({
+  id: room.id,
+  code: room.code,
+  typeLabel: room.typeLabel,
+  capacity: room.capacity,
+});
+
+const roomTone: Record<RoomRead['status'], StatusTone> = {
+  available: 'success',
+  pending_move_in: 'warning',
+  occupied: 'information',
+  inactive: 'secondary',
+};
+
+/** Rooms of one Property in a table: search by code, filter by status, ten at a time. */
+export const RoomPickerDialog = ({
+  propertyId,
+  onPick,
+  close,
+}: {
+  propertyId: string;
+  onPick: (room: RoomRead) => void;
+  close: () => void;
+}) => {
+  const t = useTranslate();
+  const format = useContractFormat();
+
+  const columns: DataTableColumn<RoomRead>[] = [
+    {
+      id: 'room',
+      header: t('contracts:room'),
+      cell: (room) => <span className="font-medium">{room.code}</span>,
+    },
+    {
+      id: 'type',
+      header: t('contracts:typeColumn'),
+      cell: (room) => room.typeLabel,
+    },
+    {
+      id: 'capacity',
+      header: t('contracts:capacityTitle'),
+      cell: (room) => t('contracts:peopleValue', { v0: room.capacity }),
+    },
+    {
+      id: 'rent',
+      header: t('contracts:rentColumn'),
+      cell: (room) => format.money(room.currentRentalAmount),
+    },
+    {
+      id: 'status',
+      header: t('contracts:statusColumn'),
+      cell: (room) => (
+        <StatusBadge
+          label={roomStatusLabel(room.status, t)}
+          tone={roomTone[room.status]}
+        />
+      ),
+    },
+  ];
+
+  return (
+    <RecordPickerDialog
+      title={t('contracts:pickRoomTitle')}
+      description={t('contracts:aDraftDoesNotHoldTheRoom')}
+      searchLabel={t('contracts:searchByRoomCode')}
+      filter={{
+        label: t('contracts:statusColumn'),
+        options: [
+          { value: '', label: t('contracts:allStatuses') },
+          { value: 'available', label: roomStatusLabel('available', t) },
+          {
+            value: 'pending_move_in',
+            label: roomStatusLabel('pending_move_in', t),
+          },
+          { value: 'occupied', label: roomStatusLabel('occupied', t) },
+        ],
+      }}
+      fetchPage={(query, signal) =>
+        listRooms(
+          propertyId,
+          {
+            search: query.search.trim() || undefined,
+            status: (query.filter || undefined) as
+              | RoomRead['status']
+              | undefined,
+            page: query.page,
+            pageSize: query.pageSize,
+          },
+          signal,
+        )
+      }
+      columns={columns}
+      getId={(room) => room.id}
+      rowLabel={(room) => room.code}
+      pickable={(room) => room.status !== 'inactive'}
+      onPick={onPick}
+      close={close}
+      emptyText={t('contracts:noMatchingRooms')}
+    />
   );
 };

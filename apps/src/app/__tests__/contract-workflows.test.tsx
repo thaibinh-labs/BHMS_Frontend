@@ -161,6 +161,22 @@ describe('contract list', () => {
 });
 
 describe('create draft', () => {
+  const pickRoom = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole('button', { name: /Chọn phòng/ }));
+    const dialog = within(await screen.findByRole('dialog'));
+    await user.click(await dialog.findByRole('button', { name: 'Chọn 101' }));
+  };
+
+  const pickHolder = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(
+      screen.getByRole('button', { name: /Chọn người đứng tên/ }),
+    );
+    const dialog = within(await screen.findByRole('dialog'));
+    await user.click(
+      await dialog.findByRole('button', { name: 'Chọn Nguyễn Văn An' }),
+    );
+  };
+
   test('creates a draft with the Room price as the starting rent and opens it', async () => {
     mockRooms.push({
       id: '50000000-0000-4000-8000-000000000001',
@@ -185,16 +201,14 @@ describe('create draft', () => {
     });
     const { user, router } = await mount(`/app/contracts/new?propertyId=${P}`);
 
-    await user.click(await screen.findByRole('combobox', { name: 'Phòng' }));
-    await user.click(await screen.findByRole('option', { name: /101/ }));
+    await pickRoom(user);
     expect(screen.getByLabelText('Tiền thuê (VND)')).toHaveValue('3500000');
+    // The deposit starts as one month of rent.
+    expect(screen.getByLabelText('Tiền cọc thỏa thuận (VND)')).toHaveValue(
+      '3500000',
+    );
 
-    await user.click(
-      screen.getByRole('combobox', { name: 'Người đứng tên chính' }),
-    );
-    await user.click(
-      await screen.findByRole('option', { name: /Nguyễn Văn An/ }),
-    );
+    await pickHolder(user);
 
     await user.type(screen.getByLabelText('Ngày bắt đầu'), '2026-12-01');
     await user.click(screen.getByRole('button', { name: 'Tạo hợp đồng nháp' }));
@@ -212,7 +226,7 @@ describe('create draft', () => {
         startDate: '2026-12-01',
         rentAmount: 3500000,
         billingDay: null,
-        agreedDepositAmount: null,
+        agreedDepositAmount: 3500000,
       },
     });
     expect(mockContracts).toHaveLength(1);
@@ -243,14 +257,8 @@ describe('create draft', () => {
     });
     const { user } = await mount(`/app/contracts/new?propertyId=${P}`);
 
-    await user.click(await screen.findByRole('combobox', { name: 'Phòng' }));
-    await user.click(await screen.findByRole('option', { name: /101/ }));
-    await user.click(
-      screen.getByRole('combobox', { name: 'Người đứng tên chính' }),
-    );
-    await user.click(
-      await screen.findByRole('option', { name: /Nguyễn Văn An/ }),
-    );
+    await pickRoom(user);
+    await pickHolder(user);
     await user.click(
       screen.getByRole('checkbox', { name: 'Người này cũng ở tại phòng' }),
     );
@@ -261,25 +269,66 @@ describe('create draft', () => {
     expect(mockContracts[0].occupants ?? []).toEqual([]);
   });
 
-  test('shows what is still needed to submit and fills the deposit from the rent', async () => {
+  test('the summary says what is missing, and the deposit follows the rent until it is set', async () => {
     const { user } = await mount(`/app/contracts/new?propertyId=${P}`);
 
     const summary = within(
       await screen.findByRole('region', { name: 'Tóm tắt' }),
     );
     expect(summary.getByText('Ngày thu tiền')).toBeInTheDocument();
-    expect(summary.getByText('Tiền cọc thỏa thuận')).toBeInTheDocument();
+    expect(summary.getAllByText('Chưa nhập').length).toBeGreaterThan(0);
+    expect(summary.getAllByText('Chưa chọn').length).toBeGreaterThan(0);
 
+    const deposit = screen.getByLabelText('Tiền cọc thỏa thuận (VND)');
     await user.type(screen.getByLabelText('Tiền thuê (VND)'), '3200000');
+    expect(deposit).toHaveValue('3200000');
     await user.click(
       screen.getByRole('button', { name: '= 2 tháng tiền thuê' }),
     );
-    expect(screen.getByLabelText('Tiền cọc thỏa thuận (VND)')).toHaveValue(
-      '6400000',
-    );
+    expect(deposit).toHaveValue('6400000');
+    await user.type(screen.getByLabelText('Tiền thuê (VND)'), '0');
+    // Once set by hand, the deposit stays.
+    expect(deposit).toHaveValue('6400000');
     await user.click(screen.getByRole('button', { name: 'Không cọc' }));
-    expect(screen.getByLabelText('Tiền cọc thỏa thuận (VND)')).toHaveValue('0');
-    expect(summary.queryByText('Tiền cọc thỏa thuận')).not.toBeInTheDocument();
+    expect(deposit).toHaveValue('0');
+    expect(summary.getByText('Không cọc')).toBeInTheDocument();
+  });
+
+  test('the room modal searches by code and keeps the choice on the field', async () => {
+    seed();
+    const { user } = await mount(`/app/contracts/new?propertyId=${P}`);
+
+    await user.click(await screen.findByRole('button', { name: /Chọn phòng/ }));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByRole('button', { name: 'Tất cả' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await user.type(dialog.getByLabelText('Tìm theo mã phòng'), 'zzz');
+    expect(
+      await dialog.findByText('Không có phòng phù hợp'),
+    ).toBeInTheDocument();
+    await user.clear(dialog.getByLabelText('Tìm theo mã phòng'));
+    await user.click(await dialog.findByRole('button', { name: 'Chọn 101' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Phòng 101/ }),
+    ).toBeInTheDocument();
+  });
+
+  test('the period shows years, months and days once both dates are set', async () => {
+    const { user } = await mount(`/app/contracts/new?propertyId=${P}`);
+
+    await user.type(await screen.findByLabelText('Ngày bắt đầu'), '2026-12-01');
+    expect(screen.getByText('Không thời hạn')).toBeInTheDocument();
+    await user.type(
+      screen.getByLabelText('Ngày kết thúc dự kiến'),
+      '2028-02-15',
+    );
+    expect(
+      (await screen.findAllByText('1 năm 2 tháng 15 ngày')).length,
+    ).toBeGreaterThan(0);
   });
 
   test('a Room with a Contract in force says the new one can only be signed later', async () => {
@@ -292,8 +341,7 @@ describe('create draft', () => {
     });
     const { user } = await mount(`/app/contracts/new?propertyId=${P}`);
 
-    await user.click(await screen.findByRole('combobox', { name: 'Phòng' }));
-    await user.click(await screen.findByRole('option', { name: /101/ }));
+    await pickRoom(user);
 
     expect(
       await screen.findByText(/Phòng đang có HD-TRO01-0002 hiệu lực/),

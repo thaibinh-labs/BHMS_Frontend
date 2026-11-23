@@ -15,47 +15,35 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { tenantCreateHref } from '@/features/tenants/tenant-reads';
 import { useTranslate } from '@/lib/i18n/instance';
-import { usePropertyContext } from '@/lib/property-context';
 import { cn } from '@/utils/cn';
 
 import { chargeStartBasisValues } from '../api/contract-contracts';
-import { monthsOfRent, wholeMonths } from '../lib/contract-dates';
+import { monthsOfRent } from '../lib/contract-dates';
 import type { ContractFormValues } from '../lib/contract-form-values';
 import { chargeStartBasisLabel } from '../lib/contract-labels';
+import { useContractFormat } from '../lib/use-contract-format';
 
-import { RoomContractsNote, RoomPicker } from './room-picker';
-import { TenantPicker } from './tenant-picker';
+import { HolderPickerDialog, type HolderChoice } from './holder-picker';
+import { PickerField } from './picker-field';
+import {
+  RoomContractsNote,
+  RoomPickerDialog,
+  choiceOfRoom,
+  type RoomChoice,
+} from './room-picker';
 
-type TextField = keyof Pick<
-  ContractFormValues,
-  'rentAmount' | 'billingDay' | 'agreedDepositAmount'
->;
+type TextField = keyof Pick<ContractFormValues, 'rentAmount' | 'billingDay'>;
 
-const FormCard = ({
-  title,
-  children,
-  className,
-}: {
-  title: string;
-  children: React.ReactNode;
-  className?: string;
-}) => (
-  <Card className="min-w-0 space-y-form p-card">
-    <h2 className="text-section-title">{title}</h2>
-    <div className={cn('grid gap-x-form gap-y-3 sm:grid-cols-2', className)}>
-      {children}
-    </div>
-  </Card>
-);
+export type Selection = { room?: RoomChoice; holder?: HolderChoice };
 
 /**
- * The inputs shared by the create form and the terms edit form, as cards in working
- * order: Room, holder (create only), period, rent and billing, deposit, other terms. While
- * a deposit stands, the Room, the rent and the agreed deposit are read only: the server
- * refuses a change and names them, so the screen says so before the save. The terms a
- * submit needs are marked, not hidden.
+ * The inputs shared by the create form and the terms edit form, in one card and in working
+ * order: Room and holder (create only), period, rent and billing day, how rent is charged,
+ * deposit, other terms. The Room and the holder are picked in a modal. A new Contract
+ * starts with a deposit of one month of rent that follows the rent until it is edited.
+ * While a deposit stands, the Room, the rent and the agreed deposit are read only: the
+ * server refuses a change and names them, so the screen says so before the save.
  */
 export const ContractTermFields = ({
   form,
@@ -63,6 +51,8 @@ export const ContractTermFields = ({
   mode,
   locked = false,
   contractId,
+  initialRoom,
+  onSelect,
   holderLives,
   onHolderLivesChange,
 }: {
@@ -72,15 +62,25 @@ export const ContractTermFields = ({
   locked?: boolean;
   /** The Contract being edited, left out of the Room's other Contracts. */
   contractId?: string;
+  initialRoom?: RoomChoice;
+  /** Tells the caller what was picked, for a summary. */
+  onSelect?: (selection: Selection) => void;
   holderLives?: boolean;
   onHolderLivesChange?: (value: boolean) => void;
 }) => {
   const t = useTranslate();
-  const context = usePropertyContext();
-  const [showOther, setShowOther] = React.useState(mode === 'edit');
-  const lockedText = locked ? t('contracts:lockedByDeposit') : undefined;
+  const format = useContractFormat();
   const create = mode === 'create';
-  const needed = create ? t('contracts:neededBeforeSubmit') : undefined;
+  const lockedText = locked ? t('contracts:lockedByDeposit') : undefined;
+  const [showOther, setShowOther] = React.useState(mode === 'edit');
+  const [room, setRoom] = React.useState(initialRoom);
+  const [holder, setHolder] = React.useState<HolderChoice>();
+  const [dialog, setDialog] = React.useState<'room' | 'holder'>();
+  const depositTouched = React.useRef(false);
+
+  React.useEffect(() => {
+    onSelect?.({ room, holder });
+  }, [room, holder, onSelect]);
 
   const [roomId, startDate, plannedEndDate, rentAmount, basis] = useWatch({
     control: form.control,
@@ -92,7 +92,13 @@ export const ContractTermFields = ({
       'chargeStartBasis',
     ],
   });
-  const months = wholeMonths(startDate, plannedEndDate);
+  const duration = format.duration(startDate, plannedEndDate);
+
+  // The deposit follows the rent as one month until the user sets it.
+  React.useEffect(() => {
+    if (!create || depositTouched.current) return;
+    form.setValue('agreedDepositAmount', monthsOfRent(rentAmount, 1) ?? '');
+  }, [create, rentAmount, form]);
 
   const text = (
     name: TextField,
@@ -104,7 +110,7 @@ export const ContractTermFields = ({
       control={form.control}
       name={name}
       render={({ field }) => (
-        <FormItem>
+        <FormItem className="min-w-0">
           <FormLabel>{label}</FormLabel>
           <FormControl>
             <Input autoComplete="off" {...props} {...field} />
@@ -115,11 +121,7 @@ export const ContractTermFields = ({
       )}
     />
   );
-  const date = (
-    name: 'startDate' | 'plannedEndDate',
-    label: string,
-    hint?: string,
-  ) => (
+  const date = (name: 'startDate' | 'plannedEndDate', label: string) => (
     <FormField
       control={form.control}
       name={name}
@@ -134,8 +136,17 @@ export const ContractTermFields = ({
             onValueChange={field.onChange}
             onBlur={field.onBlur}
           />
-          {hint && (
-            <p className="text-metadata text-muted-foreground">{hint}</p>
+          {name === 'plannedEndDate' && startDate && (
+            <p className="text-metadata text-muted-foreground">
+              {t('contracts:durationLabel')}{' '}
+              {plannedEndDate
+                ? duration && (
+                    <span className="rounded-full bg-accent px-2 py-0.5 font-medium text-accent-foreground">
+                      {duration}
+                    </span>
+                  )
+                : t('contracts:openEnded')}
+            </p>
           )}
         </div>
       )}
@@ -155,57 +166,102 @@ export const ContractTermFields = ({
   ];
 
   return (
-    <>
-      <FormCard title={t('contracts:room')} className="sm:grid-cols-1">
-        <FormField
-          control={form.control}
-          name="roomId"
-          render={({ field, fieldState }) => (
-            <RoomPicker
-              propertyId={propertyId}
-              label={t('contracts:room')}
-              value={field.value}
-              error={fieldState.error?.message ?? lockedText}
-              disabled={locked}
-              hint={t('contracts:aDraftDoesNotHoldTheRoom')}
-              onChange={(next, room) => {
-                field.onChange(next);
-                // The Room price is only a starting value; the Contract keeps its own.
-                if (create && room && !form.getFieldState('rentAmount').isDirty)
-                  form.setValue('rentAmount', room.currentRentalAmount);
-              }}
-            />
-          )}
-        />
-        <RoomContractsNote
+    <Card className="min-w-0 p-card">
+      {dialog === 'room' && (
+        <RoomPickerDialog
           propertyId={propertyId}
-          roomId={roomId}
-          startDate={startDate}
-          exceptContractId={contractId}
+          close={() => setDialog(undefined)}
+          onPick={(picked) => {
+            setRoom(choiceOfRoom(picked));
+            form.setValue('roomId', picked.id, {
+              shouldDirty: true,
+              shouldValidate: true,
+            });
+            // The Room price is only a starting value; the Contract keeps its own.
+            if (create && !form.getFieldState('rentAmount').isDirty)
+              form.setValue('rentAmount', picked.currentRentalAmount);
+          }}
         />
-      </FormCard>
-
-      {create && (
-        <FormCard
-          title={t('contracts:primaryContractHolder')}
-          className="sm:grid-cols-1"
-        >
+      )}
+      {dialog === 'holder' && (
+        <HolderPickerDialog
+          propertyId={propertyId}
+          close={() => setDialog(undefined)}
+          onPick={(picked) => {
+            setHolder({
+              id: picked.id,
+              fullName: picked.fullName,
+              phone: picked.phone,
+            });
+            form.setValue('primaryContractHolderTenantId', picked.id, {
+              shouldDirty: true,
+              shouldValidate: true,
+            });
+          }}
+        />
+      )}
+      <div className="grid gap-x-form gap-y-3 sm:grid-cols-2">
+        <div className={cn('min-w-0', !create && 'sm:col-span-2')}>
           <FormField
             control={form.control}
-            name="primaryContractHolderTenantId"
-            render={({ field, fieldState }) => (
-              <TenantPicker
-                propertyId={propertyId}
-                label={t('contracts:primaryContractHolder')}
-                value={field.value}
-                error={fieldState.error?.message}
-                canCreate={context.can('tenant.manage')}
-                createHref={tenantCreateHref(propertyId)}
-                onChange={field.onChange}
+            name="roomId"
+            render={({ fieldState }) => (
+              <PickerField
+                label={t('contracts:room')}
+                placeholder={t('contracts:selectARoom')}
+                error={fieldState.error?.message ?? lockedText}
+                disabled={locked}
+                value={
+                  room ? (
+                    <>
+                      <span className="font-medium">
+                        {t('contracts:roomValue', { v0: room.code })}
+                      </span>
+                      <span className="text-muted-foreground">
+                        {[
+                          room.typeLabel,
+                          t('contracts:peopleValue', { v0: room.capacity }),
+                        ]
+                          .filter(Boolean)
+                          .map((part) => ` · ${part}`)
+                          .join('')}
+                      </span>
+                    </>
+                  ) : roomId ? (
+                    t('contracts:selectedRoomNotLoaded')
+                  ) : null
+                }
+                onOpen={() => setDialog('room')}
               />
             )}
           />
-          <div className="space-y-1">
+        </div>
+        {create && (
+          <div className="min-w-0 space-y-1">
+            <FormField
+              control={form.control}
+              name="primaryContractHolderTenantId"
+              render={({ fieldState }) => (
+                <PickerField
+                  label={t('contracts:primaryContractHolder')}
+                  placeholder={t('contracts:pickHolder')}
+                  error={fieldState.error?.message}
+                  value={
+                    holder ? (
+                      <>
+                        <span className="font-medium">{holder.fullName}</span>
+                        {holder.phone && (
+                          <span className="text-muted-foreground">
+                            {` · ${holder.phone}`}
+                          </span>
+                        )}
+                      </>
+                    ) : null
+                  }
+                  onOpen={() => setDialog('holder')}
+                />
+              )}
+            />
             <label className="flex min-h-touch items-center gap-2 text-body">
               <Checkbox
                 checked={holderLives}
@@ -213,40 +269,33 @@ export const ContractTermFields = ({
               />
               {t('contracts:holderAlsoLives')}
             </label>
-            <p className="text-metadata text-muted-foreground">
-              {t('contracts:holderAlsoLivesHelp')}
-            </p>
           </div>
-        </FormCard>
-      )}
-
-      <FormCard title={t('contracts:period')}>
-        {date('startDate', t('contracts:startDate'))}
-        {date(
-          'plannedEndDate',
-          t('contracts:plannedEndDate'),
-          months
-            ? t('contracts:monthsValue', { v0: months })
-            : t('contracts:leaveEmptyIfOpenEnded'),
         )}
-      </FormCard>
+        <div className="empty:hidden sm:col-span-2">
+          <RoomContractsNote
+            propertyId={propertyId}
+            roomId={roomId}
+            startDate={startDate}
+            exceptContractId={contractId}
+          />
+        </div>
 
-      <FormCard title={t('contracts:rentAndBilling')}>
+        {date('startDate', t('contracts:startDate'))}
+        {date('plannedEndDate', t('contracts:plannedEndDate'))}
+
         {text(
           'rentAmount',
           t('contracts:rentAmountVnd'),
           { inputMode: 'numeric', readOnly: locked },
-          lockedText ??
-            (create ? t('contracts:rentIsStoredInTheContract') : undefined),
+          lockedText,
         )}
         {text(
           'billingDay',
           t('contracts:billingDay'),
           { inputMode: 'numeric', maxLength: 2 },
-          [needed, t('contracts:shortMonthsUseTheLastDay')]
-            .filter(Boolean)
-            .join('. '),
+          t('contracts:shortMonthsUseTheLastDay'),
         )}
+
         <FormField
           control={form.control}
           name="chargeStartBasis"
@@ -255,11 +304,6 @@ export const ContractTermFields = ({
               <fieldset className="space-y-2">
                 <legend className="text-body font-medium">
                   {t('contracts:chargeStartBasis')}
-                  {needed && (
-                    <span className="ml-2 text-metadata font-normal text-muted-foreground">
-                      {needed}
-                    </span>
-                  )}
                 </legend>
                 <div className="grid gap-form sm:grid-cols-2">
                   {chargeStartBasisValues.map((value) => (
@@ -298,83 +342,96 @@ export const ContractTermFields = ({
             </FormItem>
           )}
         />
-      </FormCard>
 
-      <FormCard title={t('contracts:agreedDeposit')} className="sm:grid-cols-1">
-        {text(
-          'agreedDepositAmount',
-          t('contracts:agreedDepositVnd'),
-          { inputMode: 'numeric', readOnly: locked },
-          lockedText ??
-            [needed, t('contracts:depositIsAgreedOnly')]
-              .filter(Boolean)
-              .join('. '),
-        )}
-        {!locked && (
-          <div className="flex flex-wrap items-end gap-2">
-            {shortcuts.map((shortcut) => (
-              <Button
-                key={shortcut.label}
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={shortcut.value === null}
-                onClick={() =>
-                  form.setValue('agreedDepositAmount', shortcut.value ?? '', {
-                    shouldDirty: true,
-                    shouldValidate: true,
-                  })
-                }
-              >
-                {shortcut.label}
-              </Button>
-            ))}
-          </div>
-        )}
-      </FormCard>
+        <FormField
+          control={form.control}
+          name="agreedDepositAmount"
+          render={({ field }) => (
+            <FormItem className="min-w-0 sm:col-span-2">
+              <FormLabel>{t('contracts:agreedDepositVnd')}</FormLabel>
+              <div className="flex flex-wrap items-center gap-2">
+                <FormControl>
+                  <Input
+                    autoComplete="off"
+                    inputMode="numeric"
+                    readOnly={locked}
+                    className="w-full sm:w-44"
+                    {...field}
+                    onChange={(event) => {
+                      depositTouched.current = true;
+                      field.onChange(event);
+                    }}
+                  />
+                </FormControl>
+                {!locked &&
+                  shortcuts.map((shortcut) => (
+                    <Button
+                      key={shortcut.label}
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={shortcut.value === null}
+                      onClick={() => {
+                        depositTouched.current = true;
+                        form.setValue(
+                          'agreedDepositAmount',
+                          shortcut.value ?? '',
+                          { shouldDirty: true, shouldValidate: true },
+                        );
+                      }}
+                    >
+                      {shortcut.label}
+                    </Button>
+                  ))}
+              </div>
+              <FormDescription>
+                {lockedText ?? t('contracts:depositIsAgreedOnly')}
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
 
-      {!showOther ? (
-        <Button
-          type="button"
-          variant="outline"
-          className="self-start"
-          onClick={() => setShowOther(true)}
-        >
-          {t('contracts:addOtherTermsAndNote')}
-        </Button>
-      ) : (
-        <FormCard
-          title={t('contracts:otherTermsAndNote')}
-          className="sm:grid-cols-1"
-        >
-          <FormField
-            control={form.control}
-            name="textTerms"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('contracts:textTerms')}</FormLabel>
-                <FormControl>
-                  <Textarea rows={4} maxLength={10000} {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="note"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('contracts:note')}</FormLabel>
-                <FormControl>
-                  <Textarea rows={3} maxLength={2000} {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </FormCard>
-      )}
-    </>
+        {!showOther ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="justify-self-start sm:col-span-2"
+            onClick={() => setShowOther(true)}
+          >
+            {t('contracts:addOtherTermsAndNote')}
+          </Button>
+        ) : (
+          <>
+            <FormField
+              control={form.control}
+              name="textTerms"
+              render={({ field }) => (
+                <FormItem className="min-w-0 sm:col-span-2">
+                  <FormLabel>{t('contracts:textTerms')}</FormLabel>
+                  <FormControl>
+                    <Textarea rows={4} maxLength={10000} {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="note"
+              render={({ field }) => (
+                <FormItem className="min-w-0 sm:col-span-2">
+                  <FormLabel>{t('contracts:note')}</FormLabel>
+                  <FormControl>
+                    <Textarea rows={3} maxLength={2000} {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </>
+        )}
+      </div>
+    </Card>
   );
 };

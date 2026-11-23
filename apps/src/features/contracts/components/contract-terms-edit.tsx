@@ -97,6 +97,12 @@ export const ContractTermsEdit = ({
             mode="edit"
             locked={contract.termsLocked}
             contractId={contract.id}
+            initialRoom={{
+              id: contract.roomId,
+              code: contract.roomCode,
+              typeLabel: null,
+              capacity: contract.roomCapacity,
+            }}
           />
         </fieldset>
 
