@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Download, FileText, Trash2, Upload } from 'lucide-react';
 import * as React from 'react';
 
-import { PageSection } from '@/components/layouts';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -167,91 +166,69 @@ export const ContractFiles = ({
 
   return (
     <div className="space-y-section">
-      <Card className="min-w-0 p-card">
-        <PageSection
-          title={t('contracts:files')}
-          description={t('contracts:filesHelp')}
-        >
-          <div className="space-y-form border-t pt-form">
-            <p role="status" className="text-body font-medium">
+      <Card className="min-w-0 space-y-form p-card">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-form">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <h2 className="text-section-title">{t('contracts:files')}</h2>
+            <p role="status" className="text-body tabular-nums">
               {t('contracts:fileCountValueOfValue', {
                 v0: files.length,
                 v1: attachmentLimit,
               })}
             </p>
-
-            {canWrite && (
+            <div
+              aria-hidden="true"
+              className="h-2 w-24 overflow-hidden rounded-full bg-muted"
+            >
               <div
-                className={cn(
-                  'flex min-w-0 flex-wrap items-center gap-toolbar rounded-md border border-dashed p-3',
-                  dragging && 'border-primary bg-muted',
-                )}
-                onDragOver={(event) => {
-                  event.preventDefault();
-                  setDragging(true);
-                }}
-                onDragLeave={() => setDragging(false)}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  setDragging(false);
-                  const [file] = event.dataTransfer.files;
-                  if (file) void choose(file);
-                }}
-              >
-                <input
-                  ref={input}
-                  type="file"
-                  hidden
-                  accept={accept}
-                  aria-label={t('contracts:chooseAFile')}
-                  data-testid="contract-file-input"
-                  onChange={(event) => {
-                    const [file] = event.target.files ?? [];
-                    // The same file may be chosen again after a failure.
-                    event.target.value = '';
-                    if (file) void choose(file);
-                  }}
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={command.busy || full}
-                  isLoading={command.busy}
-                  onClick={() => input.current?.click()}
-                >
-                  <Upload aria-hidden="true" className="size-4" />
-                  {t('contracts:addAFile')}
-                </Button>
-                <span className="text-metadata text-muted-foreground">
-                  {full
-                    ? t('contracts:removeAFileFirst')
-                    : t('contracts:dropAFileHere')}
-                </span>
-              </div>
-            )}
-            {!canWrite && contract.status !== 'draft' && (
-              <p className="text-body text-muted-foreground">
-                {context.can('contract.manage')
-                  ? t('contracts:filesAreReadOnly')
-                  : t('contracts:youCanOpenTheFilesButNotChangeThem')}
-              </p>
-            )}
-            {problem && (
-              <p role="alert" className="text-body text-destructive">
-                {problem}
-              </p>
-            )}
-            {files.length === 0 && (
-              <p className="text-body text-muted-foreground">
-                {t('contracts:noFilesYet')}
-              </p>
-            )}
+                className="h-full bg-primary"
+                style={{ width: `${(files.length / attachmentLimit) * 100}%` }}
+              />
+            </div>
           </div>
-        </PageSection>
-      </Card>
+          <p className="text-metadata text-muted-foreground">
+            {t('contracts:filesHelp')}
+          </p>
+        </div>
 
-      {files.length > 0 && (
-        <ul className="grid gap-form sm:grid-cols-2">
+        <input
+          ref={input}
+          type="file"
+          hidden
+          accept={accept}
+          aria-label={t('contracts:chooseAFile')}
+          data-testid="contract-file-input"
+          onChange={(event) => {
+            const [file] = event.target.files ?? [];
+            // The same file may be chosen again after a failure.
+            event.target.value = '';
+            if (file) void choose(file);
+          }}
+        />
+        {!canWrite && contract.status !== 'draft' && (
+          <p className="text-body text-muted-foreground">
+            {context.can('contract.manage')
+              ? t('contracts:filesAreReadOnly')
+              : t('contracts:youCanOpenTheFilesButNotChangeThem')}
+          </p>
+        )}
+        {problem && (
+          <p role="alert" className="text-body text-destructive">
+            {problem}
+          </p>
+        )}
+        {files.length === 0 && !canWrite && (
+          <p className="text-body text-muted-foreground">
+            {t('contracts:noFilesYet')}
+          </p>
+        )}
+        {canWrite && full && (
+          <p className="text-body text-muted-foreground">
+            {t('contracts:filesFullValue', { v0: attachmentLimit })}
+          </p>
+        )}
+
+        <ul className="grid gap-form sm:grid-cols-2 xl:grid-cols-3">
           {files.map((file, index) => {
             const name = t('contracts:fileValueSummary', {
               v0: index + 1,
@@ -323,8 +300,41 @@ export const ContractFiles = ({
               </li>
             );
           })}
+          {canWrite && !full && (
+            <li
+              className={cn(
+                'flex min-h-40 min-w-0 flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed p-3 text-center',
+                dragging && 'border-primary bg-muted',
+              )}
+              onDragOver={(event) => {
+                event.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(event) => {
+                event.preventDefault();
+                setDragging(false);
+                const [file] = event.dataTransfer.files;
+                if (file) void choose(file);
+              }}
+            >
+              <Button
+                type="button"
+                variant="outline"
+                disabled={command.busy}
+                isLoading={command.busy}
+                onClick={() => input.current?.click()}
+              >
+                <Upload aria-hidden="true" className="size-4" />
+                {t('contracts:addAFile')}
+              </Button>
+              <span className="text-metadata text-muted-foreground">
+                {t('contracts:dropAFileHere')}
+              </span>
+            </li>
+          )}
         </ul>
-      )}
+      </Card>
 
       {command.error?.kind === 'forbidden' && (
         <Alert variant="destructive">

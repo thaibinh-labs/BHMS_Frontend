@@ -1,12 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { listRooms, type RoomRead } from '@/features/properties/room-reads';
 import { useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
 
 import { contractKeys } from '../api/contract-keys';
+import { useRoomContracts } from '../hooks/use-room-contracts';
 import { roomStatusLabel } from '../lib/contract-labels';
+import { useContractFormat } from '../lib/use-contract-format';
 
 const pageSize = 100;
 
@@ -90,5 +93,69 @@ export const RoomPicker = ({
         )
       }
     />
+  );
+};
+
+/**
+ * What the chosen Room already carries: a Contract in force and other drafts. A draft does
+ * not hold the Room, so none of this blocks the choice; it says when the new Contract can
+ * be signed and warns when the start date is before the running Contract ends.
+ */
+export const RoomContractsNote = ({
+  propertyId,
+  roomId,
+  startDate,
+  exceptContractId,
+}: {
+  propertyId: string;
+  roomId: string;
+  startDate: string;
+  exceptContractId?: string;
+}) => {
+  const t = useTranslate();
+  const format = useContractFormat();
+  const { items } = useRoomContracts(propertyId, roomId || undefined);
+  const others = items.filter((item) => item.id !== exceptContractId);
+  const running = others.find((item) => item.status === 'active');
+  const unfinished = others.filter(
+    (item) => item.status === 'draft' || item.status === 'pending_signature',
+  );
+  if (!running && unfinished.length === 0) return null;
+
+  const overlaps =
+    running?.plannedEndDate && startDate && startDate <= running.plannedEndDate;
+
+  return (
+    <div className="space-y-2">
+      {running && (
+        <Alert variant="default">
+          <AlertDescription>
+            {t('contracts:roomRunningContract', {
+              v0: running.code,
+              v1: running.plannedEndDate
+                ? t('contracts:untilValue', {
+                    v0: format.date(running.plannedEndDate),
+                  })
+                : '',
+            })}
+          </AlertDescription>
+        </Alert>
+      )}
+      {running && overlaps && (
+        <Alert variant="warning">
+          <AlertDescription>
+            {t('contracts:startsBeforeRunningEnds', {
+              v0: running.code,
+              v1: format.date(running.plannedEndDate ?? ''),
+            })}
+          </AlertDescription>
+        </Alert>
+      )}
+      {unfinished.length > 0 && (
+        <p className="text-metadata text-muted-foreground">
+          {t('contracts:otherUnfinishedContracts', { v0: unfinished.length })}
+        </p>
+      )}
+    </div>
   );
 };

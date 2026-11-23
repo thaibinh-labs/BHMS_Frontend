@@ -96,6 +96,7 @@ export const ContractTermsEdit = ({
             propertyId={propertyId}
             mode="edit"
             locked={contract.termsLocked}
+            contractId={contract.id}
           />
         </fieldset>
 

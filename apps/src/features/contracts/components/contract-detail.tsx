@@ -1,12 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { Ban, LogIn, Pencil, PenLine, Power, Send, Undo2 } from 'lucide-react';
+import { Ban, LogIn, PenLine, Power, Send, Undo2 } from 'lucide-react';
 import * as React from 'react';
 import { useSearchParams } from 'react-router';
 
 import { StatusBadge } from '@/components/data-display';
 import {
   EntitySummary,
-  PageSection,
   PageShell,
   backToListAction,
 } from '@/components/layouts';
@@ -14,20 +13,17 @@ import { QueryState } from '@/components/states';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { formatDateTime, formatRent } from '@/lib/i18n/format';
+import { formatDateTime } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
-import { cn } from '@/utils/cn';
 
 import type { Contract } from '../api/contract-contracts';
 import { contractKeys } from '../api/contract-keys';
 import { contractsApi } from '../api/contracts';
 import { useContractWriteCommand } from '../hooks/use-contract-command';
 import {
-  chargeStartBasisLabel,
   contractStatusLabel,
   contractStatusTone,
 } from '../lib/contract-labels';
@@ -50,23 +46,8 @@ import {
   ContractTaskCard,
   tabLabel,
 } from './contract-progress';
+import { ContractTermsView } from './contract-terms';
 import { ContractTermsEdit } from './contract-terms-edit';
-
-const Section = ({
-  title,
-  children,
-  className,
-}: {
-  title: string;
-  children: React.ReactNode;
-  className?: string;
-}) => (
-  <Card className={cn('min-w-0 p-card', className)}>
-    <PageSection title={title}>
-      <div className="border-t pt-form">{children}</div>
-    </PageSection>
-  </Card>
-);
 
 export const ContractDetail = ({
   propertyId,
@@ -113,7 +94,6 @@ export const ContractDetail = ({
       { replace: true },
     );
 
-  const money = (amount: string) => formatRent(amount, language);
   const date = (value: string) =>
     formatDateTime(`${value}T00:00:00Z`, language, {
       dateStyle: 'medium',
@@ -125,28 +105,6 @@ export const ContractDetail = ({
       timeStyle: 'short',
       timeZone: 'Asia/Ho_Chi_Minh',
     });
-
-  const fact = (
-    label: string,
-    value: React.ReactNode | null | undefined,
-    wide = false,
-  ) =>
-    value === undefined ? null : (
-      <div className={cn('min-w-0 space-y-1', wide && 'sm:col-span-2')}>
-        <dt className="text-metadata text-muted-foreground">{label}</dt>
-        <dd className="min-w-0 whitespace-pre-line text-body font-medium [overflow-wrap:anywhere]">
-          {value ?? (
-            <span className="font-normal text-muted-foreground">
-              <span aria-hidden="true">—</span>
-              <span className="sr-only">{t('contracts:notProvided')}</span>
-            </span>
-          )}
-        </dd>
-      </div>
-    );
-  const facts = (children: React.ReactNode) => (
-    <dl className="grid gap-x-form gap-y-2 sm:grid-cols-2">{children}</dl>
-  );
 
   const holder = (value: Contract) => {
     const primary = value.members?.find((member) => member.isPrimary);
@@ -469,62 +427,12 @@ export const ContractDetail = ({
                   reload={() => void query.refetch()}
                 />
               ) : (
-                <Section title={t('contracts:terms')}>
-                  {editable && (
-                    <div className="mb-form flex flex-wrap items-center gap-toolbar">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => setEditing(true)}
-                      >
-                        <Pencil aria-hidden="true" className="size-4" />
-                        {t('contracts:editTerms')}
-                      </Button>
-                    </div>
-                  )}
-                  {contract.termsLocked && editable && (
-                    <p className="mb-form text-body text-muted-foreground">
-                      {t('contracts:lockedByDeposit')}
-                    </p>
-                  )}
-                  {facts(
-                    <>
-                      {fact(
-                        t('contracts:rentAmount'),
-                        money(contract.terms.rentAmount),
-                      )}
-                      {fact(
-                        t('contracts:billingCycle'),
-                        t('contracts:monthly'),
-                      )}
-                      {fact(
-                        t('contracts:billingDay'),
-                        contract.terms.billingDay?.toString() ?? null,
-                      )}
-                      {fact(
-                        t('contracts:chargeStartBasis'),
-                        contract.terms.chargeStartBasis
-                          ? chargeStartBasisLabel(
-                              contract.terms.chargeStartBasis,
-                              t,
-                            )
-                          : null,
-                      )}
-                      {fact(
-                        t('contracts:agreedDeposit'),
-                        contract.terms.agreedDepositAmount === null
-                          ? null
-                          : money(contract.terms.agreedDepositAmount),
-                      )}
-                      {fact(
-                        t('contracts:textTerms'),
-                        contract.terms.textTerms,
-                        true,
-                      )}
-                      {fact(t('contracts:note'), contract.terms.note, true)}
-                    </>,
-                  )}
-                </Section>
+                <ContractTermsView
+                  contract={contract}
+                  canEdit={editable}
+                  onEdit={() => setEditing(true)}
+                  onOpenDeposit={() => selectTab('tien-coc')}
+                />
               )}
             </TabsContent>
             {offered.includes('nguoi-tham-gia') && (
@@ -542,6 +450,7 @@ export const ContractDetail = ({
                 propertyId={propertyId}
                 contract={contract}
                 reload={() => void query.refetch()}
+                onOpenTab={selectTab}
               />
             </TabsContent>
             <TabsContent value="tep">

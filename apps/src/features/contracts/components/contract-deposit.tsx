@@ -1,8 +1,13 @@
+import { Lock } from 'lucide-react';
 import * as React from 'react';
 
-import { StatusBadge } from '@/components/data-display';
-import { PageSection } from '@/components/layouts';
+import {
+  DataTable,
+  StatusBadge,
+  type DataTableColumn,
+} from '@/components/data-display';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-time-picker';
@@ -17,8 +22,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { businessToday } from '@/lib/business-date';
-import { formatDateTime, formatRent } from '@/lib/i18n/format';
-import { useLanguage, useTranslate } from '@/lib/i18n/instance';
+import { useTranslate } from '@/lib/i18n/instance';
 import { formatValidationIssue } from '@/lib/i18n/validation';
 import { usePropertyContext } from '@/lib/property-context';
 
@@ -33,10 +37,14 @@ import {
 import { contractsApi } from '../api/contracts';
 import { useContractWriteCommand } from '../hooks/use-contract-command';
 import {
+  contractDepositState,
   depositMethodLabel,
+  depositStateLabel,
+  depositStateTone,
   depositStatusLabel,
   depositStatusTone,
 } from '../lib/contract-labels';
+import { useContractFormat } from '../lib/use-contract-format';
 
 type Field = 'collectedOn' | 'method' | 'reference';
 
@@ -337,19 +345,22 @@ const VoidDialog = ({
 /**
  * The deposit actually collected, apart from the agreed term. It is not a Payment and
  * never offsets a Debt, so no refund or deduction control exists here. Recording and
- * voiding need `deposit.record`, which the Cashier has; the server decides.
+ * voiding need `deposit.record`, which the Cashier has; the server decides. The state card
+ * follows the life of the deposit: agreed, collected, held.
  */
 export const ContractDeposit = ({
   propertyId,
   contract,
   reload,
+  onOpenTab,
 }: {
   propertyId: string;
   contract: Contract;
   reload: () => void;
+  onOpenTab?: (tab: string) => void;
 }) => {
   const t = useTranslate();
-  const language = useLanguage();
+  const format = useContractFormat();
   const context = usePropertyContext();
   const [dialog, setDialog] = React.useState<'record' | 'void'>();
 
@@ -357,25 +368,53 @@ export const ContractDeposit = ({
   const standing = contract.deposits.find(
     (deposit) => deposit.status !== 'voided',
   );
+  const state = contractDepositState(contract);
   const open =
     contract.status === 'draft' || contract.status === 'pending_signature';
   const canWrite = context.can('deposit.record') && open;
-  const money = (amount: string) => formatRent(amount, language);
-  const date = (value: string) =>
-    formatDateTime(`${value}T00:00:00Z`, language, {
-      dateStyle: 'medium',
-      timeZone: 'UTC',
-    });
 
-  const state = standing
-    ? standing.status === 'held'
-      ? t('contracts:depositHeld')
-      : t('contracts:depositCollected')
-    : agreed === null
-      ? t('contracts:noAgreedDepositYet')
-      : agreed === '0'
-        ? t('contracts:noDepositAgreed')
-        : t('contracts:depositNotCollectedYet');
+  const columns: DataTableColumn<Contract['deposits'][number]>[] = [
+    {
+      id: 'collectedOn',
+      header: t('contracts:collectedOn'),
+      cell: (deposit) => format.date(deposit.collectedOn),
+    },
+    {
+      id: 'amount',
+      header: t('contracts:amount'),
+      cell: (deposit) => (
+        <span className="tabular-nums">{format.money(deposit.amount)}</span>
+      ),
+      className: 'text-right',
+    },
+    {
+      id: 'method',
+      header: t('contracts:depositMethod'),
+      cell: (deposit) => depositMethodLabel(deposit.method, t),
+    },
+    {
+      id: 'reference',
+      header: t('contracts:transactionReference'),
+      cell: (deposit) => deposit.reference ?? '—',
+    },
+    {
+      id: 'status',
+      header: t('common:status'),
+      cell: (deposit) => (
+        <div className="space-y-1">
+          <StatusBadge
+            label={depositStatusLabel(deposit.status, t)}
+            tone={depositStatusTone(deposit.status)}
+          />
+          {deposit.voidReason && (
+            <p className="text-metadata text-muted-foreground">
+              {t('contracts:voidedBecauseValue', { v0: deposit.voidReason })}
+            </p>
+          )}
+        </div>
+      ),
+    },
+  ];
 
   return (
     <div className="space-y-section">
@@ -398,81 +437,100 @@ export const ContractDeposit = ({
         />
       )}
 
-      <Card className="min-w-0 p-card">
-        <PageSection title={t('contracts:deposit')}>
-          <div className="space-y-form border-t pt-form">
-            <p className="text-body font-medium">{state}</p>
-            {agreed !== null && agreed !== '0' && (
-              <p className="text-body text-muted-foreground">
-                {t('contracts:agreedDepositValue', { v0: money(agreed) })}
-              </p>
+      <Card className="min-w-0 space-y-form p-card">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-section-title">{t('contracts:deposit')}</h2>
+          <StatusBadge
+            label={depositStateLabel(state, t)}
+            tone={depositStateTone(state)}
+          />
+        </div>
+        {agreed !== null && (
+          <p className="text-section-title tabular-nums">
+            {format.money(standing?.amount ?? agreed)}
+          </p>
+        )}
+        {state === 'unset' && (
+          <div className="space-y-2">
+            <p className="text-body text-muted-foreground">
+              {t('contracts:noAgreedDepositYet')}
+            </p>
+            {onOpenTab && contract.status === 'draft' && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onOpenTab('dieu-khoan')}
+              >
+                {t('contracts:enterInTheTermsTab')}
+              </Button>
             )}
-            {standing?.status === 'collected' && (
-              <Alert variant="default">
-                <AlertDescription>
-                  {t('contracts:aDepositStandsSoTheTermsAreLocked')}
-                </AlertDescription>
-              </Alert>
-            )}
-            {standing?.status === 'held' && (
-              <p className="text-body text-muted-foreground">
-                {t('contracts:theDepositIsHeldNotRefundedOrDeducted')}
-              </p>
-            )}
-            <div className="flex flex-wrap gap-toolbar">
-              {canWrite && !standing && agreed !== null && agreed !== '0' && (
-                <Button type="button" onClick={() => setDialog('record')}>
-                  {t('contracts:recordDeposit')}
-                </Button>
-              )}
-              {canWrite && standing?.status === 'collected' && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setDialog('void')}
-                >
-                  {t('contracts:voidDeposit')}
-                </Button>
-              )}
-            </div>
           </div>
-        </PageSection>
+        )}
+        {state === 'none' && (
+          <p className="text-body text-muted-foreground">
+            {t('contracts:depositNoneHelp')}
+          </p>
+        )}
+        {state === 'notCollected' && (
+          <p className="text-body text-muted-foreground">
+            {t('contracts:depositNotCollectedHelp')}
+          </p>
+        )}
+        {standing?.status === 'collected' && (
+          <>
+            <p className="text-body text-muted-foreground">
+              {format.date(standing.collectedOn)} ·{' '}
+              {depositMethodLabel(standing.method, t)}
+              {standing.reference ? ` · ${standing.reference}` : ''}
+            </p>
+            <p className="inline-flex items-center gap-1 text-metadata text-muted-foreground">
+              <Lock aria-hidden="true" className="size-3.5" />
+              {t('contracts:aDepositStandsSoTheTermsAreLocked')}
+            </p>
+          </>
+        )}
+        {standing?.status === 'held' && (
+          <p className="text-body text-muted-foreground">
+            {contract.signedOn
+              ? t('contracts:depositHeldSince', {
+                  v0: format.date(contract.signedOn),
+                })
+              : t('contracts:theDepositIsHeldNotRefundedOrDeducted')}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-toolbar">
+          {canWrite && state === 'notCollected' && (
+            <Button type="button" onClick={() => setDialog('record')}>
+              {t('contracts:recordDeposit')}
+            </Button>
+          )}
+          {canWrite && standing?.status === 'collected' && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDialog('void')}
+            >
+              {t('contracts:voidDeposit')}
+            </Button>
+          )}
+        </div>
       </Card>
 
       {contract.deposits.length > 0 && (
-        <Card className="min-w-0 p-card">
-          <PageSection title={t('contracts:depositHistory')}>
-            <ul className="space-y-2 border-t pt-form">
-              {contract.deposits.map((deposit) => (
-                <li
-                  key={deposit.id}
-                  className="flex min-w-0 flex-wrap items-start justify-between gap-2 rounded-md border p-3"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <p className="text-body font-medium tabular-nums">
-                      {money(deposit.amount)}
-                    </p>
-                    <p className="text-metadata text-muted-foreground">
-                      {date(deposit.collectedOn)} ·{' '}
-                      {depositMethodLabel(deposit.method, t)}
-                      {deposit.reference ? ` · ${deposit.reference}` : ''}
-                    </p>
-                    {deposit.voidReason && (
-                      <p className="text-metadata text-muted-foreground">
-                        {t('contracts:voidedBecauseValue', {
-                          v0: deposit.voidReason,
-                        })}
-                      </p>
-                    )}
-                  </div>
-                  <StatusBadge
-                    label={depositStatusLabel(deposit.status, t)}
-                    tone={depositStatusTone(deposit.status)}
-                  />
-                </li>
-              ))}
-            </ul>
-          </PageSection>
+        <Card className="min-w-0 space-y-form p-card">
+          <div className="flex items-center gap-2">
+            <h3 className="text-section-title">
+              {t('contracts:depositHistory')}
+            </h3>
+            <Badge variant="secondary">{contract.deposits.length}</Badge>
+          </div>
+          <DataTable
+            label={t('contracts:depositHistory')}
+            data={contract.deposits}
+            columns={columns}
+            getRowId={(deposit) => deposit.id}
+          />
         </Card>
       )}
     </div>

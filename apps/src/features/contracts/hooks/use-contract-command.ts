@@ -93,7 +93,7 @@ export const useContractCreateCommand = (propertyId: string) => {
   const feedback = useRefresh(propertyId, 'contracts:create');
 
   const running = useRef(false);
-  const pending = useRef<ContractCreate>();
+  const pending = useRef<{ input: ContractCreate; holderLives: boolean }>();
   const [phase, setPhase] = useState<Phase>('idle');
   const [error, setError] = useState<ApiError>();
   const [retryAt, setRetryAt] = useState(0);
@@ -116,6 +116,7 @@ export const useContractCreateCommand = (propertyId: string) => {
 
   const send = async (
     input: ContractCreate,
+    holderLives: boolean,
   ): Promise<ContractCreateOutcome | undefined> => {
     if (running.current) return;
     running.current = true;
@@ -126,10 +127,26 @@ export const useContractCreateCommand = (propertyId: string) => {
     try {
       await authorize('contract.manage');
       sent = true;
-      pending.current = input;
+      pending.current = { input, holderLives };
       const created = await contractsApi.create(propertyId, input);
 
       pending.current = undefined;
+      // The common case is one person renting alone. The Contract already exists, so a
+      // failure here only leaves the "at least one occupant" task open on the detail.
+      if (holderLives)
+        await contractsApi
+          .saveParticipants(propertyId, created.id, {
+            primaryContractHolderTenantId: input.primaryContractHolderTenantId,
+            coTenantIds: [],
+            occupants: [
+              {
+                tenantId: input.primaryContractHolderTenantId,
+                plannedStartDate: input.startDate,
+              },
+            ],
+            version: created.version,
+          })
+          .catch(() => undefined);
       setPhase('saved');
       await feedback.afterSave();
 
@@ -173,12 +190,14 @@ export const useContractCreateCommand = (propertyId: string) => {
     locked,
     blocked: locked || retrySeconds > 0,
     busy: phase === 'submitting' || phase === 'saved',
-    create: (input: ContractCreate) =>
-      locked || retrySeconds > 0 ? Promise.resolve(undefined) : send(input),
+    create: (input: ContractCreate, holderLives = false) =>
+      locked || retrySeconds > 0
+        ? Promise.resolve(undefined)
+        : send(input, holderLives),
     /** Repeats the request whose outcome is unknown, with the same body and key. */
     resend: () =>
       phase === 'uncertain' && pending.current
-        ? send(pending.current)
+        ? send(pending.current.input, pending.current.holderLives)
         : Promise.resolve(undefined),
   };
 };

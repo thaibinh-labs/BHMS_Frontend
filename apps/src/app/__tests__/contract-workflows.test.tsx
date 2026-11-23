@@ -197,7 +197,7 @@ describe('create draft', () => {
     );
 
     await user.type(screen.getByLabelText('Ngày bắt đầu'), '2026-12-01');
-    await user.click(screen.getByRole('button', { name: 'Tạo hợp đồng' }));
+    await user.click(screen.getByRole('button', { name: 'Tạo hợp đồng nháp' }));
 
     expect((await screen.findAllByText(/^HD-.+-0001$/)).length).toBeGreaterThan(
       0,
@@ -216,13 +216,99 @@ describe('create draft', () => {
       },
     });
     expect(mockContracts).toHaveLength(1);
+    // The holder is saved as the first occupant, so the overview is the next screen.
+    await vi.waitFor(() =>
+      expect(mockContracts[0].occupants).toEqual([
+        {
+          tenantId: '60000000-0000-4000-8000-000000000001',
+          plannedStartDate: '2026-12-01',
+        },
+      ]),
+    );
+  });
+
+  test('a holder who does not live there is not saved as an occupant', async () => {
+    mockRooms.push({
+      id: '50000000-0000-4000-8000-000000000001',
+      propertyId: P,
+      code: '101',
+      typeLabel: 'Standard',
+      area: null,
+      currentRentalAmount: '3500000',
+      capacity: 2,
+      buildingId: null,
+      floorId: null,
+      status: 'available',
+      version: 1,
+    });
+    const { user } = await mount(`/app/contracts/new?propertyId=${P}`);
+
+    await user.click(await screen.findByRole('combobox', { name: 'Phòng' }));
+    await user.click(await screen.findByRole('option', { name: /101/ }));
+    await user.click(
+      screen.getByRole('combobox', { name: 'Người đứng tên chính' }),
+    );
+    await user.click(
+      await screen.findByRole('option', { name: /Nguyễn Văn An/ }),
+    );
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Người này cũng ở tại phòng' }),
+    );
+    await user.type(screen.getByLabelText('Ngày bắt đầu'), '2026-12-01');
+    await user.click(screen.getByRole('button', { name: 'Tạo hợp đồng nháp' }));
+
+    await vi.waitFor(() => expect(mockContracts).toHaveLength(1));
+    expect(mockContracts[0].occupants ?? []).toEqual([]);
+  });
+
+  test('shows what is still needed to submit and fills the deposit from the rent', async () => {
+    const { user } = await mount(`/app/contracts/new?propertyId=${P}`);
+
+    const summary = within(
+      await screen.findByRole('region', { name: 'Tóm tắt' }),
+    );
+    expect(summary.getByText('Ngày chốt tiền')).toBeInTheDocument();
+    expect(summary.getByText('Tiền cọc thỏa thuận')).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Tiền thuê (VND)'), '3200000');
+    await user.click(
+      screen.getByRole('button', { name: '= 2 tháng tiền thuê' }),
+    );
+    expect(screen.getByLabelText('Tiền cọc thỏa thuận (VND)')).toHaveValue(
+      '6400000',
+    );
+    await user.click(screen.getByRole('button', { name: 'Không cọc' }));
+    expect(screen.getByLabelText('Tiền cọc thỏa thuận (VND)')).toHaveValue('0');
+    expect(summary.queryByText('Tiền cọc thỏa thuận')).not.toBeInTheDocument();
+  });
+
+  test('a Room with a Contract in force says the new one can only be signed later', async () => {
+    seed({
+      id: '70000000-0000-4000-8000-000000000002',
+      code: 'HD-TRO01-0002',
+      status: 'active',
+      startDate: '2026-01-01',
+      plannedEndDate: '2026-12-31',
+    });
+    const { user } = await mount(`/app/contracts/new?propertyId=${P}`);
+
+    await user.click(await screen.findByRole('combobox', { name: 'Phòng' }));
+    await user.click(await screen.findByRole('option', { name: /101/ }));
+
+    expect(
+      await screen.findByText(/Phòng đang có HD-TRO01-0002 hiệu lực/),
+    ).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Ngày bắt đầu'), '2026-12-01');
+    expect(
+      await screen.findByText(/Ngày bắt đầu không sau ngày kết thúc dự kiến/),
+    ).toBeInTheDocument();
   });
 });
 
 describe('participants', () => {
   const tab = `/app/contracts/70000000-0000-4000-8000-000000000001?propertyId=${P}&tab=nguoi-tham-gia`;
 
-  test('plans a member and an occupant, then saves them as one replace', async () => {
+  test('adds a person, sets the roles on the row and saves one replace', async () => {
     seed();
     const bodies: unknown[] = [];
     server.events.on('request:start', async ({ request }) => {
@@ -232,23 +318,24 @@ describe('participants', () => {
     const { user } = await mount(tab);
 
     expect(await screen.findByText('Nguyễn Văn An')).toBeInTheDocument();
-    expect(screen.getByText('Đứng tên chính')).toBeInTheDocument();
     expect(screen.getByText('0 / 2 người ở')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Lưu người tham gia' }),
     ).toBeDisabled();
 
-    await user.click(screen.getByRole('combobox', { name: 'Thêm người ở' }));
+    await user.click(screen.getByRole('combobox', { name: 'Thêm người' }));
     await user.click(
       await screen.findByRole('option', { name: /Trần Thị Đào/ }),
     );
+    // A new person lives in the Room and does not sign.
     expect(screen.getByText('1 / 2 người ở')).toBeInTheDocument();
+    expect(
+      screen.getByRole('checkbox', { name: 'Đồng thuê: Trần Thị Đào' }),
+    ).not.toBeChecked();
 
-    await user.click(screen.getByRole('combobox', { name: 'Thêm thành viên' }));
     await user.click(
-      await screen.findByRole('option', { name: /Trần Thị Đào/ }),
+      screen.getByRole('checkbox', { name: 'Đồng thuê: Trần Thị Đào' }),
     );
-
     await user.click(
       screen.getByRole('button', { name: 'Lưu người tham gia' }),
     );
@@ -271,19 +358,68 @@ describe('participants', () => {
     expect(mockContracts[0].version).toBe(2);
   });
 
+  test('a person who signs but does not live there is hinted, not blocked', async () => {
+    seed();
+    const { user } = await mount(tab);
+
+    await screen.findByText('Nguyễn Văn An');
+    expect(
+      screen.getByText(/Nguyễn Văn An có tên trong hợp đồng nhưng không ở/),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Ở tại phòng: Nguyễn Văn An' }),
+    );
+    expect(screen.getByText('1 / 2 người ở')).toBeInTheDocument();
+    expect(
+      screen.queryByText(/có tên trong hợp đồng nhưng không ở/),
+    ).not.toBeInTheDocument();
+  });
+
   test('moving the primary role leaves exactly one primary holder', async () => {
     seed({ coTenantIds: ['60000000-0000-4000-8000-000000000002'] });
     const { user } = await mount(tab);
 
     await screen.findByText('Trần Thị Đào');
     await user.click(
-      screen.getByRole('button', { name: 'Đặt làm người đứng tên chính' }),
+      screen.getByRole('radio', { name: 'Đứng tên chính: Trần Thị Đào' }),
     );
 
-    expect(screen.getAllByText('Đứng tên chính')).toHaveLength(1);
     expect(
-      screen.getByRole('button', { name: 'Đặt làm người đứng tên chính' }),
+      screen.getByRole('radio', { name: 'Đứng tên chính: Trần Thị Đào' }),
+    ).toBeChecked();
+    expect(
+      screen.getByRole('radio', { name: 'Đứng tên chính: Nguyễn Văn An' }),
+    ).not.toBeChecked();
+    // The previous holder stays on as a co-tenant.
+    expect(
+      screen.getByRole('checkbox', { name: 'Đồng thuê: Nguyễn Văn An' }),
+    ).toBeChecked();
+  });
+
+  test('a standing deposit locks the people and points to the deposit', async () => {
+    seed({
+      deposits: [
+        {
+          id: '80000000-0000-4000-8000-000000000001',
+          amount: 3000000,
+          collectedOn: '2026-11-20',
+          method: 'cash',
+          reference: null,
+          status: 'collected',
+          voidReason: null,
+          voidedAt: null,
+          recordedAt: '2026-11-20T03:00:00Z',
+        },
+      ],
+    });
+    await mount(tab);
+
+    expect(
+      await screen.findByRole('button', { name: 'Mở tab Tiền cọc' }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Lưu người tham gia' }),
+    ).not.toBeInTheDocument();
   });
 
   test('a Contract that is not a draft shows the participants read only', async () => {
@@ -437,6 +573,20 @@ describe('deposit', () => {
   });
 });
 
+describe('terms', () => {
+  const tab = `/app/contracts/70000000-0000-4000-8000-000000000001?propertyId=${P}&tab=dieu-khoan`;
+
+  test('a term the submit needs and that is empty says so', async () => {
+    seed({ billingDay: null, chargeStartBasis: null });
+    await mount(tab);
+
+    expect(
+      (await screen.findAllByText(/Chưa nhập · Cần trước khi gửi ký/)).length,
+    ).toBe(2);
+    expect(screen.getByText('Bằng 1 tháng tiền thuê')).toBeInTheDocument();
+  });
+});
+
 describe('deposit list', () => {
   test('lists deposits of the Property with their status and links to the Contract', async () => {
     seed({
@@ -542,7 +692,9 @@ describe('files', () => {
     await mount(tab);
 
     expect(await screen.findByText('5 / 5 tệp')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Thêm tệp' })).toBeDisabled();
+    expect(
+      screen.queryByRole('button', { name: 'Thêm tệp' }),
+    ).not.toBeInTheDocument();
     expect(screen.getAllByText(/Đã đủ 5 tệp/).length).toBeGreaterThan(0);
   });
 
