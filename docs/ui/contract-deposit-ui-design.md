@@ -1,12 +1,12 @@
 # Stage 4 UI design: Contract and Deposit
 
-| Metadata | Value |
-| --- | --- |
-| Type | design |
-| Status | draft |
-| Owner | Binh Vo |
-| Authority | [Page-pattern handbook](page-pattern-handbook.md), [DESIGN.md](../DESIGN.md), [Operational UI contracts](operational-ui-contracts.md); backend [Contract API contract](../../../BHMS_Backend/docs/integration/contracts/contract-contract.md) and [Tenant API contract](../../../BHMS_Backend/docs/integration/tenants/tenant-contract.md); MG-03, MG-02 and DEC-086 in BHMS_Specifications |
-| Last reviewed | 2026-11-22 (checked against the implemented backend contracts and the MG-03 specification; no code written, nothing verified in a browser) |
+| Metadata      | Value                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Type          | design                                                                                                                                                                                                                                                                                                                                                                                      |
+| Status        | draft                                                                                                                                                                                                                                                                                                                                                                                       |
+| Owner         | Binh Vo                                                                                                                                                                                                                                                                                                                                                                                     |
+| Authority     | [Page-pattern handbook](page-pattern-handbook.md), [DESIGN.md](../DESIGN.md), [Operational UI contracts](operational-ui-contracts.md); backend [Contract API contract](../../../BHMS_Backend/docs/integration/contracts/contract-contract.md) and [Tenant API contract](../../../BHMS_Backend/docs/integration/tenants/tenant-contract.md); MG-03, MG-02 and DEC-086 in BHMS_Specifications |
+| Last reviewed | 2026-11-23 (workflow revised after the first UI review: readiness model, tab order, create page, Tenant tabs; checked against the backend contracts and MG-03; nothing verified in a browser)                                                                                                                                                                                               |
 
 This document turns the Stage 4 business workflow and the backend contract into screens. It follows the
 [UI change template](ui-change-template.md) for each new surface. It does not create routes, strings or
@@ -23,23 +23,23 @@ checkout (Future P2), moving in only some Occupants, any refund or deduction of 
 
 ## 2. Workflows and the screens that carry them
 
-| # | Workflow | Who | Screen | Backend calls |
-| --- | --- | --- | --- | --- |
-| W1 | Start a draft | Owner, Manager | Create form | `POST /contracts` (Idempotency-Key) |
-| W2 | Edit terms of a draft | Owner, Manager | Detail, Terms section | `PUT /contracts/{id}` |
-| W3 | Plan members and Occupants | Owner, Manager | Detail, Participants section | `PUT .../participants` |
-| W4 | Record the deposit | Owner, Manager, Cashier | Detail, Deposit panel | `POST .../deposits` (Idempotency-Key) |
-| W5 | Void a wrong deposit | Owner, Manager, Cashier | Deposit panel, void dialog | `POST .../deposits/{id}/void` |
-| W6 | Submit for signature, or take it back | Owner, Manager | Detail header actions | `POST .../submit`, `.../revise` |
-| W7 | Sign and activate | Owner, Manager | Activation dialog | `POST .../activate` |
-| W8 | Confirm the move-in later | Owner, Manager | Move-in dialog | `POST .../move-in` |
-| W9 | Cancel before activation | Owner, Manager | Cancel dialog | `POST .../cancel` |
-| W10 | Close an active Contract | Owner, Manager | Closure dialog | `POST .../close` |
-| W11 | Keep scans of the paper | Owner, Manager (write), all readers (read) | Files panel | `POST/GET/DELETE .../attachments` |
-| W12 | Reconcile deposits | Cashier, Owner, Manager | Deposits tab of the module | `POST /deposits/search` |
-| W13 | Retire a Tenant | Owner, Manager | Tenant detail | `POST .../deactivate`, `.../reactivate` |
-| W14 | Read a Tenant's Contracts and stays | all with `tenant.read` and `contract.read` | Tenant detail sections | `GET .../contract-roles`, `.../occupancies` |
-| W15 | See who lives in a Room | all with `property.read`; the Contract history also needs `contract.read` | Room detail | Room read, `POST /contracts/search {roomId}` |
+| #   | Workflow                              | Who                                                                       | Screen                       | Backend calls                                |
+| --- | ------------------------------------- | ------------------------------------------------------------------------- | ---------------------------- | -------------------------------------------- |
+| W1  | Start a draft                         | Owner, Manager                                                            | Create form                  | `POST /contracts` (Idempotency-Key)          |
+| W2  | Edit terms of a draft                 | Owner, Manager                                                            | Detail, Terms section        | `PUT /contracts/{id}`                        |
+| W3  | Plan members and Occupants            | Owner, Manager                                                            | Detail, Participants section | `PUT .../participants`                       |
+| W4  | Record the deposit                    | Owner, Manager, Cashier                                                   | Detail, Deposit panel        | `POST .../deposits` (Idempotency-Key)        |
+| W5  | Void a wrong deposit                  | Owner, Manager, Cashier                                                   | Deposit panel, void dialog   | `POST .../deposits/{id}/void`                |
+| W6  | Submit for signature, or take it back | Owner, Manager                                                            | Detail header actions        | `POST .../submit`, `.../revise`              |
+| W7  | Sign and activate                     | Owner, Manager                                                            | Activation dialog            | `POST .../activate`                          |
+| W8  | Confirm the move-in later             | Owner, Manager                                                            | Move-in dialog               | `POST .../move-in`                           |
+| W9  | Cancel before activation              | Owner, Manager                                                            | Cancel dialog                | `POST .../cancel`                            |
+| W10 | Close an active Contract              | Owner, Manager                                                            | Closure dialog               | `POST .../close`                             |
+| W11 | Keep scans of the paper               | Owner, Manager (write), all readers (read)                                | Files panel                  | `POST/GET/DELETE .../attachments`            |
+| W12 | Reconcile deposits                    | Cashier, Owner, Manager                                                   | Deposits tab of the module   | `POST /deposits/search`                      |
+| W13 | Retire a Tenant                       | Owner, Manager                                                            | Tenant detail                | `POST .../deactivate`, `.../reactivate`      |
+| W14 | Read a Tenant's Contracts and stays   | all with `tenant.read` and `contract.read`                                | Tenant detail sections       | `GET .../contract-roles`, `.../occupancies`  |
+| W15 | See who lives in a Room               | all with `property.read`; the Contract history also needs `contract.read` | Room detail                  | Room read, `POST /contracts/search {roomId}` |
 
 The normal path is W1, W3, W4, W6, W7, then W8 if nobody arrived yet, then W10 at the end. W9 is the way
 out before W7. W5 is the way out of a mistaken W4.
@@ -52,14 +52,14 @@ out before W7. W5 is the way out of a mistaken W4.
   Property" state.
 - Destinations (new, to add to the [surface inventory](page-surface-inventory.md)):
 
-| ID | Path | Surface | Pattern / shell / width |
-| --- | --- | --- | --- |
-| SF-30 | `/app/contracts?propertyId=P` | Contract list (tab **Hợp đồng**) and deposit list (tab **Tiền cọc**) | list / app / fluid |
-| SF-31 | `/app/contracts/new?propertyId=P` | Create draft | form / app / narrow |
-| SF-32 | `/app/contracts/:contractId?propertyId=P&tab=` | Contract detail | detail / app / wide |
+| ID    | Path                                           | Surface                                                              | Pattern / shell / width |
+| ----- | ---------------------------------------------- | -------------------------------------------------------------------- | ----------------------- |
+| SF-30 | `/app/contracts?propertyId=P`                  | Contract list (tab **Hợp đồng**) and deposit list (tab **Tiền cọc**) | list / app / fluid      |
+| SF-31 | `/app/contracts/new?propertyId=P`              | Create draft                                                         | form / app / narrow     |
+| SF-32 | `/app/contracts/:contractId?propertyId=P&tab=` | Contract detail                                                      | detail / app / wide     |
 
-Tabs inside the detail are URL tabs: `tong-quan` (default), `dieu-khoan`, `nguoi-tham-gia`,
-`tien-coc`, `tep`. The tab is a view choice, not a permission.
+Tabs inside the detail are URL tabs in working order: `tong-quan` (default), `nguoi-tham-gia`,
+`dieu-khoan`, `tien-coc`, `tep`. The tab is a view choice, not a permission.
 
 ## 4. Contract list (SF-30, tab Hợp đồng)
 
@@ -78,108 +78,157 @@ clear-filters action; recoverable error with retry; forbidden by the route guard
 
 ## 5. Create draft (SF-31)
 
-A narrow form with one action bar (short form, inline actions).
+A wide page with two columns (`contentWidth="wide"`): six numbered cards on the left in business order,
+a sticky summary on the right. One action bar (**Tạo hợp đồng nháp**).
 
-| Field | Control | Rule shown to the user |
-| --- | --- | --- |
-| Phòng | Combobox of Rooms of the Property that are not inactive (the Room list filters one status at a time, so the picker filters `inactive` out on the client) | Hint: "Hợp đồng nháp không giữ phòng". A Room already held shows its status as a badge but stays selectable, because several drafts may name one Room |
-| Ngày bắt đầu | Date | Required; any date |
-| Ngày kết thúc dự kiến | Date | Optional; not before the start |
-| Người đứng tên chính | Tenant combobox that searches the Property's Tenants as the user types (`POST .../tenants/search`, page size at most 100; the list is never loaded whole) | Inactive Tenants are disabled with the reason. The search returns a phone but no email, so a missing phone is not treated as ineligible on the client: the backend answers `400` on `PrimaryContractHolderTenantId` when the Tenant has neither a phone nor an email. Footer link **Tenant chưa có trong danh sách?** (see 6.5) |
-| Tiền thuê (VND) | Money input | Prefilled from the Room price, editable; note "Giá được lưu riêng trong hợp đồng, đổi giá phòng sau này không ảnh hưởng" |
-| Ngày chốt, Cách tính tiền, Tiền cọc, Điều khoản, Ghi chú | Optional, collapsed under **Thêm điều khoản** | Required later at submit |
+| Card                          | Content                                                                                                                                                                                                                                                                                                                        | Rule shown to the user                                                                                                                                                                                                                                                                  |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Phòng                      | Room combobox, then a row of cards for the matching Rooms: code, status badge, capacity and price. A Room with a running Contract shows "HD-… hiệu lực đến dd/mm/yyyy"; one with other unfinished Contracts shows "Có n hợp đồng nháp khác" (from `POST /contracts/search {roomId}`). No Room is hidden except `inactive` (O5) | Hint: "Hợp đồng nháp không giữ phòng". Picking a Room with a running Contract shows an information banner ("vẫn tạo được hợp đồng cho khách tiếp theo; chỉ ký được sau khi hợp đồng đó kết thúc") and, when the start date is before that Contract's planned end, a warning on the date |
+| 2. Người đứng tên chính       | Tenant combobox that searches as the user types (`POST .../tenants/search`, page size at most 100). Inactive Tenants are disabled with the reason. Footer link **Tenant chưa có trong danh sách?**                                                                                                                             | Checkbox **Người này cũng ở tại phòng**, on by default. After the create succeeds the app saves the holder as the first Occupant with a second call; if that call fails the Contract stays created and the detail shows the open task                                                   |
+| 3. Thời hạn                   | Start date (required), planned end (optional)                                                                                                                                                                                                                                                                                  | Shows the length in months; "để trống nếu không thời hạn"                                                                                                                                                                                                                               |
+| 4. Tiền thuê và thanh toán    | Rent (prefilled from the Room price), billing day, charge-start basis as two option cards ("Từ ngày bắt đầu hợp đồng" / "Từ ngày dọn vào")                                                                                                                                                                                     | Billing day and basis are required at submit, not at create: they are shown here, marked "cần trước khi gửi ký", and left empty by default                                                                                                                                              |
+| 5. Tiền cọc thỏa thuận        | Money input with shortcuts "= 1 tháng", "= 2 tháng", "Không cọc"                                                                                                                                                                                                                                                               | "Đây là số tiền thỏa thuận. Thu tiền ở bước sau."                                                                                                                                                                                                                                       |
+| 6. Điều khoản khác và ghi chú | Collapsed, optional                                                                                                                                                                                                                                                                                                            |                                                                                                                                                                                                                                                                                         |
 
-**Submit.** One `Idempotency-Key` per form instance, reused on a retry. An unknown outcome (network cut
-after send) locks the form and offers "Kiểm tra lại", as TenantCreate does. On `201` go to the detail on
-the **Người tham gia** tab. Server field errors map to fields: `PrimaryContractHolderTenantId`,
-`RoomId`, `PlannedEndDate`, `BillingDay`, `ChargeStartBasis`, money fields. `409 lifecycle_conflict`
-(Room inactive) shows a banner on the Room field. `409 concurrency_conflict` on create means another
-create for this Property won the counter: show "Hệ thống đang bận, thử lại" and allow a retry that
-**reuses the same key**.
+The summary card lists Room, holder, length and rent, then **Còn thiếu để gửi ký** (empty required
+fields) and **Sau khi tạo** (add other Occupants, submit, collect the deposit, sign).
+
+**Submit.** One `Idempotency-Key` per form instance, reused on a retry. An unknown outcome locks the form
+and offers "Kiểm tra lại". On `201` go to the detail on the **Tổng quan** tab, where the task list shows
+the next step. Server field errors map to fields: `PrimaryContractHolderTenantId`, `RoomId`,
+`PlannedEndDate`, `BillingDay`, `ChargeStartBasis`, money fields. `409 lifecycle_conflict` (Room
+inactive) shows a banner on the Room field. `409 concurrency_conflict` shows "Hệ thống đang bận, thử lại"
+and allows a retry that **reuses the same key**.
 
 ## 6. Contract detail (SF-32)
 
-### 6.1 Header
+### 6.1 Page frame
 
-Code as the heading, a status chip, the Room, the holder (name and phone, or phone only), and the dates.
-Status chips use semantic tokens and always carry the label:
+From top to bottom: identity (code, status chip, Room, holder, dates), the page actions, the **stage
+bar**, the tabs, the tab panel. Status chips use semantic tokens and always carry the label:
 
-| Status | Label | Token |
-| --- | --- | --- |
-| `draft` | Nháp | neutral (`bg-muted`) |
-| `pending_signature` | Chờ ký | information |
-| `active` | Đang hiệu lực | success |
-| `ended` | Đã kết thúc | neutral, strong |
-| `cancelled` | Đã hủy | destructive surface |
+| Status              | Label         | Token                |
+| ------------------- | ------------- | -------------------- |
+| `draft`             | Nháp          | neutral (`bg-muted`) |
+| `pending_signature` | Chờ ký        | information          |
+| `active`            | Đang hiệu lực | success              |
+| `ended`             | Đã kết thúc   | neutral, strong      |
+| `cancelled`         | Đã hủy        | destructive surface  |
 
-The header also shows a one-line **Room status** while the Contract is active and the Room is
-`pending_move_in`: "Đang chờ dọn vào". A `draft` or `pending_signature` Contract shows "Hợp đồng chưa
-giữ phòng. Phòng có thể được hợp đồng khác kích hoạt trước" in the header, because activation can lose
-the Room.
+An active Contract whose Room is `pending_move_in` also shows a warning chip **Chờ dọn vào**. The old
+alert "Hợp đồng chưa giữ phòng" is gone: it is a normal state of every draft. The same fact is one line in
+the Room card, and becomes a blocking task only when the Room is actually not free.
 
-### 6.2 What each status allows
+### 6.2 Stages, tasks and tab numbers
 
-The detail never invents a rule: every row below is a backend answer shown early.
+Every Contract is in one of four stages. Each stage has tasks that must be done before the next stage;
+each task belongs to exactly one tab. One function builds the task list from the detail; the stage bar,
+the task card, the numbers on the tabs and the primary action all read it, so they cannot disagree.
 
-| Status | Edit terms | Edit participants | Deposit | Files | Header actions |
-| --- | --- | --- | --- | --- | --- |
-| `draft` | yes, except fields locked by a deposit | yes, unless a deposit stands | record, void | add, remove | **Gửi ký** (needs complete terms), **Hủy hợp đồng** |
-| `pending_signature` | no | no | record, void | add, remove | **Ký và kích hoạt**, **Quay lại bản nháp**, **Hủy hợp đồng** |
-| `active` | no | no | held, read-only | add, remove | **Xác nhận dọn vào** (if the stays are planned), **Kết thúc hợp đồng** |
-| `ended` | no | no | held, read-only | read-only | none |
-| `cancelled` | no | no | voided history | read-only | none |
+| Stage        | Status               | Tasks (tab)                                                                                                                                                                                                             | Primary action                                                         | Consequence                                                                    |
+| ------------ | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| 1. Soạn thảo | `draft`              | at least one Occupant (Người tham gia); Occupants within capacity (Người tham gia); every participant eligible (Người tham gia); billing day (Điều khoản); charge-start basis (Điều khoản); agreed deposit (Điều khoản) | **Chốt và gửi ký**, enabled only when every task of this stage is done | Room, people and terms are locked; **Mở lại để sửa** undoes it                 |
+| 2. Chờ ký    | `pending_signature`  | deposit collected when the agreed deposit is above zero (Tiền cọc); Room free (Tổng quan, Room card); no overlapping stay (Người tham gia)                                                                              | **Ký và kích hoạt**, enabled when no task is open                      | The Contract can no longer be cancelled, only closed; the deposit becomes held |
+| 3. Hiệu lực  | `active`             | confirm the move-in when the Room is `pending_move_in` (Tổng quan)                                                                                                                                                      | **Xác nhận dọn vào**                                                   | Occupants start on that day; the Room becomes occupied                         |
+| 4. Kết thúc  | `ended`, `cancelled` | none                                                                                                                                                                                                                    | none                                                                   | Read-only; the deposit stays held                                              |
 
-Action visibility = status and capability (`contract.manage`, `deposit.record`). The backend decides;
-a hidden action is a convenience, and every command still handles `403` and `409`.
+Task state: done (success), open (warning), blocked outside this Contract (destructive; for example the
+Room is held by another Contract, with a link to it), or later (muted: a task of the next stage, not
+counted). A tab shows the number of open tasks as a warning badge, a red badge when it holds a blocked
+task, and a grey badge for plain counts (for example files). A stage-2 task is not counted while the
+Contract is a draft, so the draft is never told to do what the next stage needs.
+
+**Where the list comes from.** For a draft the backend returns `activationBlockers` too (it did only for
+`pending_signature`), so deposit, Room, eligibility, capacity and stay overlap are known before the
+Contract is submitted. `missingTerms` gives the term tasks. The client maps codes to tasks; it never
+re-implements the rules. The submit button is disabled in the UI while a stage-1 task is open; the backend
+still accepts a submit with complete terms, so this is a guard in the interface, not a new server rule.
+
+**Deposit timing.** Collecting the deposit is allowed in both stages, because a customer often pays first,
+but the task sits in stage 2 so the draft is settled before it locks. The record dialog says what it will
+lock (6.6).
+
+**What each status allows** (a backend answer shown early; the backend decides):
+
+| Status              | Edit terms                             | Edit participants            | Deposit         | Files       | Actions                                                                  |
+| ------------------- | -------------------------------------- | ---------------------------- | --------------- | ----------- | ------------------------------------------------------------------------ |
+| `draft`             | yes, except fields locked by a deposit | yes, unless a deposit stands | record, void    | add, remove | primary **Chốt và gửi ký**; menu: **Hủy hợp đồng**                       |
+| `pending_signature` | no                                     | no                           | record, void    | add, remove | primary **Ký và kích hoạt**; menu: **Mở lại để sửa**, **Hủy hợp đồng**   |
+| `active`            | no                                     | no                           | held, read-only | add, remove | primary **Xác nhận dọn vào** (when planned); menu: **Kết thúc hợp đồng** |
+| `ended`             | no                                     | no                           | held, read-only | read-only   | none                                                                     |
+| `cancelled`         | no                                     | no                           | voided history  | read-only   | none                                                                     |
+
+A disabled primary action always carries its reason ("Còn 2 việc"). Visibility = status and capability
+(`contract.manage`, `deposit.record`). A Cashier sees only the tasks the Cashier can do (record the
+deposit) and no stage-change action; the participants tab is not offered.
 
 ### 6.3 Tổng quan tab
 
-Description lists of the read-first facts: dates, rent, agreed deposit, signed date and time once
-active, move-in date (`movedInOn`), the end date and closure reason once ended, the cancel reason once
-cancelled. A **Chờ ký** Contract shows the activation checklist (6.8) here.
+Answers "what is this Contract and how is it going". Order: the task card (stages 1 to 3), then three
+summary cards, then the milestone timeline.
 
-### 6.4 Điều khoản tab
+- **Task card (Việc cần làm):** the tasks of the current stage with their tab, a link to where each is
+  fixed, and the stage's primary action in the footer. When nothing is open: "Đã đủ điều kiện". For
+  `active`, `ended` and `cancelled` it is replaced by one information line: how long until the planned end,
+  or the end or cancel date and reason, and that the deposit stays held.
+- **Phòng:** code, status chip, building and floor, Occupants against capacity as a bar, and the line "Hợp
+  đồng chưa giữ phòng cho đến khi ký" while the Contract is not active. When other unfinished Contracts name
+  the same Room: "Phòng này còn n hợp đồng chưa hiệu lực khác" with links.
+- **Người tham gia:** the primary holder (name, phone), counts of co-tenants and Occupants, link to the tab.
+  Not rendered without `contract.manage`; the phone alone is shown.
+- **Tiền:** rent per month and billing day; the agreed deposit with its state chip (chưa thu, đã thu, đang
+  giữ, không có tiền cọc).
+- **Mốc thời gian:** built from fields the detail already carries: created, each deposit collected or voided,
+  signed, moved in, ended or cancelled, plus the start and planned end. Future milestones are muted.
 
-Terms as a read-only description list, with **Sửa điều khoản** opening an edit form while the Contract
-is a draft. The form is a full replace: it sends every field and the `version`. A field locked by a
-deposit (`RoomId`, `RentAmount`, `AgreedDepositAmount`) is rendered disabled with the text "Đã thu tiền
-cọc. Hủy khoản cọc để sửa" and a link to the deposit tab. `termsLocked` from the detail drives this.
-`missingTerms` renders as a checklist above the **Gửi ký** action: "Còn thiếu: ngày chốt, cách tính
-tiền, tiền cọc thỏa thuận". Zero is a valid deposit, so an empty and a zero field look different.
+### 6.4 Người tham gia tab
 
-### 6.5 Người tham gia tab
+Answers "who is responsible, who lives in the Room". One table of people, each person once, with two
+columns: **Vai trò hợp đồng** (primary holder, co-tenant, or "Chỉ ở, không ký") and **Ở tại phòng** (a
+check and the start date). It maps to the API's `members` and `occupants`; the save is still one full
+replace with the `version`. The header shows Occupants against capacity as a bar and **+ Thêm người**. A
+person who is a co-tenant but not an Occupant gets a soft hint, not an error.
 
-Two lists on one screen, because a member is not necessarily an Occupant:
+An error shows on the row of the person it concerns: an inactive or unlinked person has a red border and
+the reason; a person already in another Contract shows "Đang ở trong HD-…" with a link (the code is absent
+when the other Contract is in another Property). The API does not say which person for eligibility errors,
+so the editor re-validates against its own Tenant list and marks the rows.
 
-- **Thành viên hợp đồng:** the primary holder (one, with a "Đứng tên chính" indicator; the control to
-  change it moves the indicator rather than adding a second) and co-tenants.
-- **Người ở dự kiến:** the planned Occupants, each with an optional start date (default: the Contract
-  start). A counter shows `occupantCount / roomCapacity` and turns to an error state beyond it.
+| API answer                                                                           | UI                                                                                                          |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `400` on `PrimaryContractHolderTenantId`, `CoTenantIds` or `Occupants` (eligibility) | Marks the rows and shows "Mỗi người tham gia phải là Tenant đang hoạt động và đã liên kết với Property này" |
+| `400` on `Occupants` (capacity)                                                      | Capacity bar error; the save is blocked client-side first                                                   |
+| `409 lifecycle_conflict` with a Contract code                                        | Row message with a link to that Contract                                                                    |
+| `400` on `Participants`                                                              | Locked by a deposit; link to the deposit tab                                                                |
+| `409 concurrency_conflict`                                                           | Reload prompt that keeps the draft                                                                          |
 
-A person can be added from the Property's Tenants (a combobox that searches as the user types, with
-inactive Tenants disabled) and appears once per list.
+A person can be added from the Property's Tenants (combobox that searches as the user types, inactive
+disabled). Footer **Tạo Tenant mới** (needs `tenant.manage`; opens the create form, returns with the draft
+kept) and, for a Tenant only at another Property, the text "Chỉ Owner liên kết được Tenant vào Property
+này". Leaving with unsaved changes asks for confirmation.
 
-**A person who is not in the list.** The editor cannot create or link a Tenant. The combobox footer
-offers **Tạo Tenant mới** (needs `tenant.manage`; opens the Tenant create form of this Property, then
-returns here with the draft kept) and, for a Tenant that exists only at another Property, the text "Chỉ
-Owner liên kết được Tenant vào Property này" (only the Owner links; the footer has no link action for
-other roles).
+When the Contract is locked (a deposit stands, or stage 2 and later) the table is read-only with one line
+"Khóa vì đã thu cọc" or "Khóa vì đã gửi ký" and a link. After activation the second column shows the stay
+status (Dự kiến, Đang ở, Đã rời) with dates. A cancelled or ended Contract still shows the names, without a
+link into the Tenant profile.
 
-The editor is a draft that saves as one full replace with the `version`; leaving with unsaved changes
-asks for confirmation. Errors map as follows:
+### 6.5 Điều khoản tab
 
-| API answer | UI |
-| --- | --- |
-| `400` on `PrimaryContractHolderTenantId`, `CoTenantIds` or `Occupants` (eligibility) | Marks the list and shows "Mỗi người tham gia phải là Tenant đang hoạt động và đã liên kết với Property này"; the answer does not say which person, so the editor re-validates against its own Tenant list and highlights inactive or unlinked rows |
-| `400` on `Occupants` (capacity) | Counter error, save blocked client-side first |
-| `409 lifecycle_conflict` with a Contract code | "Người này đang ở trong HD-…" with a link to that Contract; the code is absent when the other Contract is in another Property, so the message stands alone |
-| `400` on `Participants` | Locked by a deposit; link to the deposit tab |
-| `409 concurrency_conflict` | Reload prompt that keeps the draft |
+Answers "what money was agreed". Read view: a card **Tiền thuê và thanh toán** (rent, the Room's list price
+beside it, cycle, billing day, charge-start basis with one sentence of explanation), a card **Thời hạn**
+with the agreed deposit and its state chip, then **Điều khoản khác** and **Ghi chú nội bộ**. A missing
+required term reads "Chưa nhập · cần trước khi gửi ký" in the warning colour; zero deposit reads "Không
+có tiền cọc". A locked field shows "Khóa vì đã thu cọc" next to its value with the way to unlock (void the
+deposit).
 
-After activation or cancellation the tab is read-only. **A cancelled or ended Contract still shows the
-participants' names**, without a link into the Tenant profile, because the link may have ended.
+**Sửa điều khoản** edits in place: the same cards, values become inputs, a sticky Save and Cancel bar. It is
+a full replace that sends every field and the `version`.
 
 ### 6.6 Tiền cọc tab
+
+The tab opens with one state card that follows the deposit's life: **chưa thu** (warning, with **Ghi nhận
+tiền cọc**), **đã thu** (information, with the lock line and **Hủy khoản cọc**), **đang giữ** (success) or
+**không có tiền cọc** (neutral). Below it the history table with voided records.
 
 States: **chưa thu** (agreed deposit above zero, none recorded), **không có tiền cọc** (agreed zero),
 **đã thu** (collected), **đang giữ** (held), and a history list that includes voided records with their
@@ -187,12 +236,12 @@ reason, date and amount.
 
 **Ghi nhận tiền cọc** (Cashier included) opens a dialog:
 
-| Field | Behaviour |
-| --- | --- |
-| Số tiền | Prefilled with the agreed deposit and read-only, because the API requires the exact amount; the dialog says so |
-| Ngày thu | Date, default today, not after today |
-| Hình thức | Tiền mặt / Chuyển khoản |
-| Mã giao dịch | Required for a bank transfer; optional receipt number for cash |
+| Field        | Behaviour                                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------------- |
+| Số tiền      | Prefilled with the agreed deposit and read-only, because the API requires the exact amount; the dialog says so |
+| Ngày thu     | Date, default today, not after today                                                                           |
+| Hình thức    | Tiền mặt / Chuyển khoản                                                                                        |
+| Mã giao dịch | Required for a bank transfer; optional receipt number for cash                                                 |
 
 Idempotency-Key per dialog instance. `409 duplicate_resource` means a deposit already stands (refresh
 the panel). `409 lifecycle_conflict` means the Contract moved on or no deposit is agreed.
@@ -205,8 +254,9 @@ trừ" explains why.
 
 ### 6.7 Tệp tab
 
-Up to five files of 10 MB, image or PDF. The panel shows `n/5`, an add control (drag and drop or
-choose), and a list of type, size and upload time (the API keeps no file name, so rows read
+Up to five files of 10 MB, image or PDF. The panel shows `n/5` with a bar, and a grid of thumbnails
+(images preview, PDF and others show a file icon) next to an add tile (drag and drop or choose) that
+disappears at five files. Each tile shows type, size and upload time (the API keeps no file name, so rows read
 "Tệp 1 (PDF, 2,4 MB)"). The client checks size and type before upload and still handles `400`, and
 `409` for the sixth file. Download is an authenticated request saved as a file, never a public URL;
 images preview inline, PDF and HEIC or TIFF download only (see open question O3). Remove asks for
@@ -215,32 +265,38 @@ downloads, without add or remove.
 
 ### 6.8 Activation (Ký và kích hoạt)
 
-The pending detail shows a checklist from `activationBlockers`, one row per code, each with a link to
+The task card (6.2, 6.3) is the checklist; each code of `activationBlockers` is one task with a link to
 where it is fixed. The same codes are the answer if the action is tried anyway.
 
-| Code | Text | Fix |
-| --- | --- | --- |
-| `deposit_required` | Chưa thu đủ tiền cọc thỏa thuận | Tiền cọc tab |
-| `no_occupants` | Chưa có người ở dự kiến | Người tham gia tab (after **Quay lại bản nháp**) |
-| `participant_not_eligible` | Có người không còn hợp lệ | Người tham gia tab |
-| `capacity_exceeded` | Số người ở vượt sức chứa phòng | Người tham gia tab |
-| `stay_overlap` | Có người đang ở nơi khác trong cùng thời gian | Người tham gia tab |
-| `room_not_available` | Phòng đã có hợp đồng khác giữ hoặc đã ngừng hoạt động | none; offer **Hủy hợp đồng** |
+| Code                       | Text                                                                                                                                                              | Fix                                                                                   |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `deposit_required`         | Chưa thu đủ tiền cọc thỏa thuận                                                                                                                                   | Tiền cọc tab                                                                          |
+| `no_occupants`             | Chưa có người ở dự kiến                                                                                                                                           | Người tham gia tab (after **Quay lại bản nháp**)                                      |
+| `participant_not_eligible` | Có người không còn hợp lệ                                                                                                                                         | Người tham gia tab                                                                    |
+| `capacity_exceeded`        | Số người ở vượt sức chứa phòng                                                                                                                                    | Người tham gia tab                                                                    |
+| `stay_overlap`             | Có người đang ở nơi khác trong cùng thời gian                                                                                                                     | Người tham gia tab                                                                    |
+| `room_not_available`       | Phòng chưa trống: the task names the Contract holding it, e.g. "HD-… đang hiệu lực đến dd/mm/yyyy", with a link; for an inactive Room, "Phòng đã ngừng hoạt động" | Link to the holding Contract; **Hủy hợp đồng** stays in the menu, it is not suggested |
 
-Fixing a participant problem needs the draft state, so those rows offer **Quay lại bản nháp** first.
+Fixing a participant problem needs the draft state, so those rows offer **Mở lại để sửa** first.
 **Ký và kích hoạt** is enabled only when the list is empty, but it is never the only guard.
+
+Every step dialog (submit, record deposit, activate, move in, cancel, close) ends with the same panel
+**Sau khi xác nhận**: each change as before → after (status, deposit, Room, Occupants) so the consequence
+is known before the click. Recording a deposit in the draft stage adds a warning line that rent, deposit,
+Room and participants lock until the deposit is voided. The submit button opens a short confirmation:
+Room, participants and terms lock for printing; **Mở lại để sửa** reverses it.
 
 The dialog collects the **Ngày ký** (default today; not after today, not before the start date) and a
 choice **Người ở đã dọn vào chưa?**: **Chưa** (Room becomes "đang chờ dọn vào") or **Rồi** with a
 **Ngày dọn vào** (default today; same bounds). A summary lists the effects before confirming: Contract
 active, deposit held, Room status, and that everyone moves in together. Results:
 
-| Answer | UI |
-| --- | --- |
-| `200` | Close the dialog, refresh the detail, the Room, the deposit list and the Tenant sections, announce the new Room status |
-| `409 lifecycle_conflict` | "Phòng vừa được hợp đồng khác giữ" (or the specific blocker), refresh the detail |
-| `409 concurrency_conflict` | Two activations raced or the Contract changed: reload, then let the user retry |
-| `400` on `SignedOn` or `MoveInDate` | Field errors |
+| Answer                              | UI                                                                                                                     |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `200`                               | Close the dialog, refresh the detail, the Room, the deposit list and the Tenant sections, announce the new Room status |
+| `409 lifecycle_conflict`            | "Phòng vừa được hợp đồng khác giữ" (or the specific blocker), refresh the detail                                       |
+| `409 concurrency_conflict`          | Two activations raced or the Contract changed: reload, then let the user retry                                         |
+| `400` on `SignedOn` or `MoveInDate` | Field errors                                                                                                           |
 
 ### 6.9 Xác nhận dọn vào
 
@@ -275,14 +331,17 @@ by default when the user has `deposit.record` and not `contract.manage`.
 
 ## 8. Tenant and Room
 
-**Tenant detail (SF-29).** Two new sections load independently of the profile: **Vai trò hợp đồng**
-(from `contract-roles`) and **Lịch sử ở** (from `occupancies`). A failure in one shows its own retry and
-never blanks the profile. Both need `tenant.read` and `contract.read`; without the second capability
-the sections are not rendered. Codes link to the Contract.
+**Tenant detail (SF-29).** Tabs on the URL (`?tab=`): **Hồ sơ** (contact, emergency contact, personal
+details, identity document, files, note), **Hợp đồng** (from `contract-roles`) and **Lịch sử ở** (from
+`occupancies`). Each of the two new tabs loads on its own, shows a grey count and its own retry, and never
+blanks the profile. Both need `tenant.read` and `contract.read`; without the second capability the tabs
+are not rendered. The header gains one line: "Đang ở P203 theo HD-…" when a stay is active. In the
+Contract tab each Contract is a card (code, status, Room, dates, role); in the stays tab a timeline (Room,
+status Dự kiến, Đang ở, Đã rời or Đã hủy, dates, Contract). Codes link to the Contract.
 
 **Status actions.** **Ngừng hoạt động** and **Kích hoạt lại** (needs `tenant.manage`; only the Owner on a
 shared Tenant) open a reason dialog. `409 lifecycle_conflict` on deactivate reads "Tenant đang là thành
-viên của hợp đồng đang hiệu lực hoặc đang ở trong một phòng" with a link to the Tenant's roles section.
+viên của hợp đồng đang hiệu lực hoặc đang ở trong một phòng" with a button that opens the Hợp đồng tab.
 A repeat is a success that changes nothing. An inactive Tenant shows a status chip and is not offered
 in participant pickers.
 
@@ -293,18 +352,19 @@ chính của hợp đồng cần có số điện thoại hoặc email".
 (`409 lifecycle_conflict`) explains that the Tenant is still in a Contract at this Property.
 
 **Room detail.** `currentOccupantCount` is always a number now; remove the "chưa có dữ liệu" fallback.
-Add a **Hợp đồng** section with the Contract history of the Room (`POST /contracts/search {roomId}`),
-newest first. The search needs `contract.read`, so the section is not rendered without it, as on the
+Add a **Hợp đồng** section with the Contract history of the Room (`POST /contracts/search {roomId}`) in
+three groups: **Đang hiệu lực**, **Sắp tới** (draft and pending signature, which do not hold the Room) and
+**Đã kết thúc hoặc hủy**, newest first. The search needs `contract.read`, so the section is not rendered without it, as on the
 Tenant detail. Room status labels gain the two orchestrated states already in the API.
 
 ## 9. Permissions
 
-| Capability | Owner | Manager | Cashier |
-| --- | --- | --- | --- |
-| `contract.read` (list, detail, deposits, files, blockers) | yes | yes | yes |
-| `contract.manage` (create, edit, participants, submit, revise, activate, move-in, cancel, close, files write, holder-name filter, `members` and `occupants`) | yes | yes | no |
-| `deposit.record` (record, void) | yes | yes | yes |
-| `tenant.manage` (deactivate, reactivate) | yes | yes | no |
+| Capability                                                                                                                                                   | Owner | Manager | Cashier |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- | ------- | ------- |
+| `contract.read` (list, detail, deposits, files, blockers)                                                                                                    | yes   | yes     | yes     |
+| `contract.manage` (create, edit, participants, submit, revise, activate, move-in, cancel, close, files write, holder-name filter, `members` and `occupants`) | yes   | yes     | no      |
+| `deposit.record` (record, void)                                                                                                                              | yes   | yes     | yes     |
+| `tenant.manage` (deactivate, reactivate)                                                                                                                     | yes   | yes     | no      |
 
 A Cashier sees the terms, the deposit, the files list and the primary holder's phone, and no participant
 names. `members` and `occupants` are absent from the response, so the participants tab is not offered.
@@ -314,15 +374,15 @@ UI checks are for experience only; each command re-checks authority before the w
 
 Branch on `ApiError` codes, never on message text.
 
-| Code | Where it appears | Handling |
-| --- | --- | --- |
-| `validation_failed` | any form | Map `errors` keys to fields; unknown keys become a form-level message |
-| `forbidden` | any command | Disable the action, explain the missing capability, refresh the session capabilities |
-| `resource_not_found` | detail and sub-resources | Contract not found page; for a file or deposit, refresh the panel |
-| `concurrency_conflict` | any versioned command | "Dữ liệu vừa thay đổi" with **Tải lại**; keep the user's draft when it is a form |
-| `lifecycle_conflict` | commands | Show the specific message from the response; refresh the detail so statuses and actions update |
-| `duplicate_resource` | record deposit | A deposit already stands: refresh the panel |
-| Network failure after send on a create | create, record deposit | Unknown outcome: lock, then replay with the **same key** |
+| Code                                   | Where it appears         | Handling                                                                                       |
+| -------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------- |
+| `validation_failed`                    | any form                 | Map `errors` keys to fields; unknown keys become a form-level message                          |
+| `forbidden`                            | any command              | Disable the action, explain the missing capability, refresh the session capabilities           |
+| `resource_not_found`                   | detail and sub-resources | Contract not found page; for a file or deposit, refresh the panel                              |
+| `concurrency_conflict`                 | any versioned command    | "Dữ liệu vừa thay đổi" with **Tải lại**; keep the user's draft when it is a form               |
+| `lifecycle_conflict`                   | commands                 | Show the specific message from the response; refresh the detail so statuses and actions update |
+| `duplicate_resource`                   | record deposit           | A deposit already stands: refresh the panel                                                    |
+| Network failure after send on a create | create, record deposit   | Unknown outcome: lock, then replay with the **same key**                                       |
 
 Every command that changes status refreshes the Contract detail and the affected neighbours (section 11).
 No optimistic update of money or status: the screen waits for the response.
@@ -339,14 +399,14 @@ refresh by `queryDescriptor`, never by tuple offset.
 
 **Invalidation after a command:**
 
-| Command | Refresh |
-| --- | --- |
-| create, update, participants, submit, revise, files | contract detail and list |
-| record or void deposit | contract detail, deposit list |
-| activate, move-in | contract detail and list, deposit list, Room detail and list, Tenant roles and stays |
-| cancel | contract detail and list, Tenant roles and stays |
-| close | contract detail and list, deposit list, Room detail and list, Tenant roles and stays |
-| deactivate, reactivate | Tenant detail and list |
+| Command                                             | Refresh                                                                              |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| create, update, participants, submit, revise, files | contract detail and list                                                             |
+| record or void deposit                              | contract detail, deposit list                                                        |
+| activate, move-in                                   | contract detail and list, deposit list, Room detail and list, Tenant roles and stays |
+| cancel                                              | contract detail and list, Tenant roles and stays                                     |
+| close                                               | contract detail and list, deposit list, Room detail and list, Tenant roles and stays |
+| deactivate, reactivate                              | Tenant detail and list                                                               |
 
 **Schemas.** Zod, strict. `members` and `occupants` are optional keys on the detail (absent for a
 Cashier), distinct from `null` values elsewhere. Money is a whole number of VND that can exceed safe
@@ -397,22 +457,32 @@ canonical API strings to keys, never shown raw.
 
 They mirror the backend slices so each can be reviewed and run on its own:
 
-| Slice | Scope | Needs backend slice |
-| --- | --- | --- |
-| FA | Module becomes available; list; create; detail summary and terms; submit and revise | A |
-| FB | Participants tab | B |
-| FC | Deposit tab, deposit list, locks | C |
-| FD | Files tab (raw-bytes upload) | D |
-| FE | Activation checklist, activation and move-in dialogs | E |
-| FF | Cancel and closure dialogs | F |
-| FG | Tenant roles, stays and status actions; Room count and history | G |
+| Slice | Scope                                                                               | Needs backend slice |
+| ----- | ----------------------------------------------------------------------------------- | ------------------- |
+| FA    | Module becomes available; list; create; detail summary and terms; submit and revise | A                   |
+| FB    | Participants tab                                                                    | B                   |
+| FC    | Deposit tab, deposit list, locks                                                    | C                   |
+| FD    | Files tab (raw-bytes upload)                                                        | D                   |
+| FE    | Activation checklist, activation and move-in dialogs                                | E                   |
+| FF    | Cancel and closure dialogs                                                          | F                   |
+| FG    | Tenant roles, stays and status actions; Room count and history                      | G                   |
+
+The 2026-11-23 UI revision is delivered on top of these slices, in this order, each as its own commit:
+
+| Step | Scope                                                                                                        |
+| ---- | ------------------------------------------------------------------------------------------------------------ |
+| R1   | Task model, stage bar, tab numbers, task card, primary action by stage (backend returns blockers for drafts) |
+| R2   | Tổng quan, Người tham gia, Điều khoản, Tiền cọc and Tệp tabs                                                 |
+| R3   | Create page and Room picker with the Contracts of each Room                                                  |
+| R4   | Tenant tabs and grouped Room history                                                                         |
+| R5   | "Sau khi xác nhận" panel in the step dialogs                                                                 |
 
 ## 16. Open questions
 
-| # | Question | Default if unanswered |
-| --- | --- | --- |
-| O1 | Should the deposit list be a tab of the Contract page or its own sidebar entry? | A tab, because the catalog has one `contract-deposit` module |
-| O2 | Should a Cashier land on the Deposits tab by default? | Yes, when the user has `deposit.record` and not `contract.manage` |
-| O3 | HEIC and TIFF cannot be previewed in a browser: download only, or convert on upload? | Download only, as in the Tenant files decision still open |
-| O4 | Should the holder-name filter be remembered between visits? | No: it is personal data, so it stays in memory only |
-| O5 | Should the Room picker on create hide Rooms that already have a running Contract? | No: a draft may name any Room that is not inactive; show the status as a badge |
+| #   | Question                                                                             | Default if unanswered                                                          |
+| --- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| O1  | Should the deposit list be a tab of the Contract page or its own sidebar entry?      | A tab, because the catalog has one `contract-deposit` module                   |
+| O2  | Should a Cashier land on the Deposits tab by default?                                | Yes, when the user has `deposit.record` and not `contract.manage`              |
+| O3  | HEIC and TIFF cannot be previewed in a browser: download only, or convert on upload? | Download only, as in the Tenant files decision still open                      |
+| O4  | Should the holder-name filter be remembered between visits?                          | No: it is personal data, so it stays in memory only                            |
+| O5  | Should the Room picker on create hide Rooms that already have a running Contract?    | No: a draft may name any Room that is not inactive; show the status as a badge |
