@@ -45,11 +45,7 @@ import { CancelDialog, CloseDialog } from './contract-ending';
 import { ContractFiles } from './contract-files';
 import { ContractOverview } from './contract-overview';
 import { ContractParticipants } from './contract-participants';
-import {
-  ContractStageBar,
-  ContractTaskCard,
-  tabLabel,
-} from './contract-progress';
+import { ContractTaskCard, tabLabel } from './contract-progress';
 import { ContractTermsView } from './contract-terms';
 import { ContractTermsEdit } from './contract-terms-edit';
 
@@ -103,12 +99,6 @@ export const ContractDetail = ({
       dateStyle: 'medium',
       timeZone: 'UTC',
     });
-  const instant = (value: string) =>
-    formatDateTime(value, language, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-      timeZone: 'Asia/Ho_Chi_Minh',
-    });
 
   const holder = (value: Contract) => {
     const primary = value.members?.find((member) => member.isPrimary);
@@ -146,22 +136,6 @@ export const ContractDetail = ({
 
     return null;
   };
-
-  // A Contract with no task left says where it stands and why, instead of a list.
-  const stageNote =
-    contract?.status === 'active'
-      ? t('contracts:infoInForce', {
-          v0: date(
-            contract.movedInOn ?? contract.signedOn ?? contract.startDate,
-          ),
-        })
-      : contract?.status === 'ended' && contract.actualEndDate
-        ? t('contracts:infoEnded', { v0: date(contract.actualEndDate) })
-        : contract?.status === 'cancelled' && contract.cancelledAt
-          ? t('contracts:infoCancelled', { v0: instant(contract.cancelledAt) })
-          : null;
-  const reason = contract?.closureReason ?? contract?.cancelReason;
-  const reasonNote = reason ? t('contracts:infoReason', { v0: reason }) : null;
 
   return (
     <PageShell
@@ -338,9 +312,6 @@ export const ContractDetail = ({
               .join(' · ')}
           />
 
-          {readiness && (
-            <ContractStageBar contract={contract} readiness={readiness} />
-          )}
           {writeError && (
             <Alert
               variant={
@@ -408,16 +379,7 @@ export const ContractDetail = ({
                       ) : undefined
                     }
                   />
-                ) : (
-                  stageNote && (
-                    <Alert variant="default">
-                      <AlertDescription>
-                        <p>{stageNote}</p>
-                        {reasonNote && <p>{reasonNote}</p>}
-                      </AlertDescription>
-                    </Alert>
-                  )
-                ))}
+                ) : null)}
               <ContractOverview
                 propertyId={propertyId}
                 contract={contract}

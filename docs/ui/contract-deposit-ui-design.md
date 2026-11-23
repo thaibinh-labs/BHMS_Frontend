@@ -106,8 +106,7 @@ and allows a retry that **reuses the same key**.
 
 ### 6.1 Page frame
 
-From top to bottom: identity (code, status chip, Room, holder, dates), the page actions, the **stage
-bar**, the tabs, the tab panel. Status chips use semantic tokens and always carry the label:
+From top to bottom: identity (code, status chip, Room, holder, dates), the page actions, the tabs, the tab panel. There is no stage bar: the status chip, the task card and the milestones already say where the Contract is. Status chips use semantic tokens and always carry the label:
 
 | Status              | Label         | Token                |
 | ------------------- | ------------- | -------------------- |
