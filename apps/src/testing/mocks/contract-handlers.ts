@@ -48,6 +48,8 @@ type StoredContract = ContractCreate & {
   occupantsActive?: boolean;
   occupantStatus?: 'planned' | 'active' | 'ended' | 'cancelled';
   cancelReason?: string | null;
+  cancelledAt?: string | null;
+  closedAt?: string | null;
   closureReason?: string | null;
   actualEndDate?: string | null;
 };
@@ -235,9 +237,10 @@ export const createContractHandlers = (
     contract.status === 'pending_signature' ||
     contract.status === 'active';
 
-  /** In the order the server lists them; empty for any status but pending signature. */
+  /** In the order the server lists them; empty once the Contract is no longer waiting to be signed. */
   const blockersOf = (contract: StoredContract) => {
-    if (contract.status !== 'pending_signature') return [];
+    if (contract.status !== 'draft' && contract.status !== 'pending_signature')
+      return [];
     const room = mockRooms.find(
       (candidate) => candidate.id === contract.roomId,
     );
@@ -313,9 +316,9 @@ export const createContractHandlers = (
       movedInOn: contract.movedInOn ?? null,
       actualEndDate: contract.actualEndDate ?? null,
       closureReason: contract.closureReason ?? null,
-      closedAt: null,
+      closedAt: contract.closedAt ?? null,
       cancelReason: contract.cancelReason ?? null,
-      cancelledAt: null,
+      cancelledAt: contract.cancelledAt ?? null,
       activationBlockers: blockersOf(contract),
       terms: {
         rentAmount: contract.rentAmount,
@@ -891,6 +894,7 @@ export const createContractHandlers = (
           if (standing(contract)) return fail(409, 'lifecycle_conflict');
           contract.status = 'cancelled';
           contract.cancelReason = input.reason;
+          contract.cancelledAt = new Date().toISOString();
           contract.occupantStatus = 'cancelled';
           contract.version += 1;
 
@@ -933,6 +937,7 @@ export const createContractHandlers = (
           contract.status = 'ended';
           contract.actualEndDate = input.actualEndDate;
           contract.closureReason = input.reason;
+          contract.closedAt = new Date().toISOString();
           contract.occupantStatus = movedIn ? 'ended' : 'cancelled';
           contract.version += 1;
 

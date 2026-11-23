@@ -125,17 +125,17 @@ Every Contract is in one of four stages. Each stage has tasks that must be done 
 each task belongs to exactly one tab. One function builds the task list from the detail; the stage bar,
 the task card, the numbers on the tabs and the primary action all read it, so they cannot disagree.
 
-| Stage        | Status               | Tasks (tab)                                                                                                                                                                                                             | Primary action                                                         | Consequence                                                                    |
-| ------------ | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| 1. Soạn thảo | `draft`              | at least one Occupant (Người tham gia); Occupants within capacity (Người tham gia); every participant eligible (Người tham gia); billing day (Điều khoản); charge-start basis (Điều khoản); agreed deposit (Điều khoản) | **Chốt và gửi ký**, enabled only when every task of this stage is done | Room, people and terms are locked; **Mở lại để sửa** undoes it                 |
-| 2. Chờ ký    | `pending_signature`  | deposit collected when the agreed deposit is above zero (Tiền cọc); Room free (Tổng quan, Room card); no overlapping stay (Người tham gia)                                                                              | **Ký và kích hoạt**, enabled when no task is open                      | The Contract can no longer be cancelled, only closed; the deposit becomes held |
-| 3. Hiệu lực  | `active`             | confirm the move-in when the Room is `pending_move_in` (Tổng quan)                                                                                                                                                      | **Xác nhận dọn vào**                                                   | Occupants start on that day; the Room becomes occupied                         |
-| 4. Kết thúc  | `ended`, `cancelled` | none                                                                                                                                                                                                                    | none                                                                   | Read-only; the deposit stays held                                              |
+| Stage          | Status               | Tasks (tab)                                                                                                                                                                                                                                                           | Primary action                                                         | Consequence                                                                    |
+| -------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| 1. Soạn thảo   | `draft`              | at least one Occupant (Người tham gia); Occupants within capacity (Người tham gia); every participant eligible (Người tham gia); no stay overlapping another (Người tham gia); billing day (Điều khoản); charge-start basis (Điều khoản); agreed deposit (Điều khoản) | **Chốt và gửi ký**, enabled only when every task of this stage is done | Room, people and terms are locked; **Mở lại để sửa** undoes it                 |
+| 2. Ký hợp đồng | `pending_signature`  | deposit collected when the agreed deposit is above zero (Tiền cọc); Room free (Tổng quan, Room card)                                                                                                                                                                  | **Ký và kích hoạt**, enabled when no task is open                      | The Contract can no longer be cancelled, only closed; the deposit becomes held |
+| 3. Hiệu lực    | `active`             | confirm the move-in when the Room is `pending_move_in` (Tổng quan)                                                                                                                                                                                                    | **Xác nhận dọn vào**                                                   | Occupants start on that day; the Room becomes occupied                         |
+| 4. Kết thúc    | `ended`, `cancelled` | none                                                                                                                                                                                                                                                                  | none                                                                   | Read-only; the deposit stays held                                              |
 
 Task state: done (success), open (warning), blocked outside this Contract (destructive; for example the
 Room is held by another Contract, with a link to it), or later (muted: a task of the next stage, not
-counted). A tab shows the number of open tasks as a warning badge, a red badge when it holds a blocked
-task, and a grey badge for plain counts (for example files). A stage-2 task is not counted while the
+counted). The stage names are Soạn thảo, Ký hợp đồng, Hiệu lực and Kết thúc, so none repeats a status chip. A tab shows the number of open tasks as a warning badge, a red badge when it holds a blocked
+task (the overview holds the task card itself, so it has no number), and a grey badge for plain counts (for example files). A stage-2 task is not counted while the
 Contract is a draft, so the draft is never told to do what the next stage needs.
 
 **Where the list comes from.** For a draft the backend returns `activationBlockers` too (it did only for
@@ -168,9 +168,10 @@ Answers "what is this Contract and how is it going". Order: the task card (stage
 summary cards, then the milestone timeline.
 
 - **Task card (Việc cần làm):** the tasks of the current stage with their tab, a link to where each is
-  fixed, and the stage's primary action in the footer. When nothing is open: "Đã đủ điều kiện". For
-  `active`, `ended` and `cancelled` it is replaced by one information line: how long until the planned end,
-  or the end or cancel date and reason, and that the deposit stays held.
+  fixed. The primary action stays in the page header only, so one name never labels two buttons; the card
+  footer holds a one-line hint. When nothing is open: "Đã đủ điều kiện". For
+  `active`, `ended` and `cancelled` it is replaced by one information line: since when the Contract is in force, or the end or cancel date and reason, and that
+  the deposit stays held.
 - **Phòng:** code, status chip, building and floor, Occupants against capacity as a bar, and the line "Hợp
   đồng chưa giữ phòng cho đến khi ký" while the Contract is not active. When other unfinished Contracts name
   the same Room: "Phòng này còn n hợp đồng chưa hiệu lực khác" with links.

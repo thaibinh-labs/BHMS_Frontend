@@ -1,10 +1,7 @@
-import { CircleAlert, CircleCheck } from 'lucide-react';
 import * as React from 'react';
 
-import { PageSection } from '@/components/layouts';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import { DialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
@@ -19,83 +16,6 @@ import {
 } from '../api/contract-contracts';
 import { contractsApi } from '../api/contracts';
 import { useContractWriteCommand } from '../hooks/use-contract-command';
-import {
-  activationBlockerFix,
-  activationBlockerLabel,
-} from '../lib/contract-labels';
-
-/**
- * What stops a pending Contract from activating, as a checklist. The server lists the
- * same codes when the action is tried anyway, so this only shows them early. A problem
- * with the participants is fixed in the draft, so those rows offer the way back.
- */
-export const ActivationChecklist = ({
-  contract,
-  canManage,
-  busy,
-  onOpenTab,
-  onRevise,
-}: {
-  contract: Contract;
-  canManage: boolean;
-  busy: boolean;
-  onOpenTab: (tab: string) => void;
-  onRevise: () => void;
-}) => {
-  const t = useTranslate();
-  const blockers = contract.activationBlockers;
-
-  return (
-    <Card className="min-w-0 p-card">
-      <PageSection title={t('contracts:beforeActivating')}>
-        <div className="space-y-form border-t pt-form">
-          {blockers.length === 0 ? (
-            <p className="flex items-center gap-2 text-body font-medium">
-              <CircleCheck aria-hidden="true" className="size-5 shrink-0" />
-              {t('contracts:readyToActivate')}
-            </p>
-          ) : (
-            <ul className="space-y-2">
-              {blockers.map((blocker) => {
-                const fix = activationBlockerFix(blocker);
-
-                return (
-                  <li
-                    key={blocker}
-                    className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-md border p-3"
-                  >
-                    <span className="flex min-w-0 items-start gap-2 text-body">
-                      <CircleAlert
-                        aria-hidden="true"
-                        className="mt-0.5 size-5 shrink-0 text-warning"
-                      />
-                      {activationBlockerLabel(blocker, t)}
-                    </span>
-                    {canManage && fix.tab && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={busy}
-                        onClick={() =>
-                          fix.needsDraft ? onRevise() : onOpenTab(fix.tab ?? '')
-                        }
-                      >
-                        {fix.needsDraft
-                          ? t('contracts:backToDraft')
-                          : t('contracts:openTheDepositTab')}
-                      </Button>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-      </PageSection>
-    </Card>
-  );
-};
 
 type Field = 'signedOn' | 'moveInDate';
 

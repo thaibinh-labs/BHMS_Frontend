@@ -3,19 +3,18 @@ import { expect, test } from 'vitest';
 import { createAppI18n, translatorFor } from '@/lib/i18n/instance';
 
 import {
-  activationBlockerValues,
   chargeStartBasisValues,
   contractStatusValues,
   roomStatusValues,
 } from '../api/contract-contracts';
 
 import {
-  activationBlockerFix,
-  activationBlockerLabel,
   chargeStartBasisLabel,
+  contractDepositState,
   contractStatusLabel,
   contractStatusTone,
-  missingTermLabel,
+  depositStateLabel,
+  depositStateTone,
   roomStatusLabel,
 } from './contract-labels';
 
@@ -43,21 +42,20 @@ test('Room statuses and charge start bases are never shown raw', () => {
   expect(roomStatusLabel('pending_move_in', vi)).toBe('Đang chờ dọn vào');
 });
 
-test('a term this release does not know is shown by its name', () => {
-  expect(missingTermLabel('AgreedDepositAmount', vi)).toBe(
-    'Tiền cọc thỏa thuận',
-  );
-  expect(missingTermLabel('SomethingNew', vi)).toBe('SomethingNew');
-});
+test('the deposit state follows the agreed amount and the live record', () => {
+  const state = (agreed: string | null, ...statuses: string[]) =>
+    contractDepositState({
+      terms: { agreedDepositAmount: agreed },
+      deposits: statuses.map((status) => ({ status })),
+    } as never);
 
-test('every activation blocker has a label and a place to fix it', () => {
-  for (const blocker of activationBlockerValues)
-    expect(activationBlockerLabel(blocker, vi)).not.toBe(blocker);
-  expect(activationBlockerFix('deposit_required')).toEqual({
-    tab: 'tien-coc',
-    needsDraft: false,
-  });
-  expect(activationBlockerFix('no_occupants').needsDraft).toBe(true);
-  expect(activationBlockerFix('room_not_available').tab).toBeNull();
-  expect(activationBlockerLabel('brand_new', vi)).toBe('brand_new');
+  expect(state(null)).toBe('unset');
+  expect(state('0')).toBe('none');
+  expect(state('3000000')).toBe('notCollected');
+  // A voided record counts as never collected.
+  expect(state('3000000', 'voided')).toBe('notCollected');
+  expect(state('3000000', 'voided', 'collected')).toBe('collected');
+  expect(state('3000000', 'held')).toBe('held');
+  expect(depositStateLabel('held', vi)).toBe('Đang giữ');
+  expect(depositStateTone('notCollected')).toBe('warning');
 });

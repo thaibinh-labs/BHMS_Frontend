@@ -599,19 +599,25 @@ describe('activation', () => {
       ...overrides,
     });
 
-  test('lists what blocks the activation and offers the way to fix each', async () => {
+  test('lists what is left to do, where it is fixed, and numbers the tabs', async () => {
     seed({ status: 'pending_signature' });
     const { user } = await mount(detail);
 
+    expect(await screen.findByText('Có ít nhất 1 người ở')).toBeInTheDocument();
+    expect(screen.getByText('Đã thu tiền cọc')).toBeInTheDocument();
     expect(
-      await screen.findByText('Chưa thu đủ tiền cọc thỏa thuận.'),
+      screen.getByRole('tab', { name: /Tiền cọc.*việc còn lại/ }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Chưa có người ở dự kiến.')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Mở tab Tiền cọc' }),
+      screen.getByRole('button', { name: 'Ký và kích hoạt' }),
+    ).toBeDisabled();
+    expect(screen.getByText('Còn 2 việc trước khi ký')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Đến Tiền cọc' }),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Quay lại bản nháp' }));
+    // A participant problem is fixed in the draft, so that task offers the way back.
+    await user.click(screen.getByRole('button', { name: 'Mở lại để sửa' }));
     expect(await screen.findByText('Nháp')).toBeInTheDocument();
   });
 
@@ -624,15 +630,13 @@ describe('activation', () => {
     });
     const { user } = await mount(detail);
 
-    expect(
-      await screen.findByText('Đủ điều kiện để ký và kích hoạt.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Đã đủ điều kiện')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Ký và kích hoạt' }));
     const dialog = within(await screen.findByRole('dialog'));
     await user.click(dialog.getByRole('button', { name: 'Ký và kích hoạt' }));
 
     expect(await screen.findByText('Đang hiệu lực')).toBeInTheDocument();
-    expect(screen.getByText(/phòng đang chờ dọn vào/)).toBeInTheDocument();
+    expect(screen.getByText('Chờ dọn vào')).toBeInTheDocument();
     expect(bodies[0].body).toEqual({
       signedOn: businessToday(),
       moveInDate: null,
@@ -645,9 +649,7 @@ describe('activation', () => {
     await user.click(moveIn.getByRole('button', { name: 'Xác nhận dọn vào' }));
 
     await vi.waitFor(() =>
-      expect(
-        screen.queryByText(/phòng đang chờ dọn vào/),
-      ).not.toBeInTheDocument(),
+      expect(screen.queryByText('Chờ dọn vào')).not.toBeInTheDocument(),
     );
     expect(bodies[1].body).toEqual({ moveInDate: businessToday(), version: 2 });
     expect(mockRooms[0].status).toBe('occupied');
@@ -730,7 +732,7 @@ describe('activation', () => {
     expect(mockContracts[0].status).toBe('pending_signature');
   });
 
-  test('another active Contract on the Room shows up as a blocker', async () => {
+  test('another active Contract on the Room blocks the Room task and is linked', async () => {
     ready();
     seed({
       id: '70000000-0000-4000-8000-000000000002',
@@ -739,9 +741,13 @@ describe('activation', () => {
     });
     await mount(detail);
 
+    expect(await screen.findByText(/Phòng 101 chưa trống/)).toBeInTheDocument();
     expect(
-      await screen.findByText(/Phòng đã có hợp đồng khác giữ/),
+      await screen.findByRole('link', { name: 'Mở HD-TRO01-0002' }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Ký và kích hoạt' }),
+    ).toBeDisabled();
   });
 });
 
@@ -1035,38 +1041,51 @@ describe('tenant and room views', () => {
 describe('contract detail', () => {
   const detail = `/app/contracts/70000000-0000-4000-8000-000000000001?propertyId=${P}`;
 
-  test('a draft with complete terms is submitted and taken back', async () => {
-    seed();
+  const planned = {
+    occupants: [
+      {
+        tenantId: '60000000-0000-4000-8000-000000000001',
+        plannedStartDate: '2026-12-01',
+      },
+    ],
+  };
+
+  test('a draft that is complete is submitted and taken back', async () => {
+    seed(planned);
     const { user } = await mount(detail);
 
     expect(await screen.findByText('Nháp')).toBeInTheDocument();
     expect(screen.getByText(/Hợp đồng chưa giữ phòng/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Gửi ký' }));
+    await user.click(screen.getByRole('button', { name: 'Chốt và gửi ký' }));
     expect(await screen.findByText('Chờ ký')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Quay lại bản nháp' }));
+    await user.click(
+      await screen.findByRole('button', { name: 'Thêm thao tác trang' }),
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Mở lại để sửa' }),
+    );
     expect(await screen.findByText('Nháp')).toBeInTheDocument();
     expect(mockContracts[0].version).toBe(3);
   });
 
-  test('missing terms are listed and block the submit', async () => {
+  test('open tasks of the draft block the submit and say why', async () => {
     seed({ billingDay: null, chargeStartBasis: null });
     await mount(detail);
 
+    expect(await screen.findByText('Ngày chốt tiền')).toBeInTheDocument();
+    expect(screen.getByText('Cách tính tiền')).toBeInTheDocument();
+    expect(screen.getByText('Có ít nhất 1 người ở')).toBeInTheDocument();
+    expect(screen.getByText('Còn 3 việc ở bản nháp')).toBeInTheDocument();
     expect(
-      await screen.findByText('Còn thiếu điều khoản để gửi ký'),
-    ).toBeInTheDocument();
-    const alert = screen
-      .getAllByRole('alert')
-      .find((candidate) =>
-        candidate.textContent?.includes('Còn thiếu điều khoản để gửi ký'),
-      );
-    if (!alert) throw new Error('The missing-terms alert is not shown.');
-    const missing = within(alert);
-    expect(missing.getByText('Ngày chốt')).toBeInTheDocument();
-    expect(missing.getByText('Cách tính tiền')).toBeInTheDocument();
-    expect(missing.queryByText('Tiền cọc thỏa thuận')).not.toBeInTheDocument();
+      screen.getByRole('button', { name: 'Chốt và gửi ký' }),
+    ).toBeDisabled();
+    // The deposit belongs to the next stage, so the draft is not told to do it yet.
+    expect(screen.getByText('Đã thu tiền cọc')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('tab', { name: /Tiền cọc.*việc còn lại/ }),
+    ).not.toBeInTheDocument();
   });
 
   test('a Contract of another Property is not found', async () => {

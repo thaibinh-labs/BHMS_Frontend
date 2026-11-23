@@ -12,6 +12,7 @@ import {
 } from '@/components/layouts';
 import { QueryState } from '@/components/states';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -29,31 +30,27 @@ import {
   chargeStartBasisLabel,
   contractStatusLabel,
   contractStatusTone,
-  missingTermLabel,
-  roomStatusLabel,
 } from '../lib/contract-labels';
 import { contractsHref } from '../lib/contract-links';
-
 import {
-  ActivateDialog,
-  ActivationChecklist,
-  MoveInDialog,
-} from './contract-activation';
+  contractReadiness,
+  contractTabs,
+  openTaskCount,
+  type ContractTab,
+} from '../lib/contract-readiness';
+
+import { ActivateDialog, MoveInDialog } from './contract-activation';
 import { ContractDeposit } from './contract-deposit';
 import { CancelDialog, CloseDialog } from './contract-ending';
 import { ContractFiles } from './contract-files';
+import { ContractOverview } from './contract-overview';
 import { ContractParticipants } from './contract-participants';
+import {
+  ContractStageBar,
+  ContractTaskCard,
+  tabLabel,
+} from './contract-progress';
 import { ContractTermsEdit } from './contract-terms-edit';
-
-/** The tab is a view choice, not a permission. Later tabs join this list with their slice. */
-const tabs = [
-  'tong-quan',
-  'dieu-khoan',
-  'nguoi-tham-gia',
-  'tien-coc',
-  'tep',
-] as const;
-type Tab = (typeof tabs)[number];
 
 const Section = ({
   title,
@@ -99,10 +96,11 @@ export const ContractDetail = ({
 
   const requested = params.get('tab');
   // The participants are left out of the response without contract.manage, so the tab is not offered.
-  const offered = tabs.filter(
+  const offered = contractTabs.filter(
     (value) => value !== 'nguoi-tham-gia' || contract?.members !== undefined,
   );
-  const tab: Tab = offered.find((value) => value === requested) ?? 'tong-quan';
+  const tab: ContractTab =
+    offered.find((value) => value === requested) ?? 'tong-quan';
   const selectTab = (next: string) =>
     setParams(
       (current) => {
@@ -160,7 +158,10 @@ export const ContractDetail = ({
   };
 
   const editable = contract?.status === 'draft' && canManage;
-  const missing = contract?.missingTerms ?? [];
+  const readiness = contract
+    ? contractReadiness(contract, canManage)
+    : undefined;
+  const tasksLeft = readiness ? openTaskCount(readiness) : 0;
 
   const run = async (kind: 'submit' | 'revise') => {
     if (!contract) return;
@@ -169,6 +170,38 @@ export const ContractDetail = ({
   };
 
   const writeError = command.error;
+
+  /** Open tasks as a warning number (red when blocked); files as a plain count. */
+  const tabCount = (value: ContractTab) => {
+    const entry = readiness?.tabs[value];
+    if (entry && (entry.blocked > 0 || entry.open > 0))
+      return (
+        <Badge variant={entry.blocked > 0 ? 'destructive' : 'warning'}>
+          {entry.blocked + entry.open}
+          <span className="sr-only"> {t('contracts:tasksLeftSr')}</span>
+        </Badge>
+      );
+    if (value === 'tep' && contract && contract.attachments.length > 0)
+      return <Badge variant="secondary">{contract.attachments.length}</Badge>;
+
+    return null;
+  };
+
+  // A Contract with no task left says where it stands and why, instead of a list.
+  const stageNote =
+    contract?.status === 'active'
+      ? t('contracts:infoInForce', {
+          v0: date(
+            contract.movedInOn ?? contract.signedOn ?? contract.startDate,
+          ),
+        })
+      : contract?.status === 'ended' && contract.actualEndDate
+        ? t('contracts:infoEnded', { v0: date(contract.actualEndDate) })
+        : contract?.status === 'cancelled' && contract.cancelledAt
+          ? t('contracts:infoCancelled', { v0: instant(contract.cancelledAt) })
+          : null;
+  const reason = contract?.closureReason ?? contract?.cancelReason;
+  const reasonNote = reason ? t('contracts:infoReason', { v0: reason }) : null;
 
   return (
     <PageShell
@@ -192,8 +225,8 @@ export const ContractDetail = ({
                 icon: <Send aria-hidden="true" />,
                 priority: 'primary' as const,
                 pending: command.busy,
-                disabledReason: missing.length
-                  ? t('contracts:completeTheTermsToSubmit')
+                disabledReason: !readiness?.canSubmit
+                  ? t('contracts:submitDisabledTasksLeft', { v0: tasksLeft })
                   : undefined,
                 onSelect: () => void run('submit'),
               },
@@ -210,8 +243,8 @@ export const ContractDetail = ({
                 priority: 'primary' as const,
                 pending: command.busy,
                 // Never the only guard: the server rechecks every condition.
-                disabledReason: contract.activationBlockers.length
-                  ? t('contracts:resolveTheChecklistFirst')
+                disabledReason: !readiness?.canActivate
+                  ? t('contracts:activateDisabledTasksLeft', { v0: tasksLeft })
                   : undefined,
                 onSelect: () => setDialog('activate'),
               },
@@ -315,10 +348,19 @@ export const ContractDetail = ({
           <EntitySummary
             name={contract.code}
             status={
-              <StatusBadge
-                label={contractStatusLabel(contract.status, t)}
-                tone={contractStatusTone(contract.status)}
-              />
+              <>
+                <StatusBadge
+                  label={contractStatusLabel(contract.status, t)}
+                  tone={contractStatusTone(contract.status)}
+                />
+                {contract.status === 'active' &&
+                  contract.roomStatus === 'pending_move_in' && (
+                    <StatusBadge
+                      label={t('contracts:waitingForMoveInShort')}
+                      tone="warning"
+                    />
+                  )}
+              </>
             }
             metadata={[
               t('contracts:roomValue', { v0: contract.roomCode }),
@@ -329,21 +371,8 @@ export const ContractDetail = ({
               .join(' · ')}
           />
 
-          {contract.status === 'active' &&
-            contract.roomStatus === 'pending_move_in' && (
-              <Alert variant="default">
-                <AlertDescription>
-                  {t('contracts:waitingForMoveIn')}
-                </AlertDescription>
-              </Alert>
-            )}
-          {(contract.status === 'draft' ||
-            contract.status === 'pending_signature') && (
-            <Alert variant="default">
-              <AlertDescription>
-                {t('contracts:theContractDoesNotHoldTheRoomYet')}
-              </AlertDescription>
-            </Alert>
+          {readiness && (
+            <ContractStageBar contract={contract} readiness={readiness} />
           )}
           {writeError && (
             <Alert
@@ -386,99 +415,49 @@ export const ContractDetail = ({
 
           <Tabs value={tab} onValueChange={selectTab}>
             <TabsList aria-label={t('contracts:contractSections')}>
-              <TabsTrigger value="tong-quan">
-                {t('contracts:overview')}
-              </TabsTrigger>
-              <TabsTrigger value="dieu-khoan">
-                {t('contracts:terms')}
-              </TabsTrigger>
-              {offered.includes('nguoi-tham-gia') && (
-                <TabsTrigger value="nguoi-tham-gia">
-                  {t('contracts:participants')}
+              {offered.map((value) => (
+                <TabsTrigger key={value} value={value} className="gap-2">
+                  {tabLabel(value, t)}
+                  {tabCount(value)}
                 </TabsTrigger>
-              )}
-              <TabsTrigger value="tien-coc">
-                {t('contracts:deposit')}
-              </TabsTrigger>
-              <TabsTrigger value="tep">{t('contracts:files')}</TabsTrigger>
+              ))}
             </TabsList>
 
             <TabsContent value="tong-quan" className="space-y-section">
-              {contract.status === 'pending_signature' && (
-                <ActivationChecklist
-                  contract={contract}
-                  canManage={canManage}
-                  busy={command.busy}
-                  onOpenTab={selectTab}
-                  onRevise={() => void run('revise')}
-                />
-              )}
-              {editable && missing.length > 0 && (
-                <Alert variant="warning">
-                  <AlertTitle>{t('contracts:termsStillMissing')}</AlertTitle>
-                  <AlertDescription>
-                    <ul className="list-disc space-y-1 pl-5">
-                      {missing.map((term) => (
-                        <li key={term}>{missingTermLabel(term, t)}</li>
-                      ))}
-                    </ul>
-                  </AlertDescription>
-                </Alert>
-              )}
-              <Section title={t('contracts:summary')}>
-                {facts(
-                  <>
-                    {fact(
-                      t('contracts:room'),
-                      `${contract.roomCode} · ${roomStatusLabel(contract.roomStatus, t)}`,
-                    )}
-                    {fact(
-                      t('contracts:primaryContractHolder'),
-                      holder(contract),
-                    )}
-                    {fact(t('contracts:startDate'), date(contract.startDate))}
-                    {fact(
-                      t('contracts:plannedEndDate'),
-                      contract.plannedEndDate && date(contract.plannedEndDate),
-                    )}
-                    {fact(
-                      t('contracts:rentAmount'),
-                      money(contract.terms.rentAmount),
-                    )}
-                    {fact(
-                      t('contracts:agreedDeposit'),
-                      contract.terms.agreedDepositAmount === null
-                        ? null
-                        : money(contract.terms.agreedDepositAmount),
-                    )}
-                    {fact(
-                      t('contracts:createdAt'),
-                      instant(contract.createdAt),
-                    )}
-                    {contract.signedOn &&
-                      fact(t('contracts:signedOn'), date(contract.signedOn))}
-                    {contract.movedInOn &&
-                      fact(t('contracts:movedInOn'), date(contract.movedInOn))}
-                    {contract.actualEndDate &&
-                      fact(
-                        t('contracts:actualEndDate'),
-                        date(contract.actualEndDate),
-                      )}
-                    {contract.closureReason &&
-                      fact(
-                        t('contracts:closureReason'),
-                        contract.closureReason,
-                        true,
-                      )}
-                    {contract.cancelReason &&
-                      fact(
-                        t('contracts:cancelReason'),
-                        contract.cancelReason,
-                        true,
-                      )}
-                  </>,
-                )}
-              </Section>
+              {readiness &&
+                (readiness.stage <= 2 ||
+                (readiness.stage === 3 && tasksLeft > 0) ? (
+                  <ContractTaskCard
+                    propertyId={propertyId}
+                    contract={contract}
+                    readiness={readiness}
+                    busy={command.busy}
+                    onOpenTab={selectTab}
+                    onReopen={() => void run('revise')}
+                    footer={
+                      readiness.stage === 1 && canManage ? (
+                        <p className="text-metadata text-muted-foreground">
+                          {t('contracts:draftOrderHint')}
+                        </p>
+                      ) : undefined
+                    }
+                  />
+                ) : (
+                  stageNote && (
+                    <Alert variant="default">
+                      <AlertDescription>
+                        <p>{stageNote}</p>
+                        {reasonNote && <p>{reasonNote}</p>}
+                      </AlertDescription>
+                    </Alert>
+                  )
+                ))}
+              <ContractOverview
+                propertyId={propertyId}
+                contract={contract}
+                holder={holder(contract) ?? null}
+                onOpenTab={selectTab}
+              />
             </TabsContent>
 
             <TabsContent value="dieu-khoan" className="space-y-section">
