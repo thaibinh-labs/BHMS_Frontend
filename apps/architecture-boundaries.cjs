@@ -12,6 +12,8 @@ const collaboration = {
   'audit:access': ['./permission-presentation.ts'],
   'access:properties': ['./access-reads.ts'],
   'contracts:tenants': ['./tenant-reads.ts'],
+  'tenants:contracts': ['./contract-reads.ts'],
+  'properties:contracts': ['./contract-reads.ts'],
   'contracts:properties': ['./room-reads.ts'],
   'users:access': [
     './onboarding.ts',

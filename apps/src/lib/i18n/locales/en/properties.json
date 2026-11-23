@@ -73,7 +73,7 @@
   "directlyUnderProperty": "Directly under property",
   "rent": "Rent",
   "residents": "Residents",
-  "residentContractAndMeterInformationIsNotConnectedYet": "Resident, contract and meter information is not connected yet.",
+  "meterInformationIsNotConnectedYet": "Meter information is not connected yet.",
   "areaM": "Area (m²)",
   "currentRentVND": "Current rent (VND)",
   "initialStatus": "Initial status",

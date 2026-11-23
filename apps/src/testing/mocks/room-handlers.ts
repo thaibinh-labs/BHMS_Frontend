@@ -19,6 +19,7 @@ import {
   mockFloors,
   mockRooms,
 } from './access-fixtures';
+import { mockContracts } from './contract-handlers';
 
 /** UI simulation only: production authorization, transactions and audit remain backend acceptance. */
 export const createRoomHandlers = (
@@ -139,7 +140,15 @@ export const createRoomHandlers = (
       buildingName: b?.name ?? null,
       floorCode: f?.code ?? null,
       floorName: f?.name ?? null,
-      currentOccupantCount: null,
+      // The stays that are active now, from the Contracts the mock keeps.
+      currentOccupantCount: mockContracts
+        .filter(
+          (contract) => contract.roomId === room.id && contract.occupantsActive,
+        )
+        .reduce(
+          (count, contract) => count + (contract.occupants?.length ?? 0),
+          0,
+        ),
     };
   };
 

@@ -7,8 +7,10 @@ const scoped = (
   extra: Record<string, string> = {},
 ) => `${path}?${new URLSearchParams({ propertyId, ...extra })}`;
 
-export const contractsHref = (propertyId: string) =>
-  scoped('/app/contracts', propertyId);
+export const contractsHref = (
+  propertyId: string,
+  filters: Record<string, string> = {},
+) => scoped('/app/contracts', propertyId, filters);
 
 export const contractCreateHref = (propertyId: string) =>
   scoped('/app/contracts/new', propertyId);

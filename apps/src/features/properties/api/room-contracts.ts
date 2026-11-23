@@ -132,9 +132,7 @@ export const roomReadSchema = base
     buildingName: z.string().nullable(),
     floorCode: z.string().nullable(),
     floorName: z.string().nullable(),
-    currentOccupantCount: integerSchema
-      .pipe(z.number().min(0).max(2147483647))
-      .nullable(),
+    currentOccupantCount: integerSchema.pipe(z.number().min(0).max(2147483647)),
   })
   .refine(
     (value) =>

@@ -321,6 +321,45 @@ export const tenantEndLinkSchema = z.object({
   reason: optional(text(500)),
 });
 
+const calendarDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/** A Tenant's role in a Contract of the Property. A Tenant who only lives in a Room has none. */
+export const tenantContractRoleSchema = z.object({
+  contractId: uuidSchema,
+  contractCode: z.string(),
+  contractStatus: z.string(),
+  role: z.string(),
+  isPrimary: z.boolean(),
+  roomId: uuidSchema,
+  roomCode: z.string(),
+  startDate: calendarDate,
+  plannedEndDate: calendarDate.nullable(),
+  actualEndDate: calendarDate.nullable(),
+});
+export const tenantContractRolesSchema = z.array(tenantContractRoleSchema);
+
+/** One stay. The end is the first day the Tenant is no longer there, null while open. */
+export const tenantOccupancySchema = z.object({
+  id: uuidSchema,
+  contractId: uuidSchema,
+  contractCode: z.string(),
+  roomId: uuidSchema,
+  roomCode: z.string(),
+  status: z.string(),
+  startDate: calendarDate,
+  endDate: calendarDate.nullable(),
+});
+export const tenantOccupanciesSchema = z.array(tenantOccupancySchema);
+
+/** Deactivate and reactivate share one body: a one-line reason and the Tenant version. */
+export const tenantStatusChangeSchema = z.object({
+  reason: text(500),
+  version: versionSchema,
+});
+export type TenantStatusChange = z.input<typeof tenantStatusChangeSchema>;
+export type TenantContractRole = z.output<typeof tenantContractRoleSchema>;
+export type TenantOccupancy = z.output<typeof tenantOccupancySchema>;
+
 export type TenantSummary = z.output<typeof tenantSummarySchema>;
 export type TenantPage = z.output<typeof tenantPageSchema>;
 export type Tenant = z.output<typeof tenantSchema>;

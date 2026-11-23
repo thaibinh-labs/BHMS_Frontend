@@ -43,7 +43,7 @@ const room = {
   buildingName: null,
   floorCode: null,
   floorName: null,
-  currentOccupantCount: null,
+  currentOccupantCount: 0,
 };
 
 beforeEach(() => {

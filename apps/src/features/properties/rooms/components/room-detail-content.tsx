@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 
 import { standaloneLinkDecoration } from '@/components/ui/link';
+import { RoomContractHistory } from '@/features/contracts/contract-reads';
 import type { RoomRead } from '@/features/properties/api/room-contracts';
 import {
   buildingHref,
@@ -82,16 +83,15 @@ export const RoomDetailContent = ({
             {item.capacity}
           </HierarchyFact>
           <HierarchyFact label={t('properties:residents')}>
-            {item.currentOccupantCount ?? t('common:noDataYet')}
+            {item.currentOccupantCount}
           </HierarchyFact>
           <HierarchyFact label={t('common:status')}>
             <RoomStatus status={item.status} />
           </HierarchyFact>
         </dl>
       </HierarchyDetailSection>
-      <p>
-        {t('properties:residentContractAndMeterInformationIsNotConnectedYet')}
-      </p>
+      <RoomContractHistory propertyId={propertyId} roomId={item.id} />
+      <p>{t('properties:meterInformationIsNotConnectedYet')}</p>
     </div>
   );
 };

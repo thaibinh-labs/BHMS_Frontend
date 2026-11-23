@@ -8,7 +8,10 @@ import {
   attachmentFileProblem,
   attachmentSideSchema,
   parseTenant,
+  tenantContractRolesSchema,
   tenantCreateSchema,
+  tenantOccupanciesSchema,
+  tenantStatusChangeSchema,
   tenantCreatedSchema,
   tenantPageSchema,
   tenantSchema,
@@ -21,6 +24,7 @@ import {
   type AttachmentSide,
   type TenantCreate,
   type TenantScopeSearchInput,
+  type TenantStatusChange,
   type TenantSearchInput,
   type TenantUpdateInput,
 } from './tenant-contracts';
@@ -72,6 +76,63 @@ export const tenantsApi = {
           uuidSchema.parse(id),
         ),
         tenantUpdateSchema.parse(input),
+      ),
+      { id, propertyId },
+    ),
+  /** The Contracts of this Property the Tenant is a member of, newest first. */
+  contractRoles: async (propertyId: string, id: string, signal?: AbortSignal) =>
+    parseTenant(
+      tenantContractRolesSchema,
+      await api.get<unknown>(
+        apiRoutes.tenants.contractRoles(
+          uuidSchema.parse(propertyId),
+          uuidSchema.parse(id),
+        ),
+        { signal },
+      ),
+    ),
+  /** The stays of the Tenant at this Property, newest first. */
+  occupancies: async (propertyId: string, id: string, signal?: AbortSignal) =>
+    parseTenant(
+      tenantOccupanciesSchema,
+      await api.get<unknown>(
+        apiRoutes.tenants.occupancies(
+          uuidSchema.parse(propertyId),
+          uuidSchema.parse(id),
+        ),
+        { signal },
+      ),
+    ),
+  /** A repeat on a Tenant already in that state is a success that changes nothing. */
+  deactivate: async (
+    propertyId: string,
+    id: string,
+    input: TenantStatusChange,
+  ) =>
+    parseTenant(
+      tenantUpdatedSchema,
+      await api.post<unknown>(
+        apiRoutes.tenants.deactivate(
+          uuidSchema.parse(propertyId),
+          uuidSchema.parse(id),
+        ),
+        tenantStatusChangeSchema.parse(input),
+      ),
+      { id, propertyId },
+    ),
+  reactivate: async (
+    propertyId: string,
+    id: string,
+    input: TenantStatusChange,
+  ) =>
+    parseTenant(
+      tenantUpdatedSchema,
+      await api.post<unknown>(
+        apiRoutes.tenants.reactivate(
+          uuidSchema.parse(propertyId),
+          uuidSchema.parse(id),
+        ),
+        tenantStatusChangeSchema.parse(input),
       ),
       { id, propertyId },
     ),

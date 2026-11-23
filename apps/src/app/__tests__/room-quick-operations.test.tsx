@@ -37,7 +37,7 @@ const room = {
   buildingName: null,
   floorCode: null,
   floorName: null,
-  currentOccupantCount: null,
+  currentOccupantCount: 0,
 };
 
 beforeEach(() => {
@@ -102,7 +102,7 @@ test('preview is addressable and closes through history without changing the lis
   expect(
     within(preview).getByText('9.223.372.036.854.775.807 ₫'),
   ).toBeInTheDocument();
-  expect(within(preview).getByText('Chưa có dữ liệu')).toBeInTheDocument();
+  expect(within(preview).getByText('0')).toBeInTheDocument();
   expect(
     within(preview).getByRole('link', { name: 'Mở trang chi tiết' }),
   ).toHaveAttribute('href', expect.not.stringContaining('roomPreviewId'));

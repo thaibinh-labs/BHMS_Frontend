@@ -17,6 +17,7 @@ import {
   type Contract,
   type ContractCreate,
 } from '@/features/contracts/api/contract-contracts';
+import { tenantStatusChangeSchema } from '@/features/tenants/api/tenant-contracts';
 import { apiRoutes } from '@/lib/api-routes';
 import type { CapabilityKey } from '@/lib/capabilities';
 import type { FixtureRole } from '@/lib/session/fixture-actors';
@@ -212,6 +213,19 @@ export const createContractHandlers = (
 
     return room;
   };
+
+  const isMember = (contract: StoredContract, tenantId: string) =>
+    contract.holderTenantId === tenantId ||
+    (contract.coTenantIds ?? []).includes(tenantId) ||
+    (contract.occupants ?? []).some(
+      (occupant) => occupant.tenantId === tenantId,
+    );
+
+  const readableTenant = (propertyId: string, tenantId: string) =>
+    mockTenants.find(
+      (tenant) =>
+        tenant.id === tenantId && tenant.propertyIds.includes(propertyId),
+    )?.id ?? fail(404, 'resource_not_found');
 
   const standing = (contract: StoredContract) =>
     contract.deposits?.find((deposit) => deposit.status !== 'voided');
@@ -924,6 +938,120 @@ export const createContractHandlers = (
 
           return updated(contract);
         }),
+    ),
+    http.get(
+      `*${apiRoutes.tenants.contractRoles(':propertyId', ':tenantId')}`,
+      ({ request, params }) =>
+        execute(() => {
+          const propertyId = String(params.propertyId);
+          authorize(request, propertyId, 'tenant.read', 'contract.read');
+          const tenantId = readableTenant(propertyId, String(params.tenantId));
+
+          return mockContracts
+            .filter(
+              (contract) =>
+                contract.propertyId === propertyId &&
+                isMember(contract, tenantId),
+            )
+            .sort((a, b) => b.startDate.localeCompare(a.startDate))
+            .map((contract) => ({
+              contractId: contract.id,
+              contractCode: contract.code,
+              contractStatus: contract.status,
+              role:
+                contract.holderTenantId === tenantId
+                  ? 'primary_contract_holder'
+                  : 'co_tenant',
+              isPrimary: contract.holderTenantId === tenantId,
+              roomId: contract.roomId,
+              roomCode:
+                mockRooms.find((room) => room.id === contract.roomId)?.code ??
+                '',
+              startDate: contract.startDate,
+              plannedEndDate: contract.plannedEndDate,
+              actualEndDate: contract.actualEndDate ?? null,
+            }));
+        }),
+    ),
+    http.get(
+      `*${apiRoutes.tenants.occupancies(':propertyId', ':tenantId')}`,
+      ({ request, params }) =>
+        execute(() => {
+          const propertyId = String(params.propertyId);
+          authorize(request, propertyId, 'tenant.read', 'contract.read');
+          const tenantId = readableTenant(propertyId, String(params.tenantId));
+
+          return mockContracts
+            .filter((contract) => contract.propertyId === propertyId)
+            .flatMap((contract) =>
+              (contract.occupants ?? [])
+                .filter((occupant) => occupant.tenantId === tenantId)
+                .map((occupant) => {
+                  const status =
+                    contract.occupantStatus ??
+                    (contract.occupantsActive ? 'active' : 'planned');
+
+                  return {
+                    // A stable id shaped like a GUID, built from the Contract and the Tenant.
+                    id: `${contract.id.slice(0, 24)}${tenantId.slice(-12)}`,
+                    contractId: contract.id,
+                    contractCode: contract.code,
+                    roomId: contract.roomId,
+                    roomCode:
+                      mockRooms.find((room) => room.id === contract.roomId)
+                        ?.code ?? '',
+                    status,
+                    startDate:
+                      status === 'active' || status === 'ended'
+                        ? contract.movedInOn ?? occupant.plannedStartDate
+                        : occupant.plannedStartDate,
+                    endDate:
+                      status === 'ended'
+                        ? contract.actualEndDate ?? null
+                        : null,
+                  };
+                }),
+            )
+            .sort((a, b) => b.startDate.localeCompare(a.startDate));
+        }),
+    ),
+    ...(['deactivate', 'reactivate'] as const).map((action) =>
+      http.post(
+        `*${apiRoutes.tenants[action](':propertyId', ':tenantId')}`,
+        ({ request, params }) =>
+          execute(async () => {
+            const propertyId = String(params.propertyId);
+            const body = await request.json();
+            authorize(request, propertyId, 'tenant.manage');
+            const input = validate(tenantStatusChangeSchema, body);
+            const tenantId = readableTenant(
+              propertyId,
+              String(params.tenantId),
+            );
+            const tenant = mockTenants.find(
+              (candidate) => candidate.id === tenantId,
+            );
+            if (!tenant) return fail(404, 'resource_not_found');
+            if (input.version !== tenant.version)
+              return fail(409, 'concurrency_conflict');
+            const target = action === 'deactivate' ? 'inactive' : 'active';
+            // A repeat is a success that changes nothing.
+            if (tenant.status === target)
+              return { id: tenant.id, propertyId, version: tenant.version };
+            if (
+              action === 'deactivate' &&
+              mockContracts.some(
+                (contract) =>
+                  contract.status === 'active' && isMember(contract, tenantId),
+              )
+            )
+              return fail(409, 'lifecycle_conflict');
+            tenant.status = target;
+            tenant.version += 1;
+
+            return { id: tenant.id, propertyId, version: tenant.version };
+          }),
+      ),
     ),
     ...(['submit', 'revise'] as const).map((action) =>
       http.post(

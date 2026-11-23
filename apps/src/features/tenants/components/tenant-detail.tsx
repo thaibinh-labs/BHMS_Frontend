@@ -1,5 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
-import { Check, Copy, Eye, EyeOff, Link2Off, Pencil } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  Eye,
+  EyeOff,
+  Link2Off,
+  Pencil,
+  UserCheck,
+  UserX,
+} from 'lucide-react';
 import * as React from 'react';
 
 import { StatusBadge } from '@/components/data-display';
@@ -38,6 +47,8 @@ import {
 import { tenantEditHref, tenantsHref } from '../lib/tenant-links';
 
 import { TenantAttachments } from './tenant-attachments';
+import { TenantContractSections } from './tenant-contract-sections';
+import { TenantStatusDialog } from './tenant-status-dialog';
 import { TenantUnlinkDialog } from './tenant-unlink-dialog';
 
 /** Vietnamese names end with the given name, so the last two words make the initials. */
@@ -128,6 +139,9 @@ export const TenantDetail = ({
   const context = usePropertyContext();
   const [showNumber, setShowNumber] = React.useState(false);
   const [unlinking, setUnlinking] = React.useState(false);
+  const [changingStatus, setChangingStatus] = React.useState<
+    'deactivate' | 'reactivate'
+  >();
 
   const query = useQuery({
     queryKey: tenantKeys.tenant(actor, propertyId, id),
@@ -233,6 +247,28 @@ export const TenantDetail = ({
               },
             ]
           : []),
+        ...(tenant && canEdit
+          ? [
+              tenant.status === 'active'
+                ? {
+                    id: 'deactivate',
+                    kind: 'command' as const,
+                    label: t('tenants:deactivateTenant'),
+                    shortLabel: t('tenants:deactivateTenant'),
+                    icon: <UserX aria-hidden="true" />,
+                    tone: 'destructive' as const,
+                    onSelect: () => setChangingStatus('deactivate'),
+                  }
+                : {
+                    id: 'reactivate',
+                    kind: 'command' as const,
+                    label: t('tenants:reactivateTenant'),
+                    shortLabel: t('tenants:reactivateTenant'),
+                    icon: <UserCheck aria-hidden="true" />,
+                    onSelect: () => setChangingStatus('reactivate'),
+                  },
+            ]
+          : []),
         ...(tenant && context.can('tenant.manage')
           ? [
               {
@@ -248,6 +284,16 @@ export const TenantDetail = ({
           : []),
       ]}
     >
+      {tenant && changingStatus && (
+        <TenantStatusDialog
+          propertyId={propertyId}
+          tenantId={tenant.id}
+          version={tenant.version}
+          mode={changingStatus}
+          close={() => setChangingStatus(undefined)}
+          reload={() => void query.refetch()}
+        />
+      )}
       {tenant && unlinking && (
         <TenantUnlinkDialog
           propertyId={propertyId}
@@ -445,6 +491,10 @@ export const TenantDetail = ({
                   </p>
                 </Section>
               )}
+              <TenantContractSections
+                propertyId={propertyId}
+                tenantId={tenant.id}
+              />
             </div>
           </div>
         </div>

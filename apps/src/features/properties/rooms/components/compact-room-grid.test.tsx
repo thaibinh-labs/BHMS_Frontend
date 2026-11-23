@@ -22,7 +22,7 @@ const base: RoomRead = {
   currentRentalAmount: '1',
   capacity: 1,
   version: 1,
-  currentOccupantCount: null,
+  currentOccupantCount: 0,
 };
 
 test('Structure tiles expose code, type and textual status without changing Detail navigation', () => {

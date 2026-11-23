@@ -245,5 +245,8 @@
   "theDepositIsNotRefundedOrDeducted": "Tiền cọc vẫn được giữ, không tự hoàn hoặc trừ.",
   "noDebtDataInThisRelease": "Chưa có dữ liệu công nợ ở bản này.",
   "noStayWillBeRecorded": "Chưa ai dọn vào nên sẽ không ghi nhận lượt ở nào.",
-  "contractNotClosed": "Chưa kết thúc được hợp đồng"
+  "contractNotClosed": "Chưa kết thúc được hợp đồng",
+  "contractsOfTheRoom": "Hợp đồng",
+  "theRoomHasNoContractsYet": "Phòng này chưa có hợp đồng nào.",
+  "seeAllContractsOfTheRoom": "Xem tất cả hợp đồng của phòng"
 }

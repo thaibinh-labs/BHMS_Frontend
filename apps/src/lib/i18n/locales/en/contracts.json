@@ -245,5 +245,8 @@
   "theDepositIsNotRefundedOrDeducted": "The deposit stays held and is not refunded or deducted.",
   "noDebtDataInThisRelease": "There is no debt data in this release.",
   "noStayWillBeRecorded": "Nobody moved in, so no stay will be recorded.",
-  "contractNotClosed": "The contract was not closed"
+  "contractNotClosed": "The contract was not closed",
+  "contractsOfTheRoom": "Contracts",
+  "theRoomHasNoContractsYet": "This room has no contracts yet.",
+  "seeAllContractsOfTheRoom": "See all contracts of the room"
 }

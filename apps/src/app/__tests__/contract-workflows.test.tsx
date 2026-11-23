@@ -16,7 +16,10 @@ import {
 } from '@/testing/mocks/contract-handlers';
 import { resetMockSession } from '@/testing/mocks/handlers';
 import { server } from '@/testing/mocks/server';
-import { resetTenantFixtures } from '@/testing/mocks/tenant-handlers';
+import {
+  mockTenants,
+  resetTenantFixtures,
+} from '@/testing/mocks/tenant-handlers';
 import { renderAppRoute } from '@/testing/render-app-route';
 import { screen, userEvent } from '@/testing/test-utils';
 
@@ -903,6 +906,129 @@ describe('cancel and close', () => {
       ),
     ).toBeInTheDocument();
     expect(sent).toHaveLength(0);
+  });
+});
+
+describe('tenant and room views', () => {
+  const an = '60000000-0000-4000-8000-000000000001';
+  const living = () =>
+    seed({
+      status: 'active',
+      startDate: '2026-11-01',
+      movedInOn: '2026-11-05',
+      occupantsActive: true,
+      occupants: [{ tenantId: an, plannedStartDate: '2026-11-01' }],
+    });
+
+  const chooseAction = async (
+    user: ReturnType<typeof userEvent.setup>,
+    name: RegExp,
+  ) => {
+    await user.click(
+      await screen.findByRole('button', { name: 'Thêm thao tác trang' }),
+    );
+    await user.click(await screen.findByRole('menuitem', { name }));
+  };
+
+  test('the Tenant shows its Contract roles and its stays, linked to the Contract', async () => {
+    living();
+    await mount(`/app/tenants/${an}?propertyId=${P}`);
+
+    expect(await screen.findByText('Vai trò hợp đồng')).toBeInTheDocument();
+    expect(screen.getByText('Lịch sử ở')).toBeInTheDocument();
+    await vi.waitFor(() =>
+      expect(
+        screen.getAllByRole('link', { name: 'HD-TRO01-0001' }),
+      ).toHaveLength(2),
+    );
+    const links = screen.getAllByRole('link', { name: 'HD-TRO01-0001' });
+    expect(links[0]).toHaveAttribute(
+      'href',
+      expect.stringContaining(
+        '/app/contracts/70000000-0000-4000-8000-000000000001',
+      ),
+    );
+    expect(screen.getByText(/Người đứng tên chính/)).toBeInTheDocument();
+    expect(screen.getByText('Đang ở')).toBeInTheDocument();
+  });
+
+  test('one section failing keeps its own retry and leaves the profile and the other section', async () => {
+    living();
+    server.use(
+      http.get('*/tenants/:tenantId/occupancies', () =>
+        HttpResponse.json(
+          { title: 'Lỗi', code: 'unexpected_error' },
+          { status: 500 },
+        ),
+      ),
+    );
+    await mount(`/app/tenants/${an}?propertyId=${P}`);
+
+    expect(
+      (await screen.findAllByText('Nguyễn Văn An')).length,
+    ).toBeGreaterThan(0);
+    expect(
+      await screen.findByRole('link', { name: 'HD-TRO01-0001' }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: /Thử lại/ }),
+    ).toBeInTheDocument();
+  });
+
+  test('a Tenant in an active Contract cannot be deactivated, and can after it ends', async () => {
+    living();
+    const { user } = await mount(`/app/tenants/${an}?propertyId=${P}`);
+
+    await chooseAction(user, /Ngừng hoạt động/);
+    const dialog = within(await screen.findByRole('dialog'));
+    await user.type(dialog.getByLabelText('Lý do'), 'Chuyển đi');
+    await user.click(dialog.getByRole('button', { name: 'Ngừng hoạt động' }));
+
+    expect(
+      await dialog.findByText(/đang là thành viên của hợp đồng đang hiệu lực/),
+    ).toBeInTheDocument();
+    expect(
+      dialog.getByRole('button', { name: 'Xem vai trò hợp đồng' }),
+    ).toBeInTheDocument();
+    expect(mockTenants.find((tenant) => tenant.id === an)?.status).toBe(
+      'active',
+    );
+
+    mockContracts[0].status = 'ended';
+    await user.click(dialog.getByRole('button', { name: 'Ngừng hoạt động' }));
+    await vi.waitFor(() =>
+      expect(mockTenants.find((tenant) => tenant.id === an)?.status).toBe(
+        'inactive',
+      ),
+    );
+
+    await chooseAction(user, /Kích hoạt lại/);
+    const again = within(await screen.findByRole('dialog'));
+    await user.type(again.getByLabelText('Lý do'), 'Quay lại');
+    await user.click(again.getByRole('button', { name: 'Kích hoạt lại' }));
+    await vi.waitFor(() =>
+      expect(mockTenants.find((tenant) => tenant.id === an)?.status).toBe(
+        'active',
+      ),
+    );
+  });
+
+  test('the Room shows its occupant count as a number and its Contract history', async () => {
+    living();
+    await mount(
+      `/app/properties/${P}/rooms/50000000-0000-4000-8000-000000000001?propertyId=${P}`,
+    );
+
+    expect(
+      await screen.findByRole('link', { name: 'HD-TRO01-0001' }),
+    ).toHaveAttribute(
+      'href',
+      expect.stringContaining(
+        '/app/contracts/70000000-0000-4000-8000-000000000001',
+      ),
+    );
+    expect(screen.queryByText('Chưa có dữ liệu')).not.toBeInTheDocument();
+    expect(screen.getByText('Đang hiệu lực')).toBeInTheDocument();
   });
 });
 

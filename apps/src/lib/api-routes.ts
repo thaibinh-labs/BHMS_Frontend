@@ -84,6 +84,14 @@ export const apiRoutes = {
       `${properties}/${propertyId}/tenants/${tenantId}/link`,
     endLink: (propertyId: string, tenantId: string) =>
       `${properties}/${propertyId}/tenants/${tenantId}/end-link`,
+    deactivate: (propertyId: string, tenantId: string) =>
+      `${properties}/${propertyId}/tenants/${tenantId}/deactivate`,
+    reactivate: (propertyId: string, tenantId: string) =>
+      `${properties}/${propertyId}/tenants/${tenantId}/reactivate`,
+    contractRoles: (propertyId: string, tenantId: string) =>
+      `${properties}/${propertyId}/tenants/${tenantId}/contract-roles`,
+    occupancies: (propertyId: string, tenantId: string) =>
+      `${properties}/${propertyId}/tenants/${tenantId}/occupancies`,
     attachment: (propertyId: string, tenantId: string, side: string) =>
       `${properties}/${propertyId}/tenants/${tenantId}/attachments/${side}`,
   },

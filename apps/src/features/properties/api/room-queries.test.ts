@@ -36,7 +36,7 @@ const read = {
   buildingName: null,
   floorCode: null,
   floorName: null,
-  currentOccupantCount: null,
+  currentOccupantCount: 0,
 };
 
 test('all Room adapters use scoped routes, exact amounts and expected payloads', async () => {
