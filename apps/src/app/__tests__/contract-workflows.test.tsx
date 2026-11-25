@@ -1188,7 +1188,7 @@ describe('cancel and close', () => {
     seed({
       status: 'active',
       startDate: '2026-11-01',
-      movedInOn: '2026-11-22',
+      movedInOn: businessToday(),
       occupantsActive: true,
       deposits: [held],
     });
