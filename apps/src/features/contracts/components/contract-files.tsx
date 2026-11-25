@@ -5,8 +5,11 @@ import * as React from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { DialogFooter } from '@/components/ui/dialog';
-import { FormDialog } from '@/components/ui/dialog/form-dialog';
+import {
+  FormDialog,
+  FormDialogBody,
+  FormDialogFooter,
+} from '@/components/ui/dialog/form-dialog';
 import { readAsDataUrl, saveFile } from '@/lib/files/file-io';
 import { isPreviewableImage, type FileProblem } from '@/lib/files/file-rules';
 import { formatFileSize } from '@/lib/files/format-file-size';
@@ -29,6 +32,8 @@ import {
   attachmentDownloadName,
   attachmentKindLabel,
 } from '../lib/contract-labels';
+
+import { ImpactNote } from './impact-note';
 
 const accept = '.jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff,.heic,.heif,.pdf';
 
@@ -347,31 +352,31 @@ export const ContractFiles = ({
       {removing && (
         <FormDialog
           title={t('contracts:removeThisFile')}
-          description={t('contracts:removeFileHelp')}
           busy={command.busy}
           close={() => setRemoving(undefined)}
         >
-          <div className="px-card pb-card">
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={command.busy}
-                onClick={() => setRemoving(undefined)}
-              >
-                {t('common:cancel')}
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                isLoading={command.busy}
-                disabled={command.busy}
-                onClick={() => void remove(removing)}
-              >
-                {t('contracts:remove')}
-              </Button>
-            </DialogFooter>
-          </div>
+          <FormDialogBody>
+            <ImpactNote notices={[t('contracts:removeFileHelp')]} />
+          </FormDialogBody>
+          <FormDialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={command.busy}
+              onClick={() => setRemoving(undefined)}
+            >
+              {t('common:cancel')}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              isLoading={command.busy}
+              disabled={command.busy}
+              onClick={() => void remove(removing)}
+            >
+              {t('contracts:remove')}
+            </Button>
+          </FormDialogFooter>
         </FormDialog>
       )}
     </div>

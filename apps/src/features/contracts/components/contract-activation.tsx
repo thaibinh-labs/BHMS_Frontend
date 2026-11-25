@@ -150,7 +150,6 @@ export const ActivateDialog = ({
   return (
     <FormDialog
       title={t('contracts:signAndActivate')}
-      description={t('contracts:signAndActivateHelp')}
       busy={command.busy}
       size="lg"
       close={close}
@@ -213,7 +212,10 @@ export const ActivateDialog = ({
               changes={[
                 {
                   subject: t('contracts:subjectContract'),
-                  from: contractStatusLabel('pending_signature', t),
+                  from: {
+                    label: contractStatusLabel('pending_signature', t),
+                    tone: 'information' as const,
+                  },
                   to: {
                     label: contractStatusLabel('active', t),
                     tone: 'success',
@@ -223,7 +225,10 @@ export const ActivateDialog = ({
                   ? [
                       {
                         subject: t('contracts:subjectDeposit'),
-                        from: depositStatusLabel('collected', t),
+                        from: {
+                          label: depositStatusLabel('collected', t),
+                          tone: 'information' as const,
+                        },
                         to: {
                           label: depositStatusLabel('held', t),
                           tone: 'success' as const,
@@ -233,7 +238,7 @@ export const ActivateDialog = ({
                   : []),
                 {
                   subject: t('contracts:roomValue', { v0: contract.roomCode }),
-                  from: roomStatusLabel(contract.roomStatus, t),
+                  from: { label: roomStatusLabel(contract.roomStatus, t) },
                   to: {
                     label: movedIn
                       ? roomStatusLabel('occupied', t)
@@ -346,7 +351,6 @@ export const MoveInDialog = ({
   return (
     <FormDialog
       title={t('contracts:confirmMoveIn')}
-      description={t('contracts:confirmMoveInHelp')}
       busy={command.busy}
       close={close}
     >
@@ -372,7 +376,7 @@ export const MoveInDialog = ({
             changes={[
               {
                 subject: t('contracts:roomValue', { v0: contract.roomCode }),
-                from: roomStatusLabel('pending_move_in', t),
+                from: { label: roomStatusLabel('pending_move_in', t) },
                 to: {
                   label: roomStatusLabel('occupied', t),
                   tone: 'information',
@@ -449,7 +453,6 @@ export const SubmitDialog = ({
   return (
     <FormDialog
       title={t('contracts:submitForSignature')}
-      description={t('contracts:submitForSignatureHelp')}
       busy={command.busy}
       close={close}
     >
@@ -463,7 +466,7 @@ export const SubmitDialog = ({
             changes={[
               {
                 subject: t('contracts:subjectContract'),
-                from: contractStatusLabel('draft', t),
+                from: { label: contractStatusLabel('draft', t) },
                 to: {
                   label: contractStatusLabel('pending_signature', t),
                   tone: 'information',

@@ -119,7 +119,6 @@ const RecordDialog = ({
   return (
     <FormDialog
       title={t('contracts:recordDeposit')}
-      description={t('contracts:recordDepositHelp')}
       busy={command.busy}
       close={close}
     >
@@ -134,14 +133,7 @@ const RecordDialog = ({
               readOnly
               aria-label={t('contracts:amountVnd')}
               value={agreed}
-              aria-describedby="deposit-amount-help"
             />
-            <p
-              id="deposit-amount-help"
-              className="text-metadata text-muted-foreground"
-            >
-              {t('contracts:theAmountMustEqualTheAgreedDeposit')}
-            </p>
             {serverField('Amount') && (
               <p role="alert" className="text-metadata text-destructive">
                 {serverField('Amount')}
@@ -199,7 +191,10 @@ const RecordDialog = ({
             changes={[
               {
                 subject: t('contracts:subjectDeposit'),
-                from: depositStateLabel('notCollected', t),
+                from: {
+                  label: depositStateLabel('notCollected', t),
+                  tone: 'warning' as const,
+                },
                 to: {
                   label: depositStateLabel('collected', t),
                   tone: 'information',
@@ -305,7 +300,6 @@ const VoidDialog = ({
   return (
     <FormDialog
       title={t('contracts:voidDeposit')}
-      description={t('contracts:voidDepositHelp')}
       busy={command.busy}
       close={close}
     >
@@ -331,6 +325,19 @@ const VoidDialog = ({
               {problem ?? error?.fieldErrors.Reason?.[0]}
             </p>
           )}
+          <ImpactNote
+            changes={[
+              {
+                subject: t('contracts:subjectDeposit'),
+                from: {
+                  label: depositStatusLabel(deposit.status, t),
+                  tone: depositStatusTone(deposit.status),
+                },
+                to: { label: depositStatusLabel('voided', t) },
+              },
+            ]}
+            notices={[t('contracts:voidDepositHelp')]}
+          />
           {error && error.kind !== 'validation' && (
             <Alert variant="warning">
               <AlertTitle>{t('contracts:depositNotVoided')}</AlertTitle>

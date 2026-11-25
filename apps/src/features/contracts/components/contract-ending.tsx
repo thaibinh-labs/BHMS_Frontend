@@ -22,10 +22,14 @@ import {
 } from '../api/contract-contracts';
 import { contractsApi } from '../api/contracts';
 import { useContractWriteCommand } from '../hooks/use-contract-command';
-import { contractStatusLabel, roomStatusLabel } from '../lib/contract-labels';
+import {
+  contractStatusLabel,
+  contractStatusTone,
+  roomStatusLabel,
+} from '../lib/contract-labels';
 
 import { ConflictAlert, useDialogError } from './contract-activation';
-import { ImpactNote } from './impact-note';
+import { ImpactNote, type Kept } from './impact-note';
 
 type Common = {
   propertyId: string;
@@ -110,7 +114,6 @@ export const CancelDialog = ({
   return (
     <FormDialog
       title={t('contracts:cancelContract')}
-      description={t('contracts:cancelContractHelp')}
       busy={command.busy}
       size="lg"
       close={close}
@@ -147,7 +150,10 @@ export const CancelDialog = ({
                   changes={[
                     {
                       subject: t('contracts:subjectContract'),
-                      from: contractStatusLabel(contract.status, t),
+                      from: {
+                        label: contractStatusLabel(contract.status, t),
+                        tone: contractStatusTone(contract.status),
+                      },
                       to: {
                         label: contractStatusLabel('cancelled', t),
                         tone: 'destructive',
@@ -261,7 +267,6 @@ export const CloseDialog = ({
   return (
     <FormDialog
       title={t('contracts:closeContract')}
-      description={t('contracts:closeContractHelp')}
       busy={command.busy}
       size="lg"
       close={close}
@@ -283,9 +288,6 @@ export const CloseDialog = ({
                 error={errors.actualEndDate ?? field('ActualEndDate')}
                 onValueChange={setActualEndDate}
               />
-              <p className="-mt-2 text-metadata text-muted-foreground">
-                {t('contracts:actualEndDateHelp')}
-              </p>
               <fieldset className="space-y-2">
                 <legend className="text-body font-medium">
                   {t('contracts:roomAfterClosing')}
@@ -335,12 +337,15 @@ export const CloseDialog = ({
               changes={[
                 {
                   subject: t('contracts:subjectContract'),
-                  from: contractStatusLabel('active', t),
+                  from: {
+                    label: contractStatusLabel('active', t),
+                    tone: 'success' as const,
+                  },
                   to: { label: contractStatusLabel('ended', t) },
                 },
                 {
                   subject: t('contracts:roomValue', { v0: contract.roomCode }),
-                  from: roomStatusLabel(contract.roomStatus, t),
+                  from: { label: roomStatusLabel(contract.roomStatus, t) },
                   to: {
                     label: roomStatusLabel(roomTarget, t),
                     tone: roomTarget === 'available' ? 'success' : 'secondary',
@@ -349,13 +354,14 @@ export const CloseDialog = ({
               ]}
               unchanged={[
                 held
-                  ? t('contracts:heldDepositValue', {
-                      v0: formatRent(held.amount, language),
-                    })
+                  ? {
+                      label: t('contracts:heldDeposit'),
+                      value: formatRent(held.amount, language),
+                    }
                   : null,
                 t('contracts:theDepositIsNotRefundedOrDeducted'),
                 t('contracts:noDebtDataInThisRelease'),
-              ].filter((text): text is string => text !== null)}
+              ].filter((item): item is Kept => item !== null)}
               notices={[
                 nobodyMovedIn
                   ? t('contracts:noStayWillBeRecorded')

@@ -35,6 +35,8 @@ import {
   type Role,
 } from '../lib/contract-people';
 
+import { ImpactNote } from './impact-note';
+
 type Common = {
   propertyId: string;
   contract: Contract;
@@ -601,7 +603,6 @@ export const RemovePersonDialog = ({
   return (
     <FormDialog
       title={t('contracts:removePersonTitleValue', { v0: person.fullName })}
-      description={t('contracts:removePersonHelp')}
       busy={command.busy}
       close={close}
     >
@@ -614,6 +615,7 @@ export const RemovePersonDialog = ({
         }}
       >
         <FormDialogBody>
+          <ImpactNote notices={[t('contracts:removePersonHelp')]} />
           <SaveProblem
             command={command}
             reload={() => {
