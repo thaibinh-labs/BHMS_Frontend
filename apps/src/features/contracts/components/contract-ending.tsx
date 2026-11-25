@@ -18,14 +18,10 @@ import {
 } from '../api/contract-contracts';
 import { contractsApi } from '../api/contracts';
 import { useContractWriteCommand } from '../hooks/use-contract-command';
-import {
-  contractStatusLabel,
-  contractStatusTone,
-  roomStatusLabel,
-} from '../lib/contract-labels';
+import { contractStatusLabel, roomStatusLabel } from '../lib/contract-labels';
 
-import { ConsequencePanel } from './consequence-panel';
 import { ConflictAlert, useDialogError } from './contract-activation';
+import { ImpactNote } from './impact-note';
 
 type Common = {
   propertyId: string;
@@ -138,26 +134,18 @@ export const CancelDialog = ({
                 setProblem(undefined);
               }}
             />
-            <ConsequencePanel
-              items={[
+            <ImpactNote
+              changes={[
                 {
-                  kind: 'change',
                   subject: t('contracts:subjectContract'),
-                  from: {
-                    label: contractStatusLabel(contract.status, t),
-                    tone: contractStatusTone(contract.status),
-                  },
+                  from: contractStatusLabel(contract.status, t),
                   to: {
                     label: contractStatusLabel('cancelled', t),
                     tone: 'destructive',
                   },
                 },
-                { kind: 'note', text: t('contracts:effectRoomUnchanged') },
-                {
-                  kind: 'note',
-                  text: t('contracts:effectPlannedStaysCancelled'),
-                },
               ]}
+              notices={[t('contracts:effectPlannedStaysCancelled')]}
             />
           </>
         )}
@@ -325,51 +313,37 @@ export const CloseDialog = ({
             setErrors((current) => ({ ...current, reason: undefined }));
           }}
         />
-        <ConsequencePanel
-          items={[
+        <ImpactNote
+          changes={[
             {
-              kind: 'change',
               subject: t('contracts:subjectContract'),
-              from: {
-                label: contractStatusLabel('active', t),
-                tone: 'success',
-              },
+              from: contractStatusLabel('active', t),
               to: { label: contractStatusLabel('ended', t) },
             },
             {
-              kind: 'change',
               subject: t('contracts:roomValue', { v0: contract.roomCode }),
-              from: { label: roomStatusLabel(contract.roomStatus, t) },
+              from: roomStatusLabel(contract.roomStatus, t),
               to: {
                 label: roomStatusLabel(roomTarget, t),
                 tone: roomTarget === 'available' ? 'success' : 'secondary',
               },
             },
-            ...(nobodyMovedIn
-              ? []
-              : [
-                  {
-                    kind: 'note' as const,
-                    text: t('contracts:effectStaysEnd'),
-                  },
-                ]),
+          ]}
+          unchanged={[
+            held
+              ? t('contracts:heldDepositValue', {
+                  v0: formatRent(held.amount, language),
+                })
+              : null,
+            t('contracts:theDepositIsNotRefundedOrDeducted'),
+            t('contracts:noDebtDataInThisRelease'),
+          ].filter((text): text is string => text !== null)}
+          notices={[
+            nobodyMovedIn
+              ? t('contracts:noStayWillBeRecorded')
+              : t('contracts:effectStaysEnd'),
           ]}
         />
-        <div className="rounded-md border bg-muted p-3 text-body">
-          <p className="font-medium">{t('contracts:whatStays')}</p>
-          <ul className="mt-1 list-disc space-y-1 pl-5">
-            {held && (
-              <li>
-                {t('contracts:heldDepositValue', {
-                  v0: formatRent(held.amount, language),
-                })}
-              </li>
-            )}
-            <li>{t('contracts:theDepositIsNotRefundedOrDeducted')}</li>
-            <li>{t('contracts:noDebtDataInThisRelease')}</li>
-            {nobodyMovedIn && <li>{t('contracts:noStayWillBeRecorded')}</li>}
-          </ul>
-        </div>
         <ConflictAlert
           command={command}
           title={t('contracts:contractNotClosed')}

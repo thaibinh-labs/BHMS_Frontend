@@ -23,7 +23,7 @@ import {
 } from '../lib/contract-labels';
 import { useContractFormat } from '../lib/use-contract-format';
 
-import { ConsequencePanel } from './consequence-panel';
+import { ImpactNote } from './impact-note';
 
 type Field = 'signedOn' | 'moveInDate';
 
@@ -198,27 +198,18 @@ export const ActivateDialog = ({
             onValueChange={setMoveInDate}
           />
         )}
-        <ConsequencePanel
-          items={[
+        <ImpactNote
+          changes={[
             {
-              kind: 'change',
               subject: t('contracts:subjectContract'),
-              from: {
-                label: contractStatusLabel('pending_signature', t),
-                tone: 'information',
-              },
+              from: contractStatusLabel('pending_signature', t),
               to: { label: contractStatusLabel('active', t), tone: 'success' },
-              note: t('contracts:effectContractCannotBeCancelled'),
             },
             ...(collected
               ? [
                   {
-                    kind: 'change' as const,
                     subject: t('contracts:subjectDeposit'),
-                    from: {
-                      label: depositStatusLabel('collected', t),
-                      tone: 'information' as const,
-                    },
+                    from: depositStatusLabel('collected', t),
                     to: {
                       label: depositStatusLabel('held', t),
                       tone: 'success' as const,
@@ -227,9 +218,8 @@ export const ActivateDialog = ({
                 ]
               : []),
             {
-              kind: 'change',
               subject: t('contracts:roomValue', { v0: contract.roomCode }),
-              from: { label: roomStatusLabel(contract.roomStatus, t) },
+              from: roomStatusLabel(contract.roomStatus, t),
               to: {
                 label: movedIn
                   ? roomStatusLabel('occupied', t)
@@ -237,14 +227,16 @@ export const ActivateDialog = ({
                 tone: 'information',
               },
             },
-            {
-              kind: 'note',
-              text: movedIn
-                ? t('contracts:effectStaysBegin', {
+          ]}
+          notices={[
+            ...(movedIn
+              ? [
+                  t('contracts:effectStaysBegin', {
                     v0: format.date(moveInDate),
-                  })
-                : t('contracts:effectEveryoneMovesInTogether'),
-            },
+                  }),
+                ]
+              : []),
+            t('contracts:effectContractCannotBeCancelled'),
           ]}
         />
         <ConflictAlert
@@ -359,26 +351,19 @@ export const MoveInDialog = ({
             setProblem(undefined);
           }}
         />
-        <p className="text-body text-muted-foreground">
-          {t('contracts:everyonePlannedMovesInOnTheSameDay')}
-        </p>
-        <ConsequencePanel
-          items={[
+        <ImpactNote
+          changes={[
             {
-              kind: 'change',
               subject: t('contracts:roomValue', { v0: contract.roomCode }),
-              from: { label: roomStatusLabel('pending_move_in', t) },
+              from: roomStatusLabel('pending_move_in', t),
               to: {
                 label: roomStatusLabel('occupied', t),
                 tone: 'information',
               },
             },
-            {
-              kind: 'note',
-              text: t('contracts:effectStaysBegin', {
-                v0: format.date(moveInDate),
-              }),
-            },
+          ]}
+          notices={[
+            t('contracts:effectStaysBegin', { v0: format.date(moveInDate) }),
           ]}
         />
         <ConflictAlert
@@ -455,24 +440,18 @@ export const SubmitDialog = ({
         className="min-h-0 space-y-form overflow-y-auto px-card pb-card"
         onSubmit={(event) => void submit(event)}
       >
-        <ConsequencePanel
-          items={[
+        <ImpactNote
+          changes={[
             {
-              kind: 'change',
               subject: t('contracts:subjectContract'),
-              from: { label: contractStatusLabel('draft', t) },
+              from: contractStatusLabel('draft', t),
               to: {
                 label: contractStatusLabel('pending_signature', t),
                 tone: 'information',
               },
             },
-            {
-              kind: 'note',
-              text: t('contracts:effectSubmitLocks'),
-              warning: true,
-            },
-            { kind: 'note', text: t('contracts:effectReopenAnytime') },
           ]}
+          notices={[t('contracts:effectSubmitLocks')]}
         />
         <ConflictAlert
           command={command}

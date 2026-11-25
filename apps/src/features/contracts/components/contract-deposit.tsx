@@ -46,7 +46,7 @@ import {
 } from '../lib/contract-labels';
 import { useContractFormat } from '../lib/use-contract-format';
 
-import { ConsequencePanel } from './consequence-panel';
+import { ImpactNote } from './impact-note';
 
 type Field = 'collectedOn' | 'method' | 'reference';
 
@@ -194,26 +194,18 @@ const RecordDialog = ({
             </p>
           )}
         </FormLabelled>
-        <ConsequencePanel
-          items={[
+        <ImpactNote
+          changes={[
             {
-              kind: 'change',
               subject: t('contracts:subjectDeposit'),
-              from: {
-                label: depositStateLabel('notCollected', t),
-                tone: 'warning',
-              },
+              from: depositStateLabel('notCollected', t),
               to: {
                 label: depositStateLabel('collected', t),
                 tone: 'information',
               },
             },
-            {
-              kind: 'note',
-              text: t('contracts:effectDepositLocks'),
-              warning: true,
-            },
           ]}
+          notices={[t('contracts:effectDepositLocks')]}
         />
         {error && error.kind !== 'validation' && (
           <Alert variant="warning">
