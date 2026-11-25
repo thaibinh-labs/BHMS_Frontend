@@ -1,5 +1,6 @@
 import * as React from 'react';
 
+import { ImpactNote, type Kept } from '@/components/data-display';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-time-picker';
@@ -29,7 +30,6 @@ import {
 } from '../lib/contract-labels';
 
 import { ConflictAlert, useDialogError } from './contract-activation';
-import { ImpactNote, type Kept } from './impact-note';
 
 type Common = {
   propertyId: string;

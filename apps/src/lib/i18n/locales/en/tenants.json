@@ -106,7 +106,7 @@
   "tooManySearchesTryLater": "Too many searches. Wait a moment and try again.",
   "endLink": "End link",
   "endLinkTitle": "End the link with this property",
-  "endLinkHelp": "The tenant will no longer appear at this property. The profile is kept, and stays shared if it was ever linked to several properties.",
+  "endLinkHelp": "The Tenant no longer shows in this Property. The record is kept.",
   "reasonOptional": "Reason (optional)",
   "reasonTooLong": "The reason is too long.",
   "linkNotEnded": "The link was not ended",
@@ -170,5 +170,6 @@
   "groupInForce": "In force",
   "groupUpcoming": "Coming up",
   "groupOver": "Ended or cancelled",
-  "retryStays": "Reload stays"
+  "retryStays": "Reload stays",
+  "subjectTenant": "Tenant"
 }

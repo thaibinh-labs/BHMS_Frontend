@@ -225,5 +225,8 @@
   "pageValue": "Trang <0>{{v0}}</0>",
   "propertyValue": "Khu trọ {{v0}}",
   "pageNumber": "Trang {{v0}}",
-  "email": "Email"
+  "email": "Email",
+  "afterConfirming": "Sau khi xác nhận",
+  "becomes": "chuyển thành",
+  "whatStays": "Điều vẫn giữ nguyên"
 }

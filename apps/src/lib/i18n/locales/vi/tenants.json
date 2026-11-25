@@ -106,7 +106,7 @@
   "tooManySearchesTryLater": "Bạn tìm quá nhiều lần. Chờ một lát rồi thử lại.",
   "endLink": "Kết thúc liên kết",
   "endLinkTitle": "Kết thúc liên kết với khu trọ này",
-  "endLinkHelp": "Người thuê sẽ không còn hiện ở khu trọ này. Hồ sơ vẫn được giữ và vẫn là hồ sơ dùng chung nếu đã từng liên kết nhiều khu trọ.",
+  "endLinkHelp": "Người thuê không còn hiện ở khu trọ này. Hồ sơ vẫn được giữ.",
   "reasonOptional": "Lý do (không bắt buộc)",
   "reasonTooLong": "Lý do quá dài.",
   "linkNotEnded": "Chưa kết thúc được liên kết",
@@ -170,5 +170,6 @@
   "groupInForce": "Đang hiệu lực",
   "groupUpcoming": "Sắp tới",
   "groupOver": "Đã kết thúc hoặc hủy",
-  "retryStays": "Tải lại lượt ở"
+  "retryStays": "Tải lại lượt ở",
+  "subjectTenant": "Người thuê"
 }

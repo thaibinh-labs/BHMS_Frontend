@@ -1,5 +1,6 @@
 import * as React from 'react';
 
+import { ImpactNote } from '@/components/data-display';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
@@ -67,11 +68,6 @@ export const TenantStatusDialog = ({
           ? t('tenants:deactivateTenantTitle')
           : t('tenants:reactivateTenantTitle')
       }
-      description={
-        deactivating
-          ? t('tenants:deactivateTenantHelp')
-          : t('tenants:reactivateTenantHelp')
-      }
       busy={command.busy}
       close={close}
     >
@@ -81,6 +77,24 @@ export const TenantStatusDialog = ({
         onSubmit={(event) => void submit(event)}
       >
         <FormDialogBody>
+          <ImpactNote
+            changes={[
+              {
+                subject: t('tenants:subjectTenant'),
+                from: deactivating
+                  ? { label: t('tenants:statusActive'), tone: 'success' }
+                  : { label: t('tenants:statusInactive') },
+                to: deactivating
+                  ? { label: t('tenants:statusInactive') }
+                  : { label: t('tenants:statusActive'), tone: 'success' },
+              },
+            ]}
+            notices={[
+              deactivating
+                ? t('tenants:deactivateTenantHelp')
+                : t('tenants:reactivateTenantHelp'),
+            ]}
+          />
           <label className="block space-y-1 text-body">
             <span>{t('tenants:reason')}</span>
             <Input

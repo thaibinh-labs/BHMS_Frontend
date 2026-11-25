@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useNavigate } from 'react-router';
 
+import { ImpactNote } from '@/components/data-display';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
@@ -55,7 +56,6 @@ export const TenantUnlinkDialog = ({
   return (
     <FormDialog
       title={t('tenants:endLinkTitle')}
-      description={t('tenants:endLinkHelp')}
       busy={command.busy}
       close={close}
     >
@@ -65,6 +65,7 @@ export const TenantUnlinkDialog = ({
         onSubmit={(event) => void submit(event)}
       >
         <FormDialogBody>
+          <ImpactNote notices={[t('tenants:endLinkHelp')]} />
           <label className="block space-y-1 text-body">
             <span>{t('tenants:reasonOptional')}</span>
             <Textarea

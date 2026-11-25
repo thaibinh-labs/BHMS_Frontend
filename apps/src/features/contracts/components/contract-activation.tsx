@@ -1,5 +1,6 @@
 import * as React from 'react';
 
+import { ImpactNote } from '@/components/data-display';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-time-picker';
@@ -26,8 +27,6 @@ import {
   roomStatusLabel,
 } from '../lib/contract-labels';
 import { useContractFormat } from '../lib/use-contract-format';
-
-import { ImpactNote } from './impact-note';
 
 type Field = 'signedOn' | 'moveInDate';
 

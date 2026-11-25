@@ -1,6 +1,7 @@
 import * as React from 'react';
 
 import { DataTable, type DataTableColumn } from '@/components/data-display';
+import { ImpactNote } from '@/components/data-display';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -34,8 +35,6 @@ import {
   type Person,
   type Role,
 } from '../lib/contract-people';
-
-import { ImpactNote } from './impact-note';
 
 type Common = {
   propertyId: string;

@@ -6,6 +6,7 @@ import {
   StatusBadge,
   type DataTableColumn,
 } from '@/components/data-display';
+import { ImpactNote } from '@/components/data-display';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -45,8 +46,6 @@ import {
   depositStatusTone,
 } from '../lib/contract-labels';
 import { useContractFormat } from '../lib/use-contract-format';
-
-import { ImpactNote } from './impact-note';
 
 type Field = 'collectedOn' | 'method' | 'reference';
 
