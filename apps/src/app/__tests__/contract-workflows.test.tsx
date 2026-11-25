@@ -702,6 +702,26 @@ describe('deposit', () => {
 describe('terms', () => {
   const tab = `/app/contracts/70000000-0000-4000-8000-000000000001?propertyId=${P}&tab=dieu-khoan`;
 
+  test('saving the terms sends the version and shows no invalid-form error', async () => {
+    seed({ billingDay: null, chargeStartBasis: null });
+    const bodies: unknown[] = [];
+    server.events.on('request:start', async ({ request }) => {
+      if (request.method === 'PUT' && /\/contracts\/[^/]+$/.test(request.url))
+        bodies.push(await request.clone().json());
+    });
+    const { user } = await mount(tab);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Sửa điều khoản' }),
+    );
+    await user.type(screen.getByLabelText('Ngày thu tiền hàng tháng'), '5');
+    await user.click(screen.getByRole('button', { name: 'Lưu điều khoản' }));
+
+    await vi.waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ billingDay: 5, version: 1 });
+    expect(screen.queryByText('Thông tin chưa hợp lệ')).not.toBeInTheDocument();
+  });
+
   test('a term the submit needs and that is empty says so', async () => {
     seed({ billingDay: null, chargeStartBasis: null });
     await mount(tab);

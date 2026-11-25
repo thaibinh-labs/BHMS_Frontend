@@ -12,6 +12,8 @@ export type ContractFormValues = {
   agreedDepositAmount: string;
   textTerms: string;
   note: string;
+  /** Set when editing a stored Contract: the update schema requires it, no input shows it. */
+  version?: number;
 };
 
 export const blankValues: ContractFormValues = {
@@ -53,4 +55,5 @@ export const contractFormValues = (contract: Contract): ContractFormValues => ({
   agreedDepositAmount: contract.terms.agreedDepositAmount ?? '',
   textTerms: contract.terms.textTerms ?? '',
   note: contract.terms.note ?? '',
+  version: contract.version,
 });
