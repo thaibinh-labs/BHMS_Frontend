@@ -287,6 +287,7 @@ export const ConfirmChange = ({
   return (
     <FormDialog
       role="alertdialog"
+      size="sm"
       title={title}
       description={
         description ?? t('access:changesMayRevokeAccessAndRequireTheUserToSign')

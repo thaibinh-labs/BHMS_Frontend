@@ -81,13 +81,7 @@ export const RoomForm = (props: RoomFormProps) => {
     <HierarchyFormDialog
       title={title}
       busy={busy}
-      className={
-        mode === 'create'
-          ? 'max-w-5xl'
-          : mode === 'lifecycle'
-            ? 'max-w-lg'
-            : undefined
-      }
+      size={mode === 'create' ? 'xl' : mode === 'lifecycle' ? 'sm' : undefined}
       onEscapeKeyDown={(event) => {
         // A picker can receive focus before its portal registers its dismissal
         // layer. Let the input handle Escape without closing the parent form.

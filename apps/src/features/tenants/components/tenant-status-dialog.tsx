@@ -2,7 +2,7 @@ import * as React from 'react';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { DialogFooter } from '@/components/ui/dialog';
+import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import { Input } from '@/components/ui/input';
 import { useTranslate } from '@/lib/i18n/instance';
@@ -77,75 +77,77 @@ export const TenantStatusDialog = ({
     >
       <form
         noValidate
-        className="min-h-0 space-y-form overflow-y-auto px-card pb-card"
+        className="flex min-h-0 flex-1 flex-col"
         onSubmit={(event) => void submit(event)}
       >
-        <label className="block space-y-1 text-body">
-          <span>{t('tenants:reason')}</span>
-          <Input
-            maxLength={500}
-            aria-label={t('tenants:reason')}
-            value={reason}
-            aria-invalid={Boolean(problem) || undefined}
-            onChange={(event) => {
-              setReason(event.target.value);
-              setProblem(undefined);
-              command.reset();
-            }}
-          />
-        </label>
-        {problem && (
-          <p role="alert" className="text-metadata text-destructive">
-            {problem}
-          </p>
-        )}
-        {error && error.kind !== 'validation' && (
-          <Alert
-            variant={error.kind === 'forbidden' ? 'destructive' : 'warning'}
-          >
-            <AlertTitle>
-              {deactivating
-                ? t('tenants:tenantNotDeactivated')
-                : t('tenants:tenantNotReactivated')}
-            </AlertTitle>
-            <AlertDescription>
-              {blocked
-                ? t('tenants:tenantIsInAnActiveContractOrLivesInARoom')
-                : stale
-                  ? t('tenants:tenantChangedElsewhereDescription')
-                  : error.kind === 'forbidden'
-                    ? t('tenants:noLongerAllowedToEditTenants')
-                    : t('tenants:reviewTheFormAndTryAgain')}
-            </AlertDescription>
-            {blocked && (
-              <Button
-                type="button"
-                variant="outline"
-                className="mt-2"
-                onClick={() => {
-                  close();
-                  onSeeContracts();
-                }}
-              >
-                {t('tenants:seeContractRoles')}
-              </Button>
-            )}
-            {stale && (
-              <Button
-                type="button"
-                variant="outline"
-                className="mt-2"
-                onClick={() => {
-                  close();
-                  reload();
-                }}
-              >
-                {t('tenants:reloadTenant')}
-              </Button>
-            )}
-          </Alert>
-        )}
-        <DialogFooter>
+        <FormDialogBody>
+          <label className="block space-y-1 text-body">
+            <span>{t('tenants:reason')}</span>
+            <Input
+              maxLength={500}
+              aria-label={t('tenants:reason')}
+              value={reason}
+              aria-invalid={Boolean(problem) || undefined}
+              onChange={(event) => {
+                setReason(event.target.value);
+                setProblem(undefined);
+                command.reset();
+              }}
+            />
+          </label>
+          {problem && (
+            <p role="alert" className="text-metadata text-destructive">
+              {problem}
+            </p>
+          )}
+          {error && error.kind !== 'validation' && (
+            <Alert
+              variant={error.kind === 'forbidden' ? 'destructive' : 'warning'}
+            >
+              <AlertTitle>
+                {deactivating
+                  ? t('tenants:tenantNotDeactivated')
+                  : t('tenants:tenantNotReactivated')}
+              </AlertTitle>
+              <AlertDescription>
+                {blocked
+                  ? t('tenants:tenantIsInAnActiveContractOrLivesInARoom')
+                  : stale
+                    ? t('tenants:tenantChangedElsewhereDescription')
+                    : error.kind === 'forbidden'
+                      ? t('tenants:noLongerAllowedToEditTenants')
+                      : t('tenants:reviewTheFormAndTryAgain')}
+              </AlertDescription>
+              {blocked && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-2"
+                  onClick={() => {
+                    close();
+                    onSeeContracts();
+                  }}
+                >
+                  {t('tenants:seeContractRoles')}
+                </Button>
+              )}
+              {stale && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-2"
+                  onClick={() => {
+                    close();
+                    reload();
+                  }}
+                >
+                  {t('tenants:reloadTenant')}
+                </Button>
+              )}
+            </Alert>
+          )}
+        </FormDialogBody>
+        <FormDialogFooter>
           <Button
             type="button"
             variant="outline"
@@ -164,7 +166,7 @@ export const TenantStatusDialog = ({
               ? t('tenants:deactivateTenant')
               : t('tenants:reactivateTenant')}
           </Button>
-        </DialogFooter>
+        </FormDialogFooter>
       </form>
     </FormDialog>
   );

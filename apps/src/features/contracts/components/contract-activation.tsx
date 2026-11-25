@@ -3,7 +3,11 @@ import * as React from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-time-picker';
-import { DialogFooter } from '@/components/ui/dialog';
+import {
+  FormDialogBody,
+  FormDialogColumns,
+  FormDialogFooter,
+} from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import { businessToday } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
@@ -148,119 +152,131 @@ export const ActivateDialog = ({
       title={t('contracts:signAndActivate')}
       description={t('contracts:signAndActivateHelp')}
       busy={command.busy}
+      size="lg"
       close={close}
     >
       <form
         noValidate
-        className="min-h-0 space-y-form overflow-y-auto px-card pb-card"
+        className="flex min-h-0 flex-1 flex-col"
         onSubmit={(event) => void submit(event)}
       >
-        <DatePicker
-          label={t('contracts:signedOn')}
-          name="signedOn"
-          value={signedOn}
-          max={businessToday()}
-          timeZone="Asia/Ho_Chi_Minh"
-          error={errors.signedOn ?? field('SignedOn')}
-          onValueChange={setSignedOn}
-        />
-        <fieldset className="space-y-2">
-          <legend className="text-body font-medium">
-            {t('contracts:haveTheOccupantsMovedIn')}
-          </legend>
-          <label className="flex items-center gap-2 text-body">
-            <input
-              type="radio"
-              name="moved-in"
-              checked={!movedIn}
-              onChange={() => setMovedIn(false)}
-            />
-            {t('contracts:notYet')}
-          </label>
-          <label className="flex items-center gap-2 text-body">
-            <input
-              type="radio"
-              name="moved-in"
-              checked={movedIn}
-              onChange={() => setMovedIn(true)}
-            />
-            {t('contracts:alreadyMovedIn')}
-          </label>
-        </fieldset>
-        {movedIn && (
-          <DatePicker
-            label={t('contracts:movedInOn')}
-            name="moveInDate"
-            value={moveInDate}
-            max={businessToday()}
-            timeZone="Asia/Ho_Chi_Minh"
-            error={errors.moveInDate ?? field('MoveInDate')}
-            onValueChange={setMoveInDate}
-          />
-        )}
-        <ImpactNote
-          changes={[
-            {
-              subject: t('contracts:subjectContract'),
-              from: contractStatusLabel('pending_signature', t),
-              to: { label: contractStatusLabel('active', t), tone: 'success' },
-            },
-            ...(collected
-              ? [
-                  {
-                    subject: t('contracts:subjectDeposit'),
-                    from: depositStatusLabel('collected', t),
-                    to: {
-                      label: depositStatusLabel('held', t),
-                      tone: 'success' as const,
-                    },
+        <FormDialogBody>
+          <FormDialogColumns>
+            <div className="space-y-form">
+              <DatePicker
+                label={t('contracts:signedOn')}
+                name="signedOn"
+                value={signedOn}
+                max={businessToday()}
+                timeZone="Asia/Ho_Chi_Minh"
+                error={errors.signedOn ?? field('SignedOn')}
+                onValueChange={setSignedOn}
+              />
+              <fieldset className="space-y-2">
+                <legend className="text-body font-medium">
+                  {t('contracts:haveTheOccupantsMovedIn')}
+                </legend>
+                <div className="flex flex-wrap gap-x-6 gap-y-2">
+                  <label className="flex items-center gap-2 text-body">
+                    <input
+                      type="radio"
+                      name="moved-in"
+                      checked={!movedIn}
+                      onChange={() => setMovedIn(false)}
+                    />
+                    {t('contracts:notYet')}
+                  </label>
+                  <label className="flex items-center gap-2 text-body">
+                    <input
+                      type="radio"
+                      name="moved-in"
+                      checked={movedIn}
+                      onChange={() => setMovedIn(true)}
+                    />
+                    {t('contracts:alreadyMovedIn')}
+                  </label>
+                </div>
+              </fieldset>
+              {movedIn && (
+                <DatePicker
+                  label={t('contracts:movedInOn')}
+                  name="moveInDate"
+                  value={moveInDate}
+                  max={businessToday()}
+                  timeZone="Asia/Ho_Chi_Minh"
+                  error={errors.moveInDate ?? field('MoveInDate')}
+                  onValueChange={setMoveInDate}
+                />
+              )}
+            </div>
+            <ImpactNote
+              changes={[
+                {
+                  subject: t('contracts:subjectContract'),
+                  from: contractStatusLabel('pending_signature', t),
+                  to: {
+                    label: contractStatusLabel('active', t),
+                    tone: 'success',
                   },
-                ]
-              : []),
-            {
-              subject: t('contracts:roomValue', { v0: contract.roomCode }),
-              from: roomStatusLabel(contract.roomStatus, t),
-              to: {
-                label: movedIn
-                  ? roomStatusLabel('occupied', t)
-                  : roomStatusLabel('pending_move_in', t),
-                tone: 'information',
-              },
-            },
-          ]}
-          notices={[
-            ...(movedIn
-              ? [
-                  t('contracts:effectStaysBegin', {
-                    v0: format.date(moveInDate),
-                  }),
-                ]
-              : []),
-            t('contracts:effectContractCannotBeCancelled'),
-          ]}
-        />
-        <ConflictAlert
-          command={command}
-          title={t('contracts:contractNotActivated')}
-          reload={() => {
-            close();
-            reload();
-          }}
-        />
-        {command.error?.kind === 'validation' &&
-          !command.error.fieldErrors.SignedOn &&
-          !command.error.fieldErrors.MoveInDate && (
-            <Alert variant="destructive">
-              <AlertTitle>{t('contracts:contractNotActivated')}</AlertTitle>
-              <AlertDescription>
-                <p>
-                  {Object.values(command.error.fieldErrors).flat()[0] ??
-                    command.error.title}
-                </p>
-              </AlertDescription>
-            </Alert>
-          )}
-        <DialogFooter>
+                },
+                ...(collected
+                  ? [
+                      {
+                        subject: t('contracts:subjectDeposit'),
+                        from: depositStatusLabel('collected', t),
+                        to: {
+                          label: depositStatusLabel('held', t),
+                          tone: 'success' as const,
+                        },
+                      },
+                    ]
+                  : []),
+                {
+                  subject: t('contracts:roomValue', { v0: contract.roomCode }),
+                  from: roomStatusLabel(contract.roomStatus, t),
+                  to: {
+                    label: movedIn
+                      ? roomStatusLabel('occupied', t)
+                      : roomStatusLabel('pending_move_in', t),
+                    tone: 'information',
+                  },
+                },
+              ]}
+              notices={[
+                ...(movedIn
+                  ? [
+                      t('contracts:effectStaysBegin', {
+                        v0: format.date(moveInDate),
+                      }),
+                    ]
+                  : []),
+                t('contracts:effectContractCannotBeCancelled'),
+              ]}
+            />
+          </FormDialogColumns>
+          <ConflictAlert
+            command={command}
+            title={t('contracts:contractNotActivated')}
+            reload={() => {
+              close();
+              reload();
+            }}
+          />
+          {command.error?.kind === 'validation' &&
+            !command.error.fieldErrors.SignedOn &&
+            !command.error.fieldErrors.MoveInDate && (
+              <Alert variant="destructive">
+                <AlertTitle>{t('contracts:contractNotActivated')}</AlertTitle>
+                <AlertDescription>
+                  <p>
+                    {Object.values(command.error.fieldErrors).flat()[0] ??
+                      command.error.title}
+                  </p>
+                </AlertDescription>
+              </Alert>
+            )}
+        </FormDialogBody>
+        <FormDialogFooter>
           <Button
             type="button"
             variant="outline"
@@ -276,7 +292,7 @@ export const ActivateDialog = ({
           >
             {t('contracts:signAndActivate')}
           </Button>
-        </DialogFooter>
+        </FormDialogFooter>
       </form>
     </FormDialog>
   );
@@ -336,45 +352,47 @@ export const MoveInDialog = ({
     >
       <form
         noValidate
-        className="min-h-0 space-y-form overflow-y-auto px-card pb-card"
+        className="flex min-h-0 flex-1 flex-col"
         onSubmit={(event) => void submit(event)}
       >
-        <DatePicker
-          label={t('contracts:movedInOn')}
-          name="moveInDate"
-          value={moveInDate}
-          max={businessToday()}
-          timeZone="Asia/Ho_Chi_Minh"
-          error={problem ?? field('MoveInDate')}
-          onValueChange={(value) => {
-            setMoveInDate(value);
-            setProblem(undefined);
-          }}
-        />
-        <ImpactNote
-          changes={[
-            {
-              subject: t('contracts:roomValue', { v0: contract.roomCode }),
-              from: roomStatusLabel('pending_move_in', t),
-              to: {
-                label: roomStatusLabel('occupied', t),
-                tone: 'information',
+        <FormDialogBody>
+          <DatePicker
+            label={t('contracts:movedInOn')}
+            name="moveInDate"
+            value={moveInDate}
+            max={businessToday()}
+            timeZone="Asia/Ho_Chi_Minh"
+            error={problem ?? field('MoveInDate')}
+            onValueChange={(value) => {
+              setMoveInDate(value);
+              setProblem(undefined);
+            }}
+          />
+          <ImpactNote
+            changes={[
+              {
+                subject: t('contracts:roomValue', { v0: contract.roomCode }),
+                from: roomStatusLabel('pending_move_in', t),
+                to: {
+                  label: roomStatusLabel('occupied', t),
+                  tone: 'information',
+                },
               },
-            },
-          ]}
-          notices={[
-            t('contracts:effectStaysBegin', { v0: format.date(moveInDate) }),
-          ]}
-        />
-        <ConflictAlert
-          command={command}
-          title={t('contracts:moveInNotConfirmed')}
-          reload={() => {
-            close();
-            reload();
-          }}
-        />
-        <DialogFooter>
+            ]}
+            notices={[
+              t('contracts:effectStaysBegin', { v0: format.date(moveInDate) }),
+            ]}
+          />
+          <ConflictAlert
+            command={command}
+            title={t('contracts:moveInNotConfirmed')}
+            reload={() => {
+              close();
+              reload();
+            }}
+          />
+        </FormDialogBody>
+        <FormDialogFooter>
           <Button
             type="button"
             variant="outline"
@@ -390,7 +408,7 @@ export const MoveInDialog = ({
           >
             {t('contracts:confirmMoveIn')}
           </Button>
-        </DialogFooter>
+        </FormDialogFooter>
       </form>
     </FormDialog>
   );
@@ -437,31 +455,33 @@ export const SubmitDialog = ({
     >
       <form
         noValidate
-        className="min-h-0 space-y-form overflow-y-auto px-card pb-card"
+        className="flex min-h-0 flex-1 flex-col"
         onSubmit={(event) => void submit(event)}
       >
-        <ImpactNote
-          changes={[
-            {
-              subject: t('contracts:subjectContract'),
-              from: contractStatusLabel('draft', t),
-              to: {
-                label: contractStatusLabel('pending_signature', t),
-                tone: 'information',
+        <FormDialogBody>
+          <ImpactNote
+            changes={[
+              {
+                subject: t('contracts:subjectContract'),
+                from: contractStatusLabel('draft', t),
+                to: {
+                  label: contractStatusLabel('pending_signature', t),
+                  tone: 'information',
+                },
               },
-            },
-          ]}
-          notices={[t('contracts:effectSubmitLocks')]}
-        />
-        <ConflictAlert
-          command={command}
-          title={t('contracts:contractNotSubmitted')}
-          reload={() => {
-            close();
-            reload();
-          }}
-        />
-        <DialogFooter>
+            ]}
+            notices={[t('contracts:effectSubmitLocks')]}
+          />
+          <ConflictAlert
+            command={command}
+            title={t('contracts:contractNotSubmitted')}
+            reload={() => {
+              close();
+              reload();
+            }}
+          />
+        </FormDialogBody>
+        <FormDialogFooter>
           <Button
             type="button"
             variant="outline"
@@ -477,7 +497,7 @@ export const SubmitDialog = ({
           >
             {t('contracts:submitForSignature')}
           </Button>
-        </DialogFooter>
+        </FormDialogFooter>
       </form>
     </FormDialog>
   );

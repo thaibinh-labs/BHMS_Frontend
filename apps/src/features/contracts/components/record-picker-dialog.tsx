@@ -109,12 +109,7 @@ export const RecordPickerDialog = <Row,>({
   };
 
   return (
-    <FormDialog
-      title={title}
-      description={description}
-      close={close}
-      className="max-w-4xl"
-    >
+    <FormDialog title={title} description={description} close={close} size="xl">
       <FormDialogBody>
         <div className="flex flex-wrap items-center gap-form">
           <Input

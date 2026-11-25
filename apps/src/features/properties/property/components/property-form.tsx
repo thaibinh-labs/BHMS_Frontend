@@ -235,7 +235,7 @@ export const PropertyDialog = ({
       busy={busy}
       close={requestClose}
       restoreFocus={restoreFocus}
-      className={mode === 'lifecycle' ? 'max-w-lg' : undefined}
+      size={mode === 'lifecycle' ? 'sm' : undefined}
     >
       <form
         aria-label={title}

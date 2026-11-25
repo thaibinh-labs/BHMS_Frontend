@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-time-picker';
-import { DialogFooter } from '@/components/ui/dialog';
+import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import { Input } from '@/components/ui/input';
 import {
@@ -125,99 +125,101 @@ const RecordDialog = ({
     >
       <form
         noValidate
-        className="min-h-0 space-y-form overflow-y-auto px-card pb-card"
+        className="flex min-h-0 flex-1 flex-col"
         onSubmit={(event) => void submit(event)}
       >
-        <FormLabelled label={t('contracts:amountVnd')}>
-          <Input
-            readOnly
-            aria-label={t('contracts:amountVnd')}
-            value={agreed}
-            aria-describedby="deposit-amount-help"
-          />
-          <p
-            id="deposit-amount-help"
-            className="text-metadata text-muted-foreground"
-          >
-            {t('contracts:theAmountMustEqualTheAgreedDeposit')}
-          </p>
-          {serverField('Amount') && (
-            <p role="alert" className="text-metadata text-destructive">
-              {serverField('Amount')}
+        <FormDialogBody>
+          <FormLabelled label={t('contracts:amountVnd')}>
+            <Input
+              readOnly
+              aria-label={t('contracts:amountVnd')}
+              value={agreed}
+              aria-describedby="deposit-amount-help"
+            />
+            <p
+              id="deposit-amount-help"
+              className="text-metadata text-muted-foreground"
+            >
+              {t('contracts:theAmountMustEqualTheAgreedDeposit')}
             </p>
-          )}
-        </FormLabelled>
-        <DatePicker
-          label={t('contracts:collectedOn')}
-          name="collectedOn"
-          value={collectedOn}
-          max={businessToday()}
-          timeZone="Asia/Ho_Chi_Minh"
-          error={errors.collectedOn ?? serverField('CollectedOn')}
-          onValueChange={setCollectedOn}
-        />
-        <FormLabelled label={t('contracts:depositMethod')}>
-          <Select
-            value={method}
-            onValueChange={(value) =>
-              setMethod(depositMethodSchema.parse(value))
+            {serverField('Amount') && (
+              <p role="alert" className="text-metadata text-destructive">
+                {serverField('Amount')}
+              </p>
+            )}
+          </FormLabelled>
+          <DatePicker
+            label={t('contracts:collectedOn')}
+            name="collectedOn"
+            value={collectedOn}
+            max={businessToday()}
+            timeZone="Asia/Ho_Chi_Minh"
+            error={errors.collectedOn ?? serverField('CollectedOn')}
+            onValueChange={setCollectedOn}
+          />
+          <FormLabelled label={t('contracts:depositMethod')}>
+            <Select
+              value={method}
+              onValueChange={(value) =>
+                setMethod(depositMethodSchema.parse(value))
+              }
+            >
+              <SelectTrigger aria-label={t('contracts:depositMethod')}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {depositMethodValues.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {depositMethodLabel(value, t)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormLabelled>
+          <FormLabelled
+            label={
+              method === 'bank_transfer'
+                ? t('contracts:transactionReference')
+                : t('contracts:receiptNumberOptional')
             }
           >
-            <SelectTrigger aria-label={t('contracts:depositMethod')}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {depositMethodValues.map((value) => (
-                <SelectItem key={value} value={value}>
-                  {depositMethodLabel(value, t)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </FormLabelled>
-        <FormLabelled
-          label={
-            method === 'bank_transfer'
-              ? t('contracts:transactionReference')
-              : t('contracts:receiptNumberOptional')
-          }
-        >
-          <Input
-            maxLength={200}
-            value={reference}
-            aria-invalid={Boolean(errors.reference) || undefined}
-            onChange={(event) => setReference(event.target.value)}
-          />
-          {(errors.reference ?? serverField('Reference')) && (
-            <p role="alert" className="text-metadata text-destructive">
-              {errors.reference ?? serverField('Reference')}
-            </p>
-          )}
-        </FormLabelled>
-        <ImpactNote
-          changes={[
-            {
-              subject: t('contracts:subjectDeposit'),
-              from: depositStateLabel('notCollected', t),
-              to: {
-                label: depositStateLabel('collected', t),
-                tone: 'information',
+            <Input
+              maxLength={200}
+              value={reference}
+              aria-invalid={Boolean(errors.reference) || undefined}
+              onChange={(event) => setReference(event.target.value)}
+            />
+            {(errors.reference ?? serverField('Reference')) && (
+              <p role="alert" className="text-metadata text-destructive">
+                {errors.reference ?? serverField('Reference')}
+              </p>
+            )}
+          </FormLabelled>
+          <ImpactNote
+            changes={[
+              {
+                subject: t('contracts:subjectDeposit'),
+                from: depositStateLabel('notCollected', t),
+                to: {
+                  label: depositStateLabel('collected', t),
+                  tone: 'information',
+                },
               },
-            },
-          ]}
-          notices={[t('contracts:effectDepositLocks')]}
-        />
-        {error && error.kind !== 'validation' && (
-          <Alert variant="warning">
-            <AlertTitle>{t('contracts:depositNotRecorded')}</AlertTitle>
-            <AlertDescription>
-              {error.kind === 'duplicate-conflict'
-                ? t('contracts:aDepositAlreadyStands')
-                : error.detail ?? error.title}
-            </AlertDescription>
-          </Alert>
-        )}
-        <DialogFooter>
+            ]}
+            notices={[t('contracts:effectDepositLocks')]}
+          />
+          {error && error.kind !== 'validation' && (
+            <Alert variant="warning">
+              <AlertTitle>{t('contracts:depositNotRecorded')}</AlertTitle>
+              <AlertDescription>
+                {error.kind === 'duplicate-conflict'
+                  ? t('contracts:aDepositAlreadyStands')
+                  : error.detail ?? error.title}
+              </AlertDescription>
+            </Alert>
+          )}
+        </FormDialogBody>
+        <FormDialogFooter>
           <Button
             type="button"
             variant="outline"
@@ -233,7 +235,7 @@ const RecordDialog = ({
           >
             {t('contracts:recordDeposit')}
           </Button>
-        </DialogFooter>
+        </FormDialogFooter>
       </form>
     </FormDialog>
   );
@@ -309,32 +311,34 @@ const VoidDialog = ({
     >
       <form
         noValidate
-        className="min-h-0 space-y-form overflow-y-auto px-card pb-card"
+        className="flex min-h-0 flex-1 flex-col"
         onSubmit={(event) => void submit(event)}
       >
-        <FormLabelled label={t('contracts:voidReason')}>
-          <Input
-            maxLength={500}
-            value={reason}
-            aria-invalid={Boolean(problem) || undefined}
-            onChange={(event) => {
-              setReason(event.target.value);
-              setProblem(undefined);
-            }}
-          />
-        </FormLabelled>
-        {(problem ?? error?.fieldErrors.Reason?.[0]) && (
-          <p role="alert" className="text-metadata text-destructive">
-            {problem ?? error?.fieldErrors.Reason?.[0]}
-          </p>
-        )}
-        {error && error.kind !== 'validation' && (
-          <Alert variant="warning">
-            <AlertTitle>{t('contracts:depositNotVoided')}</AlertTitle>
-            <AlertDescription>{error.detail ?? error.title}</AlertDescription>
-          </Alert>
-        )}
-        <DialogFooter>
+        <FormDialogBody>
+          <FormLabelled label={t('contracts:voidReason')}>
+            <Input
+              maxLength={500}
+              value={reason}
+              aria-invalid={Boolean(problem) || undefined}
+              onChange={(event) => {
+                setReason(event.target.value);
+                setProblem(undefined);
+              }}
+            />
+          </FormLabelled>
+          {(problem ?? error?.fieldErrors.Reason?.[0]) && (
+            <p role="alert" className="text-metadata text-destructive">
+              {problem ?? error?.fieldErrors.Reason?.[0]}
+            </p>
+          )}
+          {error && error.kind !== 'validation' && (
+            <Alert variant="warning">
+              <AlertTitle>{t('contracts:depositNotVoided')}</AlertTitle>
+              <AlertDescription>{error.detail ?? error.title}</AlertDescription>
+            </Alert>
+          )}
+        </FormDialogBody>
+        <FormDialogFooter>
           <Button
             type="button"
             variant="outline"
@@ -351,7 +355,7 @@ const VoidDialog = ({
           >
             {t('contracts:voidDeposit')}
           </Button>
-        </DialogFooter>
+        </FormDialogFooter>
       </form>
     </FormDialog>
   );

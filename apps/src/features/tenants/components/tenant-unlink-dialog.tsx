@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { DialogFooter } from '@/components/ui/dialog';
+import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslate } from '@/lib/i18n/instance';
@@ -61,58 +61,60 @@ export const TenantUnlinkDialog = ({
     >
       <form
         noValidate
-        className="min-h-0 space-y-form overflow-y-auto px-card pb-card"
+        className="flex min-h-0 flex-1 flex-col"
         onSubmit={(event) => void submit(event)}
       >
-        <label className="block space-y-1 text-body">
-          <span>{t('tenants:reasonOptional')}</span>
-          <Textarea
-            rows={3}
-            maxLength={500}
-            value={reason}
-            aria-invalid={tooLong || undefined}
-            onChange={(event) => {
-              setReason(event.target.value);
-              setTooLong(false);
-              command.reset();
-            }}
-          />
-        </label>
-        {tooLong && (
-          <p role="alert" className="text-metadata text-destructive">
-            {t('tenants:reasonTooLong')}
-          </p>
-        )}
-        {error && (
-          <Alert
-            variant={error.kind === 'forbidden' ? 'destructive' : 'warning'}
-          >
-            <AlertTitle>{t('tenants:linkNotEnded')}</AlertTitle>
-            <AlertDescription>
-              {error.kind === 'lifecycle-conflict'
-                ? t('tenants:lastLinkCannotBeEnded')
-                : stale
-                  ? t('tenants:tenantChangedElsewhereDescription')
-                  : error.kind === 'forbidden'
-                    ? t('tenants:noLongerAllowedToEditTenants')
-                    : t('tenants:reviewTheFormAndTryAgain')}
-            </AlertDescription>
-            {stale && (
-              <Button
-                type="button"
-                variant="outline"
-                className="mt-2"
-                onClick={() => {
-                  close();
-                  reload();
-                }}
-              >
-                {t('tenants:reloadTenant')}
-              </Button>
-            )}
-          </Alert>
-        )}
-        <DialogFooter>
+        <FormDialogBody>
+          <label className="block space-y-1 text-body">
+            <span>{t('tenants:reasonOptional')}</span>
+            <Textarea
+              rows={3}
+              maxLength={500}
+              value={reason}
+              aria-invalid={tooLong || undefined}
+              onChange={(event) => {
+                setReason(event.target.value);
+                setTooLong(false);
+                command.reset();
+              }}
+            />
+          </label>
+          {tooLong && (
+            <p role="alert" className="text-metadata text-destructive">
+              {t('tenants:reasonTooLong')}
+            </p>
+          )}
+          {error && (
+            <Alert
+              variant={error.kind === 'forbidden' ? 'destructive' : 'warning'}
+            >
+              <AlertTitle>{t('tenants:linkNotEnded')}</AlertTitle>
+              <AlertDescription>
+                {error.kind === 'lifecycle-conflict'
+                  ? t('tenants:lastLinkCannotBeEnded')
+                  : stale
+                    ? t('tenants:tenantChangedElsewhereDescription')
+                    : error.kind === 'forbidden'
+                      ? t('tenants:noLongerAllowedToEditTenants')
+                      : t('tenants:reviewTheFormAndTryAgain')}
+              </AlertDescription>
+              {stale && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-2"
+                  onClick={() => {
+                    close();
+                    reload();
+                  }}
+                >
+                  {t('tenants:reloadTenant')}
+                </Button>
+              )}
+            </Alert>
+          )}
+        </FormDialogBody>
+        <FormDialogFooter>
           <Button
             type="button"
             variant="outline"
@@ -129,7 +131,7 @@ export const TenantUnlinkDialog = ({
           >
             {t('tenants:endLink')}
           </Button>
-        </DialogFooter>
+        </FormDialogFooter>
       </form>
     </FormDialog>
   );

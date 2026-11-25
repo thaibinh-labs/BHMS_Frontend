@@ -3,7 +3,11 @@ import * as React from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-time-picker';
-import { DialogFooter } from '@/components/ui/dialog';
+import {
+  FormDialogBody,
+  FormDialogColumns,
+  FormDialogFooter,
+} from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import { Input } from '@/components/ui/input';
 import { businessToday } from '@/lib/business-date';
@@ -108,56 +112,63 @@ export const CancelDialog = ({
       title={t('contracts:cancelContract')}
       description={t('contracts:cancelContractHelp')}
       busy={command.busy}
+      size="lg"
       close={close}
     >
       <form
         noValidate
-        className="min-h-0 space-y-form overflow-y-auto px-card pb-card"
+        className="flex min-h-0 flex-1 flex-col"
         onSubmit={(event) => void submit(event)}
       >
-        {standing ? (
-          <Alert variant="warning">
-            <AlertTitle>{t('contracts:voidTheDepositFirst')}</AlertTitle>
-            <AlertDescription>
-              <p>
-                {t('contracts:aDepositStandsSoTheContractCannotBeCancelled')}
-              </p>
-            </AlertDescription>
-          </Alert>
-        ) : (
-          <>
-            <Reason
-              value={reason}
-              error={problem ?? field('Reason')}
-              onChange={(next) => {
-                setReason(next);
-                setProblem(undefined);
-              }}
-            />
-            <ImpactNote
-              changes={[
-                {
-                  subject: t('contracts:subjectContract'),
-                  from: contractStatusLabel(contract.status, t),
-                  to: {
-                    label: contractStatusLabel('cancelled', t),
-                    tone: 'destructive',
-                  },
-                },
-              ]}
-              notices={[t('contracts:effectPlannedStaysCancelled')]}
-            />
-          </>
-        )}
-        <ConflictAlert
-          command={command}
-          title={t('contracts:contractNotCancelled')}
-          reload={() => {
-            close();
-            reload();
-          }}
-        />
-        <DialogFooter>
+        <FormDialogBody>
+          {standing ? (
+            <Alert variant="warning">
+              <AlertTitle>{t('contracts:voidTheDepositFirst')}</AlertTitle>
+              <AlertDescription>
+                <p>
+                  {t('contracts:aDepositStandsSoTheContractCannotBeCancelled')}
+                </p>
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <>
+              <FormDialogColumns>
+                <div className="space-y-form">
+                  <Reason
+                    value={reason}
+                    error={problem ?? field('Reason')}
+                    onChange={(next) => {
+                      setReason(next);
+                      setProblem(undefined);
+                    }}
+                  />
+                </div>
+                <ImpactNote
+                  changes={[
+                    {
+                      subject: t('contracts:subjectContract'),
+                      from: contractStatusLabel(contract.status, t),
+                      to: {
+                        label: contractStatusLabel('cancelled', t),
+                        tone: 'destructive',
+                      },
+                    },
+                  ]}
+                  notices={[t('contracts:effectPlannedStaysCancelled')]}
+                />
+              </FormDialogColumns>
+            </>
+          )}
+          <ConflictAlert
+            command={command}
+            title={t('contracts:contractNotCancelled')}
+            reload={() => {
+              close();
+              reload();
+            }}
+          />
+        </FormDialogBody>
+        <FormDialogFooter>
           <Button
             type="button"
             variant="outline"
@@ -176,7 +187,7 @@ export const CancelDialog = ({
               {t('contracts:cancelContract')}
             </Button>
           )}
-        </DialogFooter>
+        </FormDialogFooter>
       </form>
     </FormDialog>
   );
@@ -252,107 +263,116 @@ export const CloseDialog = ({
       title={t('contracts:closeContract')}
       description={t('contracts:closeContractHelp')}
       busy={command.busy}
+      size="lg"
       close={close}
     >
       <form
         noValidate
-        className="min-h-0 space-y-form overflow-y-auto px-card pb-card"
+        className="flex min-h-0 flex-1 flex-col"
         onSubmit={(event) => void submit(event)}
       >
-        <DatePicker
-          label={t('contracts:actualEndDate')}
-          name="actualEndDate"
-          value={actualEndDate}
-          max={businessToday()}
-          timeZone="Asia/Ho_Chi_Minh"
-          error={errors.actualEndDate ?? field('ActualEndDate')}
-          onValueChange={setActualEndDate}
-        />
-        <p className="-mt-2 text-metadata text-muted-foreground">
-          {t('contracts:actualEndDateHelp')}
-        </p>
-        <fieldset className="space-y-2">
-          <legend className="text-body font-medium">
-            {t('contracts:roomAfterClosing')}
-          </legend>
-          <label className="flex items-center gap-2 text-body">
-            <input
-              type="radio"
-              name="room-target"
-              checked={roomTarget === 'available'}
-              onChange={() => setRoomTarget('available')}
+        <FormDialogBody>
+          <FormDialogColumns>
+            <div className="space-y-form">
+              <DatePicker
+                label={t('contracts:actualEndDate')}
+                name="actualEndDate"
+                value={actualEndDate}
+                max={businessToday()}
+                timeZone="Asia/Ho_Chi_Minh"
+                error={errors.actualEndDate ?? field('ActualEndDate')}
+                onValueChange={setActualEndDate}
+              />
+              <p className="-mt-2 text-metadata text-muted-foreground">
+                {t('contracts:actualEndDateHelp')}
+              </p>
+              <fieldset className="space-y-2">
+                <legend className="text-body font-medium">
+                  {t('contracts:roomAfterClosing')}
+                </legend>
+                <div className="flex flex-wrap gap-x-6 gap-y-2">
+                  <label className="flex items-center gap-2 text-body">
+                    <input
+                      type="radio"
+                      name="room-target"
+                      checked={roomTarget === 'available'}
+                      onChange={() => setRoomTarget('available')}
+                    />
+                    {t('contracts:roomAvailable')}
+                  </label>
+                  <label className="flex items-center gap-2 text-body">
+                    <input
+                      type="radio"
+                      name="room-target"
+                      checked={roomTarget === 'inactive'}
+                      disabled={nobodyMovedIn}
+                      onChange={() => setRoomTarget('inactive')}
+                    />
+                    {t('contracts:roomInactive')}
+                  </label>
+                </div>
+                {nobodyMovedIn && (
+                  <p className="text-metadata text-muted-foreground">
+                    {t('contracts:roomWaitingSoItCannotBeTakenOut')}
+                  </p>
+                )}
+                {field('RoomTarget') && (
+                  <p role="alert" className="text-metadata text-destructive">
+                    {field('RoomTarget')}
+                  </p>
+                )}
+              </fieldset>
+              <Reason
+                value={reason}
+                error={errors.reason ?? field('Reason')}
+                onChange={(next) => {
+                  setReason(next);
+                  setErrors((current) => ({ ...current, reason: undefined }));
+                }}
+              />
+            </div>
+            <ImpactNote
+              changes={[
+                {
+                  subject: t('contracts:subjectContract'),
+                  from: contractStatusLabel('active', t),
+                  to: { label: contractStatusLabel('ended', t) },
+                },
+                {
+                  subject: t('contracts:roomValue', { v0: contract.roomCode }),
+                  from: roomStatusLabel(contract.roomStatus, t),
+                  to: {
+                    label: roomStatusLabel(roomTarget, t),
+                    tone: roomTarget === 'available' ? 'success' : 'secondary',
+                  },
+                },
+              ]}
+              unchanged={[
+                held
+                  ? t('contracts:heldDepositValue', {
+                      v0: formatRent(held.amount, language),
+                    })
+                  : null,
+                t('contracts:theDepositIsNotRefundedOrDeducted'),
+                t('contracts:noDebtDataInThisRelease'),
+              ].filter((text): text is string => text !== null)}
+              notices={[
+                nobodyMovedIn
+                  ? t('contracts:noStayWillBeRecorded')
+                  : t('contracts:effectStaysEnd'),
+              ]}
             />
-            {t('contracts:roomAvailable')}
-          </label>
-          <label className="flex items-center gap-2 text-body">
-            <input
-              type="radio"
-              name="room-target"
-              checked={roomTarget === 'inactive'}
-              disabled={nobodyMovedIn}
-              onChange={() => setRoomTarget('inactive')}
-            />
-            {t('contracts:roomInactive')}
-          </label>
-          {nobodyMovedIn && (
-            <p className="text-metadata text-muted-foreground">
-              {t('contracts:roomWaitingSoItCannotBeTakenOut')}
-            </p>
-          )}
-          {field('RoomTarget') && (
-            <p role="alert" className="text-metadata text-destructive">
-              {field('RoomTarget')}
-            </p>
-          )}
-        </fieldset>
-        <Reason
-          value={reason}
-          error={errors.reason ?? field('Reason')}
-          onChange={(next) => {
-            setReason(next);
-            setErrors((current) => ({ ...current, reason: undefined }));
-          }}
-        />
-        <ImpactNote
-          changes={[
-            {
-              subject: t('contracts:subjectContract'),
-              from: contractStatusLabel('active', t),
-              to: { label: contractStatusLabel('ended', t) },
-            },
-            {
-              subject: t('contracts:roomValue', { v0: contract.roomCode }),
-              from: roomStatusLabel(contract.roomStatus, t),
-              to: {
-                label: roomStatusLabel(roomTarget, t),
-                tone: roomTarget === 'available' ? 'success' : 'secondary',
-              },
-            },
-          ]}
-          unchanged={[
-            held
-              ? t('contracts:heldDepositValue', {
-                  v0: formatRent(held.amount, language),
-                })
-              : null,
-            t('contracts:theDepositIsNotRefundedOrDeducted'),
-            t('contracts:noDebtDataInThisRelease'),
-          ].filter((text): text is string => text !== null)}
-          notices={[
-            nobodyMovedIn
-              ? t('contracts:noStayWillBeRecorded')
-              : t('contracts:effectStaysEnd'),
-          ]}
-        />
-        <ConflictAlert
-          command={command}
-          title={t('contracts:contractNotClosed')}
-          reload={() => {
-            close();
-            reload();
-          }}
-        />
-        <DialogFooter>
+          </FormDialogColumns>
+          <ConflictAlert
+            command={command}
+            title={t('contracts:contractNotClosed')}
+            reload={() => {
+              close();
+              reload();
+            }}
+          />
+        </FormDialogBody>
+        <FormDialogFooter>
           <Button
             type="button"
             variant="outline"
@@ -369,7 +389,7 @@ export const CloseDialog = ({
           >
             {t('contracts:closeContract')}
           </Button>
-        </DialogFooter>
+        </FormDialogFooter>
       </form>
     </FormDialog>
   );

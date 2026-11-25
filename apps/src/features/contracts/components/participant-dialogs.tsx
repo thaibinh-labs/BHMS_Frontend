@@ -256,7 +256,7 @@ export const AddPeopleDialog = ({
       title={t('contracts:addPerson')}
       busy={command.busy}
       close={close}
-      className="max-w-4xl"
+      size="xl"
     >
       <form
         noValidate
