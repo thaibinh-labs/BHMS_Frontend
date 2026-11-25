@@ -97,8 +97,8 @@ export const appRouteCatalog: readonly AppRouteDefinition[] = [
     breadcrumb: 'include',
     requiredCapabilities: ['contract.read'],
     propertyScope: 'required',
-    availability: 'unavailable',
-    authorization: 'placeholder',
+    availability: 'available',
+    authorization: 'contextual',
   },
   {
     id: 'meter-service',

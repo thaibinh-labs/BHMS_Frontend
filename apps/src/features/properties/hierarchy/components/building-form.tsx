@@ -258,7 +258,7 @@ const BuildingForm = ({
       busy={busy}
       close={() => leave()}
       restoreFocus={restoreFocus}
-      className={mode === 'lifecycle' ? 'max-w-lg' : undefined}
+      size={mode === 'lifecycle' ? 'sm' : undefined}
     >
       {form}
     </HierarchyFormDialog>

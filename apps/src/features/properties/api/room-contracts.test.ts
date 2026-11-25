@@ -67,7 +67,7 @@ describe('Room contracts', () => {
         buildingName: null,
         floorCode: null,
         floorName: null,
-        currentOccupantCount: null,
+        currentOccupantCount: 0,
       }).success,
     ).toBe(true);
   });
@@ -85,7 +85,7 @@ const enriched = {
   buildingName: null,
   floorCode: null,
   floorName: null,
-  currentOccupantCount: null,
+  currentOccupantCount: 0,
 };
 
 test.each([
@@ -221,3 +221,14 @@ test.each(['true', 'false', '', 0, null])(
     );
   },
 );
+
+test('the occupant count is a number every time, never null', () => {
+  expect(
+    roomReadSchema.safeParse({ ...enriched, currentOccupantCount: null })
+      .success,
+  ).toBe(false);
+  expect(
+    roomReadSchema.safeParse({ ...enriched, currentOccupantCount: '2' }).data
+      ?.currentOccupantCount,
+  ).toBe(2);
+});

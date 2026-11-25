@@ -28,6 +28,21 @@ export const tenantKeys = {
     ),
   tenant: (actor: QueryActor, propertyId: string, tenantId: string) =>
     actorQueryKey(actor, { ...own, resource: 'tenant', propertyId, tenantId }),
+  /** Loaded apart from the profile, so one failing never hides the other. */
+  contractRoles: (actor: QueryActor, propertyId: string, tenantId: string) =>
+    actorQueryKey(actor, {
+      ...own,
+      resource: 'tenant-contract-roles',
+      propertyId,
+      tenantId,
+    }),
+  occupancies: (actor: QueryActor, propertyId: string, tenantId: string) =>
+    actorQueryKey(actor, {
+      ...own,
+      resource: 'tenant-occupancies',
+      propertyId,
+      tenantId,
+    }),
   /** The version is part of the key, so a replaced file is fetched again. */
   attachment: (
     actor: QueryActor,

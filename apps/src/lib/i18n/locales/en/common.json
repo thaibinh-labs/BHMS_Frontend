@@ -227,5 +227,8 @@
   "pageValue": "Page <0>{{v0}}</0>",
   "propertyValue": "Property {{v0}}",
   "pageNumber": "Page {{v0}}",
-  "email": "Email"
+  "email": "Email",
+  "afterConfirming": "After confirming",
+  "becomes": "becomes",
+  "whatStays": "What stays"
 }

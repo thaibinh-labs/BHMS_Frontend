@@ -11,6 +11,20 @@ import {
   DialogTitle,
 } from './dialog';
 
+/**
+ * Dialog widths, chosen by what the dialog holds and never by the screen: a sentence to
+ * confirm, a short form, a form with its consequences beside it, or a table to pick from.
+ * Narrow screens use the whole width less a margin.
+ */
+export const dialogSizes = {
+  sm: 'max-w-[28rem]',
+  md: 'max-w-[40rem]',
+  lg: 'max-w-[52rem]',
+  xl: 'max-w-[64rem]',
+} as const;
+
+export type DialogSize = keyof typeof dialogSizes;
+
 /** Feature owners reset drafts on close; a pending write keeps every exit blocked. */
 export const FormDialog = ({
   title,
@@ -21,6 +35,7 @@ export const FormDialog = ({
   restoreFocus,
   onEscapeKeyDown,
   role = 'dialog',
+  size = 'md',
   className,
   children,
 }: {
@@ -32,6 +47,7 @@ export const FormDialog = ({
   restoreFocus?: () => void;
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
   role?: 'dialog' | 'alertdialog';
+  size?: DialogSize;
   className?: string;
   children: ReactNode;
 }) => {
@@ -44,7 +60,11 @@ export const FormDialog = ({
       <DialogContent
         role={role}
         aria-describedby={description ? descriptionId : undefined}
-        className={cn('flex flex-col gap-0 overflow-hidden p-0', className)}
+        className={cn(
+          'flex max-h-[calc(100dvh-4rem)] flex-col gap-0 overflow-hidden p-0',
+          dialogSizes[size],
+          className,
+        )}
         closeDisabled={busy}
         onOpenAutoFocus={() => {
           opener.current =
@@ -96,7 +116,8 @@ export const FormDialogBody = ({
 }: HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      'min-h-0 flex-1 space-y-form overflow-y-auto px-card pb-form',
+      // The top padding keeps the focus ring of the first control inside the scroll area.
+      'min-h-0 flex-1 space-y-form overflow-y-auto px-card pb-form pt-1',
       className,
     )}
     {...props}
@@ -109,6 +130,20 @@ export const FormDialogFooter = ({
 }: HTMLAttributes<HTMLDivElement>) => (
   <DialogFooter
     className={cn('shrink-0 border-t px-card py-form', className)}
+    {...props}
+  />
+);
+
+/** The inputs on the left and what they cause on the right, one column on a narrow dialog. */
+export const FormDialogColumns = ({
+  className,
+  ...props
+}: HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={cn(
+      'grid gap-form lg:grid-cols-2 lg:items-start lg:gap-x-card',
+      className,
+    )}
     {...props}
   />
 );

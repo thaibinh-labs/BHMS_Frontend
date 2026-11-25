@@ -1,6 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
-import { Check, Copy, Eye, EyeOff, Link2Off, Pencil } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  Eye,
+  EyeOff,
+  Link2Off,
+  Pencil,
+  UserCheck,
+  UserX,
+} from 'lucide-react';
 import * as React from 'react';
+import { useSearchParams } from 'react-router';
 
 import { StatusBadge } from '@/components/data-display';
 import {
@@ -14,6 +24,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { InlineActionButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { notify } from '@/components/ui/notifications';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Tooltip,
   TooltipContent,
@@ -38,6 +49,11 @@ import {
 import { tenantEditHref, tenantsHref } from '../lib/tenant-links';
 
 import { TenantAttachments } from './tenant-attachments';
+import {
+  TenantContractsTab,
+  useTenantContracts,
+} from './tenant-contract-sections';
+import { TenantStatusDialog } from './tenant-status-dialog';
 import { TenantUnlinkDialog } from './tenant-unlink-dialog';
 
 /** Vietnamese names end with the given name, so the last two words make the initials. */
@@ -114,7 +130,14 @@ const CopyButton = ({ value, label }: { value: string; label: string }) => {
   );
 };
 
-/** Profile only: Contract roles and Occupancy sections don't exist yet. */
+/** The tab is a view choice, not a permission; the Contract tabs need contract.read. */
+const tenantTabs = ['ho-so', 'hop-dong'] as const;
+type TenantTab = (typeof tenantTabs)[number];
+
+/**
+ * The profile, the Contracts the Tenant belongs to and the stays, as tabs on the URL.
+ * The Contract tabs load apart from the profile, so one failing shows its own retry.
+ */
 export const TenantDetail = ({
   propertyId,
   id,
@@ -126,8 +149,12 @@ export const TenantDetail = ({
   const language = useLanguage();
   const { actor } = useSession();
   const context = usePropertyContext();
+  const [params, setParams] = useSearchParams();
   const [showNumber, setShowNumber] = React.useState(false);
   const [unlinking, setUnlinking] = React.useState(false);
+  const [changingStatus, setChangingStatus] = React.useState<
+    'deactivate' | 'reactivate'
+  >();
 
   const query = useQuery({
     queryKey: tenantKeys.tenant(actor, propertyId, id),
@@ -135,6 +162,25 @@ export const TenantDetail = ({
     enabled: context.can('tenant.read'),
   });
   const tenant = query.isError ? undefined : query.data;
+  const contracts = useTenantContracts(propertyId, id);
+  const offered = tenantTabs.filter(
+    (value) => value === 'ho-so' || contracts.enabled,
+  );
+  const requested = params.get('tab');
+  const tab: TenantTab =
+    offered.find((value) => value === requested) ?? 'ho-so';
+  const selectTab = (next: string) =>
+    setParams(
+      (current) => {
+        const copy = new URLSearchParams(current);
+        if (next === 'ho-so') copy.delete('tab');
+        else copy.set('tab', next);
+
+        return copy;
+      },
+      { replace: true },
+    );
+  const living = contracts.stays.data?.find((stay) => stay.status === 'active');
   const owner = Boolean(actor?.hasGlobalPropertyAccess);
   // A shared profile is the Owner's to change; the server decides.
   const canEdit =
@@ -233,6 +279,28 @@ export const TenantDetail = ({
               },
             ]
           : []),
+        ...(tenant && canEdit
+          ? [
+              tenant.status === 'active'
+                ? {
+                    id: 'deactivate',
+                    kind: 'command' as const,
+                    label: t('tenants:deactivateTenant'),
+                    shortLabel: t('tenants:deactivateTenant'),
+                    icon: <UserX aria-hidden="true" />,
+                    tone: 'destructive' as const,
+                    onSelect: () => setChangingStatus('deactivate'),
+                  }
+                : {
+                    id: 'reactivate',
+                    kind: 'command' as const,
+                    label: t('tenants:reactivateTenant'),
+                    shortLabel: t('tenants:reactivateTenant'),
+                    icon: <UserCheck aria-hidden="true" />,
+                    onSelect: () => setChangingStatus('reactivate'),
+                  },
+            ]
+          : []),
         ...(tenant && context.can('tenant.manage')
           ? [
               {
@@ -248,6 +316,17 @@ export const TenantDetail = ({
           : []),
       ]}
     >
+      {tenant && changingStatus && (
+        <TenantStatusDialog
+          propertyId={propertyId}
+          tenantId={tenant.id}
+          version={tenant.version}
+          mode={changingStatus}
+          onSeeContracts={() => selectTab('hop-dong')}
+          close={() => setChangingStatus(undefined)}
+          reload={() => void query.refetch()}
+        />
+      )}
       {tenant && unlinking && (
         <TenantUnlinkDialog
           propertyId={propertyId}
@@ -297,156 +376,200 @@ export const TenantDetail = ({
                   )}
                 </>
               }
-              metadata={t('tenants:createdOnValueAtValue', {
-                v0: date(tenant.createdAt, 'Asia/Ho_Chi_Minh'),
-                v1: context.property?.name ?? '',
-              })}
+              metadata={[
+                t('tenants:createdOnValueAtValue', {
+                  v0: date(tenant.createdAt, 'Asia/Ho_Chi_Minh'),
+                  v1: context.property?.name ?? '',
+                }),
+                living &&
+                  t('tenants:livingInRoomValue', {
+                    v0: living.roomCode,
+                    v1: living.contractCode,
+                  }),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             />
           </div>
 
-          <div className="grid min-w-0 items-start gap-section lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-            <aside className="min-w-0 space-y-section lg:sticky lg:top-[calc(var(--header-height)+1rem)]">
-              <Section title={t('tenants:contact')}>
-                <dl className="grid gap-y-3">
-                  {contactFact(t('tenants:phone'), tenant.phone, 'tel')}
-                  {contactFact(t('tenants:email'), tenant.email, 'mailto')}
-                </dl>
-              </Section>
-              <Section title={t('tenants:emergencyContact')}>
-                {contact ? (
-                  <dl className="grid gap-y-3">
-                    {fact(
-                      t('tenants:contactName'),
-                      contact.relationship
-                        ? `${contact.name} · ${contact.relationship}`
-                        : contact.name,
-                    )}
-                    {contactFact(
-                      t('tenants:contactPhone'),
-                      contact.phone,
-                      'tel',
-                    )}
-                    {contactFact(
-                      t('tenants:contactEmail'),
-                      contact.email,
-                      'mailto',
-                    )}
-                  </dl>
-                ) : (
-                  <p className="text-body text-muted-foreground">
-                    {t('tenants:notProvided')}
-                  </p>
-                )}
-              </Section>
-            </aside>
+          <Tabs value={tab} onValueChange={selectTab}>
+            <TabsList aria-label={t('tenants:tenantSections')}>
+              <TabsTrigger value="ho-so">{t('tenants:profileTab')}</TabsTrigger>
+              {contracts.enabled && (
+                <>
+                  <TabsTrigger value="hop-dong">
+                    {t('tenants:contractsTab')}
+                  </TabsTrigger>
+                </>
+              )}
+            </TabsList>
 
-            <div className="min-w-0 space-y-section">
-              {personal && (
-                <Section title={t('tenants:personalDetails')}>
-                  {facts(
-                    <>
-                      {fact(
-                        t('tenants:gender'),
-                        tenant.gender && genderLabel(tenant.gender, t),
-                      )}
-                      {fact(
-                        t('tenants:dateOfBirth'),
-                        tenant.dateOfBirth &&
-                          t('tenants:dateWithAgeValueValue', {
-                            v0: date(tenant.dateOfBirth),
-                            v1: ageOn(tenant.dateOfBirth),
-                          }),
-                      )}
-                      {fact(t('tenants:occupation'), tenant.occupation)}
-                      {fact(
-                        t('tenants:workplaceOrSchool'),
-                        tenant.workplaceOrSchool,
-                      )}
-                      {fact(
-                        t('tenants:permanentAddress'),
-                        tenant.permanentAddress,
-                        { wide: true },
-                      )}
-                    </>,
-                  )}
-                </Section>
-              )}
-              {document !== undefined && (
-                <Section title={t('tenants:identityDocument')}>
-                  {document ? (
-                    facts(
-                      <>
+            <TabsContent value="ho-so">
+              <div className="grid min-w-0 items-start gap-section lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+                <aside className="min-w-0 space-y-section lg:sticky lg:top-[calc(var(--header-height)+1rem)]">
+                  <Section title={t('tenants:contact')}>
+                    <dl className="grid gap-y-3">
+                      {contactFact(t('tenants:phone'), tenant.phone, 'tel')}
+                      {contactFact(t('tenants:email'), tenant.email, 'mailto')}
+                    </dl>
+                  </Section>
+                  <Section title={t('tenants:emergencyContact')}>
+                    {contact ? (
+                      <dl className="grid gap-y-3">
                         {fact(
-                          t('tenants:documentType'),
-                          documentTypeLabel(document.type, t),
+                          t('tenants:contactName'),
+                          contact.relationship
+                            ? `${contact.name} · ${contact.relationship}`
+                            : contact.name,
                         )}
-                        {fact(
-                          t('tenants:documentNumber'),
-                          <span className="inline-flex items-center gap-1">
-                            <span className="tabular-nums">
-                              {showNumber
-                                ? document.number
-                                : `•••• ${document.number.slice(-4)}`}
-                            </span>
-                            <InlineActionButton
-                              className="-my-0.5 size-7"
-                              aria-pressed={showNumber}
-                              label={
-                                showNumber
-                                  ? t('tenants:hideDocumentNumber')
-                                  : t('tenants:showDocumentNumber')
-                              }
-                              tooltip={
-                                showNumber ? t('common:hide') : t('common:show')
-                              }
-                              onClick={() => setShowNumber((shown) => !shown)}
-                            >
-                              {showNumber ? (
-                                <EyeOff aria-hidden="true" className="size-4" />
-                              ) : (
-                                <Eye aria-hidden="true" className="size-4" />
-                              )}
-                            </InlineActionButton>
-                          </span>,
+                        {contactFact(
+                          t('tenants:contactPhone'),
+                          contact.phone,
+                          'tel',
                         )}
-                        {fact(
-                          t('tenants:issueDate'),
-                          document.issueDate && date(document.issueDate),
+                        {contactFact(
+                          t('tenants:contactEmail'),
+                          contact.email,
+                          'mailto',
                         )}
-                        {fact(t('tenants:issuePlace'), document.issuePlace)}
-                      </>,
-                    )
-                  ) : (
-                    <p className="text-body text-muted-foreground">
-                      {t('tenants:notProvided')}
-                    </p>
-                  )}
-                </Section>
-              )}
-              {tenant.attachments !== undefined && document && (
-                <Section title={t('tenants:attachmentsTitle')}>
-                  <TenantAttachments
-                    propertyId={propertyId}
-                    tenant={tenant}
-                    canWrite={canWriteFiles}
-                    onReload={() => void query.refetch()}
-                  />
-                </Section>
-              )}
-              {tenant.note !== undefined && (
-                <Section title={t('tenants:note')}>
-                  <p
-                    className={cn(
-                      'whitespace-pre-line text-body [overflow-wrap:anywhere]',
-                      !tenant.note && 'text-muted-foreground',
+                      </dl>
+                    ) : (
+                      <p className="text-body text-muted-foreground">
+                        {t('tenants:notProvided')}
+                      </p>
                     )}
-                  >
-                    {tenant.note ?? t('tenants:notProvided')}
-                  </p>
-                </Section>
-              )}
-            </div>
-          </div>
+                  </Section>
+                </aside>
+
+                <div className="min-w-0 space-y-section">
+                  {personal && (
+                    <Section title={t('tenants:personalDetails')}>
+                      {facts(
+                        <>
+                          {fact(
+                            t('tenants:gender'),
+                            tenant.gender && genderLabel(tenant.gender, t),
+                          )}
+                          {fact(
+                            t('tenants:dateOfBirth'),
+                            tenant.dateOfBirth &&
+                              t('tenants:dateWithAgeValueValue', {
+                                v0: date(tenant.dateOfBirth),
+                                v1: ageOn(tenant.dateOfBirth),
+                              }),
+                          )}
+                          {fact(t('tenants:occupation'), tenant.occupation)}
+                          {fact(
+                            t('tenants:workplaceOrSchool'),
+                            tenant.workplaceOrSchool,
+                          )}
+                          {fact(
+                            t('tenants:permanentAddress'),
+                            tenant.permanentAddress,
+                            { wide: true },
+                          )}
+                        </>,
+                      )}
+                    </Section>
+                  )}
+                  {document !== undefined && (
+                    <Section title={t('tenants:identityDocument')}>
+                      {document ? (
+                        facts(
+                          <>
+                            {fact(
+                              t('tenants:documentType'),
+                              documentTypeLabel(document.type, t),
+                            )}
+                            {fact(
+                              t('tenants:documentNumber'),
+                              <span className="inline-flex items-center gap-1">
+                                <span className="tabular-nums">
+                                  {showNumber
+                                    ? document.number
+                                    : `•••• ${document.number.slice(-4)}`}
+                                </span>
+                                <InlineActionButton
+                                  className="-my-0.5 size-7"
+                                  aria-pressed={showNumber}
+                                  label={
+                                    showNumber
+                                      ? t('tenants:hideDocumentNumber')
+                                      : t('tenants:showDocumentNumber')
+                                  }
+                                  tooltip={
+                                    showNumber
+                                      ? t('common:hide')
+                                      : t('common:show')
+                                  }
+                                  onClick={() =>
+                                    setShowNumber((shown) => !shown)
+                                  }
+                                >
+                                  {showNumber ? (
+                                    <EyeOff
+                                      aria-hidden="true"
+                                      className="size-4"
+                                    />
+                                  ) : (
+                                    <Eye
+                                      aria-hidden="true"
+                                      className="size-4"
+                                    />
+                                  )}
+                                </InlineActionButton>
+                              </span>,
+                            )}
+                            {fact(
+                              t('tenants:issueDate'),
+                              document.issueDate && date(document.issueDate),
+                            )}
+                            {fact(t('tenants:issuePlace'), document.issuePlace)}
+                          </>,
+                        )
+                      ) : (
+                        <p className="text-body text-muted-foreground">
+                          {t('tenants:notProvided')}
+                        </p>
+                      )}
+                    </Section>
+                  )}
+                  {tenant.attachments !== undefined && document && (
+                    <Section title={t('tenants:attachmentsTitle')}>
+                      <TenantAttachments
+                        propertyId={propertyId}
+                        tenant={tenant}
+                        canWrite={canWriteFiles}
+                        onReload={() => void query.refetch()}
+                      />
+                    </Section>
+                  )}
+                  {tenant.note !== undefined && (
+                    <Section title={t('tenants:note')}>
+                      <p
+                        className={cn(
+                          'whitespace-pre-line text-body [overflow-wrap:anywhere]',
+                          !tenant.note && 'text-muted-foreground',
+                        )}
+                      >
+                        {tenant.note ?? t('tenants:notProvided')}
+                      </p>
+                    </Section>
+                  )}
+                </div>
+              </div>
+            </TabsContent>
+            {contracts.enabled && (
+              <>
+                <TabsContent value="hop-dong">
+                  <TenantContractsTab
+                    propertyId={propertyId}
+                    tenantId={tenant.id}
+                  />
+                </TabsContent>
+              </>
+            )}
+          </Tabs>
         </div>
       )}
     </PageShell>

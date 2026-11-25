@@ -40,7 +40,7 @@ const room = {
   buildingName: null,
   floorCode: null,
   floorName: null,
-  currentOccupantCount: null,
+  currentOccupantCount: 0,
 };
 
 beforeEach(() => {
@@ -106,7 +106,7 @@ test('Room directory displays exact rent and links to a scoped detail', async ()
   expect(
     screen.getAllByRole('link', { name: /101 · Standard/ })[0],
   ).toHaveAttribute('href', expect.stringContaining(`/rooms/${roomId}`));
-  expect(screen.getByText('Chưa có dữ liệu')).toBeInTheDocument();
+  expect(screen.getByText('0 / 2')).toBeInTheDocument();
 });
 
 test('contradictory Property scope blocks Room requests', async () => {

@@ -2,10 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 import { Download, FileText, Trash2, Upload } from 'lucide-react';
 import * as React from 'react';
 
+import { ImpactNote } from '@/components/data-display';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { DialogFooter } from '@/components/ui/dialog';
-import { FormDialog } from '@/components/ui/dialog/form-dialog';
+import {
+  FormDialog,
+  FormDialogBody,
+  FormDialogFooter,
+} from '@/components/ui/dialog/form-dialog';
 import {
   FileConversionError,
   convertToJpeg,
@@ -302,31 +306,31 @@ const Slot = ({
         {removing && (
           <FormDialog
             title={t('tenants:removeFileTitle')}
-            description={t('tenants:removeFileHelp')}
             busy={command.busy}
             close={() => setRemoving(false)}
           >
-            <div className="px-card pb-card">
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={command.busy}
-                  onClick={() => setRemoving(false)}
-                >
-                  {t('common:cancel')}
-                </Button>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  isLoading={command.busy}
-                  disabled={command.busy}
-                  onClick={() => void remove()}
-                >
-                  {t('tenants:removeFile')}
-                </Button>
-              </DialogFooter>
-            </div>
+            <FormDialogBody>
+              <ImpactNote notices={[t('tenants:removeFileHelp')]} />
+            </FormDialogBody>
+            <FormDialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={command.busy}
+                onClick={() => setRemoving(false)}
+              >
+                {t('common:cancel')}
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                isLoading={command.busy}
+                disabled={command.busy}
+                onClick={() => void remove()}
+              >
+                {t('tenants:removeFile')}
+              </Button>
+            </FormDialogFooter>
           </FormDialog>
         )}
       </div>

@@ -1,0 +1,434 @@
+import { useQuery } from '@tanstack/react-query';
+import { Ban, LogIn, PenLine, Power, Send, Undo2 } from 'lucide-react';
+import * as React from 'react';
+import { useSearchParams } from 'react-router';
+
+import { StatusBadge } from '@/components/data-display';
+import {
+  EntitySummary,
+  PageShell,
+  backToListAction,
+} from '@/components/layouts';
+import { QueryState } from '@/components/states';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { formatDateTime } from '@/lib/i18n/format';
+import { useLanguage, useTranslate } from '@/lib/i18n/instance';
+import { usePropertyContext } from '@/lib/property-context';
+import { useSession } from '@/lib/session/session-provider';
+
+import type { Contract } from '../api/contract-contracts';
+import { contractKeys } from '../api/contract-keys';
+import { contractsApi } from '../api/contracts';
+import { useContractWriteCommand } from '../hooks/use-contract-command';
+import {
+  contractStatusLabel,
+  contractStatusTone,
+} from '../lib/contract-labels';
+import { contractsHref } from '../lib/contract-links';
+import {
+  contractReadiness,
+  contractTabs,
+  openTaskCount,
+  type ContractTab,
+} from '../lib/contract-readiness';
+
+import {
+  ActivateDialog,
+  MoveInDialog,
+  SubmitDialog,
+} from './contract-activation';
+import { ContractDeposit } from './contract-deposit';
+import { CancelDialog, CloseDialog } from './contract-ending';
+import { ContractFiles } from './contract-files';
+import { ContractOverview } from './contract-overview';
+import { ContractParticipants } from './contract-participants';
+import { ContractTaskCard, tabLabel } from './contract-progress';
+import { ContractTermsView } from './contract-terms';
+import { ContractTermsEdit } from './contract-terms-edit';
+
+export const ContractDetail = ({
+  propertyId,
+  id,
+}: {
+  propertyId: string;
+  id: string;
+}) => {
+  const t = useTranslate();
+  const language = useLanguage();
+  const { actor } = useSession();
+  const context = usePropertyContext();
+  const [params, setParams] = useSearchParams();
+  const [editing, setEditing] = React.useState(false);
+  const [dialog, setDialog] = React.useState<
+    'submit' | 'activate' | 'move-in' | 'cancel' | 'close'
+  >();
+  const command = useContractWriteCommand(propertyId, id);
+
+  const query = useQuery({
+    queryKey: contractKeys.contract(actor, propertyId, id),
+    queryFn: ({ signal }) => contractsApi.detail(propertyId, id, signal),
+    enabled: context.can('contract.read'),
+  });
+  const contract = query.data;
+  const canManage = context.can('contract.manage');
+
+  const requested = params.get('tab');
+  // The participants are left out of the response without contract.manage, so the tab is not offered.
+  const offered = contractTabs.filter(
+    (value) => value !== 'nguoi-tham-gia' || contract?.members !== undefined,
+  );
+  const tab: ContractTab =
+    offered.find((value) => value === requested) ?? 'tong-quan';
+  const selectTab = (next: string) =>
+    setParams(
+      (current) => {
+        const copy = new URLSearchParams(current);
+        if (next === 'tong-quan') copy.delete('tab');
+        else copy.set('tab', next);
+
+        return copy;
+      },
+      { replace: true },
+    );
+
+  const date = (value: string) =>
+    formatDateTime(`${value}T00:00:00Z`, language, {
+      dateStyle: 'medium',
+      timeZone: 'UTC',
+    });
+
+  const holder = (value: Contract) => {
+    const primary = value.members?.find((member) => member.isPrimary);
+
+    // A reader without contract.manage gets the phone only.
+    return primary
+      ? [primary.fullName, primary.phone].filter(Boolean).join(' · ')
+      : value.primaryHolderPhone;
+  };
+
+  const editable = contract?.status === 'draft' && canManage;
+  const readiness = contract
+    ? contractReadiness(contract, canManage)
+    : undefined;
+  const tasksLeft = readiness ? openTaskCount(readiness) : 0;
+
+  const run = async (kind: 'submit' | 'revise') => {
+    if (!contract) return;
+    const outcome = await command.run({ kind, version: contract.version });
+    if (outcome?.error) void query.refetch();
+  };
+
+  const writeError = command.error;
+
+  /** Open tasks as a warning number (red when blocked); files as a plain count. */
+  const tabCount = (value: ContractTab) => {
+    const entry = readiness?.tabs[value];
+    if (entry && (entry.blocked > 0 || entry.open > 0))
+      return (
+        <Badge variant={entry.blocked > 0 ? 'destructive' : 'warning'}>
+          {entry.blocked + entry.open}
+          <span className="sr-only"> {t('contracts:tasksLeftSr')}</span>
+        </Badge>
+      );
+
+    return null;
+  };
+
+  return (
+    <PageShell
+      title={contract?.code ?? t('contracts:contractDetails')}
+      headingPresentation="hidden"
+      contentWidth="wide"
+      breadcrumbs={[
+        { label: 'BHMS', href: '/app' },
+        { label: t('contracts:contracts'), href: contractsHref(propertyId) },
+        { label: contract?.code ?? t('contracts:contractDetails') },
+      ]}
+      actions={[
+        backToListAction(contractsHref(propertyId), t),
+        ...(contract && canManage && contract.status === 'draft'
+          ? [
+              {
+                id: 'submit',
+                kind: 'command' as const,
+                label: t('contracts:submitForSignature'),
+                shortLabel: t('contracts:submitForSignature'),
+                icon: <Send aria-hidden="true" />,
+                priority: 'primary' as const,
+                pending: command.busy,
+                disabledReason: !readiness?.canSubmit
+                  ? t('contracts:submitDisabledTasksLeft', { v0: tasksLeft })
+                  : undefined,
+                onSelect: () => setDialog('submit'),
+              },
+            ]
+          : []),
+        ...(contract && canManage && contract.status === 'pending_signature'
+          ? [
+              {
+                id: 'activate',
+                kind: 'command' as const,
+                label: t('contracts:signAndActivate'),
+                shortLabel: t('contracts:signAndActivate'),
+                icon: <PenLine aria-hidden="true" />,
+                priority: 'primary' as const,
+                pending: command.busy,
+                // Never the only guard: the server rechecks every condition.
+                disabledReason: !readiness?.canActivate
+                  ? t('contracts:activateDisabledTasksLeft', { v0: tasksLeft })
+                  : undefined,
+                onSelect: () => setDialog('activate'),
+              },
+              {
+                id: 'revise',
+                kind: 'command' as const,
+                label: t('contracts:backToDraft'),
+                shortLabel: t('contracts:backToDraft'),
+                icon: <Undo2 aria-hidden="true" />,
+                pending: command.busy,
+                onSelect: () => void run('revise'),
+              },
+            ]
+          : []),
+        ...(contract &&
+        canManage &&
+        contract.status === 'active' &&
+        contract.roomStatus === 'pending_move_in'
+          ? [
+              {
+                id: 'move-in',
+                kind: 'command' as const,
+                label: t('contracts:confirmMoveIn'),
+                shortLabel: t('contracts:confirmMoveIn'),
+                icon: <LogIn aria-hidden="true" />,
+                priority: 'primary' as const,
+                onSelect: () => setDialog('move-in'),
+              },
+            ]
+          : []),
+        ...(contract &&
+        canManage &&
+        (contract.status === 'draft' || contract.status === 'pending_signature')
+          ? [
+              {
+                id: 'cancel',
+                kind: 'command' as const,
+                label: t('contracts:cancelContract'),
+                shortLabel: t('contracts:cancelContract'),
+                icon: <Ban aria-hidden="true" />,
+                tone: 'destructive' as const,
+                onSelect: () => setDialog('cancel'),
+              },
+            ]
+          : []),
+        ...(contract && canManage && contract.status === 'active'
+          ? [
+              {
+                id: 'close',
+                kind: 'command' as const,
+                label: t('contracts:closeContract'),
+                shortLabel: t('contracts:closeContract'),
+                icon: <Power aria-hidden="true" />,
+                tone: 'destructive' as const,
+                onSelect: () => setDialog('close'),
+              },
+            ]
+          : []),
+      ]}
+    >
+      <QueryState
+        pending={query.isPending}
+        error={query.error}
+        retry={() => void query.refetch()}
+      />
+      {contract && dialog === 'submit' && (
+        <SubmitDialog
+          propertyId={propertyId}
+          contract={contract}
+          close={() => setDialog(undefined)}
+          reload={() => void query.refetch()}
+        />
+      )}
+      {contract && dialog === 'activate' && (
+        <ActivateDialog
+          propertyId={propertyId}
+          contract={contract}
+          close={() => setDialog(undefined)}
+          reload={() => void query.refetch()}
+        />
+      )}
+      {contract && dialog === 'cancel' && (
+        <CancelDialog
+          propertyId={propertyId}
+          contract={contract}
+          close={() => setDialog(undefined)}
+          reload={() => void query.refetch()}
+        />
+      )}
+      {contract && dialog === 'close' && (
+        <CloseDialog
+          propertyId={propertyId}
+          contract={contract}
+          close={() => setDialog(undefined)}
+          reload={() => void query.refetch()}
+        />
+      )}
+      {contract && dialog === 'move-in' && (
+        <MoveInDialog
+          propertyId={propertyId}
+          contract={contract}
+          close={() => setDialog(undefined)}
+          reload={() => void query.refetch()}
+        />
+      )}
+      {contract && (
+        <div className="space-y-section">
+          <EntitySummary
+            name={contract.code}
+            status={
+              <>
+                <StatusBadge
+                  label={contractStatusLabel(contract.status, t)}
+                  tone={contractStatusTone(contract.status)}
+                />
+                {contract.status === 'active' &&
+                  contract.roomStatus === 'pending_move_in' && (
+                    <StatusBadge
+                      label={t('contracts:waitingForMoveInShort')}
+                      tone="warning"
+                    />
+                  )}
+              </>
+            }
+            metadata={[
+              t('contracts:roomValue', { v0: contract.roomCode }),
+              holder(contract),
+              `${date(contract.startDate)}${contract.plannedEndDate ? ` – ${date(contract.plannedEndDate)}` : ''}`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          />
+
+          {writeError && (
+            <Alert
+              variant={
+                writeError.kind === 'validation' ? 'destructive' : 'warning'
+              }
+            >
+              <AlertTitle>{t('contracts:actionNotCompleted')}</AlertTitle>
+              <AlertDescription>
+                {writeError.kind === 'concurrency-conflict' ? (
+                  <>
+                    <p>{t('contracts:contractChangedDescription')}</p>
+                    <Button
+                      type="button"
+                      className="mt-2"
+                      variant="outline"
+                      onClick={() => {
+                        command.clearError();
+                        void query.refetch();
+                      }}
+                    >
+                      {t('contracts:reload')}
+                    </Button>
+                  </>
+                ) : writeError.kind === 'validation' &&
+                  Object.keys(writeError.fieldErrors).length ? (
+                  <ul className="list-disc space-y-1 pl-5">
+                    {Object.values(writeError.fieldErrors)
+                      .flat()
+                      .map((message) => (
+                        <li key={message}>{message}</li>
+                      ))}
+                  </ul>
+                ) : (
+                  <p>{writeError.detail ?? writeError.title}</p>
+                )}
+              </AlertDescription>
+            </Alert>
+          )}
+
+          <Tabs value={tab} onValueChange={selectTab}>
+            <TabsList aria-label={t('contracts:contractSections')}>
+              {offered.map((value) => (
+                <TabsTrigger key={value} value={value} className="gap-2">
+                  {tabLabel(value, t)}
+                  {tabCount(value)}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+
+            <TabsContent value="tong-quan" className="space-y-section">
+              <ContractOverview
+                propertyId={propertyId}
+                contract={contract}
+                holder={holder(contract) ?? null}
+              />
+              {readiness &&
+                (readiness.stage <= 2 ||
+                (readiness.stage === 3 && tasksLeft > 0) ? (
+                  <ContractTaskCard
+                    propertyId={propertyId}
+                    contract={contract}
+                    readiness={readiness}
+                    busy={command.busy}
+                    onReopen={() => void run('revise')}
+                    footer={
+                      readiness.stage === 1 && canManage ? (
+                        <p className="text-metadata text-muted-foreground">
+                          {t('contracts:draftOrderHint')}
+                        </p>
+                      ) : undefined
+                    }
+                  />
+                ) : null)}
+            </TabsContent>
+
+            <TabsContent value="dieu-khoan" className="space-y-section">
+              {editing && editable ? (
+                <ContractTermsEdit
+                  propertyId={propertyId}
+                  contract={contract}
+                  done={() => setEditing(false)}
+                  reload={() => void query.refetch()}
+                />
+              ) : (
+                <ContractTermsView
+                  contract={contract}
+                  canEdit={editable}
+                  onEdit={() => setEditing(true)}
+                />
+              )}
+            </TabsContent>
+            {offered.includes('nguoi-tham-gia') && (
+              <TabsContent value="nguoi-tham-gia">
+                <ContractParticipants
+                  propertyId={propertyId}
+                  contract={contract}
+                  reload={() => void query.refetch()}
+                />
+              </TabsContent>
+            )}
+            <TabsContent value="tien-coc">
+              <ContractDeposit
+                propertyId={propertyId}
+                contract={contract}
+                reload={() => void query.refetch()}
+              />
+            </TabsContent>
+            <TabsContent value="tep">
+              <ContractFiles
+                propertyId={propertyId}
+                contract={contract}
+                reload={() => void query.refetch()}
+              />
+            </TabsContent>
+          </Tabs>
+        </div>
+      )}
+    </PageShell>
+  );
+};

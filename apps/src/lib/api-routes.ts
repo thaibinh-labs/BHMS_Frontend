@@ -84,8 +84,53 @@ export const apiRoutes = {
       `${properties}/${propertyId}/tenants/${tenantId}/link`,
     endLink: (propertyId: string, tenantId: string) =>
       `${properties}/${propertyId}/tenants/${tenantId}/end-link`,
+    deactivate: (propertyId: string, tenantId: string) =>
+      `${properties}/${propertyId}/tenants/${tenantId}/deactivate`,
+    reactivate: (propertyId: string, tenantId: string) =>
+      `${properties}/${propertyId}/tenants/${tenantId}/reactivate`,
+    contractRoles: (propertyId: string, tenantId: string) =>
+      `${properties}/${propertyId}/tenants/${tenantId}/contract-roles`,
+    occupancies: (propertyId: string, tenantId: string) =>
+      `${properties}/${propertyId}/tenants/${tenantId}/occupancies`,
     attachment: (propertyId: string, tenantId: string, side: string) =>
       `${properties}/${propertyId}/tenants/${tenantId}/attachments/${side}`,
+  },
+  contracts: {
+    collection: (propertyId: string) => `${properties}/${propertyId}/contracts`,
+    search: (propertyId: string) =>
+      `${properties}/${propertyId}/contracts/search`,
+    detail: (propertyId: string, contractId: string) =>
+      `${properties}/${propertyId}/contracts/${contractId}`,
+    submit: (propertyId: string, contractId: string) =>
+      `${properties}/${propertyId}/contracts/${contractId}/submit`,
+    revise: (propertyId: string, contractId: string) =>
+      `${properties}/${propertyId}/contracts/${contractId}/revise`,
+    deposits: (propertyId: string, contractId: string) =>
+      `${properties}/${propertyId}/contracts/${contractId}/deposits`,
+    voidDeposit: (propertyId: string, contractId: string, depositId: string) =>
+      `${properties}/${propertyId}/contracts/${contractId}/deposits/${depositId}/void`,
+    attachments: (propertyId: string, contractId: string) =>
+      `${properties}/${propertyId}/contracts/${contractId}/attachments`,
+    attachment: (
+      propertyId: string,
+      contractId: string,
+      attachmentId: string,
+    ) =>
+      `${properties}/${propertyId}/contracts/${contractId}/attachments/${attachmentId}`,
+    activate: (propertyId: string, contractId: string) =>
+      `${properties}/${propertyId}/contracts/${contractId}/activate`,
+    moveIn: (propertyId: string, contractId: string) =>
+      `${properties}/${propertyId}/contracts/${contractId}/move-in`,
+    cancel: (propertyId: string, contractId: string) =>
+      `${properties}/${propertyId}/contracts/${contractId}/cancel`,
+    close: (propertyId: string, contractId: string) =>
+      `${properties}/${propertyId}/contracts/${contractId}/close`,
+    participants: (propertyId: string, contractId: string) =>
+      `${properties}/${propertyId}/contracts/${contractId}/participants`,
+  },
+  deposits: {
+    search: (propertyId: string) =>
+      `${properties}/${propertyId}/deposits/search`,
   },
   roles: {
     collection: roles,

@@ -125,7 +125,17 @@ export const appPageCatalog = [
     titleKey: 'tenants:editTenant',
     width: 'narrow',
   }),
-  basePage('contract-deposit', 'state', 'fluid'),
+  basePage('contract-deposit', 'list', 'fluid'),
+  childPage('contract-deposit', 'new', {
+    pattern: 'form',
+    titleKey: 'contracts:createContract',
+    width: 'narrow',
+  }),
+  childPage('contract-deposit', ':contractId', {
+    pattern: 'detail',
+    titleKey: 'contracts:contractDetails',
+    width: 'wide',
+  }),
   basePage('meter-service', 'state', 'fluid'),
   basePage('invoice-payment-debt', 'state', 'fluid'),
   basePage('users', 'list', 'fluid'),

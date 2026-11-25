@@ -62,7 +62,7 @@ const room: RoomRead = {
   buildingName: null,
   floorCode: null,
   floorName: null,
-  currentOccupantCount: null,
+  currentOccupantCount: 0,
 };
 
 const deferred = <T,>() => {

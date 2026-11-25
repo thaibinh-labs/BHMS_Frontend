@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { useDisclosure } from '@/hooks/use-disclosure';
+import { cn } from '@/utils/cn';
 
 import {
   Dialog,
@@ -14,6 +15,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '../dialog';
+import { dialogSizes } from '../form-dialog';
 
 import { confirmationFooterClassName } from './confirmation-fields';
 
@@ -60,7 +62,10 @@ export const ConfirmationDialog = ({
     >
       <DialogTrigger asChild>{triggerButton}</DialogTrigger>
       <DialogContent
-        className="grid-cols-1 gap-form [overflow-wrap:anywhere] sm:max-w-[425px]"
+        className={cn(
+          'grid-cols-1 gap-form [overflow-wrap:anywhere]',
+          dialogSizes.sm,
+        )}
         aria-describedby={body ? descriptionId : undefined}
       >
         <DialogHeader className="min-w-0">

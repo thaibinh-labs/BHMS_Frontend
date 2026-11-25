@@ -483,3 +483,19 @@ The Rooms toolbar now shows code, status, Building, Floor and exact Room type di
 ### Room result eye action — 2026-10-31
 
 Room results use one eye icon to invoke the existing Quick View callback, with the shared icon hover treatment and tooltip. Do not add a duplicate text Quick View button or a second Detail action to the action cell. Room-code links remain the explicit Room Detail navigation. Responsive cards use the same preview icon. See [verification](../evidence/room-eye-action-verification.md).
+
+## Dialog sizes
+
+`FormDialog` takes a `size` chosen by what the dialog holds, never by the screen. Narrow
+screens use the full width less a 1rem margin; the height stops at `100dvh - 4rem` and only
+the body scrolls, with the header and the footer fixed.
+
+| Size | Width | Holds |
+|---|---|---|
+| `sm` | 28rem | A sentence to confirm, lifecycle forms, access confirmations |
+| `md` (default) | 40rem | A form of one to three fields |
+| `lg` | 52rem | A form with its consequences beside it, hierarchy forms |
+| `xl` | 64rem | Picking from a table: Room, Tenant, participants, Room create |
+
+Features never set `max-w-*` on a dialog. From `lg`, `FormDialogColumns` puts the inputs on
+the left and the `ImpactNote` on the right, and stacks them below `lg`.

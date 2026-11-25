@@ -73,7 +73,7 @@
   "directlyUnderProperty": "Trực thuộc khu trọ",
   "rent": "Giá thuê",
   "residents": "Người ở",
-  "residentContractAndMeterInformationIsNotConnectedYet": "Thông tin người ở, hợp đồng và đồng hồ chưa được kết nối.",
+  "meterInformationIsNotConnectedYet": "Thông tin đồng hồ chưa được kết nối.",
   "areaM": "Diện tích (m²)",
   "currentRentVND": "Giá thuê hiện tại (VND)",
   "initialStatus": "Trạng thái ban đầu",

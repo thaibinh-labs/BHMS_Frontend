@@ -108,8 +108,7 @@ export const RoomResults = ({
             {
               id: 'occupancy',
               header: t('properties:residentsCapacity'),
-              cell: (item) =>
-                `${item.currentOccupantCount ?? t('common:noDataYet')} / ${item.capacity}`,
+              cell: (item) => `${item.currentOccupantCount} / ${item.capacity}`,
             },
             {
               id: 'rent',
@@ -163,7 +162,7 @@ export const RoomResults = ({
               </div>
               <div className="col-span-2">
                 <dt>{t('properties:residents')}</dt>
-                <dd>{item.currentOccupantCount ?? t('common:noDataYet')}</dd>
+                <dd>{item.currentOccupantCount}</dd>
               </div>
             </dl>
           </article>

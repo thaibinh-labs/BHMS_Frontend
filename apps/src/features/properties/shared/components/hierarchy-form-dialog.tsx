@@ -2,7 +2,11 @@ import { Plus } from 'lucide-react';
 import * as React from 'react';
 
 import type { PageAction } from '@/components/layouts';
-import { FormDialog, FormDialogBody } from '@/components/ui/dialog';
+import {
+  FormDialog,
+  FormDialogBody,
+  type DialogSize,
+} from '@/components/ui/dialog';
 import { translate } from '@/lib/i18n/instance';
 import type { Translate } from '@/lib/i18n/resources';
 
@@ -35,7 +39,7 @@ export const HierarchyFormDialog = ({
   busy,
   close,
   restoreFocus,
-  className,
+  size = 'lg',
   onEscapeKeyDown,
   children,
 }: React.PropsWithChildren<{
@@ -43,7 +47,7 @@ export const HierarchyFormDialog = ({
   busy: boolean;
   close: () => void;
   restoreFocus?: () => void;
-  className?: string;
+  size?: DialogSize;
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
 }>) => (
   <FormDialog
@@ -52,7 +56,7 @@ export const HierarchyFormDialog = ({
     close={close}
     restoreFocus={restoreFocus}
     onEscapeKeyDown={onEscapeKeyDown}
-    className={className ?? 'max-w-3xl'}
+    size={size}
   >
     {children}
   </FormDialog>

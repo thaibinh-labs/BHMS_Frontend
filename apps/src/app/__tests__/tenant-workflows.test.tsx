@@ -201,7 +201,7 @@ describe('detail', () => {
     // Visible but not provided is said so; it is not hidden.
     expect(screen.getByText('Địa chỉ thường trú')).toBeInTheDocument();
     expect(screen.getAllByText('Chưa cung cấp').length).toBeGreaterThan(0);
-    // Profile only: no Contract or Occupancy section, not even an empty one.
+    // The Contracts and the stays are tabs of their own, apart from the profile.
     expect(
       within(screen.getByRole('main'))
         .getAllByRole('heading', { level: 2 })
@@ -825,7 +825,7 @@ describe('linking', () => {
 
     expect(
       await dialog.findByText(
-        'Không thể kết thúc liên kết đang hoạt động cuối cùng của người thuê.',
+        /Không kết thúc được liên kết: đây là liên kết đang hoạt động cuối cùng/,
       ),
     ).toBeInTheDocument();
   });

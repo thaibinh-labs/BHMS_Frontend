@@ -36,7 +36,7 @@ const appRouteModules: Record<AppRouteMetadata['id'], AppRouteModule> = {
   dashboard: { page: loadModuleEntry },
   'property-room': { page: () => import('./routes/app/properties') },
   'tenant-occupancy': { page: () => import('./routes/app/tenants') },
-  'contract-deposit': { page: loadModuleEntry },
+  'contract-deposit': { page: () => import('./routes/app/contracts') },
   'meter-service': { page: loadModuleEntry },
   'invoice-payment-debt': { page: loadModuleEntry },
   users: { page: () => import('./routes/app/users') },
