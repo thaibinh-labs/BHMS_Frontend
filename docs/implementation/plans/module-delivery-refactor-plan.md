@@ -1,0 +1,163 @@
+# Module delivery refactor: implementation plan
+
+| Metadata | Value |
+| --- | --- |
+| Type | plan |
+| Status | proposed 2026-11-29; directions approved by the owner on 2026-11-29 ("Decisions") |
+| Owner | Binh Vo |
+| Authority | [new module standard](../../architecture/new-module.md), [module boundaries](../../architecture/module-boundaries.md), [ADR-004](../../architecture/adr-004-feature-local-command-hooks.md) |
+| Last reviewed | 2026-11-29 (trace of the Tenant and Contract deliveries) |
+
+Meter/Service, Invoice/Payment/Debt and Dashboard/Reports are still placeholders. Tenant and
+Contract show what each new module costs today. This plan removes the repeated parts of that
+cost before the next module starts, without changing any screen or API behavior.
+
+## Findings
+
+Evidence: the Tenant delivery (`3102c4d`–`25a0696`) and the Contract delivery (`785b5fe`,
+101 files, about 14,000 added lines).
+
+| Stage | Today | Problem |
+| --- | --- | --- |
+| API contract | Routes in `lib/api-routes.ts`, handwritten Zod in `<name>-contracts.ts` | Only administration operations are checked against the OpenAPI snapshot (`lib/administration-contract.test.ts`). Rooms, Tenants, Contracts, Deposits and Audit are excluded, and their schema tests use handwritten fixtures, so backend drift is not caught |
+| Writes | Nine `use-*-command` hooks | Each copies the same mechanics: the duplicate-submit guard, the phase state, the authority re-check through `revalidateAuthority`, `isUncertain` (three copies, one in `lib/idempotency.ts`), the `retryAt` countdown (four copies) and the `useOperationFeedback` and invalidation wiring. Contract alone has 312 lines |
+| Routing | `route-catalog`, `page-catalog`, `appRouteModules` in `router.tsx`, and one dispatcher per module | A path is written three times: in the catalog, in `useMatch('/app/tenants/new')` in the dispatcher and in `<name>-links.ts`, against the rule in `new-module.md`. The "choose a Property" and "invalid id" branches are copied between `tenants.tsx` and `contracts.tsx`. `users.tsx` wraps itself in `AdministrationRoute` although `CatalogGuard` already guards it. All pages of a module share one chunk |
+| Feature dependencies | Allowlist in `architecture-boundaries.cjs` | Tenants↔Contracts and Properties↔Contracts import each other (`contract-reads.ts` one way, `tenant-reads.ts` and `room-reads.ts` the other) |
+| i18n | `lib/i18n/resources.ts` imports every namespace of both languages | 157 KB of locale JSON sits in the entry chunk (`index`, 297 KB), and each module adds about 40 KB |
+| Tests | Workflow tests in `src/app/__tests__` | Audit has 1,572 lines and Contract 1,429. The suite times out above 50% of the cores, and every module adds another file this size |
+| Docs | `new-module.md`, ADR-004, `module-boundaries.md`, `CLAUDE.md` | They still describe Access `useMutation` and `use-mutation-feedback`, which no longer exist, and "four placeholder modules", where three remain |
+
+Kept as they are: the actor and revision scoped query keys, Zod parsing at the API boundary,
+`sendCreate` idempotency, lint-enforced boundaries, `CatalogGuard`, vendor chunks and the CSP.
+
+## Decisions
+
+Owner decisions of 2026-11-29:
+
+1. **API contract:** keep the handwritten Zod schemas (they carry lossless money parsing, trimming
+   and localized messages) and check every module's routes and schemas against the OpenAPI
+   snapshot. Code generation is not adopted.
+2. **Writes:** move the shared write mechanics into `lib`. Module hooks keep only their policy:
+   capability, scope, refresh set and outcome mapping. This amends ADR-004.
+3. **Routing:** each page registration has its own lazy page. A shared layout handles the
+   Property scope and invalid identifiers. Links are built from the catalog paths.
+4. **Also in scope:** loading locale namespaces per module, one-way feature dependencies, and
+   splitting the large workflow tests.
+
+## Groups
+
+Each group is one or more commits on `refactor/module-delivery`. Tests run once at the end of
+each group.
+
+### 1. Contract checks for every module
+
+- Move the checks of `administration-contract.test.ts` into a helper in `src/testing`. The
+  helper takes a list of operations (method, path, status) and a list of (OpenAPI schema name,
+  Zod schema) pairs.
+- Each feature adds `api/<name>-openapi.test.ts` with its own lists. Request schemas must match
+  the `required` list. Response schemas must contain every required field, and each of their
+  keys must exist in `properties`. Wrapped schemas (`preprocess`, `pipe`, `refine`) are
+  unwrapped to their object.
+- One test in `lib` checks that every path in the snapshot belongs to exactly one module list,
+  so a new backend route fails until a module claims it.
+- The existing `shortcut:` for `POST /users/refresh` stays until the backend declares its 200
+  response (backend finding B1).
+- Done when Rooms, Tenants, Contracts, Deposits and Audit are covered and any mismatch is
+  fixed or recorded as a backend finding.
+
+### 2. Shared write mechanics
+
+- `lib/idempotency.ts` exports `isUncertainOutcome`, and the module copies are deleted.
+- `lib/write-command.ts` adds `useWriteCommand({ authority, propertyId?, refreshPolicy,
+  resource })`. It owns the duplicate-submit guard and the phase (`idle`, `submitting`,
+  `saved`, `rejected`, `uncertain`, `forbidden`). Before each write it re-checks authority
+  (a capability at a Property, or global) and throws a 403 `ApiError` on a change. It also owns
+  the `useOperationFeedback` refresh. `useRetryCountdown()` replaces the four countdown copies.
+- The Contract, Tenant, Users and Properties command hooks are rebuilt on it, one commit per
+  feature. `use-tenant-write` merges into the core.
+- One test of the core covers a duplicate submit, an authority change before the write, an
+  uncertain outcome that locks and resends with the same key, and a refresh failure after a
+  committed write. Module tests keep only their policy cases.
+- ADR-004 gets an update dated 2026-11-29.
+
+### 3. One-way feature dependencies
+
+- The direction follows the backend module order: Properties ← Tenants ← Contracts. Contracts
+  may read Tenants and Properties; neither may import Contracts.
+- `RoomContractHistory` and the Tenant contract sections stay Contract-owned. `RoomDetail` and
+  `TenantDetail` take a slot for related records, and the app pages fill it. The Tenant reads
+  those sections need (`contractRoles`, `occupancies`) go through `tenant-reads.ts`.
+- `contract-reads.ts` and the `tenants:contracts` and `properties:contracts` allowlist entries
+  are removed. The boundary probes reject both directions.
+
+### 4. Page-level routing
+
+- `AppPageRegistration` gains an `id` and a `load` loader. `appRouteModules[...].page` and the
+  module dispatchers (`tenants.tsx`, `contracts.tsx`, `users.tsx`, `properties.tsx`) are
+  replaced by one file per page under `app/routes/app/<module>/`.
+- `PropertyScopedLayout` is declared by routes with `propertyScope: 'required'`. It renders the
+  "choose a Property" state, validates UUID parameters named in the registration, and shows the
+  module's not-found state from keys in the route catalog. Pages read the Property ID from it.
+- `appHref(pageId, params, search)` builds links from catalog paths. The `<name>-links.ts`
+  helpers delegate to it, and `useMatch` with literal paths is removed.
+- Properties keeps `propertyRouteContext` for scope canonicalization, called from its layout.
+  It migrates last, after Tenants, Contracts, Users and Audit.
+- Done when no page path appears outside `page-catalog.ts`, router and guard tests pass, and
+  each page is its own chunk in `check-production`.
+
+### 5. Locale namespaces per module
+
+- `resources.ts` keeps type-only imports, so `MessageKey` is unchanged. At runtime, `common`,
+  `app`, `auth` and `validation` load with the app. Module namespaces load with a small
+  i18next backend that calls `import()` with the language and namespace, so no dependency is
+  added.
+- Each route declares its namespaces. The route's `lazy` loads them before the page renders,
+  so no text renders before its namespace has loaded.
+- Only the active language loads. `resources.test.ts` already requires `en` and `vi` to have the
+  same keys, so falling back to Vietnamese never needs a second request.
+- Test setup loads every namespace synchronously.
+- Done when no module namespace is in the entry chunk. Record the entry-chunk size before and
+  after.
+
+### 6. Split the large workflow tests
+
+- Files in `src/app/__tests__` over 500 lines move their single-page cases beside the page as
+  `<page>.test.tsx`. Cross-page flows such as scope switches and return links stay in
+  `app/__tests__`. A case that a mock Playwright spec already covers is removed from the unit
+  suite.
+- The coverage thresholds in `vite.config.ts` stay as they are.
+- Done when no unit test file is over 500 lines. Record the `yarn test:ci` time before and after.
+
+### 7. Docs
+
+- Rewrite `new-module.md` as the step list after this refactor:
+  1. Add the routes and the module's OpenAPI test.
+  2. Add the schemas.
+  3. Add the keys.
+  4. Add the command hooks on `useWriteCommand`.
+  5. Add the page registrations and their loaders.
+  6. Add the namespaces.
+  7. Add the mock handlers.
+  8. Add the tests.
+- Update `module-boundaries.md` (dependency direction, routing ownership, stale Access lines),
+  ADR-004, the frontend `CLAUDE.md` and `docs/README.md`.
+- Add an ADR for page-level routing and namespace loading.
+- Add `docs/evidence/module-delivery-refactor-verification.md`.
+
+## Not in scope
+
+- OpenAPI code generation, a TanStack Router migration and a Plop domain generator. The
+  generator can be built from the refactored Tenant and Contract modules later.
+- Moving MSW handlers to generated mocks.
+- Any screen, copy or API behavior change.
+
+## Risks
+
+- Page-level routing changes when page state resets. Today each dispatcher keys pages by
+  Property and record ID. The layout must keep those keys, and the router tests must cover a
+  Property switch on each module.
+- Loading namespaces with the route can show a loading state on the first visit to a module.
+  The route's `lazy` already waits for its chunk, so the namespace loads in parallel with it.
+- The Properties route has the most scope rules, so it migrates last and can stay on its
+  dispatcher if its layout cannot express canonicalization. In that case the reason is recorded
+  in the ADR.

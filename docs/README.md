@@ -112,6 +112,7 @@ Local engineering, testing, and deployment guidance.
 Work tracking and decisions; read each document status before implementation.
 
 - [frontend-implementation-strategy](implementation/plans/frontend-implementation-strategy.md)
+- [module-delivery-refactor-plan](implementation/plans/module-delivery-refactor-plan.md) — contract checks for every module, shared write mechanics, page-level routing, one-way feature dependencies, locale namespaces per module and smaller workflow tests; proposed 2026-11-29.
 
 ### Verification evidence — `evidence/`
 
