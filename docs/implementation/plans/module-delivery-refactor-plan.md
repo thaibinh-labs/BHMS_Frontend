@@ -3,7 +3,7 @@
 | Metadata | Value |
 | --- | --- |
 | Type | plan |
-| Status | in progress: groups 1–6 delivered 2026-11-29; directions approved by the owner on 2026-11-29 ("Decisions") |
+| Status | delivered 2026-11-29; directions approved by the owner on 2026-11-29 ("Decisions") |
 | Owner | Binh Vo |
 | Authority | [new module standard](../../architecture/new-module.md), [module boundaries](../../architecture/module-boundaries.md), [ADR-004](../../architecture/adr-004-feature-local-command-hooks.md) |
 | Last reviewed | 2026-11-29 (trace of the Tenant and Contract deliveries) |
@@ -232,6 +232,15 @@ Delivered 2026-11-29.
   ADR-004, the frontend `CLAUDE.md` and `docs/README.md`.
 - Add an ADR for page-level routing and namespace loading.
 - Add `docs/evidence/module-delivery-refactor-verification.md`.
+
+Delivered 2026-11-29.
+
+- `new-module.md` is the eight-step list, followed by the rules that apply to every step.
+- `module-boundaries.md` lists the Tenants, Contracts and Audit owners, drops the stale
+  Access lines and points to `new-module.md` instead of repeating a checklist.
+- ADR-008 covers page-level routing and locale namespaces. ADR-004 was updated with the
+  shared write mechanics.
+- [Verification record](../../evidence/module-delivery-refactor-verification.md).
 
 ## Not in scope
 

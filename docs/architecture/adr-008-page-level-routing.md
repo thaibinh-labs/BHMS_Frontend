@@ -1,4 +1,4 @@
-# ADR-008 — Page-Level Routing
+# ADR-008 — Page-Level Routing and Locale Namespaces
 
 **Status:** Accepted
 **Date:** 2026-11-29

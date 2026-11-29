@@ -12,6 +12,9 @@ workflows, API adapters, validation, and feature-specific controls.
 | Users | Global account directory (optionally filtered by Property), account commands, the fixed role list, and the Owner flag and (Property, role) assignments of an account | [`usersApi`](../../apps/src/features/users/api/users.ts) |
 | Access | The current actor's Property authority read and capability labels | [`accessApi`](../../apps/src/features/access/api/access.ts) |
 | Properties | Property hierarchy reads and commands | [`properties API`](../../apps/src/features/properties/api/properties.ts) |
+| Tenants | Tenant profiles, Property links and attachments | [`tenantsApi`](../../apps/src/features/tenants/api/tenants.ts) |
+| Contracts | Contracts, participants, deposits, files and activation | [`contractsApi`](../../apps/src/features/contracts/api/contracts.ts) |
+| Audit | Audit history, event detail and investigation state | [`auditApi`](../../apps/src/features/audit/api/audit.ts) |
 
 Only these cross-feature directions are permitted:
 
@@ -74,10 +77,6 @@ cycle detection. The separate Node check exercises both rejected and legal impor
 it is deliberately named `.check.cjs` to avoid Vitest collection. CI runs the
 boundary check explicitly after lint.
 
-The shell story is now `application-shell--contextual-shell`; shared page-frame
-stories retain their existing IDs. Route URLs and route/page catalog responsibilities
-are unchanged. Legacy Access entry points remain supported.
-
 
 ## Form and editor ownership
 
@@ -127,8 +126,7 @@ by switching its catalog entry to `available`. `property-room` is a `collection`
 every actor may open the Property directory, and each Property page authorizes
 against that Property's capabilities, so it has no catalog guard.
 `app/property-scope-navigation.ts` owns destinations and URL cleanup for Property
-switches, including dropping Audit investigations and returning Access to its base
-route. PropertyContext retains authority checks and dirty/busy navigation guards.
+switches, including dropping Audit investigations. PropertyContext retains authority checks and dirty/busy navigation guards.
 Keep directory/create detached, canonicalize only missing scope,
 and reject contradictory scope. Return helpers preserve immediate-parent filters.
 
@@ -154,31 +152,9 @@ refresh after a committed write. The module hook keeps only its policy: the capa
 scope, the refresh set, the failures it shows in place, and its outcome shape
 ([ADR-004](adr-004-feature-local-command-hooks.md)).
 
-## New-module checklist
+## New modules
 
-- [ ] Identify released routes, schemas, capabilities, scope, and evidence; record
-      missing contracts explicitly rather than creating speculative endpoints.
-- [ ] Choose the owning feature and reuse current page/form/state primitives;
-      keep presentation, workflow policy, and transport responsibilities clear.
-- [ ] Compose cross-feature workflows in `app`; use only documented narrow
-      collaboration interfaces. Run lint and boundary checks for the new folder.
-- [ ] Register navigation/authorization in route-catalog and terminal presentation
-      in page-catalog; use lazy routes with recovery and a semantic PageShell title.
-- [ ] Add scoped query factories/policies; pass cancellation signals and preserve
-      actor, opaque revision, resource, and parent identity in reads/refreshes.
-- [ ] Select global versus scoped authority explicitly; verify it freshly before
-      writes without duplicate reads or persistent permission snapshots.
-- [ ] Reuse semantic draft snapshots, no-op/inline validation/focus, busy dismissal
-      guards, conflict draft preservation, and committed-success write blocking until reopening.
-- [ ] Use shared feedback once; exclude secrets from keys/caches/notifications and
-      retain workflow-specific credential clearing.
-- [ ] Cover invalid/no-op/duplicate writes, scope/revision races, parent identity,
-      refresh failure, draft preservation, keyboard/focus, and responsive layout.
-- [ ] Run local gates, affected browser/Storybook checks, and production-artifact
-      checks; record actual CI/live/hosting evidence separately.
-- [ ] Update guidance/contracts/traceability and dated evidence. Preserve unrelated
-      edits; keep commits concrete and implementation-focused.
-
+Follow the step list in [new-module.md](new-module.md).
 
 ## Properties workflow modules
 

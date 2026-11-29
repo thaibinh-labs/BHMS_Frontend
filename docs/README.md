@@ -113,12 +113,13 @@ Local engineering, testing, and deployment guidance.
 Work tracking and decisions; read each document status before implementation.
 
 - [frontend-implementation-strategy](implementation/plans/frontend-implementation-strategy.md)
-- [module-delivery-refactor-plan](implementation/plans/module-delivery-refactor-plan.md) — contract checks for every module, shared write mechanics, page-level routing, one-way feature dependencies, locale namespaces per module and smaller workflow tests; proposed 2026-11-29.
+- [module-delivery-refactor-plan](implementation/plans/module-delivery-refactor-plan.md) — contract checks for every module, shared write mechanics, page-level routing, one-way feature dependencies, locale namespaces per module and smaller workflow tests; delivered 2026-11-29.
 
 ### Verification evidence — `evidence/`
 
 Dated results and limitations; historical passes do not establish current live acceptance.
 
+- [module-delivery-refactor-verification](evidence/module-delivery-refactor-verification.md) — OpenAPI drift tests, shared write command, one-way dependencies, page routes, locale namespaces and split workflow tests; entry chunk and suite measurements.
 - [access-audit-alignment-verification](evidence/access-audit-alignment-verification.md) — fixed-role access in Users, status routes and audit alignment; failures that predate the change.
 - [room-browsing-refinement-verification](evidence/room-browsing-refinement-verification.md) — Property tabs, embedded hierarchy Room lists, shared controls, contextual creation and mock/browser acceptance boundaries.
 - [flexible-room-location-p0-p1-verification](evidence/flexible-room-location-p0-p1-verification.md) — preserved baseline, Room contract/filter alignment, execution results, and observed runtime OpenAPI mismatch.
