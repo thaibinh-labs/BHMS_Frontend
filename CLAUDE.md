@@ -33,7 +33,7 @@ Test in tiers so a change isn't tested longer than it needs:
 2. Before a commit: `yarn check-types`, `yarn lint`, the related tests, plus `check-boundaries` for new imports across features and `build` and `check-production` for build or config changes.
 3. Full `yarn test:ci` (about 2 minutes) and Playwright: once before opening a PR, or leave them to CI. Don't run them again after a fix that touches one area.
 
-Keep Vitest at 50% of the cores: with more workers, the heavy `src/app/__tests__` workflow tests time out at random, even with a 15s timeout. Run long suites in the background.
+Keep Vitest at 50% of the cores: with more workers, the heavy workflow tests in `src/app/__tests__` and `src/app/routes/app` time out at random, even with a 15s timeout. Run long suites in the background.
 
 PR CI also runs `yarn format:check`, unit tests in 3 shards and the `@smoke` Playwright tests. Every e2e test and the Storybook browser checks run in `e2e-full.yml` after merge to `main`, nightly, on demand, or on a PR labelled `full-e2e`. Tag a test `@smoke` only when it covers a critical flow not already in the smoke set; use `smokeAt(width, 1440)` from `e2e/mock-test.ts` for viewport loops.
 

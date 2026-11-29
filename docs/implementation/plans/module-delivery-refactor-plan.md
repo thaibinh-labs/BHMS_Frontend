@@ -3,7 +3,7 @@
 | Metadata | Value |
 | --- | --- |
 | Type | plan |
-| Status | in progress: groups 1–5 delivered 2026-11-29; directions approved by the owner on 2026-11-29 ("Decisions") |
+| Status | in progress: groups 1–6 delivered 2026-11-29; directions approved by the owner on 2026-11-29 ("Decisions") |
 | Owner | Binh Vo |
 | Authority | [new module standard](../../architecture/new-module.md), [module boundaries](../../architecture/module-boundaries.md), [ADR-004](../../architecture/adr-004-feature-local-command-hooks.md) |
 | Last reviewed | 2026-11-29 (trace of the Tenant and Contract deliveries) |
@@ -192,6 +192,30 @@ Delivered 2026-11-29.
   suite.
 - The coverage thresholds in `vite.config.ts` stay as they are.
 - Done when no unit test file is over 500 lines. Record the `yarn test:ci` time before and after.
+
+Delivered 2026-11-29.
+
+- The seven files over 500 lines in `src/app/__tests__` (Audit, Contract, Tenant, Users,
+  Room workspace, Room quick operations and Building/Floor editing) became 30 files. Every
+  case kept its body; `yarn test:ci` still runs 1,391 tests.
+- Each module's shared setup moved to `src/app/__tests__/<module>-harness.tsx`. Vitest
+  loads modules per test file, so importing a harness registers its hooks for that file.
+- Single-page cases sit beside their page as `app/routes/app/<module>/<page>.test.tsx`; a page
+  with more than 500 lines of cases is split by topic as `<page>-<topic>.test.tsx`. Property
+  pages still share one dispatcher, so their cases stay in `app/__tests__`, split by topic.
+  Cross-page flows stay in `app/__tests__` under their old file names.
+- `setupWorkflowTests` (`app/__tests__/workflow-setup.ts`) imports a module's pages before its
+  tests and gives workflow files a 15 s test timeout. A case that used to run after others
+  warmed the imports can now be first in its file, and the Tenant edit flow alone takes over
+  3 s. The 5 s wait added to the Contract list case for a cold import is removed.
+- Differences from the plan:
+  - No case was removed for Playwright overlap. That needs a case-by-case comparison with
+    the mock specs and stays open.
+  - `lib/react-query.test.ts`, `components/ui/notifications/__tests__/notification-lifetime.test.tsx`
+    and `testing/mocks/tenant-handlers.test.ts` are still over 500 lines. They are not
+    workflow tests and were out of this group's scope.
+- `yarn test:ci` time: 162 s before, 179 s after. More files means more per-file
+  environment setup.
 
 ### 7. Docs
 
