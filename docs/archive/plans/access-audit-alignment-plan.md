@@ -3,7 +3,7 @@
 | Metadata | Value |
 | --- | --- |
 | Type | plan |
-| Status | approved by the owner on 2026-11-29; in progress |
+| Status | delivered 2026-11-29; approved by the owner on 2026-11-29 |
 | Owner | Binh Vo |
 | Authority | [DEC-087](../../../../BHMS_Specifications/00-foundation/decision-log.md#dec-087--ba-vai-trò-cố-định-chỉ-owner-quản-trị-quyền); backend [access simplification plan](../../../../BHMS_Backend/docs/implementation/plans/access-simplification-plan.md) group 10; backend [status change plan](../../../../BHMS_Backend/docs/implementation/plans/status-change-plan.md); backend [access contract cleanup plan](../../../../BHMS_Backend/docs/implementation/plans/access-contract-cleanup-plan.md); owner decisions of 2026-11-29 (this page, "Decisions") |
 | Last reviewed | 2026-11-29 (comparison of the frontend adapters with the backend branch) |
@@ -79,49 +79,50 @@ cross-feature imports change. Tests run once, after the last item (owner, 2026-1
 
 ### 2. Status routes
 
-Independent of the access cleanup.
+Independent of the access cleanup. Delivered as one commit, since the three items share
+`api-routes.ts` and the status mocks.
 
-- [ ] 2.1 Property, Building, Floor and Room: `apiRoutes` gets one `status` route per resource; the
+- [x] 2.1 Property, Building, Floor and Room: `apiRoutes` gets one `status` route per resource; the
   adapters (`properties.ts`, `building-queries.ts`, `floor-queries.ts`, `room-queries.ts`) take
   `isActive`. Callers (`use-property-dialog`, building and floor forms, `room-write`) pass
   `isActive` instead of choosing a route. MSW handlers and tests follow.
-- [ ] 2.2 Tenant: `tenantsApi.setStatus`; `tenant-status-dialog` and `use-tenant-status-command`
+- [x] 2.2 Tenant: `tenantsApi.setStatus`; `tenant-status-dialog` and `use-tenant-status-command`
   pass `isActive`.
-- [ ] 2.3 Users: `usersApi.setStatus`; `account-action` passes `isActive`.
+- [x] 2.3 Users: `usersApi.setStatus`; `account-action` passes `isActive`.
 
 ### 3. Access and audit
 
-- [ ] 3.1 Capabilities and session: remove `access.roles.manage` from `lib/capabilities.ts`, the
+- [x] 3.1 Capabilities and session: remove `access.roles.manage` from `lib/capabilities.ts`, the
   fixture actors, the route catalogue and every check. The Property access schema takes `role` and
   drops `roleId`, `roleName`, `roleCapabilities` and `extraCapabilities`.
-- [ ] 3.2 User creation: assignments are `{ propertyId, role }`; the extra-capability step
+- [x] 3.2 User creation: assignments are `{ propertyId, role }`; the extra-capability step
   (`user-create-permissions`) and its validation go; the role picker reads `GET /roles` and shows
   each role's capabilities read-only.
-- [ ] 3.3 User access in Users: move the access panel and the assignment editor from
+- [x] 3.3 User access in Users: move the access panel and the assignment editor from
   `features/access` into `features/users` and simplify them to the Owner flag and
   (Property, role) rows. Reads use the account query; the access write updates that same cache
   entry. The Users list gets the `propertyId` filter, replacing the member list of the access page.
-- [ ] 3.4 Remove the access page: the `/app/access` route and catalogue entry, the role editor,
+- [x] 3.4 Remove the access page: the `/app/access` route and catalogue entry, the role editor,
   permission matrix, member editor, grant pickers, the access list and their hooks, policies,
   translations and Storybook stories. `features/access` keeps `authority-reads.ts` and
   `permission-presentation.ts`; the `users:access` boundary surfaces go. Audit links to
   `/app/access/...` point to `/app/users/{id}`.
-- [ ] 3.5 Audit: labels and field maps use `<resource>.status.set`; remove the role,
+- [x] 3.5 Audit: labels and field maps use `<resource>.status.set`; remove the role,
   Property-access and development-reset actions, the `Role` resource type and role links; parse
   actor roles as strings and `Assignments` as `propertyId:role:`.
-- [ ] 3.6 Visibility review: check each capability-gated control against the fixed role matrix in
+- [x] 3.6 Visibility review: check each capability-gated control against the fixed role matrix in
   the backend `RoleMatrixTests`; update the Playwright flows for Manager and Cashier; delete the
   role editor and grant specs.
 
 ### 4. Close-out
 
-- [ ] 4.1 Update `docs/architecture` (`api-layer.md`, `application-overview.md`,
+- [x] 4.1 Update `docs/architecture` (`api-layer.md`, `application-overview.md`,
   `module-boundaries.md`), `docs/integration/current-api-integration.md`,
   `docs/integration/frontend-traceability.md` and the OpenAPI snapshot. Mark item 10 of the backend
   access plan delivered with a link to this plan.
 - [ ] 4.2 `yarn test:ci`, `build`, `check-production`, the mock Playwright suite and the live
   Playwright specs against the backend branch; record the results in `docs/evidence`.
-- [ ] 4.3 Move this plan to `docs/archive/plans` with a Result section.
+- [x] 4.3 Move this plan to `docs/archive/plans` with a Result section.
 
 ## Tests to change
 
@@ -150,6 +151,23 @@ Points found while comparing the two sides. Contract changes are in the backend
 (C1–C6, before this plan); the leftover custom-role columns on `ApplicationRole` are its item L1, for
 later.
 
+- B1, found 2026-11-29: `POST /api/v1/users/refresh` declares no 200 response in OpenAPI, because
+  `SignInHttpResult` carries no response metadata. The contract test checks its 401 response until
+  the backend declares the 200 token response (as `login` does). Proposed for later; not changed
+  here.
+
 ## Status and evidence
 
 - 2026-11-29: plan written.
+
+## Result
+
+Delivered 2026-11-29 on `refactor/access-audit-simplification` in six commits: the plan, status
+routes, access administration in Users, audit alignment, browser flows, and the contract snapshot.
+
+- Differences from the plan: items 2.1–2.3 are one commit. The delegate fixture actor is removed,
+  since no fixed role administers access at a Property. The Users list filter uses the `property`
+  query parameter; `propertyId` stays the Property scope selector. The Property page links its
+  access action to the filtered Users list.
+- Checks and results are in the [verification record](../../evidence/access-audit-alignment-verification.md).
+  Item 4.2 is open: the live Playwright run needs a provisioned dataset.

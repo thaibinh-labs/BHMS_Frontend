@@ -117,6 +117,7 @@ Work tracking and decisions; read each document status before implementation.
 
 Dated results and limitations; historical passes do not establish current live acceptance.
 
+- [access-audit-alignment-verification](evidence/access-audit-alignment-verification.md) — fixed-role access in Users, status routes and audit alignment; failures that predate the change.
 - [room-browsing-refinement-verification](evidence/room-browsing-refinement-verification.md) — Property tabs, embedded hierarchy Room lists, shared controls, contextual creation and mock/browser acceptance boundaries.
 - [flexible-room-location-p0-p1-verification](evidence/flexible-room-location-p0-p1-verification.md) — preserved baseline, Room contract/filter alignment, execution results, and observed runtime OpenAPI mismatch.
 
@@ -181,6 +182,7 @@ Prior audits, migration analysis, and adaptation records; retained for traceabil
 
 Completed plans keep their final status and deferred follow-ups; archiving does not claim live acceptance.
 
+- [access-audit-alignment-plan](archive/plans/access-audit-alignment-plan.md) — status routes, access administration in Users with fixed roles, and audit alignment with the backend contract of 2026-11-29; live run open.
 - [administration-modules-plan](archive/plans/administration-modules-plan.md)
 - [audit-api-integration-plan](archive/plans/audit-api-integration-plan.md) - A0-A5 frontend verified; A6 authenticated acceptance blocked on isolated live fixtures.
 - [audit-business-readability-plan](archive/plans/audit-business-readability-plan.md) — business-first Audit List/Detail, collapsed permission evidence, compatible identity fields, and coordinated backend acceptance.
