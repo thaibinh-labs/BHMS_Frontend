@@ -66,7 +66,7 @@ export const auditDetailSchema = z
       isRedacted: z.boolean(),
       kind: z.string(),
       id: auditIdSchema.nullable(),
-      roles: z.array(z.object({ id: auditIdSchema, name: z.string() })),
+      roles: z.array(z.string()),
       capabilities: z.array(z.string()),
     }),
     changes: z.array(auditChangeSchema),

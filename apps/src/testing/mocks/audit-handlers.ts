@@ -298,10 +298,7 @@ export const createAuditHandlers = (
           actorAccessSnapshot: {
             ...detail.actorAccessSnapshot,
             isRedacted: true,
-            roles: detail.actorAccessSnapshot.roles.map((role) => ({
-              ...role,
-              name: '',
-            })),
+            roles: detail.actorAccessSnapshot.roles.map(() => ''),
             capabilities: [],
           },
         });

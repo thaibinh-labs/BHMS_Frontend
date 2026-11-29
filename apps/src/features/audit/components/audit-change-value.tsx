@@ -14,29 +14,6 @@ const IdentityValue = ({ value }: { value: AuditIdentityView }) => (
   </div>
 );
 
-const CapabilityList = ({
-  items,
-}: {
-  items: {
-    key: string;
-    label: string;
-  }[];
-}) => {
-  const t = useTranslate();
-
-  return items.length ? (
-    <ul className="list-disc space-y-1 pl-4 [overflow-wrap:anywhere]">
-      {items.map((item, index) => (
-        <li key={`${item.key}-${index}`}>{item.label}</li>
-      ))}
-    </ul>
-  ) : (
-    <span className="text-muted-foreground">
-      {t('audit:noExtraCapabilities')}
-    </span>
-  );
-};
-
 export const AuditChangeValue = ({ value }: { value: AuditValueView }) => {
   const t = useTranslate();
 
@@ -46,20 +23,6 @@ export const AuditChangeValue = ({ value }: { value: AuditValueView }) => {
         <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">
           {value.text}
         </span>
-      );
-    case 'identity':
-      return <IdentityValue value={value.identity} />;
-    case 'capabilities':
-      return <CapabilityList items={value.items} />;
-    case 'staff':
-      return (
-        <ul className="space-y-2">
-          {value.items.map((item, index) => (
-            <li key={`${item.id}-${index}`}>
-              <IdentityValue value={item} />
-            </li>
-          ))}
-        </ul>
       );
     case 'assignments':
       return (
@@ -77,17 +40,7 @@ export const AuditChangeValue = ({ value }: { value: AuditValueView }) => {
                   <dt className="text-xs text-muted-foreground">
                     {t('common:role')}
                   </dt>
-                  <dd className="mt-1">
-                    <IdentityValue value={item.role} />
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">
-                    {t('common:extraCapabilities')}
-                  </dt>
-                  <dd className="mt-1">
-                    <CapabilityList items={item.grants} />
-                  </dd>
+                  <dd className="mt-1">{item.role}</dd>
                 </div>
               </dl>
             </div>

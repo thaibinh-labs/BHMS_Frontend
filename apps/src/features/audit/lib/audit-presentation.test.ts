@@ -104,7 +104,7 @@ test.each([
     'Không có nội dung',
   ],
   [
-    'property.deactivate',
+    'property.status.set',
     'Property',
     'Status',
     'inactive',

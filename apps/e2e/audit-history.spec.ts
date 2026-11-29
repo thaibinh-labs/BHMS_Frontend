@@ -124,7 +124,7 @@ for (const width of [375, 1440]) {
     await expect(scrollRegion).toBeFocused();
     await expect(
       page.getByText(
-        'Tên khu trọ, vai trò và nhân viên trong phần quyền là tên hiện tại khi tra cứu.',
+        'Tên khu trọ trong phần quyền là tên hiện tại khi tra cứu.',
       ),
     ).toBeVisible();
     await expect(table).toContainText(

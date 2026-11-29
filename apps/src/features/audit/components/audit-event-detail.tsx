@@ -226,9 +226,7 @@ export const AuditEventDetail = () => {
                 <div className="space-y-3">
                   {changePresentation.hasCurrentLabels && (
                     <p className="text-xs text-muted-foreground">
-                      {t(
-                        'audit:propertyRoleAndStaffNamesInPermissionDetailsAreTheir',
-                      )}
+                      {t('audit:propertyNamesInPermissionDetailsAreCurrent')}
                     </p>
                   )}
                   <DataTable

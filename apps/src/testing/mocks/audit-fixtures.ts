@@ -77,12 +77,7 @@ export const auditFixtureDetails: AuditDetail[] = Array.from(
           : index === 2
             ? auditInactiveActorId
             : fixtureActors.Owner.id,
-        roles: [
-          {
-            id: '20000000-0000-4000-8000-000000000001',
-            name: unknown ? '' : 'Owner',
-          },
-        ],
+        roles: [unknown ? '' : 'Owner'],
         capabilities: unknown
           ? []
           : index === 1 || index === 3

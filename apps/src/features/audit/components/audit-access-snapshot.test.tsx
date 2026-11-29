@@ -11,7 +11,7 @@ test('opens existing permission labels in a sheet and resets for a different eve
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: 'Chi tiết quyền' }));
-  expect(screen.getByText('Owner')).toBeVisible();
+  expect(screen.getByText('Chủ hệ thống')).toBeVisible();
   expect(screen.getByText('Khu trọ · Quản lý')).toBeVisible();
   expect(
     screen
@@ -23,9 +23,7 @@ test('opens existing permission labels in a sheet and resets for a different eve
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Chi tiết quyền' })).toHaveFocus();
   await user.click(screen.getByRole('button', { name: 'Chi tiết quyền' }));
-  expect(
-    screen.queryByText(detail.actorAccessSnapshot.roles[0].id),
-  ).not.toBeInTheDocument();
+  expect(screen.queryByText('Owner')).not.toBeInTheDocument();
   rerender(<AuditAccessSnapshot detail={auditFixtureDetails[2]} />);
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });

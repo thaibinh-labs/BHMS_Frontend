@@ -26,6 +26,16 @@ const labelFor = (key: string, t: Translate = translate) => {
   return metadata ? capabilityLabel(metadata, t) : key;
 };
 
+const roleLabel = (role: string, t: Translate = translate) => {
+  const labels: Record<string, string> = {
+    Owner: t('common:systemOwner'),
+    Manager: t('common:roleManager'),
+    CashierAccountant: t('common:roleCashierAccountant'),
+  };
+
+  return role ? labels[role] ?? role : t('audit:roleNameHidden');
+};
+
 export const AuditAccessSnapshot = ({ detail }: { detail: AuditDetail }) => {
   const t = useTranslate();
 
@@ -86,9 +96,12 @@ export const AuditAccessSnapshot = ({ detail }: { detail: AuditDetail }) => {
                 <dd className="min-w-0">
                   {snapshot.roles.length ? (
                     <ul className="flex flex-wrap gap-x-3 gap-y-1">
-                      {snapshot.roles.map((role) => (
-                        <li key={role.id} className="[overflow-wrap:anywhere]">
-                          {role.name || t('audit:roleNameHidden')}
+                      {snapshot.roles.map((role, index) => (
+                        <li
+                          key={`${role}-${index}`}
+                          className="[overflow-wrap:anywhere]"
+                        >
+                          {roleLabel(role, t)}
                         </li>
                       ))}
                     </ul>

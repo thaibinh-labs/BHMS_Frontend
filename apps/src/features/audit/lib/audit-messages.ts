@@ -8,34 +8,25 @@ export const auditMessages = (
   actions: {
     'room.create': t('common:createRoom'),
     'room.update': t('audit:updateRoom'),
-    'room.deactivate': t('common:deactivateRoom'),
-    'room.reactivate': t('common:reactivateRoom'),
+    'room.status.set': t('audit:setRoomStatus'),
     'access.user.replace': t('audit:replaceUserAccess'),
-    'access.property.replace': t('audit:replacePropertyAccess'),
-    'access.development.reset': t('audit:resetDevelopmentAccess'),
     'identity.user.create': t('common:createUser'),
     'identity.user.profile.update': t('audit:updateUserProfile'),
     'identity.user.password.reset': t('audit:resetUserPassword'),
     'identity.user.password.change': t('common:changePassword'),
     'identity.bootstrap_owner': t('audit:bootstrapSystemOwner'),
     'identity.user.status.set': t('audit:changeUserStatus'),
-    'access.role.create': t('common:createRole'),
-    'access.role.capabilities.set': t('audit:updateRoleCapabilities'),
     'property.create': t('common:createProperty'),
     'property.update': t('audit:updateProperty'),
-    'property.deactivate': t('common:deactivateProperty'),
-    'property.reactivate': t('common:reactivateProperty'),
+    'property.status.set': t('audit:setPropertyStatus'),
     'building.create': t('common:createBuilding'),
     'building.update': t('audit:updateBuilding'),
-    'building.deactivate': t('common:deactivateBuilding'),
-    'building.reactivate': t('common:reactivateBuilding'),
+    'building.status.set': t('audit:setBuildingStatus'),
     'floor.create': t('common:createFloor'),
     'floor.update': t('audit:updateFloor'),
-    'floor.deactivate': t('common:deactivateFloor'),
-    'floor.reactivate': t('common:reactivateFloor'),
+    'floor.status.set': t('audit:setFloorStatus'),
   },
   resourceTypes: {
-    Role: t('common:role'),
     User: t('common:users'),
     Property: t('common:property'),
     Building: t('common:building'),
@@ -89,10 +80,6 @@ const assignments = (t: Translate = translate) => ({
   label: t('audit:accessAssignments'),
 });
 
-const capabilities = (t: Translate = translate) => ({
-  label: t('common:capabilities'),
-});
-
 /** Only documented action/resource/field combinations receive value translations. */
 export const auditChangeMessages = (
   t: Translate = translate,
@@ -117,11 +104,7 @@ export const auditChangeMessages = (
       Description: { label: t('common:description'), values: presence(t) },
     },
   },
-  'property.deactivate': {
-    resourceType: 'Property',
-    fields: { Status: status(t) },
-  },
-  'property.reactivate': {
+  'property.status.set': {
     resourceType: 'Property',
     fields: { Status: status(t) },
   },
@@ -130,11 +113,7 @@ export const auditChangeMessages = (
     fields: { Code: code(t), Status: status(t) },
   },
   'building.update': { resourceType: 'Building', fields: { Name: name(t) } },
-  'building.deactivate': {
-    resourceType: 'Building',
-    fields: { Status: status(t) },
-  },
-  'building.reactivate': {
+  'building.status.set': {
     resourceType: 'Building',
     fields: { Status: status(t) },
   },
@@ -149,8 +128,7 @@ export const auditChangeMessages = (
       DisplayOrder: { label: t('common:displayOrder') },
     },
   },
-  'floor.deactivate': { resourceType: 'Floor', fields: { Status: status(t) } },
-  'floor.reactivate': { resourceType: 'Floor', fields: { Status: status(t) } },
+  'floor.status.set': { resourceType: 'Floor', fields: { Status: status(t) } },
   'room.create': {
     resourceType: 'Room',
     fields: { Code: code(t), Status: roomStatus(t) },
@@ -166,11 +144,7 @@ export const auditChangeMessages = (
       FloorId: { label: t('audit:floorID') },
     },
   },
-  'room.deactivate': {
-    resourceType: 'Room',
-    fields: { Status: roomStatus(t) },
-  },
-  'room.reactivate': {
+  'room.status.set': {
     resourceType: 'Room',
     fields: { Status: roomStatus(t) },
   },
@@ -206,24 +180,5 @@ export const auditChangeMessages = (
   'access.user.replace': {
     resourceType: 'User',
     fields: { IsGlobalOwner: isGlobalOwner(t), Assignments: assignments(t) },
-  },
-  'access.property.replace': {
-    resourceType: 'User',
-    fields: {
-      RoleId: { label: t('common:role') },
-      Grants: { label: t('common:extraCapabilities') },
-    },
-  },
-  'access.development.reset': {
-    resourceType: 'User',
-    fields: { DeactivatedStaffIds: { label: t('audit:inactiveStaffMember') } },
-  },
-  'access.role.create': {
-    resourceType: 'Role',
-    fields: { Capabilities: capabilities(t) },
-  },
-  'access.role.capabilities.set': {
-    resourceType: 'Role',
-    fields: { Capabilities: capabilities(t), IsActive: isActive(t) },
   },
 });

@@ -1,8 +1,3 @@
-import {
-  capabilityLabel,
-  localCapabilityMetadata,
-  permissionModuleLabel,
-} from '@/features/access/permission-presentation';
 import { translate } from '@/lib/i18n/instance';
 import type { Translate } from '@/lib/i18n/resources';
 
@@ -20,10 +15,6 @@ export type AuditIdentityView = {
   code: string | null;
   isCurrent: boolean;
 };
-type CapabilityView = {
-  key: string;
-  label: string;
-};
 export type AuditValueView =
   | {
       kind: 'text';
@@ -33,21 +24,8 @@ export type AuditValueView =
       kind: 'assignments';
       items: {
         property: AuditIdentityView;
-        role: AuditIdentityView;
-        grants: CapabilityView[];
+        role: string;
       }[];
-    }
-  | {
-      kind: 'identity';
-      identity: AuditIdentityView;
-    }
-  | {
-      kind: 'capabilities';
-      items: CapabilityView[];
-    }
-  | {
-      kind: 'staff';
-      items: AuditIdentityView[];
     };
 export type AuditChangeRowView = {
   rowId: string;
@@ -56,22 +34,10 @@ export type AuditChangeRowView = {
   after: AuditValueView;
 };
 type ReferenceIndex = ReadonlyMap<string, AuditReference | null>;
-type Kind = 'assignments' | 'role' | 'grants' | 'capabilities' | 'staff';
 type Assignment = {
   propertyId: string;
-  roleId: string;
-  grants: string[];
+  role: string;
 };
-type Value =
-  | {
-      kind: 'assignments';
-      items: Assignment[];
-    }
-  | {
-      kind: 'ids' | 'capabilities';
-      items: string[];
-    }
-  | null;
 
 const keyFor = (type: string, id: string, propertyId: string | null) =>
   JSON.stringify([type, id.toLowerCase(), propertyId?.toLowerCase() ?? null]);
@@ -93,88 +59,38 @@ const id = (value: string) =>
     value,
   ) && value !== '00000000-0000-0000-0000-000000000000';
 
-const keys = (value: string) => {
-  const items = value === '' ? [] : value.split(',');
+/** Assignments of an account-level create or access replacement, recorded as `propertyId:role:`. */
+const holdsAssignments = (event: AuditSummary, name: string) =>
+  event.outcome === 'Succeeded' &&
+  event.resource.type === 'User' &&
+  Boolean(event.resource.id && id(event.resource.id)) &&
+  event.property === null &&
+  ['identity.user.create', 'access.user.replace'].includes(event.action) &&
+  name === 'Assignments';
 
-  return items.every((item) => /^[a-z0-9._-]+$/i.test(item))
-    ? items
-    : undefined;
-};
+const roles = ['Manager', 'CashierAccountant'];
 
-const kindFor = (event: AuditSummary, name: string): Kind | undefined => {
-  if (
-    event.outcome !== 'Succeeded' ||
-    !event.resource.id ||
-    !id(event.resource.id) ||
-    (event.property !== null && !id(event.property.id))
-  )
-    return undefined;
-  const global = event.property === null;
-
-  if (event.resource.type === 'User') {
-    if (
-      global &&
-      ['identity.user.create', 'access.user.replace'].includes(event.action) &&
-      name === 'Assignments'
-    )
-      return 'assignments';
-
-    if (!global && event.action === 'access.property.replace') {
-      if (name === 'RoleId') return 'role';
-      if (name === 'Grants') return 'grants';
-    }
-
-    if (
-      global &&
-      event.action === 'access.development.reset' &&
-      name === 'DeactivatedStaffIds'
-    )
-      return 'staff';
-  }
-
-  if (
-    event.resource.type === 'Role' &&
-    name === 'Capabilities' &&
-    (event.action === 'access.role.capabilities.set' ||
-      (!global && event.action === 'access.role.create'))
-  )
-    return 'capabilities';
-
-  return undefined;
-};
-
-const parse = (kind: Kind, text: string | null): Value | undefined => {
+const parse = (text: string | null): Assignment[] | null | undefined => {
   if (text === null) return null;
+  const properties = new Set<string>();
+  const items: Assignment[] = [];
 
-  if (kind === 'assignments') {
-    const properties = new Set<string>();
-    const items: Assignment[] = [];
-
-    for (const entry of text === '' ? [] : text.split(';')) {
-      const parts = entry.split(':');
-      if (parts.length !== 3 || !id(parts[0]) || !id(parts[1]))
-        return undefined;
-      const propertyId = parts[0].toLowerCase();
-      const grants = keys(parts[2]);
-      if (properties.has(propertyId) || grants === undefined) return undefined;
-      properties.add(propertyId);
-      items.push({ propertyId, roleId: parts[1].toLowerCase(), grants });
-    }
-
-    return { kind: 'assignments', items };
-  }
-
-  if (kind === 'role' || kind === 'staff') {
-    const items = text === '' && kind === 'staff' ? [] : text.split(',');
-    if (!items.every(id) || (kind === 'role' && items.length !== 1))
+  for (const entry of text === '' ? [] : text.split(';')) {
+    const parts = entry.split(':');
+    if (
+      parts.length !== 3 ||
+      !id(parts[0]) ||
+      !roles.includes(parts[1]) ||
+      parts[2] !== ''
+    )
       return undefined;
-
-    return { kind: 'ids', items: items.map((item) => item.toLowerCase()) };
+    const propertyId = parts[0].toLowerCase();
+    if (properties.has(propertyId)) return undefined;
+    properties.add(propertyId);
+    items.push({ propertyId, role: parts[1] });
   }
 
-  const items = keys(text);
-
-  return items === undefined ? undefined : { kind: 'capabilities', items };
+  return items;
 };
 
 const safeLabel = (text: string) =>
@@ -204,21 +120,6 @@ const identity = (
   };
 };
 
-const capabilityList = (
-  items: string[],
-  t: Translate = translate,
-): CapabilityView[] =>
-  [...items].sort().map((key) => {
-    const metadata = localCapabilityMetadata.find((item) => item.key === key);
-
-    return {
-      key,
-      label: metadata
-        ? `${capabilityLabel(metadata, t)} · ${permissionModuleLabel(metadata.module, t)}`
-        : key,
-    };
-  });
-
 const text = (value: string): AuditValueView => ({ kind: 'text', text: value });
 
 const accessAuditValues = (
@@ -232,85 +133,40 @@ const accessAuditValues = (
       after: AuditValueView;
     }
   | undefined => {
-  if (change.isRedacted) return undefined;
-  const kind = kindFor(event, change.name);
-  if (!kind) return undefined;
-  const before = parse(kind, change.before);
-  const after = parse(kind, change.after);
+  if (change.isRedacted || !holdsAssignments(event, change.name))
+    return undefined;
+  const before = parse(change.before);
+  const after = parse(change.after);
   // Never partially reinterpret a malformed or older prose-formatted field.
   if (before === undefined || after === undefined) return undefined;
 
-  const present = (value: Value): AuditValueView => {
+  const present = (value: Assignment[] | null): AuditValueView => {
     if (value === null) return text(t('audit:notRecorded'));
-    if (value.kind === 'assignments')
-      return value.items.length
-        ? {
-            kind: 'assignments',
-            items: [...value.items]
-              .sort((a, b) => a.propertyId.localeCompare(b.propertyId))
-              .map((item) => ({
-                property: identity(
-                  references,
-                  'Property',
-                  item.propertyId,
-                  item.propertyId,
-                ),
-                role: identity(
-                  references,
-                  'Role',
-                  item.roleId,
-                  item.propertyId,
-                ),
-                grants: capabilityList(item.grants, t),
-              })),
-          }
-        : text(t('audit:noPropertyAssignments'));
-    if (value.kind === 'capabilities')
-      return value.items.length
-        ? { kind: 'capabilities', items: capabilityList(value.items, t) }
-        : text(
-            kind === 'grants'
-              ? t('audit:noExtraCapabilities')
-              : t('audit:noRoleCapabilities'),
-          );
-    if (kind === 'role')
-      return {
-        kind: 'identity',
-        identity: identity(
-          references,
-          'Role',
-          value.items[0],
-          event.property!.id,
-        ),
-      };
 
-    return value.items.length
+    return value.length
       ? {
-          kind: 'staff',
-          items: [...value.items]
-            .sort()
-            .map((item) => identity(references, 'User', item, null)),
+          kind: 'assignments',
+          items: [...value]
+            .sort((a, b) => a.propertyId.localeCompare(b.propertyId))
+            .map((item) => ({
+              property: identity(
+                references,
+                'Property',
+                item.propertyId,
+                item.propertyId,
+              ),
+              role: t(`common:role${item.role as 'Manager'}`),
+            })),
         }
-      : text(t('audit:noStaffRecorded'));
+      : text(t('audit:noPropertyAssignments'));
   };
 
   return { before: present(before), after: present(after) };
 };
 
-const hasCurrentLabel = (value: AuditValueView): boolean => {
-  switch (value.kind) {
-    case 'identity':
-      return value.identity.isCurrent;
-    case 'assignments':
-      return value.items.some(
-        (item) => item.property.isCurrent || item.role.isCurrent,
-      );
-    case 'staff':
-      return value.items.some((item) => item.isCurrent);
-    default:
-      return false;
-  }
-};
+const hasCurrentLabel = (value: AuditValueView) =>
+  value.kind === 'assignments' &&
+  value.items.some((item) => item.property.isCurrent);
 
 export const buildAuditChangeRows = (
   event: AuditSummary,

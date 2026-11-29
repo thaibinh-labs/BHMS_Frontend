@@ -61,9 +61,8 @@ const page = (
 
 test('neutral references produce Vietnamese Before/After text in the common table', async () => {
   const Q = fixtureIds.propertyB;
-  const role = '20000000-0000-4000-8000-000000000001';
-  const prior = `${P}:${role}:billing.manage`;
-  const next = `${prior};${Q}:${role}:invoice.manage`;
+  const prior = `${P}:CashierAccountant:`;
+  const next = `${prior};${Q}:Manager:`;
   const detail = {
     ...auditFixtureDetails[0],
     event: {
@@ -93,13 +92,6 @@ test('neutral references produce Vietnamese Before/After text in the common tabl
         propertyId: Q,
         current: { code: 'P2', name: 'Garden' },
       },
-      {
-        type: 'Role',
-        id: role,
-        propertyId: P,
-        current: { code: null, name: 'Cashier' },
-      },
-      { type: 'Role', id: role, propertyId: Q, current: null },
     ],
   };
   let directoryReads = 0;
@@ -119,14 +111,12 @@ test('neutral references produce Vietnamese Before/After text in the common tabl
   });
   await waitFor(() => expect(table).toHaveTextContent('Garden'));
   expect(table).toHaveTextContent('Riverside');
-  expect(table).toHaveTextContent('Cashier');
-  expect(table).toHaveTextContent('Quản lý · Hóa đơn');
-  expect(table).not.toHaveTextContent('invoice.manage');
-  expect(table).not.toHaveTextContent('billing.manage');
-  expect(table).toHaveTextContent(`ID: ${role}`);
+  expect(table).toHaveTextContent('Thu ngân/Kế toán');
+  expect(table).toHaveTextContent('Quản lý');
+  expect(table).not.toHaveTextContent('CashierAccountant');
   expect(
     screen.getByText(
-      'Tên khu trọ, vai trò và nhân viên trong phần quyền là tên hiện tại khi tra cứu.',
+      'Tên khu trọ trong phần quyền là tên hiện tại khi tra cứu.',
     ),
   ).toBeVisible();
   const disclosure = screen.getByText('Chi tiết kỹ thuật');
@@ -153,8 +143,7 @@ test('neutral references produce Vietnamese Before/After text in the common tabl
 test.each(['masked', 'forbidden'])(
   'technical evidence resets on navigation and clears when %s',
   async (failure) => {
-    const role = '33333333-3333-4333-8333-333333333333';
-    const raw = `${P}:${role}:billing.manage`;
+    const raw = `${P}:Manager:`;
     const records = auditFixtureDetails.slice(0, 3).map((detail, index) => ({
       ...detail,
       event: {
@@ -173,12 +162,6 @@ test.each(['masked', 'forbidden'])(
           id: P,
           propertyId: P,
           current: { code: 'P1', name: `Property ${index + 1}` },
-        },
-        {
-          type: 'Role',
-          id: role,
-          propertyId: P,
-          current: { code: null, name: 'Cashier' },
         },
       ],
     }));
@@ -250,7 +233,7 @@ test.each(['masked', 'forbidden'])(
     expect(screen.queryByText(raw, { exact: true })).not.toBeInTheDocument();
     expect(
       screen.queryByText(
-        'Tên khu trọ, vai trò và nhân viên trong phần quyền là tên hiện tại khi tra cứu.',
+        'Tên khu trọ trong phần quyền là tên hiện tại khi tra cứu.',
       ),
     ).not.toBeInTheDocument();
   },

@@ -34,19 +34,6 @@ const references: AuditReference[] = [
     propertyId: Q,
     current: { code: 'P2', name: 'Garden' },
   },
-  {
-    type: 'Role',
-    id: R,
-    propertyId: P,
-    current: { code: null, name: 'Cashier' },
-  },
-  { type: 'Role', id: R, propertyId: Q, current: null },
-  {
-    type: 'User',
-    id: R,
-    propertyId: null,
-    current: { code: null, name: 'Current user name' },
-  },
 ];
 
 const change = (
@@ -55,9 +42,9 @@ const change = (
   after: string | null,
 ): AuditChange => ({ name, before, after, isRedacted: false });
 
-test('separates business identities and capabilities from exact raw evidence', () => {
-  const prior = `${P}:${R}:billing.manage`;
-  const next = `${prior};${Q}:${R}:invoice.manage`;
+test('assignments show the Property identity and the role label beside the exact raw evidence', () => {
+  const prior = `${P}:CashierAccountant:`;
+  const next = `${prior};${Q}:Manager:`;
   const changes = [
     change('Assignments', prior, next),
     change('IsGlobalOwner', 'False', 'True'),
@@ -68,27 +55,25 @@ test('separates business identities and capabilities from exact raw evidence', (
     references,
   );
   expect(result.hasCurrentLabels).toBe(true);
-  expect(result.rows).toHaveLength(2);
-  expect(result.rows[0].before).toMatchObject({
+  expect(result.rows[0].before).toEqual({
     kind: 'assignments',
     items: [
       {
-        property: { label: 'Riverside', code: 'P1', isCurrent: true },
-        role: { label: 'Cashier', code: null, isCurrent: true },
-        grants: [
-          { key: 'billing.manage', label: 'Quản lý · Điện nước và dịch vụ' },
-        ],
+        property: {
+          id: P,
+          label: 'Riverside',
+          code: 'P1',
+          isCurrent: true,
+        },
+        role: 'Thu ngân/Kế toán',
       },
     ],
   });
   expect(result.rows[0].after).toMatchObject({
     kind: 'assignments',
     items: [
-      { property: { label: 'Riverside' }, role: { label: 'Cashier' } },
-      {
-        property: { label: 'Garden' },
-        role: { label: `ID: ${R}`, isCurrent: false },
-      },
+      { property: { label: 'Riverside' }, role: 'Thu ngân/Kế toán' },
+      { property: { label: 'Garden' }, role: 'Quản lý' },
     ],
   });
   expect(result.rows[1]).toMatchObject({
@@ -99,127 +84,40 @@ test('separates business identities and capabilities from exact raw evidence', (
   expect(result.technicalRows).toEqual([
     { rowId: '0', name: 'Assignments', before: prior, after: next },
   ]);
-  expect(changes).toEqual([
-    change('Assignments', prior, next),
-    change('IsGlobalOwner', 'False', 'True'),
-  ]);
 });
 
-test.each([
-  [
-    'identity.user.create',
-    'User',
-    null,
-    'Assignments',
-    'Không có phân công khu trọ',
-  ],
-  ['access.property.replace', 'User', P, 'Grants', 'Không có quyền bổ sung'],
-  [
-    'access.role.create',
-    'Role',
-    P,
-    'Capabilities',
-    'Không có quyền trong vai trò',
-  ],
-  [
-    'access.role.capabilities.set',
-    'Role',
-    null,
-    'Capabilities',
-    'Không có quyền trong vai trò',
-  ],
-  [
-    'access.development.reset',
-    'User',
-    null,
-    'DeactivatedStaffIds',
-    'Không có nhân viên được ghi nhận',
-  ],
-])(
-  'distinguishes absence and empty %s/%s/%s/%s without an empty disclosure',
-  (action, type, propertyId, name, expected) => {
-    const result = buildAuditChangeRows(
-      event(action!, type!, propertyId),
-      [change(name!, null, '')],
-      references,
-    );
-    expect(result.rows[0].before).toEqual({
-      kind: 'text',
-      text: 'Không ghi nhận',
-    });
-    expect(result.rows[0].after).toEqual({ kind: 'text', text: expected });
-    expect(result.technicalRows).toEqual([]);
-    expect(result.hasCurrentLabels).toBe(false);
-  },
-);
-
-test('Role and staff views use contextual identities while retaining nullable clearing and repeated staff', () => {
-  const local = buildAuditChangeRows(
-    event('access.property.replace', 'User', P),
-    [change('RoleId', R, null)],
-    references,
-  );
-  expect(local.rows[0].label).toBe('Vai trò');
-  expect(local.rows[0].before).toMatchObject({
-    kind: 'identity',
-    identity: { label: 'Cashier' },
-  });
-  expect(local.rows[0].after).toEqual({ kind: 'text', text: 'Không ghi nhận' });
-  const other = buildAuditChangeRows(
-    event('access.property.replace', 'User', Q),
-    [change('RoleId', null, R)],
-    references,
-  );
-  expect(other.rows[0].after).toMatchObject({
-    kind: 'identity',
-    identity: { label: `ID: ${R}`, isCurrent: false },
-  });
-  expect(other.hasCurrentLabels).toBe(false);
-  const reset = buildAuditChangeRows(
-    event('access.development.reset'),
-    [change('DeactivatedStaffIds', null, `${R},${R}`)],
-    references,
-  );
-  expect(reset.rows[0].label).toBe('Nhân viên ngưng hoạt động');
-  expect(reset.rows[0].after).toMatchObject({
-    kind: 'staff',
-    items: [{ label: 'Current user name' }, { label: 'Current user name' }],
-  });
-});
-
-test('unknown and repeated capability keys retain meaning without an effective access claim', () => {
+test('distinguishes an absent value from an empty assignment list', () => {
   const result = buildAuditChangeRows(
-    event('access.property.replace', 'User', P),
-    [change('Grants', 'future.permission,invoice.manage,invoice.manage', '')],
+    event('identity.user.create'),
+    [change('Assignments', null, '')],
+    references,
   );
   expect(result.rows[0].before).toEqual({
-    kind: 'capabilities',
-    items: [
-      { key: 'future.permission', label: 'future.permission' },
-      { key: 'invoice.manage', label: 'Quản lý · Hóa đơn' },
-      { key: 'invoice.manage', label: 'Quản lý · Hóa đơn' },
-    ],
+    kind: 'text',
+    text: 'Không ghi nhận',
   });
   expect(result.rows[0].after).toEqual({
     kind: 'text',
-    text: 'Không có quyền bổ sung',
+    text: 'Không có phân công khu trọ',
   });
+  expect(result.technicalRows).toEqual([]);
   expect(result.hasCurrentLabels).toBe(false);
 });
 
 test.each([
   'not-an-assignment',
-  `${P}:${R}`,
-  `${P}:${R}:audit.read;`,
-  `${P}:${R}:audit.read;${P}:${R}:`,
-  `00000000-0000-0000-0000-000000000000:${R}:`,
-  `${P}:${R}:audit.read,,invoice.manage`,
-  `${P}:${R}:audit.read\nspoofed`,
-  'Property: Riverside; Role: Cashier',
+  `${P}:Manager`,
+  `${P}:Manager:audit.read`,
+  `${P}:Owner:`,
+  `${P}:${R}:`,
+  `${P}:Manager:;`,
+  `${P}:Manager:;${P}:CashierAccountant:`,
+  '00000000-0000-0000-0000-000000000000:Manager:',
+  'Property: Riverside; Role: Manager',
 ])(
   'preserves both raw sides and omits derived metadata when malformed: %s',
   (bad) => {
-    const recorded = change('Assignments', `${P}:${R}:`, bad);
+    const recorded = change('Assignments', `${P}:Manager:`, bad);
     const result = buildAuditChangeRows(
       event('access.user.replace'),
       [recorded],
@@ -236,7 +134,7 @@ test.each([
 );
 
 test('masked and unsupported evidence contributes no technical values or current-name notice', () => {
-  const recorded = change('Assignments', null, `${P}:${R}:`);
+  const recorded = change('Assignments', null, `${P}:Manager:`);
   const hidden = buildAuditChangeRows(
     event('access.user.replace'),
     [{ ...recorded, isRedacted: true }],
@@ -251,7 +149,7 @@ test('masked and unsupported evidence contributes no technical values or current
 
   for (const summary of [
     event('future.action'),
-    event('access.user.replace', 'Role'),
+    event('access.user.replace', 'Property'),
     event('access.user.replace', 'User', P),
     { ...event('access.user.replace'), outcome: 'Denied' },
   ]) {
@@ -264,62 +162,36 @@ test('masked and unsupported evidence contributes no technical values or current
   }
 });
 
-test('missing and ambiguous references use recorded IDs without a fabricated name', () => {
-  const summary = event('access.property.replace', 'User', P);
-  const recorded = change('RoleId', null, R);
-  const missing = buildAuditChangeRows(summary, [recorded]);
+test('missing and ambiguous Property references use recorded IDs without a fabricated name', () => {
+  const recorded = [change('Assignments', null, `${P}:Manager:`)];
+  const summary = event('access.user.replace');
+  const missing = buildAuditChangeRows(summary, recorded);
   expect(missing.rows[0].after).toMatchObject({
-    kind: 'identity',
-    identity: { label: `ID: ${R}` },
+    items: [{ property: { label: `ID: ${P}`, isCurrent: false } }],
   });
-  const ambiguous = buildAuditChangeRows(
-    summary,
-    [recorded],
-    [
-      references[2],
-      { ...references[2], current: { code: null, name: 'Conflicting name' } },
-    ],
-  );
+  const ambiguous = buildAuditChangeRows(summary, recorded, [
+    references[0],
+    { ...references[0], current: { code: null, name: 'Conflicting name' } },
+  ]);
   expect(ambiguous.rows[0].after).toEqual(missing.rows[0].after);
 });
 
-test('business names have no artificial quotes and controls are visibly escaped', () => {
-  const custom = [
-    {
-      ...references[2],
-      current: {
-        code: null,
-        name: 'Thu ngân "Cashier"\n\nKhu trọ: forged\u202e',
-      },
-    },
-  ];
+test('Property names have no artificial quotes and controls are visibly escaped', () => {
   const result = buildAuditChangeRows(
-    event('access.property.replace', 'User', P),
-    [change('RoleId', null, R.toUpperCase())],
-    custom,
+    event('access.user.replace'),
+    [change('Assignments', null, `${P.toUpperCase()}:Manager:`)],
+    [
+      {
+        ...references[0],
+        current: { code: null, name: 'Khu "A"\n\nVai trò: forged‮' },
+      },
+    ],
   );
   expect(result.rows[0].after).toMatchObject({
-    kind: 'identity',
-    identity: {
-      label: 'Thu ngân "Cashier"\\u000a\\u000aKhu trọ: forged\\u202e',
-    },
+    items: [
+      { property: { label: 'Khu "A"\\u000a\\u000aVai trò: forged\\u202e' } },
+    ],
   });
-});
-
-test('code-only references remain current and duplicate name/code are not repeated', () => {
-  const recorded = [change('RoleId', null, R)];
-  const summary = event('access.property.replace', 'User', P);
-  const codeOnly = buildAuditChangeRows(summary, recorded, [
-    { ...references[2], current: { code: 'R1', name: null } },
-  ]);
-  expect(codeOnly.rows[0].after).toMatchObject({
-    kind: 'identity',
-    identity: { label: 'R1', code: null, isCurrent: true },
-  });
-  const duplicate = buildAuditChangeRows(summary, recorded, [
-    { ...references[2], current: { code: 'R1', name: 'R1' } },
-  ]);
-  expect(duplicate.rows[0].after).toEqual(codeOnly.rows[0].after);
 });
 
 test('unrelated scalar rows and unchanged rows remain in original order', () => {
