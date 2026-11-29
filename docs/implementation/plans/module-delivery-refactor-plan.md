@@ -3,7 +3,7 @@
 | Metadata | Value |
 | --- | --- |
 | Type | plan |
-| Status | in progress: groups 1–4 delivered 2026-11-29; directions approved by the owner on 2026-11-29 ("Decisions") |
+| Status | in progress: groups 1–5 delivered 2026-11-29; directions approved by the owner on 2026-11-29 ("Decisions") |
 | Owner | Binh Vo |
 | Authority | [new module standard](../../architecture/new-module.md), [module boundaries](../../architecture/module-boundaries.md), [ADR-004](../../architecture/adr-004-feature-local-command-hooks.md) |
 | Last reviewed | 2026-11-29 (trace of the Tenant and Contract deliveries) |
@@ -162,6 +162,27 @@ Delivered 2026-11-29 for Tenants, Contracts, Users and Audit
 - Test setup loads every namespace synchronously.
 - Done when no module namespace is in the entry chunk. Record the entry-chunk size before and
   after.
+
+Delivered 2026-11-29.
+
+- `resources.ts` exports `coreResources` (the four shell namespaces), `moduleNamespaces` and
+  the `Catalogs` type. `MessageKey` is unchanged.
+- `lib/i18n/instance.ts` adds a backend over `import.meta.glob` of the module catalogs and
+  `loadNamespaces`, which rejects when a namespace failed so the route shows its error state.
+  `createAppI18n` starts from the catalogs the app has loaded.
+- The router's `moduleNamespaces` map loads Property, Tenant and Contract text together, since
+  those pages embed each other's sections; Users and Audit load their own namespace with
+  `access`. The own-password dialog loads `users` with its chunk.
+- Validation keys are checked with `appI18n.exists` instead of the static catalog.
+- Test setup adds every catalog of both languages; `testing/locale-catalogs.ts` reads them.
+- Differences from the plan:
+  - Vietnamese stays the fallback language, so an English session also fetches the Vietnamese
+    catalog of each namespace it loads.
+  - `access` (1.2 kB per language) is merged into the entry chunk by the existing
+    `experimentalMinChunkSize: 3500`; it still loads through the backend. Every other module
+    catalog is its own chunk.
+- Entry chunk: 289.4 kB (102.4 kB gzip) before, 178.6 kB (61.8 kB gzip) after. The build
+  has 108 files instead of 98.
 
 ### 6. Split the large workflow tests
 

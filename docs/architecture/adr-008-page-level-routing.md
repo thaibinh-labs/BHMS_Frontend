@@ -34,3 +34,28 @@ Owner decision of 2026-11-29.
 - Properties keeps its dispatcher for now. `propertyRouteContext` parses Property URLs for
   the switcher, the Property context and return links as well, so splitting those pages
   first needs those consumers to read the matched route.
+
+## Update of 2026-11-29: locale namespaces load with the route
+
+Owner decision of 2026-11-29.
+
+- `common`, `app`, `auth` and `validation` ship in the entry chunk as `coreResources`
+  (`lib/i18n/resources.ts`). Every other namespace is listed in `moduleNamespaces` and is a
+  separate chunk, fetched by a small i18next backend in `lib/i18n/instance.ts` that calls
+  `import()` by language and namespace.
+- The router's `moduleNamespaces` map names the namespaces each module's pages render. A
+  page's `lazy` waits for its chunk and `loadNamespaces` together, so no page renders before
+  its text has loaded. If a namespace fails to load, the route shows its error state
+  instead of raw keys. Property, Tenant and Contract pages embed each other's sections, so
+  they share one set.
+- Code outside a page route that renders module text loads the namespace with its own lazy
+  import, as the own-password dialog does with `users`.
+- `MessageKey` still covers every namespace, because the catalog types come from type-only
+  imports.
+- Test setup adds every catalog of both languages synchronously, so tests never wait for a
+  namespace.
+- Vietnamese stays the fallback language, so an English session also fetches the Vietnamese
+  catalog of each namespace it loads. `resources.test.ts` keeps both languages' keys equal,
+  so the fallback text is never shown.
+- Rollup merges a catalog below `experimentalMinChunkSize` (3.5 kB) into the entry chunk;
+  today only `access` is that small. It still loads through the backend.

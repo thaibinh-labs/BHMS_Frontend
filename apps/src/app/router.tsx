@@ -13,6 +13,8 @@ import { appRouteCatalog, type AppRouteMetadata } from '@/app/route-catalog';
 import { RouteErrorFallback } from '@/components/errors/main';
 import { paths } from '@/config/paths';
 import { ProtectedRoute } from '@/lib/auth';
+import { loadNamespaces } from '@/lib/i18n/instance';
+import type { ModuleNamespace } from '@/lib/i18n/resources';
 
 // Module layouts wrap every page of their module inside the catalog guard.
 const moduleLayouts: Partial<
@@ -21,6 +23,23 @@ const moduleLayouts: Partial<
   'tenant-occupancy': () => import('./routes/app/tenants/layout'),
   'contract-deposit': () => import('./routes/app/contracts/layout'),
   audit: () => import('./routes/app/audit/layout'),
+};
+
+// Locale namespaces each module's pages render. Property, Tenant and Contract pages embed
+// each other's sections, so they share one set.
+const propertyTenantContract: ModuleNamespace[] = [
+  'properties',
+  'tenants',
+  'contracts',
+];
+const moduleNamespaces: Partial<
+  Record<AppRouteMetadata['id'], ModuleNamespace[]>
+> = {
+  'property-room': propertyTenantContract,
+  'tenant-occupancy': propertyTenantContract,
+  'contract-deposit': propertyTenantContract,
+  users: ['users', 'access'],
+  audit: ['audit', 'access'],
 };
 
 // Placeholders show their own unavailable state, and Property collections authorize
@@ -75,7 +94,11 @@ export const createAppRoutes = (queryClient: QueryClient): RouteObject[] => [
           .map(({ path, routeId, page, load }) => ({
             path,
             handle: { routeId, page },
-            lazy: () => load().then(convert(queryClient)),
+            lazy: () =>
+              Promise.all([
+                load(),
+                loadNamespaces(moduleNamespaces[routeId] ?? []),
+              ]).then(([module]) => convert(queryClient)(module)),
           }));
 
         const routes = loadLayout

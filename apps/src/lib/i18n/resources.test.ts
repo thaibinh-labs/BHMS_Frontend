@@ -1,7 +1,14 @@
+import { allCatalogs as resources } from '@/testing/locale-catalogs';
+
 import { formatRent, formatDateTime } from './format';
-import { createAppI18n, translatorFor } from './instance';
+import {
+  appI18n,
+  createAppI18n,
+  loadNamespaces,
+  translatorFor,
+} from './instance';
 import { detectLanguage, normalizeLanguage } from './language';
-import { resources } from './resources';
+import { coreResources, moduleNamespaces } from './resources';
 
 const placeholders = (value: string) =>
   [...value.matchAll(/\{\{\s*([^},\s]+)[^}]*\}\}/g)]
@@ -30,6 +37,21 @@ test('catalogs have complete semantic keys and identical interpolation arguments
 
     for (const value of Object.values(en)) expect(value.trim()).not.toBe('');
   }
+});
+
+test('every catalog is either shipped with the app or loaded by a module route', () => {
+  expect(
+    [...Object.keys(coreResources.vi), ...moduleNamespaces].sort(),
+  ).toEqual(Object.keys(resources.vi).sort());
+});
+
+test('a module namespace loads on demand for the active language', async () => {
+  appI18n.removeResourceBundle('vi', 'audit');
+  expect(appI18n.hasResourceBundle('vi', 'audit')).toBe(false);
+
+  await loadNamespaces(['audit']);
+
+  expect(appI18n.getResourceBundle('vi', 'audit')).toEqual(resources.vi.audit);
 });
 
 test('independent instances do not capture each other’s language', async () => {

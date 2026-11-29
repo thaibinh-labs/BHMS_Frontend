@@ -5,20 +5,14 @@ import { z } from 'zod';
 
 import { collectFormErrors } from '@/lib/form-feedback';
 
-import { translate, useTranslate } from './instance';
-import { resources, type MessageKey, type Translate } from './resources';
+import { appI18n, translate, useTranslate } from './instance';
+import type { MessageKey, Translate } from './resources';
 
-const isMessageKey = (value: unknown): value is MessageKey => {
-  if (typeof value !== 'string') return false;
-  const parts = value.split(':');
-  if (parts.length !== 2) return false;
-  const [namespace, key] = parts;
-
-  return (
-    Object.hasOwn(resources.vi, namespace) &&
-    Object.hasOwn(resources.vi[namespace as keyof typeof resources.vi], key)
-  );
-};
+// A form's module namespace has loaded by the time it validates.
+const isMessageKey = (value: unknown): value is MessageKey =>
+  typeof value === 'string' &&
+  value.split(':').length === 2 &&
+  appI18n.exists(value);
 
 export const formatValidationIssue = (
   issue: z.core.$ZodRawIssue | z.core.$ZodIssue,

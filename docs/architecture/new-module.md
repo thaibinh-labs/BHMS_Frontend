@@ -41,8 +41,10 @@ that already exists, so a new module copies the pattern instead of inventing one
 - **Forms:** follow [forms.md](forms.md): RHF and Zod through
   `components/ui/form`, server field errors mapped with an explicit map, UI-kit
   controls only.
-- **i18n:** every string in `lib/i18n/locales/{vi,en}`. Put values into the
-  message with interpolation or `<Trans>`; lint rejects joining with `+`.
+- **i18n:** every string in `lib/i18n/locales/{vi,en}/<module>.json`. Add the
+  namespace to `moduleNamespaces` and `Catalogs` in `lib/i18n/resources.ts` and to
+  the router's `moduleNamespaces` map for every route that renders it. Put values
+  into the message with interpolation or `<Trans>`; lint rejects joining with `+`.
 - **States:** `QueryState`, `EmptyState` and the forbidden state from
   `components/states`. Use either `isPending` or `isLoading` consistently within
   the module.

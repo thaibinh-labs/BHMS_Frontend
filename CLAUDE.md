@@ -66,6 +66,6 @@ ESLint enforces these from `apps/architecture-boundaries.cjs`:
 - **Forms:** new module forms use RHF + Zod through `components/ui/form`, with `lib/form-changes`, `form-feedback` and `unsaved-changes`; follow [docs/architecture/forms.md](docs/architecture/forms.md). Existing `useState` forms in Properties and Users stay until they are reworked.
 - **Errors:** branch on `ApiError` codes from `lib/api-error.ts`, never on message text.
 - **Permissions:** `session.can`, `usePropertyContext().can(...)`, and `requiredCapabilities` in the route catalog.
-- **Text:** add user-facing strings to `lib/i18n/locales/{vi,en}`. Vietnamese is the fallback.
+- **Text:** add user-facing strings to `lib/i18n/locales/{vi,en}`. Vietnamese is the fallback. Only `common`, `app`, `auth` and `validation` ship with the app; a module namespace loads with its routes through the router's `moduleNamespaces` map (ADR-008).
 - **Styling:** design tokens only, no palette literals. The app has a single light theme. Banned legacy components: `PageContainer`, `SectionCard`, `Breadcrumb4`.
 - **Tests:** no sleeps or force-clicks. Record dated results in `docs/evidence`, keeping local, mock, browser and live runs separate.
