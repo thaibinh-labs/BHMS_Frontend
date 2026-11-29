@@ -39,29 +39,22 @@ test('registers all P1 module entries from the route catalogue', () => {
                   'tenants/:tenantId',
                   'tenants/:tenantId/edit',
                 ]
-              : route.id === 'access'
-                ? [
-                    'access',
-                    'access/users/:userId',
-                    'access/members/:userId',
-                    'access/roles/:roleId',
-                  ]
-                : route.id === 'users'
-                  ? ['users', 'users/new', 'users/:userId']
-                  : route.id === 'property-room'
-                    ? [
-                        'properties',
-                        'properties/new',
-                        'properties/:propertyId',
-                        'properties/:propertyId/rooms',
-                        'properties/:propertyId/rooms/new',
-                        'properties/:propertyId/rooms/:roomId',
-                        'properties/:propertyId/buildings/new',
-                        'properties/:propertyId/buildings/:buildingId',
-                        'properties/:propertyId/buildings/:buildingId/floors/new',
-                        'properties/:propertyId/buildings/:buildingId/floors/:floorId',
-                      ]
-                    : [route.path],
+              : route.id === 'users'
+                ? ['users', 'users/new', 'users/:userId']
+                : route.id === 'property-room'
+                  ? [
+                      'properties',
+                      'properties/new',
+                      'properties/:propertyId',
+                      'properties/:propertyId/rooms',
+                      'properties/:propertyId/rooms/new',
+                      'properties/:propertyId/rooms/:roomId',
+                      'properties/:propertyId/buildings/new',
+                      'properties/:propertyId/buildings/:buildingId',
+                      'properties/:propertyId/buildings/:buildingId/floors/new',
+                      'properties/:propertyId/buildings/:buildingId/floors/:floorId',
+                    ]
+                  : [route.path],
       )
       .concat('*'),
   );
@@ -124,7 +117,6 @@ test('covers each navigation entry with one base page and keeps deferred entries
     'tenant-occupancy',
     'contract-deposit',
     'users',
-    'access',
     'audit',
   ]);
   expect(
@@ -138,11 +130,6 @@ test.each([
   ['/app/users', 'list'],
   ['/app/users/new', 'wizard'],
   ['/app/users/example?tab=access', 'detail'],
-  ['/app/access', 'list'],
-  ['/app/access/users/example', 'form'],
-  ['/app/access/members/example', 'form'],
-  ['/app/access/roles/new', 'form'],
-  ['/app/access/roles/example', 'form'],
   ['/app/audit', 'list'],
   ['/app', 'state'],
   ['/app/properties', 'list'],
@@ -166,10 +153,6 @@ test.each([
     expect(handle.page).toMatchObject({ shell: 'app', pattern });
     expect(handle.page.titleKey.trim()).not.toBe('');
     expect(handle.routeId).toBeDefined();
-
-    if (url === '/app/access/roles/new') {
-      expect(matches?.at(-1)?.params.roleId).toBe('new');
-    }
   },
 );
 
@@ -244,11 +227,9 @@ test.each(getAppRoutes().map(({ id }) => id))(
             ? await import('../routes/app/contracts')
             : routeId === 'users'
               ? await import('../routes/app/users')
-              : routeId === 'access'
-                ? await import('../routes/app/access')
-                : routeId === 'audit'
-                  ? await import('../routes/app/audit')
-                  : await import('../routes/app/module-entry');
+              : routeId === 'audit'
+                ? await import('../routes/app/audit')
+                : await import('../routes/app/module-entry');
     expect(loaded.Component).toBe(expected.default);
   },
 );

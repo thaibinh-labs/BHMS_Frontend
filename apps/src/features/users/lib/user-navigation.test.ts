@@ -1,14 +1,16 @@
 import {
   userDetailHref,
   usersListHref,
-  userWorkspaceReturnHref,
   isUserTabNavigation,
 } from './user-navigation';
 
-test('account detail returns to its validated global list with search and page', () => {
-  const detail = userDetailHref('target', 'scope=all&q=login&page=2');
+test('account detail returns to its validated global list with search, filter and page', () => {
+  const detail = userDetailHref(
+    'target',
+    'scope=all&q=login&property=p&page=2',
+  );
   expect(usersListHref(detail.split('?')[1])).toBe(
-    '/app/users?scope=all&q=login&page=2',
+    '/app/users?scope=all&q=login&property=p&page=2',
   );
 });
 
@@ -59,25 +61,4 @@ test.each([
   location('?scope=all&tab=unknown'),
 ])('other navigation retains the discard guard: %j', (next) => {
   expect(isUserTabNavigation(location('?scope=all'), next)).toBe(false);
-});
-
-test('global Access return preserves only allowlisted list state', () => {
-  const search = new URLSearchParams({
-    returnTo: '/app/access?scope=all&tab=users&q=staff&page=2',
-  }).toString();
-  expect(userWorkspaceReturnHref(search)).toBe(
-    '/app/access?scope=all&tab=users&q=staff&page=2',
-  );
-});
-
-test.each([
-  '/app/access?propertyId=other&tab=users',
-  '/app/access?scope=all&scope=all',
-  '//evil.test/app/access?scope=all',
-  '/app/access?scope=all#fragment',
-  '/app/access?scope=all&unsupported=1',
-])('workspace rejects unsafe or incompatible return %s', (returnTo) => {
-  expect(
-    userWorkspaceReturnHref(new URLSearchParams({ returnTo }).toString()),
-  ).toBe('/app/users?scope=all');
 });

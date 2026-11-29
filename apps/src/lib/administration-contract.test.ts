@@ -1,6 +1,5 @@
 import type { z } from 'zod';
 
-import { localCapabilityMetadata } from '@/features/access/lib/access-policy';
 import {
   buildingCreateSchema,
   buildingUpdateSchema,
@@ -19,30 +18,19 @@ import {
   userStatusSchema,
 } from '@/features/users/api/users';
 
-import catalog from '../../../docs/integration/contracts/capability-catalog-2026-10-09.json';
 import contract from '../../../docs/integration/contracts/openapi-2026-10-09.json';
 
 import { apiRoutes as routes } from './api-routes';
 
 const user = '{userId}',
-  property = '{propertyId}',
-  role = '{roleId}';
+  property = '{propertyId}';
 
 // A01-A13, U01-U07 and S01-S06: the public builders are checked against the frozen wire contract.
 const operations = [
   ['get', routes.users.collection, '200'],
-  ['get', routes.users.access(user), '200'],
   ['put', routes.users.access(user), '200'],
-  ['get', routes.roles.collection, '200'],
-  ['put', routes.roles.detail(role), '200'],
-  ['get', routes.capabilities, '200'],
+  ['get', routes.roles, '200'],
   ['get', routes.properties.access(property), '200'],
-  ['get', routes.properties.users(property), '200'],
-  ['get', routes.properties.memberAccess(property, user), '200'],
-  ['put', routes.properties.memberAccess(property, user), '200'],
-  ['get', routes.properties.roles(property), '200'],
-  ['post', routes.properties.roles(property), '200'],
-  ['put', routes.properties.role(property, role), '200'],
   ['post', routes.users.collection, '201'],
   ['get', routes.users.detail(user), '200'],
   ['put', routes.users.detail(user), '200'],
@@ -93,16 +81,6 @@ test.each(operations)(
     expect(paths[path]?.[method]?.responses).toHaveProperty(status);
   },
 );
-
-test('Property metadata matches all 21 code-owned capabilities, including global-only exclusions', () => {
-  expect(localCapabilityMetadata).toEqual(catalog.capabilities);
-  expect(catalog.capabilities).toHaveLength(21);
-  expect(
-    catalog.capabilities
-      .filter((item) => !item.propertyEligible)
-      .map((item) => item.key),
-  ).toEqual(['property.create', 'invoice.correct', 'payment.correct']);
-});
 
 test.each([
   ['UserAccountDocument', userAccountSchema],

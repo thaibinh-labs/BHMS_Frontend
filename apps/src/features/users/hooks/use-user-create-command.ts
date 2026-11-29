@@ -5,13 +5,7 @@ import {
   normalizeFeedbackError,
   notifyApiError,
 } from '@/components/ui/notifications';
-import {
-  getOnboardingRoles,
-  onboardingRolesKey,
-} from '@/features/access/onboarding';
-import type { AccessRole } from '@/features/access/onboarding-contracts';
 import type { ApiError } from '@/lib/api-error';
-import { messageText } from '@/lib/i18n/controlled-errors';
 import { useTranslate } from '@/lib/i18n/instance';
 import { useOperationFeedback } from '@/lib/operation-feedback';
 import { actorRefreshPolicy } from '@/lib/query-keys';
@@ -27,9 +21,7 @@ import {
   type UserAccount,
 } from '../api/users';
 import {
-  accessErrors,
   createErrorFields,
-  resolveAssignment,
   type DraftAssignment,
   type FormErrors,
 } from '../lib/user-create-model';
@@ -125,36 +117,6 @@ export const useUserCreateCommand = () => {
           title: t('users:noPermissionToCreateAccounts'),
           fieldErrors: {},
         } satisfies ApiError;
-
-      if (!input.access.isGlobalOwner) {
-        const lists = await Promise.all(
-          assignments.map((row) => getOnboardingRoles(row.propertyId)),
-        );
-        lists.forEach((roles, index) =>
-          client.setQueryData<AccessRole[]>(
-            onboardingRolesKey(session.actor, assignments[index].propertyId),
-            roles,
-          ),
-        );
-        const fields = accessErrors(
-          false,
-          assignments.map((row, index) =>
-            resolveAssignment(row, lists[index], false, false),
-          ),
-        );
-        if (Object.keys(fields).length)
-          throw {
-            kind: 'validation',
-            status: 400,
-            title: t('users:recheckAccessBeforeCreating'),
-            fieldErrors: Object.fromEntries(
-              Object.entries(fields).map(([key, message]) => [
-                key,
-                [messageText(message, t)!],
-              ]),
-            ),
-          } satisfies ApiError;
-      }
 
       stage = 'create';
       setPhase('submitting');

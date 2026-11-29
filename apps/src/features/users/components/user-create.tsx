@@ -1,4 +1,4 @@
-import { useQueries } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, UserPlus } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
@@ -6,22 +6,18 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { FormActionBar, PageShell } from '@/components/layouts';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import {
-  getOnboardingRoles,
-  onboardingRolesKey,
-} from '@/features/access/onboarding';
 import { focusInvalidField } from '@/lib/form-feedback';
 import { useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
-import { createUserAccountSchema } from '../api/users';
+import { createUserAccountSchema, usersApi } from '../api/users';
+import { usersKeys } from '../api/users-keys';
 import { useUserCreateCommand } from '../hooks/use-user-create-command';
 import { useUserCreateDraft } from '../hooks/use-user-create-draft';
 import {
   accountErrors,
   accessErrors,
-  resolveAssignment,
   type FormErrors,
 } from '../lib/user-create-model';
 import { usersListHref } from '../lib/user-navigation';
@@ -42,27 +38,13 @@ export const UserCreate = () => {
 
   const content = useRef<HTMLFieldSetElement>(null);
 
-  const roles = useQueries({
-    queries: draft.assignments.map((row) => ({
-      queryKey: row.propertyId
-        ? onboardingRolesKey(actor, row.propertyId)
-        : [...onboardingRolesKey(actor, ''), row.draftId],
-      queryFn: ({ signal }: { signal: AbortSignal }) =>
-        getOnboardingRoles(row.propertyId, signal),
-      enabled: Boolean(row.propertyId) && !draft.owner,
-    })),
+  const roles = useQuery({
+    queryKey: usersKeys.roles(actor),
+    queryFn: ({ signal }) => usersApi.roles(signal),
   });
 
-  const assignments = draft.assignments.map((row, index) =>
-    resolveAssignment(
-      row,
-      roles[index].data,
-      roles[index].isPending || roles[index].isFetching,
-      roles[index].isError,
-    ),
-  );
   const accountInvalid = accountErrors(draft.account);
-  const accessInvalid = accessErrors(draft.owner, assignments);
+  const accessInvalid = accessErrors(draft.owner, draft.assignments);
   const { focus } = draft;
 
   useEffect(() => {
@@ -145,13 +127,10 @@ export const UserCreate = () => {
         isGlobalOwner: draft.owner,
         assignments: draft.owner
           ? []
-          : draft.assignments.map(
-              ({ propertyId, roleId, extraCapabilities }) => ({
-                propertyId,
-                roleId,
-                extraCapabilities,
-              }),
-            ),
+          : draft.assignments.map(({ propertyId, role }) => ({
+              propertyId,
+              role,
+            })),
       },
       reason: draft.reason,
     });
@@ -159,9 +138,7 @@ export const UserCreate = () => {
     if (!parsed.success) {
       showErrors(
         {
-          'access.assignments': t(
-            'users:checkPropertyIDsRolesAndExtraCapabilities',
-          ),
+          'access.assignments': t('users:checkPropertiesAndRoles'),
         },
         1,
       );
@@ -272,16 +249,10 @@ export const UserCreate = () => {
               </legend>
               {draft.step === 0 && <UserCreateAccount draft={draft} />}
               {draft.step === 1 && (
-                <UserCreateAccess
-                  draft={draft}
-                  assignments={assignments}
-                  retry={(index) => {
-                    void roles[index].refetch();
-                  }}
-                />
+                <UserCreateAccess draft={draft} roles={roles} />
               )}
               {draft.step === 2 && (
-                <UserCreateReview draft={draft} assignments={assignments} />
+                <UserCreateReview draft={draft} roles={roles.data} />
               )}
             </fieldset>
             {command.busy && (

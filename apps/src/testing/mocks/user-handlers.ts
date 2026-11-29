@@ -17,8 +17,6 @@ import {
   mockAccess,
   mockAccounts,
   mockProperties,
-  mockRoles,
-  operationalKeys,
   readMockAccount,
 } from './access-fixtures';
 
@@ -230,36 +228,6 @@ export const createUserHandlers = (
             property.status === 'active',
             'propertyId',
             'Khu trọ mới được gán phải hoạt động.',
-          );
-          const role = mockRoles.find((item) => item.id === assignment.roleId);
-          if (!role) return fail(404, 'resource_not_found');
-          validate(
-            role.isActive &&
-              !role.isProtected &&
-              (role.propertyId === null ||
-                role.propertyId === assignment.propertyId),
-            'roleId',
-            'Vai trò không hợp lệ tại khu trọ này.',
-          );
-          validate(
-            [...role.capabilities, ...assignment.extraCapabilities].every(
-              (key) => operationalKeys.includes(key),
-            ),
-            'extraCapabilities',
-            'Quyền không hợp lệ.',
-          );
-          validate(
-            new Set(assignment.extraCapabilities).size ===
-              assignment.extraCapabilities.length,
-            'extraCapabilities',
-            'Quyền không được trùng.',
-          );
-          validate(
-            [...role.capabilities, ...assignment.extraCapabilities].includes(
-              'property.read',
-            ),
-            'roleId',
-            'Thành viên phải có property.read.',
           );
         }
 

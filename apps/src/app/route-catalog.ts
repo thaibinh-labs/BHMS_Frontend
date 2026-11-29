@@ -5,7 +5,6 @@ import {
   LayoutDashboard,
   ScrollText,
   ReceiptText,
-  ShieldCheck,
   UsersRound,
   type LucideIcon,
 } from 'lucide-react';
@@ -29,7 +28,6 @@ export type AppRouteMetadata = {
     | 'meter-service'
     | 'invoice-payment-debt'
     | 'users'
-    | 'access'
     | 'audit';
   path: string;
   href: string;
@@ -138,19 +136,6 @@ export const appRouteCatalog: readonly AppRouteDefinition[] = [
     propertyScope: 'none',
     availability: 'available',
     authorization: 'global',
-  },
-  {
-    id: 'access',
-    path: 'access',
-    href: '/app/access',
-    labelKey: 'common:access',
-    navigationSection: 'administration',
-    icon: ShieldCheck,
-    breadcrumb: 'include',
-    requiredCapabilities: ['access.users.manage', 'access.roles.manage'],
-    propertyScope: 'optional',
-    availability: 'available',
-    authorization: 'contextual',
   },
   {
     id: 'audit',

@@ -24,6 +24,7 @@ export const PropertyPicker = ({
   invalid,
   describedBy,
   excludedIds = [],
+  placeholder,
 }: {
   value: string;
   onChange: (id: string, label?: string) => void;
@@ -32,6 +33,8 @@ export const PropertyPicker = ({
   invalid?: boolean;
   describedBy?: string;
   excludedIds?: readonly string[];
+  /** Shown while no Property is chosen. */
+  placeholder?: string;
 }) => {
   const t = useTranslate();
   const { actor } = useSession();
@@ -71,7 +74,7 @@ export const PropertyPicker = ({
         >
           {property.data
             ? `${property.data.code} · ${property.data.name}`
-            : value || t('common:selectProperty')}
+            : value || (placeholder ?? t('common:selectProperty'))}
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -79,7 +82,7 @@ export const PropertyPicker = ({
         align="start"
       >
         <Input
-          aria-label={t('access:findAPropertyToAssignAccess')}
+          aria-label={t('users:findAPropertyToAssignAccess')}
           maxLength={100}
           value={search}
           onChange={(event) => {
@@ -112,12 +115,12 @@ export const PropertyPicker = ({
             >
               {item.code} · {item.name}
               {excludedIds.includes(item.id) && item.id !== value
-                ? t('access:selected')
+                ? t('users:selected')
                 : ''}
             </Button>
           ))}
           {query.data?.items.length === 0 && (
-            <p role="status">{t('access:noMatchingProperties')}</p>
+            <p role="status">{t('users:noMatchingProperties')}</p>
           )}
         </div>
         <div className="flex justify-between gap-2">

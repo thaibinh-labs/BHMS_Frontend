@@ -21,7 +21,7 @@ vi.mock('@/lib/property-context', async (original) => ({
   usePropertyContext: () => state.context,
 }));
 
-test.each(['users', 'access', 'audit', 'tenant-occupancy'] as const)(
+test.each(['users', 'audit', 'tenant-occupancy'] as const)(
   '%s guard branches retain one module heading and never expose child actions',
   (routeId) => {
     state.session = { status: 'loading', actor: null };

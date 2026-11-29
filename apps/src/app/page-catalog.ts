@@ -149,23 +149,6 @@ export const appPageCatalog = [
     titleKey: 'app:userDetails',
     width: 'wide',
   }),
-  basePage('access', 'list', 'fluid'),
-  childPage('access', 'users/:userId', {
-    pattern: 'form',
-    titleKey: 'app:userAccess',
-    width: 'wide',
-  }),
-  childPage('access', 'members/:userId', {
-    pattern: 'form',
-    titleKey: 'common:memberAccess',
-    width: 'wide',
-  }),
-  // Preserve the existing roleId === 'new' create mode and route parameters.
-  childPage('access', 'roles/:roleId', {
-    pattern: 'form',
-    titleKey: 'common:role',
-    width: 'wide',
-  }),
   basePage('audit', 'list', 'fluid'),
   childPage('audit', ':eventId', {
     pattern: 'detail',

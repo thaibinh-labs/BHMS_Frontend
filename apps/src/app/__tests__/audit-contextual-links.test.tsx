@@ -1,4 +1,4 @@
-import { act, within } from '@testing-library/react';
+import { within } from '@testing-library/react';
 
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import { createHttpSessionPort } from '@/lib/session/http-session-port';
@@ -153,62 +153,4 @@ test('global User target and actor links differ, and dirty profile navigation is
   expect(new URLSearchParams(router.state.location.search).get('actorId')).toBe(
     id,
   );
-});
-
-test.each(['local', 'shared'])(
-  '%s Role history respects scope and dirty navigation',
-  async (kind) => {
-    const id = kind === 'local' ? fixtureIds.localRole : fixtureIds.managerRole;
-    const query = kind === 'local' ? `propertyId=${P}` : 'scope=all';
-    const { user, router } = await mount(`/app/access/roles/${id}?${query}`);
-    const link = await action('Lịch sử vai trò', user);
-    const params = new URL(link.getAttribute('href')!, 'https://bhms.local')
-      .searchParams;
-    expect(params.get('resourceType')).toBe('Role');
-    expect(params.get('resourceId')).toBe(id);
-    expect(params.get('range')).toBe('history');
-    expect(params.get('propertyId')).toBe(kind === 'local' ? P : null);
-
-    if (kind === 'local') {
-      await user.keyboard('{Escape}');
-      await user.click(
-        screen.getByRole('switch', { name: 'Vai trò hoạt động' }),
-      );
-      await user.click(await action('Lịch sử vai trò', user));
-      const guard = await screen.findByRole('alertdialog', {
-        name: 'Bỏ thay đổi chưa lưu?',
-      });
-      await user.click(within(guard).getByRole('button', { name: 'Ở lại' }));
-      expect(
-        screen.getByRole('switch', { name: 'Vai trò hoạt động' }),
-      ).not.toBeChecked();
-    } else {
-      await user.click(link);
-      await waitFor(() =>
-        expect(router.state.location.pathname).toBe('/app/audit'),
-      );
-    }
-  },
-);
-
-test('a delegated reader sees local Role history but cannot open shared global Role history', async () => {
-  const { user, router } = await mount(
-    `/app/access/roles/${fixtureIds.managerRole}?propertyId=${P}`,
-    'delegate',
-  );
-  await screen.findByRole('heading', { name: 'Manager' });
-  expect(
-    screen.queryByRole('link', { name: 'Lịch sử vai trò' }),
-  ).not.toBeInTheDocument();
-  await user.click(screen.getByRole('link', { name: 'Quay lại danh sách' }));
-  await waitFor(() =>
-    expect(router.state.location.pathname).toBe('/app/access'),
-  );
-  // Navigate through the router without changing authenticated authority.
-  await act(() =>
-    router.navigate(
-      `/app/access/roles/${fixtureIds.localRole}?propertyId=${P}`,
-    ),
-  );
-  await action('Lịch sử vai trò', user);
 });

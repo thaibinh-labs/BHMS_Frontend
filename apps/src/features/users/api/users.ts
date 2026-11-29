@@ -1,9 +1,12 @@
 import { z } from 'zod';
 
-import { assignmentSchema } from '@/features/access/onboarding-contracts';
-import { listGlobalUsers } from '@/features/access/user-directory';
 import { api } from '@/lib/api-client';
-import { parseContract, uuidSchema } from '@/lib/api-contracts';
+import {
+  pageSchema,
+  parseContract,
+  uuidSchema,
+  type ListInput,
+} from '@/lib/api-contracts';
 import { apiRoutes } from '@/lib/api-routes';
 import { sendCreate } from '@/lib/idempotency';
 import {
@@ -19,6 +22,36 @@ const accountText = (max: number) =>
 
 const reasonSchema = accountText(500);
 const passwordSchema = z.string().min(1); // Identity owns strength policy. Never trim.
+
+/** The fixed roles a Property member can hold; Owner is global and never assigned. */
+export const propertyRoles = ['Manager', 'CashierAccountant'] as const;
+export const propertyRoleSchema = z.enum(propertyRoles);
+
+export const assignmentSchema = z.object({
+  propertyId: uuidSchema,
+  role: propertyRoleSchema,
+});
+
+export const roleSchema = z.object({
+  name: propertyRoleSchema,
+  capabilities: z.array(z.string()),
+});
+
+export const userSummarySchema = z.object({
+  id: uuidSchema,
+  displayName: z.string(),
+  isActive: z.boolean(),
+  isGlobalOwner: z.boolean(),
+});
+
+export const userPageSchema = pageSchema(userSummarySchema);
+
+export const userAccessSchema = z.object({
+  accessVersion: uuidSchema,
+  isGlobalOwner: z.boolean(),
+  assignments: z.array(assignmentSchema),
+});
+
 export const userAccountSchema = z.object({
   id: uuidSchema,
   loginIdentifier: z.string(),
@@ -69,6 +102,13 @@ export const changeOwnPasswordSchema = z.object({
   newPassword: passwordSchema,
 });
 
+export type PropertyRole = z.infer<typeof propertyRoleSchema>;
+export type Assignment = z.infer<typeof assignmentSchema>;
+export type Role = z.infer<typeof roleSchema>;
+export type UserSummary = z.infer<typeof userSummarySchema>;
+export type UserPage = z.infer<typeof userPageSchema>;
+export type UserListInput = ListInput & { propertyId?: string };
+export type UserAccessWrite = z.infer<typeof userAccessSchema>;
 export type UserAccount = z.infer<typeof userAccountSchema>;
 export type CreateUserAccount = z.infer<typeof createUserAccountSchema>;
 export type UpdateUserProfile = z.infer<typeof updateUserProfileSchema>;
@@ -78,7 +118,28 @@ export type ChangeOwnPassword = z.infer<typeof changeOwnPasswordSchema>;
 
 // Commands are transient API calls. Consumers must not persist credential inputs.
 export const usersApi = {
-  list: listGlobalUsers,
+  list: async (input: UserListInput, signal?: AbortSignal) =>
+    parseContract(
+      userPageSchema,
+      await api.get<unknown>(apiRoutes.users.collection, {
+        params: input,
+        signal,
+      }),
+    ),
+  roles: async (signal?: AbortSignal) =>
+    parseContract(
+      z.array(roleSchema),
+      await api.get<unknown>(apiRoutes.roles, { signal }),
+    ),
+  /** Owner only: replaces the Owner flag and every Property assignment. */
+  replaceAccess: async (id: string, input: UserAccessWrite) =>
+    parseContract(
+      userAccountSchema,
+      await api.put<unknown>(
+        apiRoutes.users.access(id),
+        userAccessSchema.parse(input),
+      ),
+    ),
   detail: async (id: string, signal?: AbortSignal) =>
     parseContract(
       userAccountSchema,

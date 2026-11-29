@@ -1,28 +1,29 @@
+import type { UseQueryResult } from '@tanstack/react-query';
 import { Building2, Plus, ShieldCheck } from 'lucide-react';
 import { useId, useState } from 'react';
 
 import { PageSection } from '@/components/layouts';
+import { QueryState } from '@/components/states';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/form/field-error';
 import { useTranslate } from '@/lib/i18n/instance';
 
+import type { Role } from '../api/users';
 import type { useUserCreateDraft } from '../hooks/use-user-create-draft';
-import type {
-  AssignmentState,
-  DraftAssignment,
+import {
+  assignmentField,
+  type DraftAssignment,
 } from '../lib/user-create-model';
 
-import { AssignmentRow } from './onboarding-assignment';
+import { AssignmentFields } from './assignment-fields';
 
 export const UserCreateAccess = ({
   draft,
-  assignments,
-  retry,
+  roles,
 }: {
   draft: ReturnType<typeof useUserCreateDraft>;
-  assignments: AssignmentState[];
-  retry: (index: number) => void;
+  roles: UseQueryResult<Role[]>;
 }) => {
   const t = useTranslate();
 
@@ -43,7 +44,7 @@ export const UserCreateAccess = ({
             owner: false,
             title: t('users:byProperty'),
             description: t(
-              'users:accessOnlySelectedPropertiesAccordingToRolesAndExtraCapabilities',
+              'users:accessOnlySelectedPropertiesAccordingToRoles',
             ),
           },
           {
@@ -106,7 +107,14 @@ export const UserCreateAccess = ({
             <legend className="sr-only">
               {t('users:propertyBasedAccess')}
             </legend>
-            {assignments.length === 0 && (
+            {roles.isError && (
+              <QueryState
+                pending={false}
+                error={roles.error}
+                retry={() => void roles.refetch()}
+              />
+            )}
+            {draft.assignments.length === 0 && (
               <div className="flex items-start gap-3 rounded-control border border-dashed bg-muted/30 p-5">
                 <Building2
                   aria-hidden="true"
@@ -122,24 +130,28 @@ export const UserCreateAccess = ({
                 </div>
               </div>
             )}
-            {assignments.map((state, index) => (
-              <AssignmentRow
-                key={state.row.draftId}
-                state={state}
+            {draft.assignments.map((row, index) => (
+              <AssignmentFields
+                key={row.draftId}
                 index={index}
+                value={row}
+                roles={roles.data}
+                field={(name) => assignmentField(row.draftId, name)}
                 errors={draft.errors}
                 excludedIds={draft.assignments
-                  .filter((row) => row.draftId !== state.row.draftId)
-                  .map((row) => row.propertyId)}
-                change={draft.updateAssignment}
-                remove={() => {
-                  setRemoved({ row: state.row, index });
+                  .filter((other) => other.draftId !== row.draftId)
+                  .map((other) => other.propertyId)}
+                disabled={false}
+                onChange={(next) =>
+                  draft.updateAssignment({ ...next, draftId: row.draftId })
+                }
+                onRemove={() => {
+                  setRemoved({ row, index });
                   draft.setAssignments((old) =>
-                    old.filter((row) => row.draftId !== state.row.draftId),
+                    old.filter((item) => item.draftId !== row.draftId),
                   );
                   draft.setErrors({});
                 }}
-                retry={() => retry(index)}
               />
             ))}
             <FieldError
@@ -158,8 +170,7 @@ export const UserCreateAccess = ({
                   {
                     draftId: crypto.randomUUID(),
                     propertyId: '',
-                    roleId: '',
-                    extraCapabilities: [],
+                    role: '',
                   },
                 ]);
                 draft.setErrors({});

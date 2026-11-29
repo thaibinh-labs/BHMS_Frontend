@@ -40,7 +40,6 @@ const appRouteModules: Record<AppRouteMetadata['id'], AppRouteModule> = {
   'meter-service': { page: loadModuleEntry },
   'invoice-payment-debt': { page: loadModuleEntry },
   users: { page: () => import('./routes/app/users') },
-  access: { page: () => import('./routes/app/access') },
   audit: {
     page: () => import('./routes/app/audit'),
     layout: () => import('./routes/app/audit-layout'),

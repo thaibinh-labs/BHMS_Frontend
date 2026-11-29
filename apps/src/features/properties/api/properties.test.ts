@@ -11,7 +11,7 @@ import {
 } from '@/testing/mocks/access-fixtures';
 import { server } from '@/testing/mocks/server';
 
-const actor = fixtureActors.Delegate;
+const actor = fixtureActors.Manager;
 const propertyId = fixtureIds.propertyA;
 const access = mockPropertyAccess(actor.id, propertyId)!;
 

@@ -17,10 +17,7 @@ export type PropertyContextProperty = {
 };
 export type PropertyContextAccess = {
   propertyId: string;
-  roleId: string | null;
-  roleName: string | null;
-  roleCapabilities: string[];
-  extraCapabilities: string[];
+  role: string | null;
   effectiveCapabilities: string[];
   accessVersion: string;
   hasGlobalAccess: boolean;

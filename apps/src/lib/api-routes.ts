@@ -1,7 +1,6 @@
 const apiV1 = '/api/v1';
 const users = `${apiV1}/users`;
 const properties = `${apiV1}/properties`;
-const roles = `${apiV1}/roles`;
 
 const buildings = (propertyId: string) =>
   `${properties}/${propertyId}/buildings`;
@@ -35,12 +34,6 @@ export const apiRoutes = {
     detail: (propertyId: string) => `${properties}/${propertyId}`,
     status: (propertyId: string) => `${properties}/${propertyId}/status`,
     access: (propertyId: string) => `${properties}/${propertyId}/access`,
-    users: (propertyId: string) => `${properties}/${propertyId}/users`,
-    memberAccess: (propertyId: string, userId: string) =>
-      `${properties}/${propertyId}/users/${userId}/access`,
-    roles: (propertyId: string) => `${properties}/${propertyId}/roles`,
-    role: (propertyId: string, roleId: string) =>
-      `${properties}/${propertyId}/roles/${roleId}`,
   },
   buildings: {
     collection: buildings,
@@ -120,11 +113,7 @@ export const apiRoutes = {
     search: (propertyId: string) =>
       `${properties}/${propertyId}/deposits/search`,
   },
-  roles: {
-    collection: roles,
-    detail: (roleId: string) => `${roles}/${roleId}`,
-  },
-  capabilities: `${apiV1}/access/capabilities`,
+  roles: `${apiV1}/roles`,
 } as const;
 
 // Logout may refresh once: an expired access token must still end the server session.

@@ -24,7 +24,6 @@ const demoRoles: Record<string, FixtureRole> = {
   'owner@local': 'Owner',
   'manager@local': 'Manager',
   'cashier@local': 'CashierAccountant',
-  'delegate@local': 'Delegate',
 };
 
 const tokensFor = (role: FixtureRole) => ({

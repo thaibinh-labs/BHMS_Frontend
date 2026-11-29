@@ -763,9 +763,7 @@ describe('deposit list', () => {
   });
 
   test('a Cashier lands on the deposits and cannot create a Contract', async () => {
-    const cashier = mockRoles.find(
-      (role) => role.name === 'Cashier/Accountant',
-    );
+    const cashier = mockRoles.find((role) => role.name === 'CashierAccountant');
     cashier?.capabilities.push('contract.read', 'deposit.record');
     seed();
     await mount(`/app/contracts?propertyId=${P}`, 'cashier');

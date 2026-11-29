@@ -228,5 +228,7 @@
   "email": "Email",
   "afterConfirming": "Sau khi xác nhận",
   "becomes": "chuyển thành",
-  "whatStays": "Điều vẫn giữ nguyên"
+  "whatStays": "Điều vẫn giữ nguyên",
+  "roleManager": "Quản lý",
+  "roleCashierAccountant": "Thu ngân/Kế toán"
 }

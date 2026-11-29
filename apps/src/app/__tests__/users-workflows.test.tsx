@@ -16,10 +16,8 @@ import { SessionCacheBoundary } from '@/lib/session/session-cache-boundary';
 import { SessionProvider } from '@/lib/session/session-provider';
 import { tokenStore } from '@/lib/session/token-store';
 import {
-  fixtureIds,
   mockAccess,
   mockAccounts,
-  mockRoles,
   resetAccessFixtures,
 } from '@/testing/mocks/access-fixtures';
 import { resetMockSession } from '@/testing/mocks/handlers';
@@ -419,10 +417,10 @@ test('own-password cancel immediately clears failed input and reopening starts c
 });
 
 test('account with no Property options or administration can change own password and locally end its session', async () => {
-  mockAccess[fixtureActors.Delegate.id].assignments = [];
+  mockAccess[fixtureActors.Manager.id].assignments = [];
   const { user, client, router } = await mount(
     '/app/users?scope=all',
-    'delegate',
+    'manager',
   );
   await screen.findByText('Không có quyền truy cập');
   await user.click(screen.getByRole('button', { name: /Tài khoản:/ }));
@@ -501,7 +499,7 @@ const staffCreateReview = async () => {
   const role = screen.getByLabelText('Vai trò tại khu trọ 1');
   await waitFor(() => expect(role).toBeEnabled());
   await user.click(role);
-  await user.click(screen.getByRole('option', { name: 'Manager' }));
+  await user.click(screen.getByRole('option', { name: 'Quản lý' }));
   await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
   await user.type(
     screen.getByLabelText('Lý do tạo tài khoản'),
@@ -594,7 +592,7 @@ test('indexed assignment rejection returns to the retained row and focuses its r
       HttpResponse.json(
         {
           errors: {
-            'Access.Assignments[0].RoleId': ['Synthetic role rejected'],
+            'Access.Assignments[0].Role': ['Synthetic role rejected'],
           },
         },
         { status: 400 },
@@ -606,33 +604,7 @@ test('indexed assignment rejection returns to the retained row and focuses its r
   await waitFor(() => expect(role).toHaveFocus());
   expect(role).toHaveAttribute('aria-invalid', 'true');
   expect(role).toHaveAccessibleDescription('Synthetic role rejected');
-  expect(role).toHaveTextContent('Manager');
-});
-
-test('role preflight read failure keeps secrets and permits explicit retry without a false unknown outcome', async () => {
-  const { user } = await staffCreateReview();
-  const writes = vi.fn();
-  server.use(
-    http.get('*/api/v1/properties/:propertyId/roles', () =>
-      HttpResponse.error(),
-    ),
-    http.post('*/api/v1/users', () => {
-      writes();
-
-      return HttpResponse.error();
-    }),
-  );
-  await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
-  await screen.findByText('Chưa gửi yêu cầu tạo tài khoản');
-  expect(
-    screen.queryByText('Kết quả tạo tài khoản chưa xác định'),
-  ).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Tạo tài khoản' })).toBeEnabled();
-  await user.click(screen.getByRole('button', { name: 'Sửa tài khoản' }));
-  expect(screen.getByLabelText('Mật khẩu ban đầu')).toHaveValue(
-    'Synthetic-New-123!',
-  );
-  expect(writes).not.toHaveBeenCalled();
+  expect(role).toHaveTextContent('Quản lý');
 });
 
 test('Owner switches preserve property drafts and review edits return directly to confirmation', async () => {
@@ -642,7 +614,7 @@ test('Owner switches preserve property drafts and review edits return directly t
   await user.click(screen.getByRole('radio', { name: 'Theo khu trọ' }));
   await waitFor(() =>
     expect(screen.getByLabelText('Vai trò tại khu trọ 1')).toHaveTextContent(
-      'Manager',
+      'Quản lý',
     ),
   );
   await user.click(screen.getByRole('button', { name: 'Trở lại xác nhận' }));
@@ -658,29 +630,6 @@ test('Owner switches preserve property drafts and review edits return directly t
   expect(
     screen.getByRole('heading', { name: 'Hóa đơn', level: 4 }),
   ).toBeVisible();
-});
-
-test('a changed role at final preflight requires renewed permission review before any POST', async () => {
-  const { user } = await staffCreateReview();
-  const role = mockRoles.find((item) => item.id === fixtureIds.managerRole)!;
-  role.version = crypto.randomUUID();
-  role.capabilities = [...role.capabilities, 'payment.record'];
-  const writes = vi.fn();
-  server.use(
-    http.post('*/api/v1/users', () => {
-      writes();
-
-      return HttpResponse.error();
-    }),
-  );
-  await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
-  await screen.findByRole('button', { name: 'Xác nhận quyền vai trò mới' });
-  expect(writes).not.toHaveBeenCalled();
-  await user.click(
-    screen.getByRole('button', { name: 'Xác nhận quyền vai trò mới' }),
-  );
-  await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
-  expect(screen.getByText('7 quyền hiệu lực tại khu trọ')).toBeVisible();
 });
 
 test('Owner submission excludes retained property assignments from the request', async () => {
@@ -756,55 +705,21 @@ test('cancel uses the shared discard guard and preserves the account draft when 
   );
 });
 
-test('failed role loading focuses an available status target and can recover without losing the assignment', async () => {
-  const { user, client } = await staffCreateReview();
-  await user.click(screen.getByRole('button', { name: 'Sửa quyền truy cập' }));
-  server.use(
-    http.get('*/api/v1/properties/:propertyId/roles', () =>
-      HttpResponse.error(),
-    ),
-  );
-  await act(() =>
-    client.invalidateQueries({
-      predicate: (query) => queryDescriptor(query)?.resource === 'roles',
-    }),
-  );
-  await screen.findByRole('button', { name: 'Tải lại vai trò' });
-  await user.click(screen.getByRole('button', { name: 'Trở lại xác nhận' }));
-  expect(
-    screen.getByRole('group', { name: 'Trạng thái vai trò khu trọ 1' }),
-  ).toHaveFocus();
-  server.resetHandlers();
-  await user.click(screen.getByRole('button', { name: 'Tải lại vai trò' }));
-  await waitFor(() =>
-    expect(screen.getByLabelText('Vai trò tại khu trọ 1')).toBeEnabled(),
-  );
-  await user.click(screen.getByRole('button', { name: 'Trở lại xác nhận' }));
-  expect(
-    screen.getByRole('heading', { name: 'Xác nhận tài khoản mới' }),
-  ).toBeVisible();
-});
-
-test('embedded access uses shared permission sections and preserves its draft through Owner toggles', async () => {
+test('embedded access preserves its role draft through Owner toggles', async () => {
   const { user } = await mount(`/app/users/${manager}?scope=all&tab=access`);
   const owner = await screen.findByRole('checkbox', {
     name: 'Owner toàn hệ thống',
   });
   await waitFor(() => expect(owner).toBeEnabled());
-  const first = screen.getByRole('group', { name: 'Khu trọ 1' });
-  await user.click(within(first).getByText('Quyền bổ sung (0)'));
-  await user.click(
-    within(first).getByRole('checkbox', { name: /tenant\.manage/ }),
+  await user.click(screen.getByLabelText('Vai trò tại khu trọ 1'));
+  await user.click(screen.getByRole('option', { name: 'Thu ngân/Kế toán' }));
+  await user.click(owner);
+  expect(
+    screen.queryByRole('group', { name: 'Khu trọ 1' }),
+  ).not.toBeInTheDocument();
+  await user.click(owner);
+  expect(screen.getByLabelText('Vai trò tại khu trọ 1')).toHaveTextContent(
+    'Thu ngân/Kế toán',
   );
-  expect(
-    within(first).getByText('Từ vai trò: 6 · Bổ sung: 1 · Hiệu lực: 7'),
-  ).toBeVisible();
-  await user.click(owner);
-  await user.click(owner);
-  const restored = screen.getByRole('group', { name: 'Khu trọ 1' });
-  await user.click(within(restored).getByText('Quyền bổ sung (1)'));
-  expect(
-    within(restored).getByRole('checkbox', { name: /tenant\.manage/ }),
-  ).toBeChecked();
   expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeEnabled();
 });

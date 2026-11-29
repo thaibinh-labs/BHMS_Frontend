@@ -7,7 +7,6 @@ import { createHttpSessionPort } from '@/lib/session/http-session-port';
 import { tokenStore } from '@/lib/session/token-store';
 import {
   fixtureIds,
-  mockAccess,
   mockRoles,
   resetAccessFixtures,
 } from '@/testing/mocks/access-fixtures';
@@ -62,7 +61,7 @@ const page = (
 
 test('neutral references produce Vietnamese Before/After text in the common table', async () => {
   const Q = fixtureIds.propertyB;
-  const role = fixtureIds.ownerRole;
+  const role = '20000000-0000-4000-8000-000000000001';
   const prior = `${P}:${role}:billing.manage`;
   const next = `${prior};${Q}:${role}:invoice.manage`;
   const detail = {
@@ -510,11 +509,10 @@ test('metadata failure keeps history and other filters usable without exact-code
 });
 
 test('audit-only staff searches inactive actors with debounce and no administration User requests', async () => {
-  mockRoles.find((role) => role.id === fixtureIds.managerRole)!.capabilities = [
+  mockRoles.find((role) => role.name === 'Manager')!.capabilities = [
     'property.read',
     'audit.read',
   ];
-  mockAccess[fixtureActors.Delegate.id].assignments[0].extraCapabilities = [];
   const forbiddenUsers = vi.fn();
   const searches: URL[] = [];
   server.use(
@@ -538,7 +536,7 @@ test('audit-only staff searches inactive actors with debounce and no administrat
       });
     }),
   );
-  const { user } = await mount(`/app/audit?propertyId=${P}`, 'delegate');
+  const { user } = await mount(`/app/audit?propertyId=${P}`, 'manager');
   await historyTable();
   expect(searches).toHaveLength(0);
   await user.click(

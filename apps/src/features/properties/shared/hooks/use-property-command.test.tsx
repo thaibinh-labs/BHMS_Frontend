@@ -10,10 +10,7 @@ import { usePropertyCommand } from './use-property-command';
 const actor = fixtureActors.Manager;
 const access = {
   propertyId: 'p1',
-  roleId: 'r1',
-  roleName: 'Manager',
-  roleCapabilities: [],
-  extraCapabilities: [],
+  role: 'Manager',
   effectiveCapabilities: ['property.read', 'property.manage'],
   accessVersion: actor.accessVersion,
   hasGlobalAccess: false,

@@ -26,6 +26,11 @@ let unmount: (() => void) | undefined;
 
 beforeEach(() => {
   resetAccessFixtures();
+  // Tests grant Tenant write and sensitive-read authority explicitly.
+  const manager = mockRoles.find((role) => role.name === 'Manager')!;
+  manager.capabilities = manager.capabilities.filter(
+    (key) => key !== 'tenant.manage' && key !== 'tenant.sensitive.read',
+  );
   resetTenantFixtures();
   resetMockSession();
   tokenStore.clear();
@@ -130,6 +135,12 @@ describe('search list', () => {
   });
 
   test('shows the forbidden state without tenant.read', async () => {
+    const cashier = mockRoles.find(
+      (role) => role.name === 'CashierAccountant',
+    )!;
+    cashier.capabilities = cashier.capabilities.filter(
+      (key) => key !== 'tenant.read',
+    );
     await mount(list, 'cashier');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(

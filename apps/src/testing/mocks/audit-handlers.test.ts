@@ -116,7 +116,7 @@ test('synthetic masking clears neutral references together with hidden values', 
   record.references = [
     {
       type: 'Role',
-      id: fixtureIds.ownerRole,
+      id: '20000000-0000-4000-8000-000000000001',
       propertyId: fixtureIds.propertyA,
       current: { code: null, name: 'Must remain hidden' },
     },
