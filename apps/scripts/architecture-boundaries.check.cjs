@@ -99,6 +99,30 @@ const cases = [
     true,
   ],
   [
+    'Contracts to Tenant reads',
+    'features/contracts/components',
+    '@/features/tenants/tenant-reads',
+    true,
+  ],
+  [
+    'Contracts to Property Room reads',
+    'features/contracts/components',
+    '@/features/properties/room-reads',
+    true,
+  ],
+  [
+    'Tenants to Contracts',
+    'features/tenants/components',
+    '@/features/contracts/lib/contract-labels',
+    false,
+  ],
+  [
+    'Properties to Contracts',
+    'features/properties/rooms/components',
+    '@/features/contracts/components/room-contract-history',
+    false,
+  ],
+  [
     'Access to Property reads',
     'features/access/components',
     '@/features/properties/access-reads',

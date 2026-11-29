@@ -1,36 +1,27 @@
-import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 
 import { StatusBadge } from '@/components/data-display';
 import { QueryState } from '@/components/states';
 import { Card } from '@/components/ui/card';
 import { standaloneLinkDecoration } from '@/components/ui/link';
+import { useTenantContracts } from '@/features/tenants/tenant-reads';
+import { formatDateTime } from '@/lib/i18n/format';
+import { useLanguage, useTranslate } from '@/lib/i18n/instance';
+
 import {
-  contractDetailHref,
+  contractStatusValues,
+  type ContractStatus,
+} from '../api/contract-contracts';
+import {
   contractStatusLabel,
   contractStatusTone,
   occupantStatusLabel,
-} from '@/features/contracts/contract-reads';
-import { formatDateTime } from '@/lib/i18n/format';
-import { useLanguage, useTranslate } from '@/lib/i18n/instance';
-import { usePropertyContext } from '@/lib/property-context';
-import { useSession } from '@/lib/session/session-provider';
-
-import { tenantKeys } from '../api/tenant-keys';
-import { tenantsApi } from '../api/tenants';
-
-const contractStatuses = [
-  'draft',
-  'pending_signature',
-  'active',
-  'ended',
-  'cancelled',
-] as const;
-type ContractStatus = (typeof contractStatuses)[number];
+} from '../lib/contract-labels';
+import { contractDetailHref } from '../lib/contract-links';
 
 /** A status this release does not know is shown by its code rather than hidden. */
 const knownStatus = (status: string): status is ContractStatus =>
-  (contractStatuses as readonly string[]).includes(status);
+  (contractStatusValues as readonly string[]).includes(status);
 
 const useDate = () => {
   const language = useLanguage();
@@ -40,32 +31,6 @@ const useDate = () => {
       dateStyle: 'medium',
       timeZone: 'UTC',
     });
-};
-
-/**
- * Both reads need `tenant.read` and `contract.read`; without the second nothing is
- * requested and the tabs are not offered. The detail and the tabs share one query each,
- * so the counts, the header line and the lists never disagree.
- */
-export const useTenantContracts = (propertyId: string, tenantId: string) => {
-  const { actor } = useSession();
-  const context = usePropertyContext();
-  const enabled = context.can('tenant.read') && context.can('contract.read');
-
-  const roles = useQuery({
-    queryKey: tenantKeys.contractRoles(actor, propertyId, tenantId),
-    queryFn: ({ signal }) =>
-      tenantsApi.contractRoles(propertyId, tenantId, signal),
-    enabled,
-  });
-  const stays = useQuery({
-    queryKey: tenantKeys.occupancies(actor, propertyId, tenantId),
-    queryFn: ({ signal }) =>
-      tenantsApi.occupancies(propertyId, tenantId, signal),
-    enabled,
-  });
-
-  return { enabled, roles, stays };
 };
 
 const CodeLink = ({

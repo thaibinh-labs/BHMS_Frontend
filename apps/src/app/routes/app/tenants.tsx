@@ -2,6 +2,7 @@ import { useMatch, useParams } from 'react-router';
 
 import { PageShell, backToListAction } from '@/components/layouts';
 import { EmptyState } from '@/components/states';
+import { TenantContractsTab } from '@/features/contracts/components/tenant-contracts-tab';
 import { TenantCreate } from '@/features/tenants/components/tenant-create';
 import { TenantDetail } from '@/features/tenants/components/tenant-detail';
 import { TenantEdit } from '@/features/tenants/components/tenant-edit';
@@ -77,6 +78,9 @@ const TenantsRoute = () => {
       key={`${propertyId}:${tenantId}`}
       propertyId={propertyId}
       id={tenantId}
+      contractsTab={(id) => (
+        <TenantContractsTab propertyId={propertyId} tenantId={id} />
+      )}
     />
   ) : (
     <TenantList key={propertyId} propertyId={propertyId} />

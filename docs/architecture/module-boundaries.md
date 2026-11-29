@@ -19,6 +19,18 @@ Only these cross-feature directions are permitted:
 | --- | --- | --- |
 | Audit, Users | [`access/permission-presentation.ts`](../../apps/src/features/access/permission-presentation.ts) | Read-only capability/module labels, local capability metadata and `PermissionDetails`; no authorization or API reads |
 | Users | [`properties/access-reads.ts`](../../apps/src/features/properties/access-reads.ts) | `getProperties`, `getProperty`, `propertyKeys` for the Property picker |
+| Contracts | [`tenants/tenant-reads.ts`](../../apps/src/features/tenants/tenant-reads.ts) | `searchTenants`, `tenantCreateHref`, `useTenantContracts` (the Tenant's Contract roles and stays) |
+| Contracts | [`properties/room-reads.ts`](../../apps/src/features/properties/room-reads.ts) | `listRooms` for the Room picker |
+
+Dependencies follow the backend module order, Properties ← Tenants ← Contracts: a module
+never imports one that comes after it. When an earlier module's page shows a later module's
+records, the app supplies them:
+
+- `TenantDetail` takes `contractsTab`.
+- Room detail reads `RoomRelatedProvider` from `properties/rooms/components/room-related.tsx`.
+  Room details also open inside the Room workspace drawer.
+- The Tenant and Property routes fill these with the Contract-owned `TenantContractsTab` and
+  `RoomContractHistory`.
 
 Do not export mutation adapters or an entire feature barrel through a collaboration
 interface. Additions require a concrete workflow need and boundary-check coverage.

@@ -3,7 +3,7 @@
 | Metadata | Value |
 | --- | --- |
 | Type | plan |
-| Status | in progress: groups 1–2 delivered 2026-11-29; directions approved by the owner on 2026-11-29 ("Decisions") |
+| Status | in progress: groups 1–3 delivered 2026-11-29; directions approved by the owner on 2026-11-29 ("Decisions") |
 | Owner | Binh Vo |
 | Authority | [new module standard](../../architecture/new-module.md), [module boundaries](../../architecture/module-boundaries.md), [ADR-004](../../architecture/adr-004-feature-local-command-hooks.md) |
 | Last reviewed | 2026-11-29 (trace of the Tenant and Contract deliveries) |
@@ -97,13 +97,21 @@ Delivered 2026-11-29.
 
 ### 3. One-way feature dependencies
 
-- The direction follows the backend module order: Properties ← Tenants ← Contracts. Contracts
-  may read Tenants and Properties; neither may import Contracts.
-- `RoomContractHistory` and the Tenant contract sections stay Contract-owned. `RoomDetail` and
-  `TenantDetail` take a slot for related records, and the app pages fill it. The Tenant reads
-  those sections need (`contractRoles`, `occupancies`) go through `tenant-reads.ts`.
-- `contract-reads.ts` and the `tenants:contracts` and `properties:contracts` allowlist entries
-  are removed. The boundary probes reject both directions.
+Delivered 2026-11-29.
+
+- Dependencies follow Properties ← Tenants ← Contracts. `contract-reads.ts` and the
+  `tenants:contracts` and `properties:contracts` allowlist entries are removed.
+- The Tenant Contracts tab moved to `contracts/components/tenant-contracts-tab.tsx`. It now
+  uses the Contract status values instead of a copied list. The Tenant reads it needs,
+  `useTenantContracts`, stay in Tenants and are exposed through `tenant-reads.ts`. The Tenant
+  header still uses the same hook, so the header and the tab share one query each.
+- `TenantDetail` takes a `contractsTab` slot.
+- Room detail reads a `RoomRelatedProvider` context, because it also renders inside the
+  workspace drawer three components down.
+- The Tenant and Property routes fill both slots.
+- Four new boundary probes: Contracts may read Tenant and Room reads; Tenants and Properties
+  may not import Contracts.
+- The tab still uses `tenants:` message keys, because it renders only on the Tenant page.
 
 ### 4. Page-level routing
 

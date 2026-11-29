@@ -6,6 +6,7 @@ import {
   ForbiddenState,
   UnavailableState,
 } from '@/components/states';
+import { RoomContractHistory } from '@/features/contracts/components/room-contract-history';
 import { BuildingDetail } from '@/features/properties/hierarchy/components/building-detail';
 import { BuildingCreate } from '@/features/properties/hierarchy/components/building-form';
 import { FloorDetail } from '@/features/properties/hierarchy/components/floor-detail';
@@ -19,11 +20,19 @@ import {
   RoomDetail,
   RoomList,
 } from '@/features/properties/rooms/components/room-pages';
+import {
+  RoomRelatedProvider,
+  type RoomRelated,
+} from '@/features/properties/rooms/components/room-related';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 
-const PropertiesRoute = () => {
+const roomContracts: RoomRelated = ({ propertyId, roomId }) => (
+  <RoomContractHistory propertyId={propertyId} roomId={roomId} />
+);
+
+const PropertiesPage = () => {
   const t = useTranslate();
   const location = useLocation();
 
@@ -112,5 +121,12 @@ const PropertiesRoute = () => {
     </PageShell>
   );
 };
+
+// Room pages show the Room's Contracts without Properties importing Contracts.
+const PropertiesRoute = () => (
+  <RoomRelatedProvider value={roomContracts}>
+    <PropertiesPage />
+  </RoomRelatedProvider>
+);
 
 export default PropertiesRoute;

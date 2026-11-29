@@ -1,7 +1,6 @@
 import { Link } from 'react-router';
 
 import { standaloneLinkDecoration } from '@/components/ui/link';
-import { RoomContractHistory } from '@/features/contracts/contract-reads';
 import type { RoomRead } from '@/features/properties/api/room-contracts';
 import {
   buildingHref,
@@ -18,6 +17,8 @@ import {
 import { formatArea } from '@/lib/i18n/format';
 import { useTranslate, useLanguage } from '@/lib/i18n/instance';
 
+import { useRoomRelated } from './room-related';
+
 export const RoomDetailContent = ({
   item,
   returnTo,
@@ -27,6 +28,7 @@ export const RoomDetailContent = ({
 }) => {
   const t = useTranslate();
   const language = useLanguage();
+  const related = useRoomRelated();
 
   const propertyId = item.propertyId;
 
@@ -90,7 +92,7 @@ export const RoomDetailContent = ({
           </HierarchyFact>
         </dl>
       </HierarchyDetailSection>
-      <RoomContractHistory propertyId={propertyId} roomId={item.id} />
+      {related({ propertyId, roomId: item.id })}
       <p>{t('properties:meterInformationIsNotConnectedYet')}</p>
     </div>
   );

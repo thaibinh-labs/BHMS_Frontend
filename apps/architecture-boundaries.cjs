@@ -8,12 +8,12 @@ const features = fs
 
 // Application composition may use feature internals. Feature collaboration must
 // use these read/control surfaces; all other cross-feature directions are closed.
+// Dependencies follow the backend module order, Properties <- Tenants <- Contracts:
+// a module never imports one that comes after it.
 const collaboration = {
   'audit:access': ['./permission-presentation.ts'],
   'users:properties': ['./access-reads.ts'],
   'contracts:tenants': ['./tenant-reads.ts'],
-  'tenants:contracts': ['./contract-reads.ts'],
-  'properties:contracts': ['./contract-reads.ts'],
   'contracts:properties': ['./room-reads.ts'],
   'users:access': ['./permission-presentation.ts'],
 };

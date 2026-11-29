@@ -40,6 +40,7 @@ import { cn } from '@/utils/cn';
 import { businessToday } from '../api/tenant-contracts';
 import { tenantKeys } from '../api/tenant-keys';
 import { tenantsApi } from '../api/tenants';
+import { useTenantContracts } from '../hooks/use-tenant-contracts';
 import {
   documentTypeLabel,
   genderLabel,
@@ -49,10 +50,6 @@ import {
 import { tenantEditHref, tenantsHref } from '../lib/tenant-links';
 
 import { TenantAttachments } from './tenant-attachments';
-import {
-  TenantContractsTab,
-  useTenantContracts,
-} from './tenant-contract-sections';
 import { TenantStatusDialog } from './tenant-status-dialog';
 import { TenantUnlinkDialog } from './tenant-unlink-dialog';
 
@@ -141,9 +138,12 @@ type TenantTab = (typeof tenantTabs)[number];
 export const TenantDetail = ({
   propertyId,
   id,
+  contractsTab,
 }: {
   propertyId: string;
   id: string;
+  /** The Contracts tab. Contracts owns it, so the app supplies it. */
+  contractsTab: (tenantId: string) => React.ReactNode;
 }) => {
   const t = useTranslate();
   const language = useLanguage();
@@ -562,10 +562,7 @@ export const TenantDetail = ({
             {contracts.enabled && (
               <>
                 <TabsContent value="hop-dong">
-                  <TenantContractsTab
-                    propertyId={propertyId}
-                    tenantId={tenant.id}
-                  />
+                  {contractsTab(tenant.id)}
                 </TabsContent>
               </>
             )}
