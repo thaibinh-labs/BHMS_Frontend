@@ -58,7 +58,7 @@ for (const { name, path, heading } of [
 }
 
 // Full-suite coverage for the remaining released screens.
-for (const path of ['/app', '/app/access', '/app/audit?scope=all']) {
+for (const path of ['/app', '/app/users?scope=all', '/app/audit?scope=all']) {
   test(`${path} has no serious accessibility violations`, async ({ page }) => {
     await signIn(page, path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

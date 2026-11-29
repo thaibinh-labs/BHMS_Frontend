@@ -178,7 +178,7 @@ test('own password locks dismissal while pending, clears secrets after failure, 
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  await signIn(page, `/app/access?propertyId=${P}`, 'delegate');
+  await signIn(page, `/app/audit?propertyId=${P}`, 'manager');
   const account = page.getByRole('button', { name: /Tài khoản:/ });
   await account.click();
   await page

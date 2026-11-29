@@ -45,14 +45,13 @@ for (const width of [375, 1440]) {
       const record = auditFixtureDetails[0];
       const p = '11111111-1111-4111-8111-111111111111';
       const q = '22222222-2222-4222-8222-222222222222';
-      const role = '33333333-3333-4333-8333-333333333333';
       record.event.action = 'access.user.replace';
       record.event.resource.type = 'User';
       record.changes = [
         {
           name: 'Assignments',
-          before: `${p}:${role}:billing.manage`,
-          after: `${p}:${role}:billing.manage;${q}:${role}:invoice.manage`,
+          before: `${p}:CashierAccountant:`,
+          after: `${p}:CashierAccountant:;${q}:Manager:`,
           isRedacted: false,
         },
         {
@@ -75,13 +74,6 @@ for (const width of [375, 1440]) {
           propertyId: q,
           current: { code: 'P2', name: 'Garden' },
         },
-        {
-          type: 'Role',
-          id: role,
-          propertyId: p,
-          current: { code: null, name: 'Cashier' },
-        },
-        { type: 'Role', id: role, propertyId: q, current: null },
       ];
 
       return record.event.id as string;
@@ -99,10 +91,9 @@ for (const width of [375, 1440]) {
     const table = page.getByRole('table', { name: 'Thay đổi của sự kiện' });
     await expect(table).toContainText('Riverside');
     await expect(table).toContainText('Garden');
-    await expect(table).toContainText('Cashier');
-    await expect(table).toContainText('Quản lý · Hóa đơn');
-    await expect(table).not.toContainText('invoice.manage');
-    await expect(table).not.toContainText('billing.manage');
+    await expect(table).toContainText('Thu ngân/Kế toán');
+    await expect(table).toContainText('Quản lý');
+    await expect(table).not.toContainText('CashierAccountant');
     await expect(table).not.toContainText(
       '11111111-1111-4111-8111-111111111111',
     );
@@ -127,9 +118,6 @@ for (const width of [375, 1440]) {
         'Tên khu trọ trong phần quyền là tên hiện tại khi tra cứu.',
       ),
     ).toBeVisible();
-    await expect(table).toContainText(
-      'ID: 33333333-3333-4333-8333-333333333333',
-    );
     const disclosure = page
       .locator('summary')
       .filter({ hasText: 'Chi tiết kỹ thuật' });
@@ -146,8 +134,8 @@ for (const width of [375, 1440]) {
     await page.keyboard.press('Enter');
     await expect(disclosure).toBeFocused();
     await expect(technical).toBeVisible();
-    await expect(technical).toContainText('billing.manage');
-    await expect(technical).toContainText('invoice.manage');
+    await expect(technical).toContainText('CashierAccountant');
+    await expect(technical).toContainText(':Manager:');
     await page.screenshot({
       path: testInfo.outputPath('access-values-expanded.png'),
       fullPage: true,
@@ -783,21 +771,21 @@ for (const width of [375, 1440]) {
   }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     const source =
-      '/app/access/roles/20000000-0000-4000-8000-000000000002?scope=all';
+      '/app/users/00000000-0000-4000-8000-000000000002?scope=all&tab=account';
     await page.goto(source);
     await page.getByLabel('Email', { exact: true }).fill('owner@local');
     await page.getByLabel('Mật khẩu', { exact: true }).fill('demo');
     await page.getByRole('button', { name: 'Đăng nhập' }).click();
-    await expect(page.getByLabel('Tên vai trò', { exact: true })).toHaveValue(
-      'Manager',
-    );
+    await expect(
+      page.getByRole('heading', { name: 'Quản lý khu trọ', level: 1 }),
+    ).toBeVisible();
     await page.addStyleTag({
       content: '.tsqd-parent-container { display: none !important; }',
     });
-    const history = await pageAction(page, 'Lịch sử vai trò');
+    const history = await pageAction(page, 'Lịch sử về người dùng');
     await expect(history.locator('svg')).toHaveCount(1);
     await page.screenshot({
-      path: testInfo.outputPath(`role-history-${width}.png`),
+      path: testInfo.outputPath(`user-history-${width}.png`),
       fullPage: true,
     });
     await history.click();
@@ -1260,7 +1248,9 @@ test('audit list omits duplicate current labels while detail retains provenance 
   const permissions = page.getByRole('dialog', {
     name: 'Quyền tác nhân tại thời điểm sự kiện',
   });
-  await expect(permissions.getByText('Owner', { exact: true })).toBeVisible();
+  await expect(
+    permissions.getByText('Chủ hệ thống', { exact: true }),
+  ).toBeVisible();
   await expect(permissions.getByText('Khu trọ · Quản lý')).toBeVisible();
   await expect(permissions.locator('li[class~="text-primary"]')).toHaveText(
     'Quản lý',

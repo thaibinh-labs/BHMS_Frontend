@@ -73,15 +73,3 @@ test(
     ]);
   },
 );
-
-test('an account without tenant.read gets the forbidden state', async ({
-  page,
-}) => {
-  await signIn(page, 'cashier');
-
-  await expect(page.getByText('Không có quyền truy cập')).toBeVisible();
-  await expect(page.getByRole('search')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Tạo người thuê' })).toHaveCount(
-    0,
-  );
-});
