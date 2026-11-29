@@ -1,49 +1,26 @@
 import { QueryClient, useQueryClient } from '@tanstack/react-query';
-import { useMemo, type ComponentType } from 'react';
-import {
-  createBrowserRouter,
-  type RouteObject,
-  type LoaderFunction,
-  type ActionFunction,
-} from 'react-router';
+import { useMemo } from 'react';
+import { createBrowserRouter, type RouteObject } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 
-import { appPageCatalog, dedicatedPageContracts } from '@/app/page-catalog';
+import {
+  appPageCatalog,
+  dedicatedPageContracts,
+  type LazyRouteModule,
+  type RouteModuleLoader,
+} from '@/app/page-catalog';
 import { appRouteCatalog, type AppRouteMetadata } from '@/app/route-catalog';
 import { RouteErrorFallback } from '@/components/errors/main';
 import { paths } from '@/config/paths';
 import { ProtectedRoute } from '@/lib/auth';
 
-type LazyRouteModule = {
-  default: ComponentType;
-  clientLoader?: (queryClient: QueryClient) => LoaderFunction;
-  clientAction?: (queryClient: QueryClient) => ActionFunction;
-} & Pick<
-  RouteObject,
-  'ErrorBoundary' | 'errorElement' | 'handle' | 'shouldRevalidate'
->;
-type RouteModuleLoader = () => Promise<LazyRouteModule>;
-
-const loadModuleEntry: RouteModuleLoader = () =>
-  import('./routes/app/module-entry');
-
-type AppRouteModule = {
-  page: RouteModuleLoader;
-  layout?: RouteModuleLoader;
-};
-
-const appRouteModules: Record<AppRouteMetadata['id'], AppRouteModule> = {
-  dashboard: { page: loadModuleEntry },
-  'property-room': { page: () => import('./routes/app/properties') },
-  'tenant-occupancy': { page: () => import('./routes/app/tenants') },
-  'contract-deposit': { page: () => import('./routes/app/contracts') },
-  'meter-service': { page: loadModuleEntry },
-  'invoice-payment-debt': { page: loadModuleEntry },
-  users: { page: () => import('./routes/app/users') },
-  audit: {
-    page: () => import('./routes/app/audit'),
-    layout: () => import('./routes/app/audit-layout'),
-  },
+// Module layouts wrap every page of their module inside the catalog guard.
+const moduleLayouts: Partial<
+  Record<AppRouteMetadata['id'], RouteModuleLoader>
+> = {
+  'tenant-occupancy': () => import('./routes/app/tenants/layout'),
+  'contract-deposit': () => import('./routes/app/contracts/layout'),
+  audit: () => import('./routes/app/audit/layout'),
 };
 
 // Placeholders show their own unavailable state, and Property collections authorize
@@ -92,13 +69,13 @@ export const createAppRoutes = (queryClient: QueryClient): RouteObject[] => [
     children: appRouteCatalog
       .flatMap((entry): RouteObject[] => {
         const { id } = entry;
-        const { page: loadPage, layout: loadLayout } = appRouteModules[id];
+        const loadLayout = moduleLayouts[id];
         const pages: RouteObject[] = appPageCatalog
           .filter(({ routeId }) => routeId === id)
-          .map(({ path, routeId, page }) => ({
+          .map(({ path, routeId, page, load }) => ({
             path,
             handle: { routeId, page },
-            lazy: () => loadPage().then(convert(queryClient)),
+            lazy: () => load().then(convert(queryClient)),
           }));
 
         const routes = loadLayout

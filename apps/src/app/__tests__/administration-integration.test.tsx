@@ -2,10 +2,14 @@ import { act, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 
-import AuditRoute from '@/app/routes/app/audit';
-import AuditLayout from '@/app/routes/app/audit-layout';
+import { CatalogGuard } from '@/app/routes/app/administration-route';
+import AuditDetailPage from '@/app/routes/app/audit/detail';
+import AuditLayout from '@/app/routes/app/audit/layout';
+import AuditListPage from '@/app/routes/app/audit/list';
 import AppRoot from '@/app/routes/app/root';
-import UsersRoute from '@/app/routes/app/users';
+import UserCreatePage from '@/app/routes/app/users/create';
+import UserDetailPage from '@/app/routes/app/users/detail';
+import UserListPage from '@/app/routes/app/users/list';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import { createHttpSessionPort } from '@/lib/session/http-session-port';
 import { tokenStore } from '@/lib/session/token-store';
@@ -45,15 +49,24 @@ const mount = async (path: string, account = 'owner') => {
         path: '/app',
         element: <AppRoot />,
         children: [
-          ...['users', 'users/new', 'users/:userId'].map((path) => ({
-            path,
-            element: <UsersRoute />,
-          })),
           {
-            element: <AuditLayout />,
+            element: <CatalogGuard routeId="users" />,
             children: [
-              { path: 'audit', element: <AuditRoute /> },
-              { path: 'audit/:eventId', element: <AuditRoute /> },
+              { path: 'users', element: <UserListPage /> },
+              { path: 'users/new', element: <UserCreatePage /> },
+              { path: 'users/:userId', element: <UserDetailPage /> },
+            ],
+          },
+          {
+            element: <CatalogGuard routeId="audit" />,
+            children: [
+              {
+                element: <AuditLayout />,
+                children: [
+                  { path: 'audit', element: <AuditListPage /> },
+                  { path: 'audit/:eventId', element: <AuditDetailPage /> },
+                ],
+              },
             ],
           },
         ],

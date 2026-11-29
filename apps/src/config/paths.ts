@@ -1,3 +1,5 @@
+import { generatePath } from 'react-router';
+
 export const paths = {
   home: {
     path: '/',
@@ -17,3 +19,54 @@ export const paths = {
     },
   },
 } as const;
+
+/** Every page under `/app`, by id. Catalogs, the router and link helpers read these. */
+export const appPagePaths = {
+  dashboard: '',
+  properties: 'properties',
+  propertyCreate: 'properties/new',
+  property: 'properties/:propertyId',
+  rooms: 'properties/:propertyId/rooms',
+  roomCreate: 'properties/:propertyId/rooms/new',
+  room: 'properties/:propertyId/rooms/:roomId',
+  buildingCreate: 'properties/:propertyId/buildings/new',
+  building: 'properties/:propertyId/buildings/:buildingId',
+  floorCreate: 'properties/:propertyId/buildings/:buildingId/floors/new',
+  floor: 'properties/:propertyId/buildings/:buildingId/floors/:floorId',
+  tenants: 'tenants',
+  tenantCreate: 'tenants/new',
+  tenantLink: 'tenants/link',
+  tenant: 'tenants/:tenantId',
+  tenantEdit: 'tenants/:tenantId/edit',
+  contracts: 'contracts',
+  contractCreate: 'contracts/new',
+  contract: 'contracts/:contractId',
+  meters: 'meters',
+  invoices: 'invoices',
+  users: 'users',
+  userCreate: 'users/new',
+  user: 'users/:userId',
+  audit: 'audit',
+  auditEvent: 'audit/:eventId',
+} as const;
+
+export type AppPageId = keyof typeof appPagePaths;
+type PageParams<Id extends AppPageId> = Parameters<
+  typeof generatePath<(typeof appPagePaths)[Id]>
+>[1];
+
+/** The URL of an app page; `search` values that are undefined are left out. */
+export const appHref = <Id extends AppPageId>(
+  id: Id,
+  params?: PageParams<Id>,
+  search: Record<string, string | undefined> = {},
+) => {
+  const path = generatePath(appPagePaths[id], params);
+  const query = new URLSearchParams(
+    Object.entries(search).filter(
+      (entry): entry is [string, string] => entry[1] !== undefined,
+    ),
+  ).toString();
+
+  return `/app${path && `/${path}`}${query && `?${query}`}`;
+};

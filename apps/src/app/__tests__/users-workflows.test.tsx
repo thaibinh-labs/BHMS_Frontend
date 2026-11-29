@@ -3,8 +3,11 @@ import { act, fireEvent, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 
+import { CatalogGuard } from '@/app/routes/app/administration-route';
 import AppRoot from '@/app/routes/app/root';
-import UsersRoute from '@/app/routes/app/users';
+import UserCreatePage from '@/app/routes/app/users/create';
+import UserDetailPage from '@/app/routes/app/users/detail';
+import UserListPage from '@/app/routes/app/users/list';
 import LoginRoute from '@/app/routes/auth/login';
 import { Notifications, useNotifications } from '@/components/ui/notifications';
 import { ProtectedRoute } from '@/lib/auth';
@@ -54,10 +57,16 @@ const mount = async (path: string, actor = 'owner') => {
             <AppRoot />
           </ProtectedRoute>
         ),
-        children: ['users', 'users/new', 'users/:userId'].map((path) => ({
-          path,
-          element: <UsersRoute />,
-        })),
+        children: [
+          {
+            element: <CatalogGuard routeId="users" />,
+            children: [
+              { path: 'users', element: <UserListPage /> },
+              { path: 'users/new', element: <UserCreatePage /> },
+              { path: 'users/:userId', element: <UserDetailPage /> },
+            ],
+          },
+        ],
       },
       { path: '/login', element: <LoginRoute /> },
     ],

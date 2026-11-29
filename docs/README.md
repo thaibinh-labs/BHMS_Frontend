@@ -54,6 +54,7 @@ Application structure and architectural decisions.
 - [adr-005-correlation-id-then-application-insights](architecture/adr-005-correlation-id-then-application-insights.md)
 - [adr-006-rhf-zod-forms-for-new-modules](architecture/adr-006-rhf-zod-forms-for-new-modules.md)
 - [adr-007-scoped-query-keys-for-new-modules](architecture/adr-007-scoped-query-keys-for-new-modules.md)
+- [adr-008-page-level-routing](architecture/adr-008-page-level-routing.md)
 - [api-layer](architecture/api-layer.md)
 - [application-overview](architecture/application-overview.md)
 - [frontend-localization](architecture/frontend-localization.md) — language, validation, formatting, and extension policy.

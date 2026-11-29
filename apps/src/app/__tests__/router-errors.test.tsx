@@ -13,7 +13,7 @@ import { render, screen } from '@/testing/test-utils';
 import { createAppRoutes } from '../router';
 
 // A guard-less stand-in proves the router itself enforces the catalog guard.
-vi.mock('@/app/routes/app/users', () => ({
+vi.mock('@/app/routes/app/users/list', () => ({
   clientLoader: undefined,
   clientAction: undefined,
   default: () => <p>Users page content</p>,

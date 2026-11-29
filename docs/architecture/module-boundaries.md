@@ -101,14 +101,25 @@ The extraction preserves feature policy; current authority/cache coordination is
 
 ## Routing ownership
 
-`app/route-catalog.ts` owns module navigation/authorization; `app/page-catalog.ts`
-owns terminal presentation. `propertyRouteContext` owns Property URL interpretation
-and returns typed targets with named Property/Building/Floor identifiers. Route
-dispatch consumes those targets; the router selects explicit lazy imports from a
-typed module map. Each module declares its page loader and an optional layout
-loader. One catalog-driven composition path registers all terminal pages, wrapping
-them in a persistent parent only when that module declares a layout. Module
-layouts compose existing guards and feature state; catalogs remain metadata-only.
+Ownership is split between config and the two catalogs
+([ADR-008](adr-008-page-level-routing.md)):
+
+- `config/paths.ts` owns every page path under `/app` (`appPagePaths`) and builds links with
+  `appHref(pageId, params, search)`. Features build their links with it; no page path is
+  written anywhere else.
+- `app/route-catalog.ts` owns module navigation and authorization.
+- `app/page-catalog.ts` registers each terminal page with its id, presentation and its own
+  lazy loader under `app/routes/app/<module>/`.
+- The router registers every page from the page catalog. It wraps a module's pages in a
+  layout only when `moduleLayouts` declares one:
+  - Tenants and Contracts use `PropertyScopedLayout`. It shows the "choose a Property" and
+    invalid-id states and hands pages the Property through `usePropertyScope`.
+  - Audit keeps its investigation provider.
+- Pages key their feature component by Property and record id, so a switch drops page
+  state.
+- Properties pages still share the `routes/app/properties.tsx` dispatcher.
+  `propertyRouteContext` interprets their URLs, and it also serves the Property switcher,
+  context and return links. This is marked as a `shortcut:` in the page catalog.
 The router wraps every catalog route that is `available` and not `collection` in
 `CatalogGuard`, which runs `canViewAppRoute` with the entry's `requiredCapabilities`
 and handles Property-context loading, errors and empty states. A new module gets it

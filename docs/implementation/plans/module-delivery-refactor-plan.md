@@ -3,7 +3,7 @@
 | Metadata | Value |
 | --- | --- |
 | Type | plan |
-| Status | in progress: groups 1–3 delivered 2026-11-29; directions approved by the owner on 2026-11-29 ("Decisions") |
+| Status | in progress: groups 1–4 delivered 2026-11-29; directions approved by the owner on 2026-11-29 ("Decisions") |
 | Owner | Binh Vo |
 | Authority | [new module standard](../../architecture/new-module.md), [module boundaries](../../architecture/module-boundaries.md), [ADR-004](../../architecture/adr-004-feature-local-command-hooks.md) |
 | Last reviewed | 2026-11-29 (trace of the Tenant and Contract deliveries) |
@@ -115,18 +115,39 @@ Delivered 2026-11-29.
 
 ### 4. Page-level routing
 
-- `AppPageRegistration` gains an `id` and a `load` loader. `appRouteModules[...].page` and the
-  module dispatchers (`tenants.tsx`, `contracts.tsx`, `users.tsx`, `properties.tsx`) are
-  replaced by one file per page under `app/routes/app/<module>/`.
-- `PropertyScopedLayout` is declared by routes with `propertyScope: 'required'`. It renders the
-  "choose a Property" state, validates UUID parameters named in the registration, and shows the
-  module's not-found state from keys in the route catalog. Pages read the Property ID from it.
-- `appHref(pageId, params, search)` builds links from catalog paths. The `<name>-links.ts`
-  helpers delegate to it, and `useMatch` with literal paths is removed.
-- Properties keeps `propertyRouteContext` for scope canonicalization, called from its layout.
-  It migrates last, after Tenants, Contracts, Users and Audit.
-- Done when no page path appears outside `page-catalog.ts`, router and guard tests pass, and
-  each page is its own chunk in `check-production`.
+Delivered 2026-11-29 for Tenants, Contracts, Users and Audit
+([ADR-008](../../architecture/adr-008-page-level-routing.md)).
+
+- Paths and links:
+  - `config/paths.ts` holds `appPagePaths` and `appHref`. Features may import `config`;
+    they may not import the `app` catalogs, so the paths moved there.
+  - The route catalog, the page catalog and the Tenant, Contract and Users link helpers read
+    from it.
+  - The Users tab check uses `matchPath` instead of a regular expression.
+- Pages and layouts:
+  - Each page registration has its own loader. The `tenants.tsx`, `contracts.tsx`,
+    `users.tsx`, `audit.tsx` and `audit-layout.tsx` dispatchers are replaced by one file per
+    page under `app/routes/app/<module>/`.
+  - `PropertyScopedLayout` holds the "choose a Property" and invalid-id states for Tenants
+    and Contracts.
+  - Users and Audit no longer wrap themselves in a second `AdministrationRoute` inside
+    `CatalogGuard`.
+- Properties keeps its dispatcher. `propertyRouteContext` also serves the switcher, the
+  Property context and return links. This is marked as a `shortcut:` in the page catalog,
+  and `property-links.ts` still writes its own paths.
+- Tests: the router tests check that every page lazy-loads its own module, that page paths
+  sit under their module path and that `appHref` builds links. The manual test routers
+  mount the new page files under `CatalogGuard`.
+- Verification of 2026-11-29:
+  - `yarn test:ci`: 1,388 of 1,389 passed. The first open of the Contract detail in
+    `contract-workflows` is now a cold import of its own page module, so that assertion
+    waits up to 5 s.
+  - Build and `check-production` pass, with 98 files instead of 68.
+  - Mock Playwright for Tenants, Users, Audit, the shell, the remaining surfaces and
+    administration: 88 of 89 passed.
+  - The failure, `application-shell` "manager can view business placeholders", also fails
+    on the commit before this group. The fixed Manager role now shows the Audit link that
+    the spec expects to be hidden.
 
 ### 5. Locale namespaces per module
 

@@ -1,5 +1,9 @@
+import { matchPath } from 'react-router';
+
+import { appHref, appPagePaths } from '@/config/paths';
+
 export const usersListHref = (search: string) => {
-  const fallback = '/app/users?scope=all';
+  const fallback = appHref('users', {}, { scope: 'all' });
   const value = new URLSearchParams(search).get('returnTo');
   if (!value) return fallback;
 
@@ -7,7 +11,7 @@ export const usersListHref = (search: string) => {
     const url = new URL(value, 'https://bhms.local');
     if (
       url.origin !== 'https://bhms.local' ||
-      url.pathname !== '/app/users' ||
+      url.pathname !== appHref('users') ||
       url.hash ||
       url.searchParams.get('scope') !== 'all' ||
       [...url.searchParams.keys()].some(
@@ -23,19 +27,21 @@ export const usersListHref = (search: string) => {
 };
 
 export const userDetailHref = (id: string, listSearch: string) => {
-  const params = new URLSearchParams({
-    scope: 'all',
-    returnTo: `/app/users?${listSearch}`,
-  });
-
-  return `/app/users/${id}?${params}`;
+  return appHref(
+    'user',
+    { userId: id },
+    { scope: 'all', returnTo: `${appHref('users')}?${listSearch}` },
+  );
 };
 
 type Location = { pathname: string; search: string; hash: string };
 
 export const isUserTabNavigation = (current: Location, next: Location) => {
   if (
-    !/^\/app\/users\/[0-9a-f-]{36}\/?$/i.test(current.pathname) ||
+    !/^[0-9a-f-]{36}$/i.test(
+      matchPath(`/app/${appPagePaths.user}`, current.pathname)?.params.userId ??
+        '',
+    ) ||
     current.pathname !== next.pathname ||
     current.hash !== next.hash
   )

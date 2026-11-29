@@ -1,6 +1,8 @@
 import { QueryClient } from '@tanstack/react-query';
 import { matchRoutes, type RouteObject } from 'react-router';
 
+import { appHref } from '@/config/paths';
+
 import { appPageCatalog, getAppPages } from '../page-catalog';
 import {
   getAppRoutes,
@@ -92,7 +94,7 @@ test('keeps Audit terminals under one lazy layout with their catalog metadata', 
     throw new Error('Missing module layout.');
   const loaded = await layout.lazy();
   expect(loaded.Component).toBe(
-    (await import('../routes/app/audit-layout')).default,
+    (await import('../routes/app/audit/layout')).default,
   );
 });
 
@@ -176,60 +178,42 @@ test('declares dedicated auth/recovery shells and the redirect exemption', () =>
   });
 });
 
-test('derives base titles and child URL prefixes from a renamed module', async () => {
-  vi.resetModules();
-  const routeCatalog = await import('../route-catalog');
-  const getRoute = routeCatalog.getAppRouteDefinition;
-  const lookup = vi
-    .spyOn(routeCatalog, 'getAppRouteDefinition')
-    .mockImplementation((id) => {
-      const route = getRoute(id);
-
-      return id === 'users'
-        ? { ...route, path: 'accounts', labelKey: 'common:account' as const }
-        : route;
-    });
-
-  try {
-    const { getAppPages: renamedPages } = await import('../page-catalog');
-    const userPages = renamedPages().filter((page) => page.routeId === 'users');
-    expect(userPages.map(({ path }) => path)).toEqual([
-      'accounts',
-      'accounts/new',
-      'accounts/:userId',
-    ]);
-    expect(userPages.map(({ page }) => page.title)).toEqual([
-      'Tài khoản',
-      'Tạo người dùng',
-      'Chi tiết người dùng',
-    ]);
-  } finally {
-    lookup.mockRestore();
-    vi.resetModules();
-  }
+test('keeps every page of a module under the module path', () => {
+  for (const route of getAppRoutes())
+    for (const page of appPageCatalog.filter(
+      ({ routeId }) => routeId === route.id,
+    ))
+      expect(
+        page.path === route.path || page.path.startsWith(`${route.path}/`),
+      ).toBe(true);
 });
 
-test.each(getAppRoutes().map(({ id }) => id))(
-  'lazy-loads the registered module for %s',
-  async (routeId) => {
+test.each([
+  ['dashboard', {}, {}, '/app'],
+  ['tenants', {}, { propertyId: 'p1' }, '/app/tenants?propertyId=p1'],
+  [
+    'contract',
+    { contractId: 'c1' },
+    { propertyId: 'p1', tab: undefined },
+    '/app/contracts/c1?propertyId=p1',
+  ],
+  ['user', { userId: 'u1' }, {}, '/app/users/u1'],
+] as const)(
+  'builds %s links from the page paths',
+  (id, params, search, href) => {
+    expect(appHref(id, params as never, search)).toBe(href);
+  },
+);
+
+test.each(appPageCatalog.map((page) => [page.path, page] as const))(
+  'lazy-loads the registered page for %s',
+  async (path, page) => {
     const route = pathRoutes(
       createAppRoutes(new QueryClient())[2].children,
-    ).find((child) => child.handle?.routeId === routeId);
+    ).find((child) => child.path === path);
     if (typeof route?.lazy !== 'function')
-      throw new Error(`Missing lazy route: ${routeId}`);
+      throw new Error(`Missing lazy route: ${path}`);
     const loaded = await route.lazy();
-    const expected =
-      routeId === 'property-room'
-        ? await import('../routes/app/properties')
-        : routeId === 'tenant-occupancy'
-          ? await import('../routes/app/tenants')
-          : routeId === 'contract-deposit'
-            ? await import('../routes/app/contracts')
-            : routeId === 'users'
-              ? await import('../routes/app/users')
-              : routeId === 'audit'
-                ? await import('../routes/app/audit')
-                : await import('../routes/app/module-entry');
-    expect(loaded.Component).toBe(expected.default);
+    expect(loaded.Component).toBe((await page.load()).default);
   },
 );

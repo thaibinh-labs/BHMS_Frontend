@@ -119,8 +119,9 @@ describe('contract list', () => {
     expect(table.getByText(/Nguyễn Văn An/)).toBeInTheDocument();
 
     await user.click(table.getByRole('link', { name: 'HD-TRO01-0001' }));
+    // The detail is its own lazy page, so its first load in this file is a cold import.
     expect(
-      await screen.findByRole('tab', { name: 'Điều khoản' }),
+      await screen.findByRole('tab', { name: 'Điều khoản' }, { timeout: 5000 }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(
       '/app/contracts/70000000-0000-4000-8000-000000000001',

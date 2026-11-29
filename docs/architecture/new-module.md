@@ -6,9 +6,12 @@ that already exists, so a new module copies the pattern instead of inventing one
 
 - **Folder:** `features/<name>/{api,components,hooks,lib}`. No domain code in
   `lib/` or `config/`.
-- **Routes:** API paths in `lib/api-routes.ts`. App paths come only from
-  `app/page-catalog.ts` and `config/paths.ts`. Don't parse `pathname` with
-  regular expressions in features.
+- **Routes:** API paths in `lib/api-routes.ts`. Page paths go in `appPagePaths` in
+  `config/paths.ts`, and links are built with `appHref`. Register each page in
+  `app/page-catalog.ts` with its own file under `app/routes/app/<module>/`. A module
+  whose pages need one Property adds a `layout.tsx` on `PropertyScopedLayout` and lists
+  it in the router's `moduleLayouts`. Don't parse `pathname` with regular expressions
+  in features.
 - **API:** only through `lib/api-client.ts`. Call `api.get<unknown>` and parse
   with Zod in `api/`. Use `lossless: true` for every money or quantity field.
   Creates go through `sendCreate` from `lib/idempotency.ts`, so a retry after an
