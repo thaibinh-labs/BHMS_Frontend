@@ -78,28 +78,20 @@ export const roomsApi = {
       ),
       { id, propertyId },
     ),
-  deactivate: async (propertyId: string, id: string, input: RoomLifecycle) =>
+  setStatus: async (
+    propertyId: string,
+    id: string,
+    isActive: boolean,
+    input: RoomLifecycle,
+  ) =>
     parseRoom(
       roomMutationSchema,
-      await api.post<unknown>(
-        apiRoutes.rooms.deactivate(
+      await api.put<unknown>(
+        apiRoutes.rooms.status(
           roomIdentifierSchema.parse(propertyId),
           roomIdentifierSchema.parse(id),
         ),
-        roomLifecycleSchema.parse(input),
-        { lossless: true },
-      ),
-      { id, propertyId },
-    ),
-  reactivate: async (propertyId: string, id: string, input: RoomLifecycle) =>
-    parseRoom(
-      roomMutationSchema,
-      await api.post<unknown>(
-        apiRoutes.rooms.reactivate(
-          roomIdentifierSchema.parse(propertyId),
-          roomIdentifierSchema.parse(id),
-        ),
-        roomLifecycleSchema.parse(input),
+        { isActive, ...roomLifecycleSchema.parse(input) },
         { lossless: true },
       ),
       { id, propertyId },

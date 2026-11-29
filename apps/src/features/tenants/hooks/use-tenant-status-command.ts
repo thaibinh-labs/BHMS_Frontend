@@ -17,11 +17,15 @@ export const useTenantStatusCommand = (propertyId: string) => {
       tenantId: string,
       input: { reason: string; version: number },
     ) =>
-      write.run({}, () => tenantsApi.deactivate(propertyId, tenantId, input)),
+      write.run({}, () =>
+        tenantsApi.setStatus(propertyId, tenantId, false, input),
+      ),
     reactivate: (
       tenantId: string,
       input: { reason: string; version: number },
     ) =>
-      write.run({}, () => tenantsApi.reactivate(propertyId, tenantId, input)),
+      write.run({}, () =>
+        tenantsApi.setStatus(propertyId, tenantId, true, input),
+      ),
   };
 };

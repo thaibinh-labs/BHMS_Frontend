@@ -22,6 +22,10 @@ import {
   mockPropertyAccess,
 } from './access-fixtures';
 
+const hierarchyStatusSchema = hierarchyLifecycleSchema.extend({
+  isActive: z.boolean(),
+});
+
 /** Stateful UI simulation only; authorization/atomicity require real-backend evidence. */
 export const createPropertyHandlers = (
   authenticate: (request: Request) => FixtureRole | null,
@@ -188,29 +192,23 @@ export const createPropertyHandlers = (
           return property;
         }),
     ),
-    ...(['deactivate', 'reactivate'] as const).map((action) =>
-      http.post(
-        `*${apiRoutes.properties[action](':propertyId')}`,
-        ({ request, params }) =>
-          execute(async () => {
-            authorized(request, null, 'property.create');
-            const input = validate(
-              hierarchyLifecycleSchema,
-              await request.json(),
-            );
-            const property = target(String(params.propertyId), input.version);
+    http.put(
+      `*${apiRoutes.properties.status(':propertyId')}`,
+      ({ request, params }) =>
+        execute(async () => {
+          authorized(request, null, 'property.create');
+          const input = validate(hierarchyStatusSchema, await request.json());
+          const property = target(String(params.propertyId), input.version);
+          const status = input.isActive ? 'active' : 'inactive';
+
+          // A repeat is a success that changes nothing.
+          if (property.status !== status) {
             if (
-              action === 'deactivate' &&
-              mockRooms.some(
+              !input.isActive &&
+              (mockRooms.some(
                 (room) =>
                   room.propertyId === property.id && room.status !== 'inactive',
-              )
-            )
-              return fail(409, 'lifecycle_conflict');
-            const status = action === 'deactivate' ? 'inactive' : 'active';
-            if (
-              property.status === status ||
-              (action === 'deactivate' &&
+              ) ||
                 [...mockBuildings, ...mockFloors].some(
                   (item) =>
                     item.propertyId === property.id && item.status === 'active',
@@ -219,15 +217,15 @@ export const createPropertyHandlers = (
               return fail(409, 'lifecycle_conflict');
             property.status = status;
             property.version++;
+          }
 
-            return {
-              id: property.id,
-              code: property.code,
-              status: property.status,
-              version: property.version,
-            };
-          }),
-      ),
+          return {
+            id: property.id,
+            code: property.code,
+            status: property.status,
+            version: property.version,
+          };
+        }),
     ),
     http.get(
       `*${apiRoutes.buildings.detail(':propertyId', ':buildingId')}`,
@@ -287,51 +285,42 @@ export const createPropertyHandlers = (
           return item;
         }),
     ),
-    ...(['deactivate', 'reactivate'] as const).map((action) =>
-      http.post(
-        `*${apiRoutes.buildings[action](':propertyId', ':buildingId')}`,
-        ({ request, params }) =>
-          execute(async () => {
-            const p = String(params.propertyId);
-            authorized(request, p, 'property.manage');
-            const input = validate(
-              hierarchyLifecycleSchema,
-              await request.json(),
-            );
-            const item = buildingTarget(
-              p,
-              String(params.buildingId),
-              input.version,
-            );
-            if (action === 'reactivate') activeProperty(p);
-            if (
-              action === 'deactivate' &&
-              mockRooms.some(
-                (room) =>
-                  room.propertyId === p &&
-                  room.buildingId === item.id &&
-                  room.status !== 'inactive',
-              )
-            )
-              return fail(409, 'lifecycle_conflict');
-            const status = action === 'deactivate' ? 'inactive' : 'active';
-            if (
-              item.status === status ||
-              (action === 'deactivate' &&
-                mockFloors.some(
-                  (floor) =>
-                    floor.propertyId === p &&
-                    floor.buildingId === item.id &&
-                    floor.status === 'active',
-                ))
-            )
-              return fail(409, 'lifecycle_conflict');
-            item.status = status;
-            item.version++;
+    http.put(
+      `*${apiRoutes.buildings.status(':propertyId', ':buildingId')}`,
+      ({ request, params }) =>
+        execute(async () => {
+          const p = String(params.propertyId);
+          authorized(request, p, 'property.manage');
+          const input = validate(hierarchyStatusSchema, await request.json());
+          const item = buildingTarget(
+            p,
+            String(params.buildingId),
+            input.version,
+          );
+          const status = input.isActive ? 'active' : 'inactive';
+          if (item.status === status) return item;
+          if (input.isActive) activeProperty(p);
+          if (
+            !input.isActive &&
+            (mockRooms.some(
+              (room) =>
+                room.propertyId === p &&
+                room.buildingId === item.id &&
+                room.status !== 'inactive',
+            ) ||
+              mockFloors.some(
+                (floor) =>
+                  floor.propertyId === p &&
+                  floor.buildingId === item.id &&
+                  floor.status === 'active',
+              ))
+          )
+            return fail(409, 'lifecycle_conflict');
+          item.status = status;
+          item.version++;
 
-            return item;
-          }),
-      ),
+          return item;
+        }),
     ),
     http.get(
       `*${apiRoutes.floors.collection(':propertyId', ':buildingId')}`,
@@ -442,43 +431,33 @@ export const createPropertyHandlers = (
           return item;
         }),
     ),
-    ...(['deactivate', 'reactivate'] as const).map((action) =>
-      http.post(
-        `*${apiRoutes.floors[action](':propertyId', ':buildingId', ':floorId')}`,
-        ({ request, params }) =>
-          execute(async () => {
-            const p = String(params.propertyId),
-              b = String(params.buildingId);
-            authorized(request, p, 'property.manage');
-            const input = validate(
-              hierarchyLifecycleSchema,
-              await request.json(),
-            );
-            const item = floorTarget(
-              p,
-              b,
-              String(params.floorId),
-              input.version,
-            );
-            if (action === 'reactivate') activeBuilding(p, b);
-            if (
-              action === 'deactivate' &&
-              mockRooms.some(
-                (room) =>
-                  room.propertyId === p &&
-                  room.floorId === item.id &&
-                  room.status !== 'inactive',
-              )
+    http.put(
+      `*${apiRoutes.floors.status(':propertyId', ':buildingId', ':floorId')}`,
+      ({ request, params }) =>
+        execute(async () => {
+          const p = String(params.propertyId),
+            b = String(params.buildingId);
+          authorized(request, p, 'property.manage');
+          const input = validate(hierarchyStatusSchema, await request.json());
+          const item = floorTarget(p, b, String(params.floorId), input.version);
+          const status = input.isActive ? 'active' : 'inactive';
+          if (item.status === status) return item;
+          if (input.isActive) activeBuilding(p, b);
+          if (
+            !input.isActive &&
+            mockRooms.some(
+              (room) =>
+                room.propertyId === p &&
+                room.floorId === item.id &&
+                room.status !== 'inactive',
             )
-              return fail(409, 'lifecycle_conflict');
-            const status = action === 'deactivate' ? 'inactive' : 'active';
-            if (item.status === status) return fail(409, 'lifecycle_conflict');
-            item.status = status;
-            item.version++;
+          )
+            return fail(409, 'lifecycle_conflict');
+          item.status = status;
+          item.version++;
 
-            return item;
-          }),
-      ),
+          return item;
+        }),
     ),
     http.get(
       `*${apiRoutes.buildings.collection(':propertyId')}`,

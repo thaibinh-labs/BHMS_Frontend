@@ -138,29 +138,36 @@ test('Audit reads authorized global and Property history and denies ungranted st
   expect(audit).toHaveLength(authorizedRequests);
 });
 
-const pauseWrite = (page: Page, path: string) =>
-  page.evaluate(async (path) => {
-    const browserModule = '/src/testing/mocks/browser.ts';
-    const mswModule = '/node_modules/.vite/deps/msw.js';
-    const { worker } = await import(/* @vite-ignore */ browserModule);
-    const { http, HttpResponse } = await import(/* @vite-ignore */ mswModule);
-    const gate = new Promise<void>((resolve) =>
-      window.addEventListener('remaining-surface-release', () => resolve(), {
-        once: true,
-      }),
-    );
-    worker.use(
-      http.post(`*${path}`, async () => {
-        window.dispatchEvent(new Event('remaining-surface-write'));
-        await gate;
+const pauseWrite = (
+  page: Page,
+  path: string,
+  method: 'post' | 'put' = 'post',
+) =>
+  page.evaluate(
+    async ({ path, method }) => {
+      const browserModule = '/src/testing/mocks/browser.ts';
+      const mswModule = '/node_modules/.vite/deps/msw.js';
+      const { worker } = await import(/* @vite-ignore */ browserModule);
+      const { http, HttpResponse } = await import(/* @vite-ignore */ mswModule);
+      const gate = new Promise<void>((resolve) =>
+        window.addEventListener('remaining-surface-release', () => resolve(), {
+          once: true,
+        }),
+      );
+      worker.use(
+        http[method](`*${path}`, async () => {
+          window.dispatchEvent(new Event('remaining-surface-write'));
+          await gate;
 
-        return HttpResponse.json(
-          { status: 500, code: 'unexpected_error' },
-          { status: 500 },
-        );
-      }),
-    );
-  }, path);
+          return HttpResponse.json(
+            { status: 500, code: 'unexpected_error' },
+            { status: 500 },
+          );
+        }),
+      );
+    },
+    { path, method },
+  );
 
 const releaseWrite = (page: Page) =>
   page.evaluate(() =>
@@ -267,7 +274,7 @@ test('lifecycle cancel clears the draft; pending action keeps its label and bloc
   await page
     .getByLabel('Lý do', { exact: true })
     .fill('Synthetic lifecycle verification');
-  await pauseWrite(page, `/api/v1/users/${target}/deactivate`);
+  await pauseWrite(page, `/api/v1/users/${target}/status`, 'put');
   const confirm = page.getByRole('button', {
     name: 'Xác nhận ngưng tài khoản',
     exact: true,

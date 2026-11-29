@@ -1,5 +1,5 @@
 import { http, HttpResponse, type JsonBodyType } from 'msw';
-import type { z } from 'zod';
+import { z } from 'zod';
 
 import {
   changeOwnPasswordSchema,
@@ -151,12 +151,16 @@ export const createUserHandlers = (
   const document = (id: string) =>
     HttpResponse.json(target(id) as JsonBodyType);
 
-  const status = (active: boolean) =>
+  const status = () =>
     handle(async (request, params) => {
       const current = actor(request);
       const id = String(params.userId);
       otherAccount(current.id, id);
-      const input = await readInput(request, userStatusSchema);
+      const input = await readInput(
+        request,
+        userStatusSchema.extend({ isActive: z.boolean() }),
+      );
+      const active = input.isActive;
       const account = target(id, input.accessVersion);
       if (account.isActive === active) return document(id);
 
@@ -298,8 +302,7 @@ export const createUserHandlers = (
         return document(id);
       }),
     ),
-    http.post(`*${apiRoutes.users.deactivate(':userId')}`, status(false)),
-    http.post(`*${apiRoutes.users.reactivate(':userId')}`, status(true)),
+    http.put(`*${apiRoutes.users.status(':userId')}`, status()),
     http.post(
       `*${apiRoutes.users.resetPassword(':userId')}`,
       handle(async (request, params) => {

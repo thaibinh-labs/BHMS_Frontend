@@ -140,9 +140,7 @@ export const AccountAction = ({
                   ...input,
                   newPassword: password,
                 })
-              : snapshot.isActive
-                ? usersApi.deactivate(snapshot.id, input)
-                : usersApi.reactivate(snapshot.id, input),
+              : usersApi.setStatus(snapshot.id, !snapshot.isActive, input),
           );
           clearSecrets();
           if (result) await committed(result.value);

@@ -10,7 +10,6 @@ import {
   hierarchyLifecycleSchema,
   parseHierarchy,
   type HierarchyListInput,
-  type Floor,
   type HierarchyLifecycle,
 } from './hierarchy-contracts';
 
@@ -83,20 +82,19 @@ export const floorsApi = {
       ),
       { id, propertyId, buildingId },
     ),
-  lifecycle: async (
+  setStatus: async (
     propertyId: string,
     buildingId: string,
-    item: Floor,
+    id: string,
+    isActive: boolean,
     input: HierarchyLifecycle,
   ) =>
     parseHierarchy(
       floorSchema,
-      await api.post<unknown>(
-        apiRoutes.floors[
-          item.status === 'active' ? 'deactivate' : 'reactivate'
-        ](propertyId, buildingId, item.id),
-        hierarchyLifecycleSchema.parse(input),
+      await api.put<unknown>(
+        apiRoutes.floors.status(propertyId, buildingId, id),
+        { isActive, ...hierarchyLifecycleSchema.parse(input) },
       ),
-      { id: item.id, propertyId, buildingId },
+      { id, propertyId, buildingId },
     ),
 };

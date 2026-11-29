@@ -52,17 +52,13 @@ export const propertiesApi = {
       ),
       { id },
     ),
-  lifecycle: async (
-    id: string,
-    action: 'deactivate' | 'reactivate',
-    input: HierarchyLifecycle,
-  ) =>
+  setStatus: async (id: string, isActive: boolean, input: HierarchyLifecycle) =>
     parseHierarchy(
       propertyStatusSchema,
-      await api.post<unknown>(
-        apiRoutes.properties[action](id),
-        hierarchyLifecycleSchema.parse(input),
-      ),
+      await api.put<unknown>(apiRoutes.properties.status(id), {
+        isActive,
+        ...hierarchyLifecycleSchema.parse(input),
+      }),
       { id },
     ),
 };

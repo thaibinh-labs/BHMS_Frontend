@@ -268,30 +268,28 @@ export const createRoomHandlers = (
           return room;
         }),
     ),
-    ...(['deactivate', 'reactivate'] as const).map((action) =>
-      http.post(
-        `*${apiRoutes.rooms[action](':propertyId', ':roomId')}`,
-        ({ request, params }) =>
-          execute(async () => {
-            const p = String(params.propertyId);
-            authorize(request, p, true);
-            const input = validate(roomLifecycleSchema, await request.json());
-            const room = target(p, String(params.roomId));
-            if (room.version !== input.version)
-              fail(409, 'concurrency_conflict');
-            if (
-              room.status !==
-              (action === 'deactivate' ? 'available' : 'inactive')
-            )
-              fail(409, 'lifecycle_conflict');
-            if (action === 'reactivate')
-              branch(p, room.buildingId, room.floorId);
-            room.status = action === 'deactivate' ? 'inactive' : 'available';
-            room.version++;
+    http.put(
+      `*${apiRoutes.rooms.status(':propertyId', ':roomId')}`,
+      ({ request, params }) =>
+        execute(async () => {
+          const p = String(params.propertyId);
+          authorize(request, p, true);
+          const input = validate(
+            roomLifecycleSchema.extend({ isActive: z.boolean() }),
+            await request.json(),
+          );
+          const room = target(p, String(params.roomId));
+          if (room.version !== input.version) fail(409, 'concurrency_conflict');
+          // A repeat is a success that changes nothing.
+          if ((room.status !== 'inactive') === input.isActive) return room;
+          if (!input.isActive && room.status !== 'available')
+            fail(409, 'lifecycle_conflict');
+          if (input.isActive) branch(p, room.buildingId, room.floorId);
+          room.status = input.isActive ? 'available' : 'inactive';
+          room.version++;
 
-            return room;
-          }),
-      ),
+          return room;
+        }),
     ),
   ];
 };

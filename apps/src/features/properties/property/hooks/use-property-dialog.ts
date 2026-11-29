@@ -89,9 +89,9 @@ export const usePropertyDialog = ({
     const result = await command.run(() =>
       mode === 'edit'
         ? propertiesApi.update(snapshot.id, propertyUpdateSchema.parse(input))
-        : propertiesApi.lifecycle(
+        : propertiesApi.setStatus(
             snapshot.id,
-            snapshot.status === 'active' ? 'deactivate' : 'reactivate',
+            snapshot.status !== 'active',
             hierarchyLifecycleSchema.parse(input),
           ),
     );

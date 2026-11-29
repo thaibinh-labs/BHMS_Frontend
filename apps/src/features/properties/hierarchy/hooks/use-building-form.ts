@@ -176,9 +176,10 @@ export const useBuildingForm = ({
               snapshot!.id,
               buildingUpdateSchema.parse(input),
             )
-          : buildingsApi.lifecycle(
+          : buildingsApi.setStatus(
               propertyId,
-              snapshot!,
+              snapshot!.id,
+              snapshot!.status !== 'active',
               hierarchyLifecycleSchema.parse(input),
             );
     });

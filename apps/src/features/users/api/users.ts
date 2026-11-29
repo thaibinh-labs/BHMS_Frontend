@@ -94,15 +94,13 @@ export const usersApi = {
       userAccountSchema,
       await api.put<unknown>(apiRoutes.users.detail(id), input),
     ),
-  deactivate: async (id: string, input: UserStatusWrite) =>
+  setStatus: async (id: string, isActive: boolean, input: UserStatusWrite) =>
     parseContract(
       userAccountSchema,
-      await api.post<unknown>(apiRoutes.users.deactivate(id), input),
-    ),
-  reactivate: async (id: string, input: UserStatusWrite) =>
-    parseContract(
-      userAccountSchema,
-      await api.post<unknown>(apiRoutes.users.reactivate(id), input),
+      await api.put<unknown>(apiRoutes.users.status(id), {
+        isActive,
+        ...input,
+      }),
     ),
   resetPassword: async (id: string, input: ResetUserPassword) =>
     parseContract(

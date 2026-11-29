@@ -193,7 +193,7 @@ test('profile updates advance the revision without invalidating the current sess
 test('status and reset commands preserve inactive targets and require readable reactivation', async () => {
   await signIn();
   const before = await usersApi.detail(manager);
-  const inactive = await usersApi.deactivate(manager, {
+  const inactive = await usersApi.setStatus(manager, false, {
     accessVersion: before.accessVersion,
     reason: 'Pause',
   });
@@ -206,7 +206,7 @@ test('status and reset commands preserve inactive targets and require readable r
   expect(reset.isActive).toBe(false);
   mockAccess[manager].assignments = [];
   await expect(
-    usersApi.reactivate(manager, {
+    usersApi.setStatus(manager, true, {
       accessVersion: reset.accessVersion,
       reason: 'Resume',
     }),
@@ -214,7 +214,7 @@ test('status and reset commands preserve inactive targets and require readable r
   mockAccess[manager].assignments = before.assignments;
   expect(
     (
-      await usersApi.reactivate(manager, {
+      await usersApi.setStatus(manager, true, {
         accessVersion: reset.accessVersion,
         reason: 'Resume',
       })
@@ -226,7 +226,10 @@ test('self status/reset are forbidden and Property delegates cannot administer a
   await signIn();
   const revision = mockAccess[owner].accessVersion;
   await expect(
-    usersApi.deactivate(owner, { accessVersion: revision, reason: 'Pause' }),
+    usersApi.setStatus(owner, false, {
+      accessVersion: revision,
+      reason: 'Pause',
+    }),
   ).rejects.toMatchObject({ status: 403 });
   await expect(
     usersApi.resetPassword(owner, {

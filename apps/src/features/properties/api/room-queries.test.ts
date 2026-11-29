@@ -59,10 +59,13 @@ test('all Room adapters use scoped routes, exact amounts and expected payloads',
       return HttpResponse.json(item, { status: 201 });
     }),
     http.put(`*${base}/${id}`, () => HttpResponse.json(item)),
-    http.post(`*${base}/${id}/deactivate`, () =>
-      HttpResponse.json({ ...item, status: 'inactive' }),
+    http.put(`*${base}/${id}/status`, async ({ request }) =>
+      HttpResponse.json(
+        ((await request.json()) as { isActive: boolean }).isActive
+          ? item
+          : { ...item, status: 'inactive' },
+      ),
     ),
-    http.post(`*${base}/${id}/reactivate`, () => HttpResponse.json(item)),
   );
   expect(
     (await roomsApi.list(propertyId, { status: 'available' })).items[0]
@@ -83,8 +86,14 @@ test('all Room adapters use scoped routes, exact amounts and expected payloads',
     status: 'available',
   });
   await roomsApi.update(propertyId, id, { ...details, version: 1 });
-  await roomsApi.deactivate(propertyId, id, { reason: 'reason', version: 1 });
-  await roomsApi.reactivate(propertyId, id, { reason: 'reason', version: 1 });
+  await roomsApi.setStatus(propertyId, id, false, {
+    reason: 'reason',
+    version: 1,
+  });
+  await roomsApi.setStatus(propertyId, id, true, {
+    reason: 'reason',
+    version: 1,
+  });
   expect(calls).toEqual(['available', item.currentRentalAmount]);
 });
 
@@ -208,10 +217,13 @@ test('nil route identifiers cannot reach any Room transport', async () => {
     ).rejects.toThrow();
     await expect(roomsApi.update(propertyId, nil, item)).rejects.toThrow();
     await expect(
-      roomsApi.deactivate(nil, id, { reason: 'reason', version: 1 }),
+      roomsApi.setStatus(nil, id, false, { reason: 'reason', version: 1 }),
     ).rejects.toThrow();
     await expect(
-      roomsApi.reactivate(propertyId, nil, { reason: 'reason', version: 1 }),
+      roomsApi.setStatus(propertyId, nil, true, {
+        reason: 'reason',
+        version: 1,
+      }),
     ).rejects.toThrow();
     expect(get).not.toHaveBeenCalled();
     expect(post).not.toHaveBeenCalled();
@@ -247,10 +259,7 @@ test.each([
       http.put(`*${base}/${id}`, () =>
         HttpResponse.json({ ...item, ...location }),
       ),
-      http.post(`*${base}/${id}/deactivate`, () =>
-        HttpResponse.json({ ...item, ...location }),
-      ),
-      http.post(`*${base}/${id}/reactivate`, () =>
+      http.put(`*${base}/${id}/status`, () =>
         HttpResponse.json({ ...item, ...location }),
       ),
     );
@@ -260,9 +269,10 @@ test.each([
       () => roomsApi.create(propertyId, { ...item, status: 'available' }),
       () => roomsApi.update(propertyId, id, item),
       () =>
-        roomsApi.deactivate(propertyId, id, { reason: 'reason', version: 1 }),
-      () =>
-        roomsApi.reactivate(propertyId, id, { reason: 'reason', version: 1 }),
+        roomsApi.setStatus(propertyId, id, false, {
+          reason: 'reason',
+          version: 1,
+        }),
     ])
       await expect(result()).rejects.toEqual({
         kind: 'unexpected',

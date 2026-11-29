@@ -1020,43 +1020,41 @@ export const createContractHandlers = (
             .sort((a, b) => b.startDate.localeCompare(a.startDate));
         }),
     ),
-    ...(['deactivate', 'reactivate'] as const).map((action) =>
-      http.post(
-        `*${apiRoutes.tenants[action](':propertyId', ':tenantId')}`,
-        ({ request, params }) =>
-          execute(async () => {
-            const propertyId = String(params.propertyId);
-            const body = await request.json();
-            authorize(request, propertyId, 'tenant.manage');
-            const input = validate(tenantStatusChangeSchema, body);
-            const tenantId = readableTenant(
-              propertyId,
-              String(params.tenantId),
-            );
-            const tenant = mockTenants.find(
-              (candidate) => candidate.id === tenantId,
-            );
-            if (!tenant) return fail(404, 'resource_not_found');
-            if (input.version !== tenant.version)
-              return fail(409, 'concurrency_conflict');
-            const target = action === 'deactivate' ? 'inactive' : 'active';
-            // A repeat is a success that changes nothing.
-            if (tenant.status === target)
-              return { id: tenant.id, propertyId, version: tenant.version };
-            if (
-              action === 'deactivate' &&
-              mockContracts.some(
-                (contract) =>
-                  contract.status === 'active' && isMember(contract, tenantId),
-              )
-            )
-              return fail(409, 'lifecycle_conflict');
-            tenant.status = target;
-            tenant.version += 1;
-
+    http.put(
+      `*${apiRoutes.tenants.status(':propertyId', ':tenantId')}`,
+      ({ request, params }) =>
+        execute(async () => {
+          const propertyId = String(params.propertyId);
+          const body = await request.json();
+          authorize(request, propertyId, 'tenant.manage');
+          const input = validate(
+            tenantStatusChangeSchema.extend({ isActive: z.boolean() }),
+            body,
+          );
+          const tenantId = readableTenant(propertyId, String(params.tenantId));
+          const tenant = mockTenants.find(
+            (candidate) => candidate.id === tenantId,
+          );
+          if (!tenant) return fail(404, 'resource_not_found');
+          if (input.version !== tenant.version)
+            return fail(409, 'concurrency_conflict');
+          const target = input.isActive ? 'active' : 'inactive';
+          // A repeat is a success that changes nothing.
+          if (tenant.status === target)
             return { id: tenant.id, propertyId, version: tenant.version };
-          }),
-      ),
+          if (
+            !input.isActive &&
+            mockContracts.some(
+              (contract) =>
+                contract.status === 'active' && isMember(contract, tenantId),
+            )
+          )
+            return fail(409, 'lifecycle_conflict');
+          tenant.status = target;
+          tenant.version += 1;
+
+          return { id: tenant.id, propertyId, version: tenant.version };
+        }),
     ),
     ...(['submit', 'revise'] as const).map((action) =>
       http.post(

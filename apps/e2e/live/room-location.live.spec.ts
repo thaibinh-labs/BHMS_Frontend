@@ -75,7 +75,7 @@ const deactivateCreatedRoom = async (
       if (room.code !== code)
         throw new Error('Unexpected live test Room identity.');
       if (room.status === 'available')
-        await roomsApi.deactivate(propertyId, id, {
+        await roomsApi.setStatus(propertyId, id, false, {
           version: room.version,
           reason: 'Isolated Room UI acceptance cleanup',
         });

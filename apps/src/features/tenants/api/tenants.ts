@@ -104,35 +104,20 @@ export const tenantsApi = {
       ),
     ),
   /** A repeat on a Tenant already in that state is a success that changes nothing. */
-  deactivate: async (
+  setStatus: async (
     propertyId: string,
     id: string,
+    isActive: boolean,
     input: TenantStatusChange,
   ) =>
     parseTenant(
       tenantUpdatedSchema,
-      await api.post<unknown>(
-        apiRoutes.tenants.deactivate(
+      await api.put<unknown>(
+        apiRoutes.tenants.status(
           uuidSchema.parse(propertyId),
           uuidSchema.parse(id),
         ),
-        tenantStatusChangeSchema.parse(input),
-      ),
-      { id, propertyId },
-    ),
-  reactivate: async (
-    propertyId: string,
-    id: string,
-    input: TenantStatusChange,
-  ) =>
-    parseTenant(
-      tenantUpdatedSchema,
-      await api.post<unknown>(
-        apiRoutes.tenants.reactivate(
-          uuidSchema.parse(propertyId),
-          uuidSchema.parse(id),
-        ),
-        tenantStatusChangeSchema.parse(input),
+        { isActive, ...tenantStatusChangeSchema.parse(input) },
       ),
       { id, propertyId },
     ),
