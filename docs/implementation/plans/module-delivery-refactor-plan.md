@@ -3,7 +3,7 @@
 | Metadata | Value |
 | --- | --- |
 | Type | plan |
-| Status | proposed 2026-11-29; directions approved by the owner on 2026-11-29 ("Decisions") |
+| Status | in progress: group 1 delivered 2026-11-29; directions approved by the owner on 2026-11-29 ("Decisions") |
 | Owner | Binh Vo |
 | Authority | [new module standard](../../architecture/new-module.md), [module boundaries](../../architecture/module-boundaries.md), [ADR-004](../../architecture/adr-004-feature-local-command-hooks.md) |
 | Last reviewed | 2026-11-29 (trace of the Tenant and Contract deliveries) |
@@ -51,19 +51,20 @@ each group.
 
 ### 1. Contract checks for every module
 
-- Move the checks of `administration-contract.test.ts` into a helper in `src/testing`. The
-  helper takes a list of operations (method, path, status) and a list of (OpenAPI schema name,
-  Zod schema) pairs.
-- Each feature adds `api/<name>-openapi.test.ts` with its own lists. Request schemas must match
-  the `required` list. Response schemas must contain every required field, and each of their
-  keys must exist in `properties`. Wrapped schemas (`preprocess`, `pipe`, `refine`) are
-  unwrapped to their object.
-- One test in `lib` checks that every path in the snapshot belongs to exactly one module list,
-  so a new backend route fails until a module claims it.
-- The existing `shortcut:` for `POST /users/refresh` stays until the backend declares its 200
-  response (backend finding B1).
-- Done when Rooms, Tenants, Contracts, Deposits and Audit are covered and any mismatch is
-  fixed or recorded as a backend finding.
+Delivered 2026-11-29.
+
+- `src/testing/openapi-contract.ts` holds the checks: `describeOpenApiContract`,
+  `operationOwner` and `withStatus`. `lib/administration-contract.test.ts` uses it.
+- Rooms, Tenants, Contracts (with Deposits) and Audit each have `api/<name>-openapi.test.ts`.
+  Request schemas must send every required field and nothing undeclared. Response schemas must
+  read only declared fields and may insist only on required ones. Nested components are
+  followed from the snapshot, and preprocessed or wrapped schemas are unwrapped.
+- `operationOwner` assigns each snapshot path to one module by its segments. A path no module
+  claims falls to administration, so a new backend route fails until a module claims it.
+- Result: no drift against `openapi-2026-11-29.json`. A test with injected undeclared, unsent
+  and nested fields fails as expected.
+- The `shortcut:` for `POST /users/refresh` stays until the backend declares its 200 response
+  (backend finding B1). Query parameters and enum values are not compared.
 
 ### 2. Shared write mechanics
 

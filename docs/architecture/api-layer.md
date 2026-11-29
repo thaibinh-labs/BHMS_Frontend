@@ -8,6 +8,25 @@ endpoints. Audit A0-A4 consume all four released Audit reads, including on-open 
 inspection. Detail identity and scope are validated before adoption. See the
 [Audit evidence](../evidence/audit-api-integration-verification.md).
 
+## Contract checks
+
+Every route and Zod schema is checked against the newest frozen OpenAPI document in
+`docs/integration/contracts`. Each module lists its operations and its request and response
+schemas in `api/<name>-openapi.test.ts` (administration in `lib/administration-contract.test.ts`)
+through `describeOpenApiContract` from `src/testing/openapi-contract.ts`:
+
+- The operation list must equal the snapshot operations the module owns. `operationOwner`
+  assigns a path by its segments; a path no module claims falls to administration, so a new
+  backend area fails until a module claims it.
+- A request schema sends every required field and no undeclared one.
+- A response schema reads only declared fields and does not insist on a field the backend may
+  omit.
+- Nested components are followed from the snapshot, so only operation-level schemas are listed.
+
+A new module adds its owner segment to `operationOwner` and its own test. When the backend
+contract changes, export `GET /openapi/v1.json` from the backend branch, drop the test-host
+routes, save it under a new date, and point the helper at it.
+
 ## Ownership and transport
 
 - `lib/api-routes.ts` owns route builders, including `/api/v1/users/*` session routes.
