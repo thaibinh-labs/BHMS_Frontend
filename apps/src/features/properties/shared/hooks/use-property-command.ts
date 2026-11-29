@@ -8,7 +8,6 @@ import {
   propertyKeys,
   hierarchyRefreshPolicy,
 } from '@/features/properties/api/property-keys';
-import { createApiError } from '@/lib/api-error';
 import { normalizeFieldPath } from '@/lib/form-feedback';
 import {
   useControlledErrors,
@@ -17,12 +16,12 @@ import {
 import { useTranslate } from '@/lib/i18n/instance';
 import { validationErrorMap } from '@/lib/i18n/validation';
 import { useOperationFeedback } from '@/lib/operation-feedback';
-import { usePropertyContext } from '@/lib/property-context';
 import {
   invalidateQueriesAndWait,
   withQueryFeedbackOwner,
 } from '@/lib/react-query';
 import { useSession } from '@/lib/session/session-provider';
+import { useAuthorityCheck } from '@/lib/write-command';
 
 import { canCreateProperty } from '../../access-reads';
 
@@ -49,7 +48,6 @@ export const usePropertyCommand = ({
   const global = authority === 'global-property';
 
   const session = useSession();
-  const context = usePropertyContext();
 
   const client = useQueryClient();
 
@@ -121,23 +119,15 @@ export const usePropertyCommand = ({
     return result.success ? result.data : null;
   };
 
-  const authorize = async () => {
-    const authority = global ? null : await context.revalidateAuthority();
-    const current = authority?.actor ?? (await session.revalidateActor());
-    const access = authority?.access ?? null;
-    if (
-      !current ||
-      !current.isActive ||
-      current.id !== session.actor?.id ||
-      (global
-        ? !canCreateProperty(current)
-        : !access?.effectiveCapabilities.includes('property.manage'))
-    )
-      throw createApiError('forbidden', {
-        status: 403,
-        title: t('common:actionNotPermitted'),
-      });
-  };
+  const check = useAuthorityCheck();
+  // shortcut: the Property check reads the selected Property and does not match
+  // `scope.propertyId`; match it once every caller passes its scope.
+  const authorize = () =>
+    check(
+      global
+        ? { allows: ({ actor }) => canCreateProperty(actor) }
+        : { property: {}, allows: ({ can }) => can('property.manage') },
+    );
 
   const blocked =
     Boolean(

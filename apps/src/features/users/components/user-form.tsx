@@ -18,6 +18,7 @@ import { translate, useTranslate } from '@/lib/i18n/instance';
 import type { Translate } from '@/lib/i18n/resources';
 import { validationErrorMap } from '@/lib/i18n/validation';
 import { useSession } from '@/lib/session/session-provider';
+import { useAuthorityCheck, useRetryCountdown } from '@/lib/write-command';
 
 export type FormErrors = Record<string, string>;
 
@@ -73,24 +74,12 @@ export const useUserCommand = (
 
   const { errors, setErrors } = useControlledErrors();
 
-  const [retryAt, setRetryAt] = React.useState(0);
-  const [waiting, setWaiting] = React.useState(false);
+  const check = useAuthorityCheck();
+  const { retrySeconds, waitFor } = useRetryCountdown();
   const running = React.useRef(false);
 
-  React.useEffect(() => {
-    if (!retryAt) return undefined;
-    setWaiting(true);
-    const timer = window.setTimeout(
-      () => setWaiting(false),
-      Math.max(0, retryAt - Date.now()),
-    );
-
-    return () => window.clearTimeout(timer);
-  }, [retryAt]);
-
   const blocked =
-    waiting ||
-    retryAt > Date.now() ||
+    retrySeconds > 0 ||
     error?.kind === 'concurrency-conflict' ||
     error?.kind === 'unexpected' ||
     error?.kind === 'forbidden';
@@ -108,23 +97,11 @@ export const useUserCommand = (
     setErrors({});
 
     try {
-      const current = await session.revalidateActor();
-
-      if (
-        !current ||
-        current.id !== session.actor?.id ||
-        !current.isActive ||
-        (global &&
-          (!current.hasGlobalPropertyAccess ||
-            !current.globalCapabilities.includes('access.users.manage')))
-      ) {
-        throw {
-          kind: 'forbidden',
-          status: 403,
-          title: t('common:actionNotPermitted'),
-          fieldErrors: {},
-        } satisfies ApiError;
-      }
+      await check({
+        allows: ({ actor, can }) =>
+          !global ||
+          (actor.hasGlobalPropertyAccess && can('access.users.manage')),
+      });
 
       return { value: await write() };
     } catch (cause) {
@@ -139,8 +116,7 @@ export const useUserCommand = (
           ]),
         ),
       );
-      if (failure.status === 429 && failure.retryAfterSeconds)
-        setRetryAt(Date.now() + failure.retryAfterSeconds * 1000);
+      waitFor(failure);
       if (failure.status === 403)
         void session.revalidateActor().catch(() => undefined);
 

@@ -26,13 +26,15 @@ vi.mock('@/lib/session/session-provider', () => ({
   useSession: () => ({ actor: scope.actor, revalidateActor: scope.revalidate }),
 }));
 
-vi.mock('@/lib/property-context', () => ({
-  usePropertyContext: () => ({
+vi.mock('@/lib/property-context', () => {
+  const context = () => ({
     can: () => true,
     property: { id: scope.propertyId },
     revalidateAuthority: scope.authorize,
-  }),
-}));
+  });
+
+  return { usePropertyContext: context, useOptionalPropertyContext: context };
+});
 
 vi.mock('@/features/properties/shared/hooks/use-room-locations', () => ({
   useRoomLocations: () => ({}),

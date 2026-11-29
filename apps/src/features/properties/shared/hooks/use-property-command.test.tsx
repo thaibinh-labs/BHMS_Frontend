@@ -26,6 +26,7 @@ vi.mock('@/lib/session/session-provider', () => ({
 
 vi.mock('@/lib/property-context', () => ({
   usePropertyContext: () => ({ revalidateAuthority }),
+  useOptionalPropertyContext: () => ({ revalidateAuthority }),
 }));
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (

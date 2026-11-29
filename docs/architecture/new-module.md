@@ -19,10 +19,12 @@ that already exists, so a new module copies the pattern instead of inventing one
   `moduleRefreshPolicy`; Property switches already match through
   `propertyQueryPolicy`. Never read keys by position
   ([ADR-007](adr-007-scoped-query-keys-for-new-modules.md)).
-- **Mutations:** a feature-local `use-<name>-command` modeled on
-  `use-property-command`, built on `useOperationFeedback`, rechecking authority
-  before each write. Lock the form on an unknown outcome, as the Users create flow
-  does ([ADR-004](adr-004-feature-local-command-hooks.md)).
+- **Mutations:** a feature-local `use-<name>-command` built on `useWriteCommand`
+  from `lib/write-command.ts`, as `use-contract-command` does. Pass the module's
+  refresh policy and the failure kinds the form shows in place; give each `run` an
+  `AuthorityRule` and `{ idempotent: true }` for creates sent with `sendCreate`, so an
+  unknown outcome locks the form until `resend`
+  ([ADR-004](adr-004-feature-local-command-hooks.md)).
 - **Errors:** throw and branch only on `ApiError`. Use `createApiError` and
   `isApiError`; no `as ApiError`, no `throw {` literals and no empty `catch`.
 - **Permissions:** typed `CapabilityKey` values only. Set `requiredCapabilities`

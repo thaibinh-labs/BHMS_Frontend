@@ -3,7 +3,7 @@
 | Metadata | Value |
 | --- | --- |
 | Type | plan |
-| Status | in progress: group 1 delivered 2026-11-29; directions approved by the owner on 2026-11-29 ("Decisions") |
+| Status | in progress: groups 1–2 delivered 2026-11-29; directions approved by the owner on 2026-11-29 ("Decisions") |
 | Owner | Binh Vo |
 | Authority | [new module standard](../../architecture/new-module.md), [module boundaries](../../architecture/module-boundaries.md), [ADR-004](../../architecture/adr-004-feature-local-command-hooks.md) |
 | Last reviewed | 2026-11-29 (trace of the Tenant and Contract deliveries) |
@@ -68,18 +68,32 @@ Delivered 2026-11-29.
 
 ### 2. Shared write mechanics
 
-- `lib/idempotency.ts` exports `isUncertainOutcome`, and the module copies are deleted.
-- `lib/write-command.ts` adds `useWriteCommand({ authority, propertyId?, refreshPolicy,
-  resource })`. It owns the duplicate-submit guard and the phase (`idle`, `submitting`,
-  `saved`, `rejected`, `uncertain`, `forbidden`). Before each write it re-checks authority
-  (a capability at a Property, or global) and throws a 403 `ApiError` on a change. It also owns
-  the `useOperationFeedback` refresh. `useRetryCountdown()` replaces the four countdown copies.
-- The Contract, Tenant, Users and Properties command hooks are rebuilt on it, one commit per
-  feature. `use-tenant-write` merges into the core.
-- One test of the core covers a duplicate submit, an authority change before the write, an
-  uncertain outcome that locks and resends with the same key, and a refresh failure after a
-  committed write. Module tests keep only their policy cases.
-- ADR-004 gets an update dated 2026-11-29.
+Delivered 2026-11-29.
+
+- `lib/write-command.ts` adds three hooks:
+  - `useAuthorityCheck` replaces six copies of the authority re-check.
+  - `useRetryCountdown` replaces four copies of the 429 countdown.
+  - `useWriteCommand` provides the duplicate-submit guard, the phase, uncertain-create
+    locking with `resend`, quiet failure kinds, `exclude` for records that are no longer
+    readable, and `repeatable` writes.
+- `lib/idempotency.ts` exports `isUncertainOutcome`; the two module copies are gone.
+- The Contract and Tenant create and write hooks are rebuilt on `useWriteCommand`.
+  `use-tenant-write` keeps only the Tenant authority rule and the refresh exclusion.
+- `use-property-command`, `use-user-create-command` and `useUserCommand` keep their run loops,
+  because they own field-error mapping and staged failures. They use the shared authority
+  check and countdown.
+- `lib/write-command.test.tsx` covers:
+  - a duplicate submit;
+  - a lost capability, another Property, or no access before the write;
+  - an uncertain create that locks and resends the same work;
+  - a retryable server failure of a versioned write;
+  - the 429 countdown;
+  - quiet failures;
+  - a refresh failure after a committed write;
+  - repeatable writes with an excluded refresh.
+- The Properties check still reads the selected Property without matching `scope.propertyId`,
+  as before; this is marked as a `shortcut:` in the hook.
+- ADR-004, `new-module.md`, `module-boundaries.md` and `CLAUDE.md` are updated.
 
 ### 3. One-way feature dependencies
 

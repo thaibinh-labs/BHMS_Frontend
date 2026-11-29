@@ -124,9 +124,12 @@ fresh actor/access pair and rejects obsolete scope/revision results. See the [AP
 
 New modules own their key factories and refresh policies in
 `features/<name>/api/<name>-keys.ts`, built on `actorQueryKey` and `actorRefreshPolicy`.
-Their writes use a feature-local `use-<name>-command` modeled on `usePropertyCommand`:
-`useOperationFeedback`, a fresh authority check before each write, and all-settled
-refresh. Existing Access mutations and shared factories are not migrated for consistency alone.
+Their writes use a feature-local `use-<name>-command` built on `useWriteCommand` from
+`lib/write-command.ts`, which owns the duplicate-submit guard, the phase, the fresh
+authority check (`useAuthorityCheck`), uncertain-create locking, the 429 countdown and the
+refresh after a committed write. The module hook keeps only its policy: the capability and
+scope, the refresh set, the failures it shows in place, and its outcome shape
+([ADR-004](adr-004-feature-local-command-hooks.md)).
 
 ## New-module checklist
 

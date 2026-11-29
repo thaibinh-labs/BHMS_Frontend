@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import {
   normalizeFeedbackError,
@@ -14,6 +14,7 @@ import {
   withQueryFeedbackOwner,
 } from '@/lib/react-query';
 import { useSession } from '@/lib/session/session-provider';
+import { useAuthorityCheck, useRetryCountdown } from '@/lib/write-command';
 
 import {
   usersApi,
@@ -58,8 +59,8 @@ export const useUserCreateCommand = () => {
   const running = useRef(false);
   const [phase, setPhase] = useState<Phase>('idle');
   const [failure, setFailure] = useState<Failure>();
-  const [retryAt, setRetryAt] = useState(0);
-  const [now, setNow] = useState(Date.now);
+  const check = useAuthorityCheck();
+  const { retrySeconds, waitFor } = useRetryCountdown();
 
   const feedback = useOperationFeedback({
     actorId: session.actor?.id,
@@ -70,18 +71,6 @@ export const useUserCreateCommand = () => {
       ),
   });
 
-  useEffect(() => {
-    if (retryAt <= Date.now()) return;
-    const timer = window.setInterval(() => {
-      const time = Date.now();
-      setNow(time);
-      if (time >= retryAt) window.clearInterval(timer);
-    }, 1000);
-
-    return () => window.clearInterval(timer);
-  }, [retryAt]);
-
-  const retrySeconds = Math.max(0, Math.ceil((retryAt - now) / 1000));
   const locked =
     phase === 'uncertain' ||
     phase === 'forbidden' ||
@@ -103,20 +92,11 @@ export const useUserCreateCommand = () => {
     let stage: Failure['stage'] = 'preflight';
 
     try {
-      const current = await session.revalidateActor();
-      if (
-        !current ||
-        current.id !== session.actor?.id ||
-        !current.isActive ||
-        !current.hasGlobalPropertyAccess ||
-        !current.globalCapabilities.includes('access.users.manage')
-      )
-        throw {
-          kind: 'forbidden',
-          status: 403,
-          title: t('users:noPermissionToCreateAccounts'),
-          fieldErrors: {},
-        } satisfies ApiError;
+      await check({
+        allows: ({ actor, can }) =>
+          actor.hasGlobalPropertyAccess && can('access.users.manage'),
+        title: t('users:noPermissionToCreateAccounts'),
+      });
 
       stage = 'create';
       setPhase('submitting');
@@ -148,10 +128,7 @@ export const useUserCreateCommand = () => {
             : 'rejected',
       );
 
-      if (error.status === 429 && error.retryAfterSeconds) {
-        setNow(Date.now());
-        setRetryAt(Date.now() + error.retryAfterSeconds * 1000);
-      }
+      waitFor(error);
 
       if (
         error.kind !== 'unexpected' &&
