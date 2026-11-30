@@ -3,7 +3,7 @@ import { describeOpenApiContract } from '@/testing/openapi-contract';
 const property = '/api/v1/properties/{propertyId}';
 
 /**
- * The Meter, period, reading and service routes have no screens yet. Listing them keeps the drift
+ * The Meter, period, reading, service and charge routes have no screens yet. Listing them keeps the drift
  * check honest until the billing module brings its own adapters and schemas.
  */
 describeOpenApiContract('billing', {
@@ -22,6 +22,15 @@ describeOpenApiContract('billing', {
       '200',
     ],
     ['post', `${property}/billing-periods/{billingPeriodId}/readings`, '200'],
+    ['post', `${property}/billing-periods/{billingPeriodId}/usages`, '201'],
+    [
+      'post',
+      `${property}/billing-periods/{billingPeriodId}/usages/{serviceUsageId}/correct`,
+      '201',
+    ],
+    ['get', `${property}/billing-periods/{billingPeriodId}/charges`, '200'],
+    ['post', `${property}/billing-periods/{billingPeriodId}/finalize`, '200'],
+    ['get', `${property}/finalized-charges`, '200'],
     ['post', `${property}/meter-readings/search`, '200'],
     ['post', `${property}/meter-readings/{meterReadingId}/correct`, '201'],
     ['post', `${property}/services`, '201'],

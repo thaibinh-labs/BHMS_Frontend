@@ -57,6 +57,12 @@ describeOpenApiContract('contracts', {
     // The Contract's service assignments, until the billing screens bring their adapter.
     ['get', `${routes.contracts.detail(property, contract)}/services`, '200'],
     ['post', `${routes.contracts.detail(property, contract)}/services`, '201'],
+    // Finalizing one Contract's charges, under its billing period.
+    [
+      'post',
+      `/api/v1/properties/${property}/billing-periods/{billingPeriodId}/contracts/${contract}/finalize`,
+      '200',
+    ],
   ],
   requests: [
     ['CreateContractRequest', contractCreateSchema],

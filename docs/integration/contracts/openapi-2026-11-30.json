@@ -1050,7 +1050,7 @@
           "BillingPeriods"
         ],
         "summary": "Get reading sheet",
-        "description": "Return one row per active Meter of the selected Property for a period, ordered by Meter code. Requires contextual billing.read. required marks the Meters of a Room with a Contract during the period; missingCount counts required rows without a reading. Each row shows the previous official reading, this period's reading if any, and the consumption between them.",
+        "description": "Return one row per active Meter of the selected Property for a period, ordered by Meter code. Requires contextual billing.read. required marks the Meters of a Room where a Contract still there at the period end uses metered_room for that utility; missingCount counts required rows without a reading. Each row shows the previous official reading, this period's reading if any, and the consumption between them.",
         "operationId": "GetReadingSheet",
         "parameters": [
           {
@@ -1145,6 +1145,334 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PeriodicReadingsResultResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/properties/{propertyId}/billing-periods/{billingPeriodId}/usages": {
+      "post": {
+        "tags": [
+          "BillingPeriods"
+        ],
+        "summary": "Record service usage",
+        "description": "Record the quantity a Contract used of a quantity service (category other) in an open period. Requires contextual billing.manage. One official record per Contract, service and period; a second one returns 409 duplicate_resource, so correct it instead. A missing usage counts as zero.",
+        "operationId": "RecordServiceUsage",
+        "parameters": [
+          {
+            "name": "propertyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "billingPeriodId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordServiceUsageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUsageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/properties/{propertyId}/billing-periods/{billingPeriodId}/usages/{serviceUsageId}/correct": {
+      "post": {
+        "tags": [
+          "BillingPeriods"
+        ],
+        "summary": "Correct service usage",
+        "description": "Replace an official usage of an open period with a new quantity and a reason. Requires contextual billing.manage. The old record stays, superseded. Any other usage, or a finalized period, returns 409 lifecycle_conflict.",
+        "operationId": "CorrectServiceUsage",
+        "parameters": [
+          {
+            "name": "propertyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "billingPeriodId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "serviceUsageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectServiceUsageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUsageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/properties/{propertyId}/billing-periods/{billingPeriodId}/charges": {
+      "get": {
+        "tags": [
+          "BillingPeriods"
+        ],
+        "summary": "Get period charges",
+        "description": "Return the arrears charges of every active or ended Contract of a period, each with its breakdown and what still blocks it (no_version, no_meter, missing_reading). Requires contextual billing.read. Open Contracts are computed now with the calculator finalization uses; finalized ones show their stored charges. Prepaid series are billed with the rent and are not listed. blockerCount and total sum the Contracts.",
+        "operationId": "GetPeriodCharges",
+        "parameters": [
+          {
+            "name": "propertyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "billingPeriodId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeriodChargesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/properties/{propertyId}/billing-periods/{billingPeriodId}/finalize": {
+      "post": {
+        "tags": [
+          "BillingPeriods"
+        ],
+        "summary": "Finalize billing period",
+        "description": "Finalize an open period: every remaining Contract's arrears charges are stored with their breakdown and the period is locked, in one transaction. Requires contextual billing.manage and the period version. Allowed only after the period's last day, once every earlier period is finalized and no charge is blocked; otherwise 409 lifecycle_conflict and nothing changes. Contracts finalized on their own are not charged again. Returns the period charges.",
+        "operationId": "FinalizeBillingPeriod",
+        "parameters": [
+          {
+            "name": "propertyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "billingPeriodId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContractVersionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeriodChargesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/properties/{propertyId}/billing-periods/{billingPeriodId}/contracts/{contractId}/finalize": {
+      "post": {
+        "tags": [
+          "BillingPeriods"
+        ],
+        "summary": "Finalize Contract charges",
+        "description": "Finalize the arrears charges of a Contract that ended in or before an open period, before the whole period, so its settlement can be invoiced at once. Requires contextual billing.manage. Every earlier period must be finalized and none of its charges blocked; otherwise 409 lifecycle_conflict. Returns the period charges.",
+        "operationId": "FinalizeContractCharges",
+        "parameters": [
+          {
+            "name": "propertyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "billingPeriodId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "contractId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeriodChargesResponse"
                 }
               }
             }
@@ -2707,6 +3035,72 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PageResponseOfDepositSummaryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/properties/{propertyId}/finalized-charges": {
+      "get": {
+        "tags": [
+          "FinalizedCharges"
+        ],
+        "summary": "List finalized charges",
+        "description": "Return the finalized arrears charges of a Contract or a period of the selected Property, oldest month first, each with the breakdown it was finalized with. Requires contextual billing.read and contractId, billingPeriodId or both. These charges never change; invoicing reads them.",
+        "operationId": "ListFinalizedCharges",
+        "parameters": [
+          {
+            "name": "propertyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "contractId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "billingPeriodId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FinalizedChargeResponse"
+                  }
                 }
               }
             }
@@ -7207,6 +7601,184 @@
         },
         "additionalProperties": false
       },
+      "ChargeBlockerResponse": {
+        "required": [
+          "serviceId",
+          "serviceCode",
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "serviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serviceCode": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChargeLineResponse": {
+        "required": [
+          "serviceId",
+          "serviceCode",
+          "seriesId",
+          "versionId",
+          "method",
+          "quantity",
+          "unitPrice",
+          "fixedAmount",
+          "amount",
+          "chargeableDays",
+          "daysInMonth",
+          "occupantDays",
+          "explanation",
+          "segments"
+        ],
+        "type": "object",
+        "properties": {
+          "serviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serviceCode": {
+            "type": "string"
+          },
+          "seriesId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "versionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "type": "string"
+          },
+          "quantity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "unitPrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "fixedAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "chargeableDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "daysInMonth": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "occupantDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChargeSegmentResponse"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChargeSegmentResponse": {
+        "required": [
+          "meterId",
+          "fromReadingId",
+          "toReadingId",
+          "fromValue",
+          "toValue",
+          "units"
+        ],
+        "type": "object",
+        "properties": {
+          "meterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fromReadingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "toReadingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fromValue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "toValue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "units": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
       "CloseContractRequest": {
         "required": [
           "actualEndDate",
@@ -7305,6 +7877,59 @@
           "uploadedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ContractChargesResponse": {
+        "required": [
+          "contractId",
+          "contractCode",
+          "roomId",
+          "roomCode",
+          "finalized",
+          "total",
+          "charges",
+          "blockers"
+        ],
+        "type": "object",
+        "properties": {
+          "contractId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contractCode": {
+            "type": "string"
+          },
+          "roomId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roomCode": {
+            "type": "string"
+          },
+          "finalized": {
+            "type": "boolean"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "charges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChargeLineResponse"
+            }
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChargeBlockerResponse"
+            }
           }
         },
         "additionalProperties": false
@@ -7924,6 +8549,27 @@
             "format": "date"
           },
           "value": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CorrectServiceUsageRequest": {
+        "required": [
+          "quantity",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "quantity": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -8594,6 +9240,42 @@
               "null",
               "string"
             ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "FinalizedChargeResponse": {
+        "required": [
+          "id",
+          "billingPeriodId",
+          "month",
+          "contractId",
+          "charge",
+          "finalizedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "billingPeriodId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "month": {
+            "type": "string"
+          },
+          "contractId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "charge": {
+            "$ref": "#/components/schemas/ChargeLineResponse"
+          },
+          "finalizedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "additionalProperties": false
@@ -9708,6 +10390,52 @@
         },
         "additionalProperties": false
       },
+      "PeriodChargesResponse": {
+        "required": [
+          "billingPeriodId",
+          "code",
+          "status",
+          "blockerCount",
+          "total",
+          "contracts"
+        ],
+        "type": "object",
+        "properties": {
+          "billingPeriodId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "blockerCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "contracts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContractChargesResponse"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "PeriodicReadingRequestRow": {
         "required": [
           "meterId",
@@ -10306,6 +11034,33 @@
             "items": {
               "$ref": "#/components/schemas/PeriodicReadingRequestRow"
             }
+          }
+        },
+        "additionalProperties": false
+      },
+      "RecordServiceUsageRequest": {
+        "required": [
+          "contractId",
+          "serviceId",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "contractId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         },
         "additionalProperties": false
@@ -11266,6 +12021,49 @@
             "items": {
               "$ref": "#/components/schemas/PolicySeriesResponse"
             }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ServiceUsageResponse": {
+        "required": [
+          "id",
+          "contractId",
+          "serviceId",
+          "quantity",
+          "status",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contractId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "status": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -12337,6 +13135,9 @@
     },
     {
       "name": "Deposits"
+    },
+    {
+      "name": "FinalizedCharges"
     },
     {
       "name": "Floors"
