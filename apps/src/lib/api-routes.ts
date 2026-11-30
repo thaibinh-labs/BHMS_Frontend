@@ -130,6 +130,20 @@ export const apiRoutes = {
       `${properties}/${propertyId}/billing-periods/${periodId}/reading-sheet`,
     readings: (propertyId: string, periodId: string) =>
       `${properties}/${propertyId}/billing-periods/${periodId}/readings`,
+    charges: (propertyId: string, periodId: string) =>
+      `${properties}/${propertyId}/billing-periods/${periodId}/charges`,
+    usages: (propertyId: string, periodId: string) =>
+      `${properties}/${propertyId}/billing-periods/${periodId}/usages`,
+    usageCorrect: (propertyId: string, periodId: string, usageId: string) =>
+      `${properties}/${propertyId}/billing-periods/${periodId}/usages/${usageId}/correct`,
+    finalize: (propertyId: string, periodId: string) =>
+      `${properties}/${propertyId}/billing-periods/${periodId}/finalize`,
+    finalizeContract: (
+      propertyId: string,
+      periodId: string,
+      contractId: string,
+    ) =>
+      `${properties}/${propertyId}/billing-periods/${periodId}/contracts/${contractId}/finalize`,
   },
   meterReadings: {
     correct: (propertyId: string, readingId: string) =>

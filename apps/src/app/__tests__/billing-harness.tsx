@@ -9,10 +9,13 @@ import {
   resetAccessFixtures,
 } from '@/testing/mocks/access-fixtures';
 import {
+  mockCharges,
   mockMeters,
   mockPeriods,
   mockServices,
   resetBillingFixtures,
+  type StoredChargeLine,
+  type StoredContractCharges,
   type StoredMeter,
   type StoredPeriod,
   type StoredService,
@@ -189,4 +192,46 @@ export const seedPeriod = (
   mockPeriods.push(period);
 
   return period;
+};
+
+export const contractId = '70000000-0000-4000-8000-000000000001';
+
+/** A charge line with the fields the preview does not need set to plain defaults. */
+export const chargeLine = (
+  overrides: Partial<StoredChargeLine> = {},
+): StoredChargeLine => ({
+  serviceId: serviceId,
+  serviceCode: 'DIEN',
+  seriesId,
+  versionId: '90000000-0000-4000-8000-000000000100',
+  method: 'metered_room',
+  quantity: 45,
+  unitPrice: 3500,
+  fixedAmount: null,
+  amount: 157500,
+  chargeableDays: 30,
+  daysInMonth: 30,
+  occupantDays: 30,
+  explanation: '45 kWh × 3.500 đ',
+  segments: [],
+  ...overrides,
+});
+
+/** One Contract of Room 101 in the seeded period's charges. */
+export const seedCharges = (overrides: Partial<StoredContractCharges> = {}) => {
+  const contract: StoredContractCharges = {
+    contractId,
+    contractCode: 'HD-TRO01-0001',
+    roomId,
+    roomCode: '101',
+    actualEndDate: null,
+    finalized: false,
+    charges: [chargeLine()],
+    blockers: [],
+    usages: [],
+    ...overrides,
+  };
+  (mockCharges[periodId] ??= []).push(contract);
+
+  return contract;
 };

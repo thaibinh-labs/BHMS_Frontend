@@ -17,6 +17,11 @@ import {
   type VersionStatus,
 } from '@/features/billing/api/billing-contracts';
 import {
+  periodFinalizeSchema,
+  usageCorrectSchema,
+  usageRecordSchema,
+} from '@/features/billing/api/charge-contracts';
+import {
   meterCreateSchema,
   meterReplaceSchema,
   meterSearchSchema,
@@ -116,12 +121,52 @@ export type StoredMeter = {
 export let mockServices: StoredService[] = [];
 export let mockMeters: StoredMeter[] = [];
 export let mockPeriods: StoredPeriod[] = [];
+
+export type StoredChargeLine = {
+  serviceId: string;
+  serviceCode: string;
+  seriesId: string;
+  versionId: string;
+  method: CalculationMethod;
+  quantity: number;
+  unitPrice: number | null;
+  fixedAmount: number | null;
+  amount: number;
+  chargeableDays: number;
+  daysInMonth: number;
+  occupantDays: number;
+  explanation: string;
+  segments: {
+    meterId: string;
+    fromReadingId: string;
+    toReadingId: string;
+    fromValue: number;
+    toValue: number;
+    units: number;
+  }[];
+};
+
+export type StoredContractCharges = {
+  contractId: string;
+  contractCode: string;
+  roomId: string;
+  roomCode: string;
+  actualEndDate: string | null;
+  finalized: boolean;
+  charges: StoredChargeLine[];
+  blockers: { serviceId: string; serviceCode: string; code: string }[];
+  usages: { id: string; serviceId: string; quantity: number }[];
+};
+
+/** The charges preview of each period, by period id. The backend computes them; tests seed them. */
+export let mockCharges: Record<string, StoredContractCharges[]> = {};
 let receipts = new Map<string, { body: string; response: JsonBodyType }>();
 
 export const resetBillingFixtures = () => {
   mockServices = [];
   mockMeters = [];
   mockPeriods = [];
+  mockCharges = {};
   receipts = new Map();
 };
 
@@ -846,7 +891,175 @@ export const createBillingHandlers = (
     ),
   ];
 
+  const chargesView = (period: StoredPeriod) => {
+    const contracts = (mockCharges[period.id] ?? []).map((contract) => ({
+      ...contract,
+      total: contract.charges.reduce((sum, line) => sum + line.amount, 0),
+    }));
+
+    return {
+      billingPeriodId: period.id,
+      code: period.code,
+      status: period.status,
+      blockerCount: contracts.reduce(
+        (sum, contract) => sum + contract.blockers.length,
+        0,
+      ),
+      total: contracts.reduce((sum, contract) => sum + contract.total, 0),
+      contracts,
+    };
+  };
+
+  const setQuantity = (
+    contract: StoredContractCharges,
+    serviceId: string,
+    quantity: number,
+  ) => {
+    const line = contract.charges.find((item) => item.serviceId === serviceId);
+
+    if (line) {
+      line.quantity = quantity;
+      line.amount = quantity * (line.unitPrice ?? 0);
+    }
+  };
+
+  const contractOf = (period: StoredPeriod, contractId: string) =>
+    (mockCharges[period.id] ?? []).find(
+      (contract) => contract.contractId === contractId,
+    ) ?? fail(404, 'resource_not_found');
+
+  const chargeHandlers = [
+    http.get(
+      `*${apiRoutes.billingPeriods.charges(':propertyId', ':periodId')}`,
+      ({ request, params }) =>
+        execute(() => {
+          const propertyId = String(params.propertyId);
+          authorize(request, propertyId, 'billing.read');
+
+          return chargesView(periodOf(propertyId, String(params.periodId)));
+        }),
+    ),
+    http.post(
+      `*${apiRoutes.billingPeriods.usages(':propertyId', ':periodId')}`,
+      async ({ request, params }) => {
+        const body: unknown = await request.json();
+
+        return execute(() => {
+          const propertyId = String(params.propertyId);
+          authorize(request, propertyId, 'billing.manage');
+          const period = periodOf(propertyId, String(params.periodId));
+          if (period.status !== 'open') return fail(409, 'lifecycle_conflict');
+          const input = validate(usageRecordSchema, body);
+          const contract = contractOf(period, input.contractId);
+          if (contract.finalized) return fail(409, 'lifecycle_conflict');
+          if (
+            contract.usages.some((usage) => usage.serviceId === input.serviceId)
+          )
+            return fail(409, 'duplicate_resource');
+          const usage = {
+            id: crypto.randomUUID(),
+            serviceId: input.serviceId,
+            quantity: input.quantity,
+          };
+          contract.usages.push(usage);
+          setQuantity(contract, input.serviceId, input.quantity);
+
+          return {
+            ...usage,
+            contractId: contract.contractId,
+            status: 'official',
+            reason: null,
+          };
+        }, 201);
+      },
+    ),
+    http.post(
+      `*${apiRoutes.billingPeriods.usageCorrect(':propertyId', ':periodId', ':usageId')}`,
+      async ({ request, params }) => {
+        const body: unknown = await request.json();
+
+        return execute(() => {
+          const propertyId = String(params.propertyId);
+          authorize(request, propertyId, 'billing.manage');
+          const period = periodOf(propertyId, String(params.periodId));
+          if (period.status !== 'open') return fail(409, 'lifecycle_conflict');
+          const input = validate(usageCorrectSchema, body);
+          const contract = (mockCharges[period.id] ?? []).find((candidate) =>
+            candidate.usages.some((usage) => usage.id === params.usageId),
+          );
+          if (!contract) return fail(404, 'resource_not_found');
+          const usage = contract.usages.find(
+            (item) => item.id === params.usageId,
+          )!;
+          usage.id = crypto.randomUUID();
+          usage.quantity = input.quantity;
+          setQuantity(contract, usage.serviceId, input.quantity);
+
+          return {
+            ...usage,
+            contractId: contract.contractId,
+            status: 'official',
+            reason: input.reason,
+          };
+        }, 201);
+      },
+    ),
+    http.post(
+      `*${apiRoutes.billingPeriods.finalize(':propertyId', ':periodId')}`,
+      async ({ request, params }) => {
+        const body: unknown = await request.json();
+
+        return execute(() => {
+          const propertyId = String(params.propertyId);
+          authorize(request, propertyId, 'billing.manage');
+          const period = periodOf(propertyId, String(params.periodId));
+          stale(period, validate(periodFinalizeSchema, body).version);
+          const earlierOpen = mockPeriods.some(
+            (other) =>
+              other.propertyId === propertyId &&
+              other.status === 'open' &&
+              other.startDate < period.startDate,
+          );
+          if (
+            period.status !== 'open' ||
+            businessToday() <= period.endDate ||
+            earlierOpen ||
+            chargesView(period).blockerCount > 0
+          )
+            return fail(409, 'lifecycle_conflict');
+          period.status = 'finalized';
+          bump(period);
+          for (const contract of mockCharges[period.id] ?? [])
+            contract.finalized = true;
+
+          return chargesView(period);
+        });
+      },
+    ),
+    http.post(
+      `*${apiRoutes.billingPeriods.finalizeContract(':propertyId', ':periodId', ':contractId')}`,
+      ({ request, params }) =>
+        execute(() => {
+          const propertyId = String(params.propertyId);
+          authorize(request, propertyId, 'billing.manage');
+          const period = periodOf(propertyId, String(params.periodId));
+          const contract = contractOf(period, String(params.contractId));
+          if (
+            period.status !== 'open' ||
+            contract.finalized ||
+            contract.actualEndDate === null ||
+            contract.blockers.length > 0
+          )
+            return fail(409, 'lifecycle_conflict');
+          contract.finalized = true;
+
+          return chargesView(period);
+        }),
+    ),
+  ];
+
   return [
+    ...chargeHandlers,
     ...periodHandlers,
     ...meterHandlers,
     http.get(`*${base(':propertyId')}`, ({ request, params }) =>

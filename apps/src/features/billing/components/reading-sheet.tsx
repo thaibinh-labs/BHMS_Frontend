@@ -63,10 +63,13 @@ export const ReadingSheet = ({
   propertyId,
   sheet,
   canWrite,
+  initialRoom = '',
 }: {
   propertyId: string;
   sheet: Sheet;
   canWrite: boolean;
+  /** A Room to show first, such as the one a missing-reading blocker names. */
+  initialRoom?: string;
 }) => {
   const t = useTranslate();
   const format = useBillingFormat();
@@ -83,7 +86,7 @@ export const ReadingSheet = ({
   const [checks, setChecks] = React.useState<Record<string, Check>>({});
   const [utility, setUtility] = React.useState<Utility | ''>('');
   const [missingOnly, setMissingOnly] = React.useState(false);
-  const [room, setRoom] = React.useState('');
+  const [room, setRoom] = React.useState(initialRoom);
   const [summary, setSummary] = React.useState<{
     saved: number;
     rejected: number;

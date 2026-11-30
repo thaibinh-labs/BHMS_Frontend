@@ -20,6 +20,13 @@ import {
   type VersionUpdate,
 } from './billing-contracts';
 import {
+  periodChargesSchema,
+  periodFinalizeSchema,
+  serviceUsageSchema,
+  usageCorrectSchema,
+  usageRecordSchema,
+} from './charge-contracts';
+import {
   meterChangedSchema,
   meterCreateSchema,
   meterPageSchema,
@@ -298,6 +305,75 @@ export const periodsApi = {
       await api.post<unknown>(
         apiRoutes.meterReadings.correct(id(propertyId), id(readingId)),
         readingCorrectSchema.parse(input),
+        { lossless: true },
+      ),
+    ),
+};
+
+export const chargesApi = {
+  period: async (propertyId: string, periodId: string, signal?: AbortSignal) =>
+    parseBillingResponse(
+      periodChargesSchema,
+      await api.get<unknown>(
+        apiRoutes.billingPeriods.charges(id(propertyId), id(periodId)),
+        { signal, lossless: true },
+      ),
+    ),
+  recordUsage: async (
+    propertyId: string,
+    periodId: string,
+    input: { contractId: string; serviceId: string; quantity: string },
+  ) =>
+    parseBillingResponse(
+      serviceUsageSchema,
+      await api.post<unknown>(
+        apiRoutes.billingPeriods.usages(id(propertyId), id(periodId)),
+        usageRecordSchema.parse(input),
+        { lossless: true },
+      ),
+    ),
+  correctUsage: async (
+    propertyId: string,
+    periodId: string,
+    usageId: string,
+    input: { quantity: string; reason: string },
+  ) =>
+    parseBillingResponse(
+      serviceUsageSchema,
+      await api.post<unknown>(
+        apiRoutes.billingPeriods.usageCorrect(
+          id(propertyId),
+          id(periodId),
+          id(usageId),
+        ),
+        usageCorrectSchema.parse(input),
+        { lossless: true },
+      ),
+    ),
+  /** All-or-nothing on the server; a stale `version` is a 409, not a retry. */
+  finalize: async (propertyId: string, periodId: string, version: number) =>
+    parseBillingResponse(
+      periodChargesSchema,
+      await api.post<unknown>(
+        apiRoutes.billingPeriods.finalize(id(propertyId), id(periodId)),
+        periodFinalizeSchema.parse({ version }),
+        { lossless: true },
+      ),
+    ),
+  finalizeContract: async (
+    propertyId: string,
+    periodId: string,
+    contractId: string,
+  ) =>
+    parseBillingResponse(
+      periodChargesSchema,
+      await api.post<unknown>(
+        apiRoutes.billingPeriods.finalizeContract(
+          id(propertyId),
+          id(periodId),
+          id(contractId),
+        ),
+        {},
         { lossless: true },
       ),
     ),

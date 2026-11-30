@@ -32,6 +32,8 @@ export const billingKeys = {
       propertyId,
       periodId,
     }),
+  charges: (actor: QueryActor, propertyId: string, periodId: string) =>
+    actorQueryKey(actor, { ...own, resource: 'charges', propertyId, periodId }),
   /** The Rooms offered when installing a Meter. */
   roomOptions: (actor: QueryActor, propertyId: string) =>
     actorQueryKey(actor, { ...own, resource: 'room-options', propertyId }),

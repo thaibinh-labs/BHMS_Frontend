@@ -16,6 +16,12 @@ import {
   versionUpdateSchema,
 } from './billing-contracts';
 import {
+  periodChargesSchema,
+  serviceUsageSchema,
+  usageCorrectSchema,
+  usageRecordSchema,
+} from './charge-contracts';
+import {
   meterChangedSchema,
   meterCreateSchema,
   meterPageSchema,
@@ -43,22 +49,15 @@ const p = '{propertyId}',
   version = '{versionId}',
   meter = '{meterId}',
   period = '{billingPeriodId}',
-  reading = '{meterReadingId}';
+  reading = '{meterReadingId}',
+  usage = '{serviceUsageId}';
 
 /**
- * Every billing route the module calls. The charge, usage and reading-list routes are
- * listed by path until their screens bring adapters and schemas.
+ * Every billing route the module calls. The reading list and the finalized charges are
+ * listed by path until a screen reads them.
  */
 describeOpenApiContract('billing', {
   operations: [
-    ['post', `${property}/billing-periods/{billingPeriodId}/usages`, '201'],
-    [
-      'post',
-      `${property}/billing-periods/{billingPeriodId}/usages/{serviceUsageId}/correct`,
-      '201',
-    ],
-    ['get', `${property}/billing-periods/{billingPeriodId}/charges`, '200'],
-    ['post', `${property}/billing-periods/{billingPeriodId}/finalize`, '200'],
     ['get', `${property}/finalized-charges`, '200'],
     ['post', `${property}/meter-readings/search`, '200'],
     ['post', routes.billingPeriods.collection(p), '201'],
@@ -66,6 +65,10 @@ describeOpenApiContract('billing', {
     ['get', routes.billingPeriods.readingSheet(p, period), '200'],
     ['post', routes.billingPeriods.readings(p, period), '200'],
     ['post', routes.meterReadings.correct(p, reading), '201'],
+    ['get', routes.billingPeriods.charges(p, period), '200'],
+    ['post', routes.billingPeriods.usages(p, period), '201'],
+    ['post', routes.billingPeriods.usageCorrect(p, period, usage), '201'],
+    ['post', routes.billingPeriods.finalize(p, period), '200'],
     ['post', routes.meters.collection(p), '201'],
     ['post', routes.meters.search(p), '200'],
     ['get', routes.meters.detail(p, meter), '200'],
@@ -100,6 +103,8 @@ describeOpenApiContract('billing', {
     ['OpenBillingPeriodRequest', periodOpenSchema],
     ['RecordPeriodicReadingsRequest', readingsRecordSchema],
     ['CorrectMeterReadingRequest', readingCorrectSchema],
+    ['RecordServiceUsageRequest', usageRecordSchema],
+    ['CorrectServiceUsageRequest', usageCorrectSchema],
   ],
   responses: [
     ['ServiceResponse', serviceSchema],
@@ -114,5 +119,7 @@ describeOpenApiContract('billing', {
     ['ReadingSheetResponse', readingSheetSchema],
     ['PeriodicReadingsResultResponse', readingsResultSchema],
     ['MeterReadingRowResponse', meterReadingRowSchema],
+    ['PeriodChargesResponse', periodChargesSchema],
+    ['ServiceUsageResponse', serviceUsageSchema],
   ],
 });
