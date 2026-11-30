@@ -340,5 +340,12 @@
   "suggestMonthsValue": "{{v0}} tháng tiền thuê",
   "billingDayPlaceholder": "Từ 1 đến 31; tháng ngắn hơn thì dùng ngày cuối tháng",
   "saveDraft": "Lưu nháp",
-  "heldDeposit": "Tiền cọc đang giữ"
+  "heldDeposit": "Tiền cọc đang giữ",
+  "meterReadings": "Chỉ số đồng hồ",
+  "meterReadingsHint": "Ghi chỉ số của từng đồng hồ vào ngày này.",
+  "meterReadingLabel": "{{v0}} ({{v1}})",
+  "latestMeterReading": "Lần ghi trước: {{v0}} ngày {{v1}}",
+  "readingRequired": "Nhập chỉ số.",
+  "readingMustBeAWholeNumber": "Chỉ số phải là số nguyên không âm.",
+  "readingBelowLatest": "Chỉ số không được nhỏ hơn lần ghi trước ({{v0}})."
 }

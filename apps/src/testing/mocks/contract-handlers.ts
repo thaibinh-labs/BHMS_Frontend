@@ -16,6 +16,7 @@ import {
   missingTermValues,
   type Contract,
   type ContractCreate,
+  type HandoverMeter,
 } from '@/features/contracts/api/contract-contracts';
 import { tenantStatusChangeSchema } from '@/features/tenants/api/tenant-contracts';
 import { apiRoutes } from '@/lib/api-routes';
@@ -52,6 +53,32 @@ type StoredContract = ContractCreate & {
   closedAt?: string | null;
   closureReason?: string | null;
   actualEndDate?: string | null;
+  /** The Meters the next handover asks for; a Room without Meters has none. */
+  handoverMeters?: HandoverMeter[];
+};
+
+/** The same answer the server gives when the readings do not match the Room's Meters. */
+const readingsMismatch = (
+  contract: StoredContract,
+  readings: readonly { meterId: string; value: number }[] | undefined,
+) => {
+  const meters = contract.handoverMeters ?? [];
+  const given = readings ?? [];
+  const below = given.some((row) => {
+    const meter = meters.find((candidate) => candidate.meterId === row.meterId);
+
+    return meter?.latestValue != null && row.value < meter.latestValue;
+  });
+  if (
+    below ||
+    given.length !== meters.length ||
+    given.some((row) => !meters.some((meter) => meter.meterId === row.meterId))
+  )
+    return {
+      Readings: ['Give exactly one reading for each Meter of the Room.'],
+    };
+
+  return undefined;
 };
 
 export type StoredAttachment = {
@@ -320,6 +347,10 @@ export const createContractHandlers = (
       cancelReason: contract.cancelReason ?? null,
       cancelledAt: contract.cancelledAt ?? null,
       activationBlockers: blockersOf(contract),
+      handoverMeters:
+        contract.status === 'ended' || contract.status === 'cancelled'
+          ? []
+          : contract.handoverMeters ?? [],
       terms: {
         rentAmount: contract.rentAmount,
         currency: 'VND',
@@ -828,6 +859,10 @@ export const createContractHandlers = (
             return fail(400, 'validation_failed', {
               Occupants: ['The occupants cannot be activated.'],
             });
+          const mismatch = input.moveInDate
+            ? readingsMismatch(contract, input.readings)
+            : undefined;
+          if (mismatch) return fail(400, 'validation_failed', mismatch);
           const room = mockRooms.find(
             (candidate) => candidate.id === contract.roomId,
           );
@@ -867,6 +902,8 @@ export const createContractHandlers = (
             return fail(400, 'validation_failed', {
               MoveInDate: ['Before the start date.'],
             });
+          const mismatch = readingsMismatch(contract, input.readings);
+          if (mismatch) return fail(400, 'validation_failed', mismatch);
           room.status = 'occupied';
           contract.movedInOn = input.moveInDate;
           contract.occupantsActive = true;
@@ -933,6 +970,10 @@ export const createContractHandlers = (
               ActualEndDate: ['Before the start or the move-in.'],
             });
           const movedIn = Boolean(contract.occupantsActive);
+          const mismatch = movedIn
+            ? readingsMismatch(contract, input.readings)
+            : undefined;
+          if (mismatch) return fail(400, 'validation_failed', mismatch);
           if (room) room.status = input.roomTarget;
           contract.status = 'ended';
           contract.actualEndDate = input.actualEndDate;

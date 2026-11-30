@@ -45,6 +45,7 @@ const detail = {
   cancelReason: null,
   cancelledAt: null,
   activationBlockers: [],
+  handoverMeters: [],
   terms: {
     rentAmount: '9223372036854775807',
     currency: 'VND',

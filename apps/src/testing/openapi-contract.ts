@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import contract from '../../../docs/integration/contracts/openapi-2026-11-29.json';
+import contract from '../../../docs/integration/contracts/openapi-2026-11-30.json';
 
 const methods = ['get', 'post', 'put', 'delete', 'patch'] as const;
 type Method = (typeof methods)[number];
@@ -10,6 +10,7 @@ export type ContractModule =
   | 'rooms'
   | 'tenants'
   | 'contracts'
+  | 'billing'
   | 'audit';
 export type ContractOperation = readonly [Method, string, string];
 type SchemaPair = readonly [string, z.ZodType];
@@ -31,6 +32,12 @@ export const operationOwner = (path: string): ContractModule => {
   if (segments.includes('audit-events')) return 'audit';
   if (segments.includes('contracts') || segments.includes('deposits'))
     return 'contracts';
+  if (
+    segments.includes('meters') ||
+    segments.includes('meter-readings') ||
+    segments.includes('billing-periods')
+  )
+    return 'billing';
   if (segments.includes('tenants')) return 'tenants';
   if (segments.includes('rooms')) return 'rooms';
 
