@@ -13,13 +13,13 @@ import { QueryState } from '@/components/states';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { auditEntry } from '@/config/audit-entry';
 import { auditHref } from '@/config/audit-navigation';
-import { UserAccessPanel } from '@/features/access/components/user-editor';
 import { usersApi, type UserAccount } from '@/features/users/api/users';
 import { usersKeys } from '@/features/users/api/users-keys';
 import { AccountPanel } from '@/features/users/components/account-panel';
+import { UserAccessPanel } from '@/features/users/components/user-access-panel';
 import {
   isUserTabNavigation,
-  userWorkspaceReturnHref,
+  usersListHref,
 } from '@/features/users/lib/user-navigation';
 import type { ApiError } from '@/lib/api-error';
 import { useTranslate } from '@/lib/i18n/instance';
@@ -94,7 +94,7 @@ export const UserWorkspace = ({ id }: { id: string }) => {
     client.setQueryData(key, next);
   };
 
-  const back = userWorkspaceReturnHref(search);
+  const back = usersListHref(search);
 
   return (
     <PageShell
@@ -102,12 +102,7 @@ export const UserWorkspace = ({ id }: { id: string }) => {
       contentWidth="wide"
       breadcrumbs={[
         { label: 'BHMS', href: '/app' },
-        {
-          label: back.startsWith('/app/access')
-            ? t('common:access')
-            : t('common:users'),
-          href: back,
-        },
+        { label: t('common:users'), href: back },
         { label: authorizedData?.displayName ?? t('app:userInformation') },
       ]}
       actions={[
@@ -204,13 +199,12 @@ export const UserWorkspace = ({ id }: { id: string }) => {
             </DraftPanel>
             <DraftPanel value="access" active={tab === 'access'}>
               <UserAccessPanel
-                embedded
-                userId={id}
+                account={authorizedData}
+                revision={revision ?? authorizedData.accessVersion}
                 active={tab === 'access'}
-                targetRevision={revision ?? authorizedData.accessVersion}
                 siblingBusy={accountBusy}
                 onBusyChange={setAccessBusy}
-                onCommitted={(next) => setRevision(next.accessVersion)}
+                committed={committed}
               />
             </DraftPanel>
           </Tabs>

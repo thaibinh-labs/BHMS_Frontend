@@ -154,17 +154,18 @@ integration evidence.
 |---|---|
 | POST `/api/v1/users/login`, `/refresh`, `/logout`; GET `/api/v1/users/me` | Existing HTTP SessionPort; I0 extends revalidation and error/cancellation handling |
 | GET `/api/v1/properties`, `/api/v1/properties/{propertyId}` | `features/properties/api`; read-only discovery/detail used by Header and assignment picker |
-| GET `/api/v1/properties/{propertyId}/access` | I1 current-actor context; never use it as the target member document |
-| GET `/api/v1/users`; GET/PUT `/api/v1/users/{userId}/access` | I2 global users, Owner complete replacement; payload includes untouched assignments |
-| GET `/api/v1/roles`; PUT `/api/v1/roles/{roleId}` | I2 shared defaults / protected Owner; global management only |
-| GET `/api/v1/access/capabilities` | Owner catalog; requires global `access.roles.manage` |
-| GET `/api/v1/properties/{propertyId}/users`; GET/PUT `/users/{userId}/access` below that Property | I2 existing-member administration with contextual `access.users.manage`; responses include the member's `displayName`, shown in the removal confirmation |
-| GET/POST `/api/v1/properties/{propertyId}/roles`; PUT `/roles/{roleId}` below that Property | I2 local roles; reads allow either access administration capability; writes require `access.roles.manage` |
-| POST/PUT Property and POST deactivate/reactivate (4 operations) | Outside implementation |
-| Building 6 / nested Floor 6 operations | Outside implementation; no hierarchy/Room UI unlocked |
+| GET `/api/v1/properties/{propertyId}/access` | Current-actor context: `role` and `effectiveCapabilities`; never the target member document |
+| GET `/api/v1/users` (optional `propertyId`) | Owner-only global directory; with `propertyId` it lists that Property's members |
+| PUT `/api/v1/users/{userId}/access` | Owner complete replacement of the Owner flag and `{ propertyId, role }` assignments; returns the account document of `GET /users/{userId}` |
+| GET `/api/v1/roles` | Owner-only list of the fixed roles, `[{ name, capabilities }]` for Manager and CashierAccountant |
+| PUT `.../status` for Property, Building, Floor, Room, Tenant and user account | One status route per resource with `isActive`; a resource already in that state returns 200 unchanged |
 
-No role-detail endpoint exists. Detail editors resolve a role from the appropriate
-role-list response. No reason field is added to access writes.
+Access contract, 2026-11-29: the backend replaced configurable access with the
+three fixed roles of DEC-087. Custom and Property roles, extra capabilities, the
+member routes below a Property, `GET /users/{userId}/access`,
+`GET /access/capabilities` and the `deactivate`/`reactivate` routes are removed.
+The frontend follows this contract without compatibility for the removed routes
+(owner decision, 2026-11-29). No reason field is added to access writes.
 
 Backend supplements inspected alongside OpenAPI:
 
@@ -180,15 +181,15 @@ Backend supplements inspected alongside OpenAPI:
   User access / Role revisions remain opaque UUID strings. Reject malformed
   responses without embedding private payloads in errors.
 - Current actor supplies only identity/global authorization/revision. Selected
-  Property access supplies role-derived, additional, and effective capabilities.
+  Property access supplies the fixed role and its effective capabilities.
   Discovery is server-scoped before filtering/pagination, not globally gated staff UI.
-- Complete replacement, direct/indirect self guards, protected Owner, readable
-  membership, and delegated ceilings are enforced by the backend. Frontend
-  validation assists users; it does not prove server enforcement.
+- Complete replacement, self guards, the last active Owner and readable
+  membership are enforced by the backend. Frontend validation assists users; it
+  does not prove server enforcement.
 
 Business sources: `BHMS_Specifications/00-foundation/decision-log.md` DEC-074 and
-`01-domain/user-permission-audit-specification.md` REQ-PERM-001–016. Property-owned
-custom roles are current P1, superseding older custom-role exclusions.
+`01-domain/user-permission-audit-specification.md` REQ-PERM-001–016. DEC-087
+replaces the earlier custom-role decisions with three fixed roles.
 
 ## Runtime and interaction
 
@@ -206,22 +207,21 @@ retry. Mutations never automatically retry business failures; the pre-existing
 one-time 401 authentication recovery remains in the HTTP boundary.
 
 Editors revalidate actor/context before opening for writes and again before
-submission. Full role-plus-grants outcomes must fit delegated authority. Shared
-roles are read-only in Property views; existing names are immutable. Owner-critical
-capabilities/activity and direct self access are protected. Destructive membership,
-role activity and Owner-status changes require confirmation. Conflict drafts remain
-intact until the user explicitly reloads and confirms discard. Success invalidates
-affected data and revalidates access; server session invalidation uses the existing
-authentication flow. Switching context from a detail returns to `/app/access`.
+submission. Self access is protected. Access changes require confirmation.
+Conflict drafts remain intact until the user explicitly reloads and confirms
+discard. Success invalidates affected data and revalidates access; server session
+invalidation uses the existing authentication flow.
 
-Dedicated routes: `/app/access`; `/users/:userId?scope=all`,
-`/members/:userId?propertyId=P`, `/roles/:roleId` with explicit context, and
-`/roles/new?propertyId=P`, all beneath `/app/access`.
+Access administration lives in Users: `/app/users?scope=all&property=P` lists a
+Property's members, and the Access tab of `/app/users/:userId?scope=all` edits the
+Owner flag and (Property, role) rows, each showing its role's capabilities
+read-only. `property` filters the list; `propertyId` stays the Property scope
+selector. There is no `/app/access` route.
 
 UI decisions apply `ui-ux-pro-max` error-summary/keyboard/touch guidance to existing
 DESIGN.md tokens: visible labels, linked/focused error summaries, announcements,
-44px discovery choices, keyboard-controlled search/popover, module grouping and
-separate role-derived permissions versus additive grants with effective preview.
+44px discovery choices, keyboard-controlled search/popover and module-grouped
+read-only role capabilities.
 On small screens the Header brand uses its mark so the selector stays usable.
 No new palette, font or animation framework is introduced.
 

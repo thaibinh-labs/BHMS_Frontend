@@ -157,7 +157,7 @@ export const PropertyDetail = ({ id }: { id: string }) => {
                 label: t('properties:managePropertyAccess'),
                 shortLabel: t('properties:manageAccess'),
                 icon: <ShieldCheck className="size-4" aria-hidden="true" />,
-                to: `/app/access?propertyId=${id}`,
+                to: `/app/users?${new URLSearchParams({ scope: 'all', property: id })}`,
               },
             ]
           : []),

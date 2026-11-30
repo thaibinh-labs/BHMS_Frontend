@@ -33,7 +33,7 @@ Test in tiers so a change isn't tested longer than it needs:
 2. Before a commit: `yarn check-types`, `yarn lint`, the related tests, plus `check-boundaries` for new imports across features and `build` and `check-production` for build or config changes.
 3. Full `yarn test:ci` (about 2 minutes) and Playwright: once before opening a PR, or leave them to CI. Don't run them again after a fix that touches one area.
 
-Keep Vitest at 50% of the cores: with more workers, the heavy `src/app/__tests__` workflow tests time out at random, even with a 15s timeout. Run long suites in the background.
+Keep Vitest at 50% of the cores: with more workers, the heavy workflow tests in `src/app/__tests__` and `src/app/routes/app` time out at random, even with a 15s timeout. Run long suites in the background.
 
 PR CI also runs `yarn format:check`, unit tests in 3 shards and the `@smoke` Playwright tests. Every e2e test and the Storybook browser checks run in `e2e-full.yml` after merge to `main`, nightly, on demand, or on a PR labelled `full-e2e`. Tag a test `@smoke` only when it covers a critical flow not already in the smoke set; use `smokeAt(width, 1440)` from `e2e/mock-test.ts` for viewport loops.
 
@@ -59,13 +59,13 @@ ESLint enforces these from `apps/architecture-boundaries.cjs`:
 
 ## Patterns
 
-- **New domain:** follow [docs/architecture/new-module.md](docs/architecture/new-module.md): add `features/<name>/{api,components,hooks,lib}`, routes in `lib/api-routes.ts`, keys in `features/<name>/api/<name>-keys.ts` (add the module name to `QueryDescriptor['module']`), then switch its entry in `app/route-catalog.ts` from `unavailable` to available so `CatalogGuard` applies. Four modules are placeholders today; `features/tenants` is the first module built this way.
-- **API:** only through `lib/api-client.ts`, parsing responses with Zod in `api/`. The client has only get, post and put, so extend it if a new contract needs DELETE. Use `lossless` parsing where money precision matters.
+- **New domain:** follow the eight steps in [docs/architecture/new-module.md](docs/architecture/new-module.md): routes and the OpenAPI drift test, Zod schemas, keys in `features/<name>/api/<name>-keys.ts`, a command hook on `useWriteCommand`, page paths in `appPagePaths` with one page file each under `app/routes/app/<module>/` (then switch the route-catalog entry to available so `CatalogGuard` applies), the locale namespace, mock handlers, and tests beside each page. Three modules are placeholders today; `features/tenants` and `features/contracts` are built this way.
+- **API:** only through `lib/api-client.ts`, parsing responses with Zod in `api/`. The client has get, post, put and delete. Use `lossless` parsing where money precision matters.
 - **Query keys:** `['actor', actorId, revision, descriptor, ...params]` built with `actorQueryKey` from `lib/query-keys.ts`; the descriptor is `{ module, resource, ...parentIds }`. Each module owns its factory and resource refresh policies in `features/<name>/api/<name>-keys.ts`; match on descriptor fields with `queryDescriptor`, never tuple offsets. Tokens never go in keys, caches or notifications.
-- **Mutations:** new modules add a feature-local `use-<name>-command` modeled on `use-property-command`, built on `useOperationFeedback`, re-checking authority before each write. Don't import it from Properties. Access keeps `useMutation` with `use-mutation-feedback`. Don't migrate existing code just for consistency.
+- **Mutations:** new modules add a feature-local `use-<name>-command` built on `useWriteCommand` from `lib/write-command.ts`, which re-checks authority before each write, locks a create whose outcome is unknown and refreshes after a committed write. The module hook keeps only its policy. Properties and the Users forms keep their own run loops but share `useAuthorityCheck` and `useRetryCountdown`.
 - **Forms:** new module forms use RHF + Zod through `components/ui/form`, with `lib/form-changes`, `form-feedback` and `unsaved-changes`; follow [docs/architecture/forms.md](docs/architecture/forms.md). Existing `useState` forms in Properties and Users stay until they are reworked.
 - **Errors:** branch on `ApiError` codes from `lib/api-error.ts`, never on message text.
 - **Permissions:** `session.can`, `usePropertyContext().can(...)`, and `requiredCapabilities` in the route catalog.
-- **Text:** add user-facing strings to `lib/i18n/locales/{vi,en}`. Vietnamese is the fallback.
+- **Text:** add user-facing strings to `lib/i18n/locales/{vi,en}`. Vietnamese is the fallback. Only `common`, `app`, `auth` and `validation` ship with the app; a module namespace loads with its routes through the router's `moduleNamespaces` map (ADR-008).
 - **Styling:** design tokens only, no palette literals. The app has a single light theme. Banned legacy components: `PageContainer`, `SectionCard`, `Breadcrumb4`.
 - **Tests:** no sleeps or force-clicks. Record dated results in `docs/evidence`, keeping local, mock, browser and live runs separate.

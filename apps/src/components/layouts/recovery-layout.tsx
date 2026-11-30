@@ -28,7 +28,7 @@ export const RecoveryLayout = ({
           ref={heading}
           id={headingId}
           tabIndex={-1}
-          className="break-words text-page-title focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="break-words text-page-title outline-none"
         >
           {title}
         </h1>

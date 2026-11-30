@@ -227,7 +227,7 @@ test(
     await page.getByLabel('Khu trọ 1', { exact: true }).click();
     await page.getByRole('button', { name: /AN-BINH|An Bình/ }).click();
     await page.getByLabel('Vai trò tại khu trọ 1', { exact: true }).click();
-    await page.getByRole('option', { name: 'Manager', exact: true }).click();
+    await page.getByRole('option', { name: 'Quản lý', exact: true }).click();
     await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
     await expect(
       page.getByText('Xác nhận tài khoản mới', { exact: true }),
@@ -254,7 +254,7 @@ test(
 test('all active accounts can change own password, errors clear secrets, and 204 requires login', async ({
   page,
 }) => {
-  await signIn(page, `/app/access?propertyId=${P}`, 'delegate');
+  await signIn(page, `/app/audit?propertyId=${P}`, 'manager');
   await page.getByRole('button', { name: /Tài khoản:/ }).click();
   await page
     .getByRole('menuitem', { name: 'Đổi mật khẩu', exact: true })
@@ -500,11 +500,9 @@ for (const width of [375, 768, 1440, 1920]) {
     await page.getByLabel('Khu trọ 1', { exact: true }).click();
     await page.getByRole('button', { name: /AN-BINH|An Bình/ }).click();
     await page.getByLabel('Vai trò tại khu trọ 1', { exact: true }).click();
-    await page.getByRole('option', { name: 'Manager', exact: true }).click();
+    await page.getByRole('option', { name: 'Quản lý', exact: true }).click();
     await expect(
-      page.getByText(
-        /Từ vai trò: 6 · Bổ sung: 0 · Hiệu lực: 6|6 quyền hiệu lực tại khu trọ/,
-      ),
+      page.getByText('Xem quyền từ vai trò (16)', { exact: true }),
     ).toBeVisible();
     await page
       .getByRole('radio', { name: 'Owner toàn hệ thống', exact: true })
@@ -514,11 +512,9 @@ for (const width of [375, 768, 1440, 1920]) {
       .check();
     await expect(
       page.getByLabel('Vai trò tại khu trọ 1', { exact: true }),
-    ).toContainText('Manager');
+    ).toContainText('Quản lý');
     await expect(
-      page.getByText(
-        /Từ vai trò: 6 · Bổ sung: 0 · Hiệu lực: 6|6 quyền hiệu lực tại khu trọ/,
-      ),
+      page.getByText('Xem quyền từ vai trò (16)', { exact: true }),
     ).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({
@@ -544,9 +540,7 @@ for (const width of [375, 768, 1440, 1920]) {
       page.getByText('Synthetic edited staff', { exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByText(
-        /Từ vai trò: 6 · Bổ sung: 0 · Hiệu lực: 6|6 quyền hiệu lực tại khu trọ/,
-      ),
+      page.getByText('Xem quyền từ vai trò (16)', { exact: true }),
     ).toBeVisible();
     await page.getByLabel('Lý do tạo tài khoản', { exact: true }).focus();
     await expect
@@ -597,7 +591,7 @@ for (const width of [375, 768, 1440, 1920]) {
   });
 }
 
-test('permission assignments preserve explicit grants and support duplicate prevention, undo, and property-change confirmation', async ({
+test('assignments prevent duplicate Properties and support undo', async ({
   page,
 }) => {
   await signIn(page, '/app/users/new?scope=all');
@@ -619,17 +613,10 @@ test('permission assignments preserve explicit grants and support duplicate prev
   await page.getByRole('button', { name: /An Bình/ }).click();
   await page.getByLabel('Vai trò tại khu trọ 1', { exact: true }).click();
   await page
-    .getByRole('option', { name: 'Tra cứu khu trọ', exact: true })
+    .getByRole('option', { name: 'Thu ngân/Kế toán', exact: true })
     .click();
-  await page.getByText(/^Quyền bổ sung \(0\)$/).click();
-  await page
-    .getByRole('group', { name: 'Hóa đơn', exact: true })
-    .getByRole('checkbox', { name: /invoice\.read/ })
-    .check();
-  await page.getByLabel('Vai trò tại khu trọ 1', { exact: true }).click();
-  await page.getByRole('option', { name: 'Manager', exact: true }).click();
   await expect(
-    page.getByText(/1 quyền bổ sung đã có từ vai trò/),
+    page.getByText('Xem quyền từ vai trò (8)', { exact: true }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Thêm khu trọ', exact: true }).click();
   await page.getByLabel('Khu trọ 2', { exact: true }).click();
@@ -638,35 +625,16 @@ test('permission assignments preserve explicit grants and support duplicate prev
   ).toBeDisabled();
   await page.getByRole('button', { name: /tên dài/ }).click();
   await page.getByLabel('Vai trò tại khu trọ 2', { exact: true }).click();
-  await page.getByRole('option', { name: 'Manager', exact: true }).click();
+  await page.getByRole('option', { name: 'Quản lý', exact: true }).click();
   await page.getByRole('button', { name: 'Gỡ khu trọ 1', exact: true }).click();
   await expect(
     page.getByLabel('Vai trò tại khu trọ 1', { exact: true }),
-  ).toContainText('Manager');
+  ).toContainText('Quản lý');
   await page.getByRole('button', { name: 'Hoàn tác', exact: true }).click();
-  await page.getByText(/^Quyền bổ sung \(1\)$/).click();
-  await expect(
-    page.getByText(/1 quyền bổ sung đã có từ vai trò/),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Gỡ khu trọ 2', exact: true }).click();
-  await page.getByLabel('Khu trọ 1', { exact: true }).click();
-  await page.getByRole('button', { name: /tên dài/ }).click();
-  await expect(
-    page.getByRole('alertdialog', { name: 'Đổi khu trọ được phân quyền?' }),
-  ).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Giữ khu trọ hiện tại', exact: true })
-    .click();
   await expect(
     page.getByLabel('Vai trò tại khu trọ 1', { exact: true }),
-  ).toContainText('Manager');
-  await page.getByLabel('Khu trọ 1', { exact: true }).click();
-  await page.getByRole('button', { name: /tên dài/ }).click();
-  await page.getByRole('button', { name: 'Đổi khu trọ', exact: true }).click();
+  ).toContainText('Thu ngân/Kế toán');
   await expect(
-    page.getByLabel('Vai trò tại khu trọ 1', { exact: true }),
-  ).toContainText('Chọn vai trò');
-  await expect(page.getByText(/1 quyền bổ sung đã có từ vai trò/)).toHaveCount(
-    0,
-  );
+    page.getByLabel('Vai trò tại khu trọ 2', { exact: true }),
+  ).toContainText('Quản lý');
 });

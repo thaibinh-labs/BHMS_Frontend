@@ -230,5 +230,7 @@
   "email": "Email",
   "afterConfirming": "After confirming",
   "becomes": "becomes",
-  "whatStays": "What stays"
+  "whatStays": "What stays",
+  "roleManager": "Manager",
+  "roleCashierAccountant": "Cashier/Accountant"
 }

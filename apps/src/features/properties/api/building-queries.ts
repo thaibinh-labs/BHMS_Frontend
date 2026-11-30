@@ -8,7 +8,6 @@ import {
   buildingCreateSchema,
   buildingUpdateSchema,
   hierarchyLifecycleSchema,
-  type Building,
   type HierarchyLifecycle,
   parseHierarchy,
   type HierarchyListInput,
@@ -75,19 +74,18 @@ export const buildingsApi = {
       ),
       { id, propertyId },
     ),
-  lifecycle: async (
+  setStatus: async (
     propertyId: string,
-    item: Building,
+    id: string,
+    isActive: boolean,
     input: HierarchyLifecycle,
   ) =>
     parseHierarchy(
       buildingSchema,
-      await api.post<unknown>(
-        apiRoutes.buildings[
-          item.status === 'active' ? 'deactivate' : 'reactivate'
-        ](propertyId, item.id),
-        hierarchyLifecycleSchema.parse(input),
-      ),
-      { id: item.id, propertyId },
+      await api.put<unknown>(apiRoutes.buildings.status(propertyId, id), {
+        isActive,
+        ...hierarchyLifecycleSchema.parse(input),
+      }),
+      { id, propertyId },
     ),
 };

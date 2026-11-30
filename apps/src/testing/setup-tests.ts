@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 
 import { appI18n } from '@/lib/i18n/instance';
+import { allCatalogs } from '@/testing/locale-catalogs';
 import { server } from '@/testing/mocks/server';
 
 vi.mock('zustand');
@@ -13,6 +14,11 @@ globalThis.Request = class extends NativeRequest {
     super(input, { ...init, signal: undefined });
   }
 };
+
+// Pages load their module namespaces with the route; tests start with all of them.
+for (const [language, catalogs] of Object.entries(allCatalogs))
+  for (const [namespace, catalog] of Object.entries(catalogs))
+    appI18n.addResourceBundle(language, namespace, catalog);
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterAll(() => server.close());

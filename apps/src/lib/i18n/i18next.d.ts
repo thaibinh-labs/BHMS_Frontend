@@ -1,10 +1,10 @@
 import 'i18next';
-import type { resources } from './resources';
+import type { Catalogs } from './resources';
 
 declare module 'i18next' {
   interface CustomTypeOptions {
     defaultNS: 'common';
-    resources: typeof resources.vi;
+    resources: Catalogs;
     returnNull: false;
     strictKeyChecks: true;
     enableSelector: false;

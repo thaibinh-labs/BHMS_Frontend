@@ -54,6 +54,7 @@ Application structure and architectural decisions.
 - [adr-005-correlation-id-then-application-insights](architecture/adr-005-correlation-id-then-application-insights.md)
 - [adr-006-rhf-zod-forms-for-new-modules](architecture/adr-006-rhf-zod-forms-for-new-modules.md)
 - [adr-007-scoped-query-keys-for-new-modules](architecture/adr-007-scoped-query-keys-for-new-modules.md)
+- [adr-008-page-level-routing](architecture/adr-008-page-level-routing.md)
 - [api-layer](architecture/api-layer.md)
 - [application-overview](architecture/application-overview.md)
 - [frontend-localization](architecture/frontend-localization.md) — language, validation, formatting, and extension policy.
@@ -112,11 +113,14 @@ Local engineering, testing, and deployment guidance.
 Work tracking and decisions; read each document status before implementation.
 
 - [frontend-implementation-strategy](implementation/plans/frontend-implementation-strategy.md)
+- [module-delivery-refactor-plan](implementation/plans/module-delivery-refactor-plan.md) — contract checks for every module, shared write mechanics, page-level routing, one-way feature dependencies, locale namespaces per module and smaller workflow tests; delivered 2026-11-29.
 
 ### Verification evidence — `evidence/`
 
 Dated results and limitations; historical passes do not establish current live acceptance.
 
+- [module-delivery-refactor-verification](evidence/module-delivery-refactor-verification.md) — OpenAPI drift tests, shared write command, one-way dependencies, page routes, locale namespaces and split workflow tests; entry chunk and suite measurements.
+- [access-audit-alignment-verification](evidence/access-audit-alignment-verification.md) — fixed-role access in Users, status routes and audit alignment; failures that predate the change.
 - [room-browsing-refinement-verification](evidence/room-browsing-refinement-verification.md) — Property tabs, embedded hierarchy Room lists, shared controls, contextual creation and mock/browser acceptance boundaries.
 - [flexible-room-location-p0-p1-verification](evidence/flexible-room-location-p0-p1-verification.md) — preserved baseline, Room contract/filter alignment, execution results, and observed runtime OpenAPI mismatch.
 
@@ -181,6 +185,7 @@ Prior audits, migration analysis, and adaptation records; retained for traceabil
 
 Completed plans keep their final status and deferred follow-ups; archiving does not claim live acceptance.
 
+- [access-audit-alignment-plan](archive/plans/access-audit-alignment-plan.md) — status routes, access administration in Users with fixed roles, and audit alignment with the backend contract of 2026-11-29; live run open.
 - [administration-modules-plan](archive/plans/administration-modules-plan.md)
 - [audit-api-integration-plan](archive/plans/audit-api-integration-plan.md) - A0-A5 frontend verified; A6 authenticated acceptance blocked on isolated live fixtures.
 - [audit-business-readability-plan](archive/plans/audit-business-readability-plan.md) — business-first Audit List/Detail, collapsed permission evidence, compatible identity fields, and coordinated backend acceptance.

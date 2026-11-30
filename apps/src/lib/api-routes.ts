@@ -1,7 +1,6 @@
 const apiV1 = '/api/v1';
 const users = `${apiV1}/users`;
 const properties = `${apiV1}/properties`;
-const roles = `${apiV1}/roles`;
 
 const buildings = (propertyId: string) =>
   `${properties}/${propertyId}/buildings`;
@@ -26,52 +25,36 @@ export const apiRoutes = {
   users: {
     collection: users,
     detail: (userId: string) => `${users}/${userId}`,
-    deactivate: (userId: string) => `${users}/${userId}/deactivate`,
-    reactivate: (userId: string) => `${users}/${userId}/reactivate`,
+    status: (userId: string) => `${users}/${userId}/status`,
     resetPassword: (userId: string) => `${users}/${userId}/reset-password`,
     access: (userId: string) => `${users}/${userId}/access`,
   },
   properties: {
     collection: properties,
     detail: (propertyId: string) => `${properties}/${propertyId}`,
-    deactivate: (propertyId: string) =>
-      `${properties}/${propertyId}/deactivate`,
-    reactivate: (propertyId: string) =>
-      `${properties}/${propertyId}/reactivate`,
+    status: (propertyId: string) => `${properties}/${propertyId}/status`,
     access: (propertyId: string) => `${properties}/${propertyId}/access`,
-    users: (propertyId: string) => `${properties}/${propertyId}/users`,
-    memberAccess: (propertyId: string, userId: string) =>
-      `${properties}/${propertyId}/users/${userId}/access`,
-    roles: (propertyId: string) => `${properties}/${propertyId}/roles`,
-    role: (propertyId: string, roleId: string) =>
-      `${properties}/${propertyId}/roles/${roleId}`,
   },
   buildings: {
     collection: buildings,
     detail: (propertyId: string, buildingId: string) =>
       `${buildings(propertyId)}/${buildingId}`,
-    deactivate: (propertyId: string, buildingId: string) =>
-      `${buildings(propertyId)}/${buildingId}/deactivate`,
-    reactivate: (propertyId: string, buildingId: string) =>
-      `${buildings(propertyId)}/${buildingId}/reactivate`,
+    status: (propertyId: string, buildingId: string) =>
+      `${buildings(propertyId)}/${buildingId}/status`,
   },
   floors: {
     collection: floors,
     detail: (propertyId: string, buildingId: string, floorId: string) =>
       `${floors(propertyId, buildingId)}/${floorId}`,
-    deactivate: (propertyId: string, buildingId: string, floorId: string) =>
-      `${floors(propertyId, buildingId)}/${floorId}/deactivate`,
-    reactivate: (propertyId: string, buildingId: string, floorId: string) =>
-      `${floors(propertyId, buildingId)}/${floorId}/reactivate`,
+    status: (propertyId: string, buildingId: string, floorId: string) =>
+      `${floors(propertyId, buildingId)}/${floorId}/status`,
   },
   rooms: {
     collection: (propertyId: string) => `${properties}/${propertyId}/rooms`,
     detail: (propertyId: string, roomId: string) =>
       `${properties}/${propertyId}/rooms/${roomId}`,
-    deactivate: (propertyId: string, roomId: string) =>
-      `${properties}/${propertyId}/rooms/${roomId}/deactivate`,
-    reactivate: (propertyId: string, roomId: string) =>
-      `${properties}/${propertyId}/rooms/${roomId}/reactivate`,
+    status: (propertyId: string, roomId: string) =>
+      `${properties}/${propertyId}/rooms/${roomId}/status`,
   },
   tenants: {
     collection: (propertyId: string) => `${properties}/${propertyId}/tenants`,
@@ -84,10 +67,8 @@ export const apiRoutes = {
       `${properties}/${propertyId}/tenants/${tenantId}/link`,
     endLink: (propertyId: string, tenantId: string) =>
       `${properties}/${propertyId}/tenants/${tenantId}/end-link`,
-    deactivate: (propertyId: string, tenantId: string) =>
-      `${properties}/${propertyId}/tenants/${tenantId}/deactivate`,
-    reactivate: (propertyId: string, tenantId: string) =>
-      `${properties}/${propertyId}/tenants/${tenantId}/reactivate`,
+    status: (propertyId: string, tenantId: string) =>
+      `${properties}/${propertyId}/tenants/${tenantId}/status`,
     contractRoles: (propertyId: string, tenantId: string) =>
       `${properties}/${propertyId}/tenants/${tenantId}/contract-roles`,
     occupancies: (propertyId: string, tenantId: string) =>
@@ -132,11 +113,7 @@ export const apiRoutes = {
     search: (propertyId: string) =>
       `${properties}/${propertyId}/deposits/search`,
   },
-  roles: {
-    collection: roles,
-    detail: (roleId: string) => `${roles}/${roleId}`,
-  },
-  capabilities: `${apiV1}/access/capabilities`,
+  roles: `${apiV1}/roles`,
 } as const;
 
 // Logout may refresh once: an expired access token must still end the server session.

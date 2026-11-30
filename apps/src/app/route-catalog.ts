@@ -5,11 +5,11 @@ import {
   LayoutDashboard,
   ScrollText,
   ReceiptText,
-  ShieldCheck,
   UsersRound,
   type LucideIcon,
 } from 'lucide-react';
 
+import { appHref, appPagePaths } from '@/config/paths';
 import type { CapabilityKey } from '@/lib/capabilities';
 import { translate } from '@/lib/i18n/instance';
 import type { Translate, MessageKey } from '@/lib/i18n/resources';
@@ -29,7 +29,6 @@ export type AppRouteMetadata = {
     | 'meter-service'
     | 'invoice-payment-debt'
     | 'users'
-    | 'access'
     | 'audit';
   path: string;
   href: string;
@@ -50,8 +49,8 @@ export type AppRouteDefinition = Omit<AppRouteMetadata, 'label'> & {
 export const appRouteCatalog: readonly AppRouteDefinition[] = [
   {
     id: 'dashboard',
-    path: '',
-    href: '/app',
+    path: appPagePaths.dashboard,
+    href: appHref('dashboard'),
     labelKey: 'app:overviewAndReports',
     navigationSection: 'reports',
     icon: LayoutDashboard,
@@ -63,8 +62,8 @@ export const appRouteCatalog: readonly AppRouteDefinition[] = [
   },
   {
     id: 'property-room',
-    path: 'properties',
-    href: '/app/properties',
+    path: appPagePaths.properties,
+    href: appHref('properties'),
     labelKey: 'common:propertiesAndRooms',
     navigationSection: 'operations',
     icon: Building2,
@@ -76,8 +75,8 @@ export const appRouteCatalog: readonly AppRouteDefinition[] = [
   },
   {
     id: 'tenant-occupancy',
-    path: 'tenants',
-    href: '/app/tenants',
+    path: appPagePaths.tenants,
+    href: appHref('tenants'),
     labelKey: 'app:tenantsAndOccupancy',
     navigationSection: 'operations',
     icon: UsersRound,
@@ -89,8 +88,8 @@ export const appRouteCatalog: readonly AppRouteDefinition[] = [
   },
   {
     id: 'contract-deposit',
-    path: 'contracts',
-    href: '/app/contracts',
+    path: appPagePaths.contracts,
+    href: appHref('contracts'),
     labelKey: 'app:contractsAndDeposits',
     navigationSection: 'operations',
     icon: FileText,
@@ -102,8 +101,8 @@ export const appRouteCatalog: readonly AppRouteDefinition[] = [
   },
   {
     id: 'meter-service',
-    path: 'meters',
-    href: '/app/meters',
+    path: appPagePaths.meters,
+    href: appHref('meters'),
     labelKey: 'common:utilitiesAndServices',
     navigationSection: 'operations',
     icon: Gauge,
@@ -115,8 +114,8 @@ export const appRouteCatalog: readonly AppRouteDefinition[] = [
   },
   {
     id: 'invoice-payment-debt',
-    path: 'invoices',
-    href: '/app/invoices',
+    path: appPagePaths.invoices,
+    href: appHref('invoices'),
     labelKey: 'app:invoicesPaymentsAndDebt',
     navigationSection: 'operations',
     icon: ReceiptText,
@@ -128,8 +127,8 @@ export const appRouteCatalog: readonly AppRouteDefinition[] = [
   },
   {
     id: 'users',
-    path: 'users',
-    href: '/app/users',
+    path: appPagePaths.users,
+    href: appHref('users'),
     labelKey: 'common:users',
     navigationSection: 'administration',
     icon: UsersRound,
@@ -140,22 +139,9 @@ export const appRouteCatalog: readonly AppRouteDefinition[] = [
     authorization: 'global',
   },
   {
-    id: 'access',
-    path: 'access',
-    href: '/app/access',
-    labelKey: 'common:access',
-    navigationSection: 'administration',
-    icon: ShieldCheck,
-    breadcrumb: 'include',
-    requiredCapabilities: ['access.users.manage', 'access.roles.manage'],
-    propertyScope: 'optional',
-    availability: 'available',
-    authorization: 'contextual',
-  },
-  {
     id: 'audit',
-    path: 'audit',
-    href: '/app/audit',
+    path: appPagePaths.audit,
+    href: appHref('audit'),
     labelKey: 'common:auditLog',
     navigationSection: 'administration',
     icon: ScrollText,
@@ -224,7 +210,7 @@ export const canViewAppRoute = (
 };
 
 export const isUsersRoute = (pathname: string) =>
-  /^\/app\/users(?:\/|$)/.test(pathname);
+  pathname === appHref('users') || pathname.startsWith(`${appHref('users')}/`);
 
 export const getAppRouteHref = (
   route: AppRouteMetadata,

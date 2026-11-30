@@ -33,6 +33,14 @@ const owner = (page: Page) =>
 const accessSave = (page: Page) =>
   page.getByRole('button', { name: 'Lưu thay đổi', exact: true });
 
+const roleField = (page: Page) =>
+  page.getByRole('combobox', { name: 'Vai trò tại khu trọ 1', exact: true });
+
+const changeRole = async (page: Page, name = 'Thu ngân/Kế toán') => {
+  await roleField(page).click();
+  await page.getByRole('option', { name, exact: true }).click();
+};
+
 const discard = (page: Page) =>
   page.getByRole('button', { name: 'Bỏ thay đổi', exact: true }).click();
 
@@ -68,50 +76,24 @@ const clearFaults = (page: Page) =>
     worker.resetHandlers();
   });
 
-test('permission disclosures separate sources, preserve drafts and reveal server errors', async ({
+test('role capabilities are read-only, drafts survive tabs and a rejected role shows on its row', async ({
   page,
 }) => {
   await signIn(page, `${url}&tab=access`);
   const first = page.getByRole('group', { name: /^Khu trọ 1/ });
-  const disclosure = first.locator('details').filter({
-    has: page.locator('summary').filter({ hasText: /Quyền bổ sung/ }),
-  });
-  const trigger = first.locator('summary').filter({ hasText: /Quyền bổ sung/ });
   await expect(first).toHaveAccessibleName('Khu trọ 1');
+  const disclosure = first.locator('details');
+  await expect(disclosure).toHaveCount(1);
   await expect(disclosure).not.toHaveAttribute('open');
-  await expect(first).toContainText('Từ vai trò: 6 · Bổ sung: 0 · Hiệu lực: 6');
-  const roleDisclosure = first.locator('details').filter({
-    has: page.locator('summary').filter({ hasText: /Quyền từ vai trò/ }),
-  });
-  await expect(roleDisclosure).not.toHaveAttribute('open');
-  await expect(first.locator('details')).toHaveCount(2);
-  const roleTrigger = roleDisclosure.locator('summary');
-  await roleTrigger.focus();
+  await disclosure.locator('summary').focus();
   await page.keyboard.press('Enter');
-  await expect(roleDisclosure).toHaveAttribute('open');
-  await expect(disclosure).not.toHaveAttribute('open');
-  await page.keyboard.press('Space');
-  await expect(roleDisclosure).not.toHaveAttribute('open');
+  await expect(disclosure).toHaveAttribute('open');
+  await expect(first.getByRole('checkbox')).toHaveCount(0);
   await expect(accessSave(page)).toBeDisabled();
-  await trigger.focus();
-  await page.keyboard.press('Enter');
-  const grant = first.getByRole('checkbox', { name: /tenant\.manage/ });
-  await grant.check();
-  await trigger.click();
-  await expect(disclosure).not.toHaveAttribute('open');
-  await expect(first).toContainText('Bổ sung: 1 · Hiệu lực: 7');
-  await expect(roleDisclosure).not.toHaveAttribute('open');
-  const changes = page.getByRole('region', {
-    name: 'Ảnh hưởng thay đổi phân quyền',
-  });
-  await expect(changes).toHaveCount(0);
-  await expect(first.getByText('Xem mã quyền', { exact: true })).toHaveCount(0);
+  await changeRole(page);
   await tab(page, 'Tài khoản');
   await tab(page, 'Phân quyền');
-  await expect(disclosure).not.toHaveAttribute('open');
-  await trigger.click();
-  await expect(grant).toBeChecked();
-  await trigger.click();
+  await expect(roleField(page)).toHaveText('Thu ngân/Kế toán');
   await page.evaluate(async () => {
     const browserModule = '/src/testing/mocks/browser.ts';
     const mswModule = '/node_modules/.vite/deps/msw.js';
@@ -122,13 +104,7 @@ test('permission disclosures separate sources, preserve drafts and reveal server
         '*/api/v1/users/00000000-0000-4000-8000-000000000002/access',
         () =>
           HttpResponse.json(
-            {
-              errors: {
-                'Assignments[0].ExtraCapabilities': [
-                  'Synthetic grant rejected',
-                ],
-              },
-            },
+            { errors: { 'Assignments[0].Role': ['Synthetic role rejected'] } },
             { status: 400 },
           ),
       ),
@@ -136,11 +112,10 @@ test('permission disclosures separate sources, preserve drafts and reveal server
   });
   await accessSave(page).click();
   await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
-  await expect(disclosure).toHaveAttribute('open');
   await expect(
-    first.getByText('Synthetic grant rejected', { exact: true }),
+    first.getByText('Synthetic role rejected', { exact: true }),
   ).toBeVisible();
-  await expect(grant).toBeChecked();
+  await expect(roleField(page)).toHaveText('Thu ngân/Kế toán');
 });
 
 test('both drafts survive tab navigation; profile commit blocks dirty Access without inline recovery', async ({
@@ -235,11 +210,8 @@ test('pristine siblings adopt revisions and Access no-op/revert sends zero write
   });
   await signIn(page, `${url}&tab=access`);
   await expect(accessSave(page)).toBeDisabled();
-  const assignment = page.getByRole('group', { name: /^Khu trọ 1/ });
-  await assignment.getByText(/^Quyền bổ sung \(\d+\)$/).click();
-  const grant = assignment.getByRole('checkbox', { name: /tenant\.manage/ });
-  await grant.check();
-  await grant.uncheck();
+  await changeRole(page);
+  await changeRole(page, 'Quản lý');
   await expect(accessSave(page)).toBeDisabled();
   await page
     .getByRole('form', { name: 'Chỉnh sửa phân quyền' })
@@ -396,30 +368,32 @@ test('uncertain onboarding never retries automatically and requires credentials 
   expect(creates).toBe(1);
 });
 
-test('global Access return and legacy entry preserve their scopes; delegates cannot open global accounts', async ({
+test('the Property filter lists members and the detail returns to it; a Manager cannot open accounts', async ({
   page,
 }) => {
-  await signIn(
-    page,
-    `${url}&tab=access&${new URLSearchParams({ returnTo: '/app/access?scope=all&tab=users&q=Quản&page=1' })}`,
-  );
-  await expect(accessSave(page)).toBeDisabled();
+  const property = '10000000-0000-4000-8000-000000000002';
+  await signIn(page, `/app/users?scope=all&property=${property}`);
+  const table = page.getByRole('table', { name: 'Danh sách tài khoản' });
+  await expect(table.getByRole('row')).toHaveCount(2);
+  await table
+    .getByRole('link', { name: /Quản lý khu trọ/ })
+    .first()
+    .click();
+  await expect(
+    page.getByRole('form', {
+      name: 'Chỉnh sửa phân quyền',
+      includeHidden: true,
+    }),
+  ).toHaveCount(1);
   await page
     .getByRole('link', { name: 'Quay lại danh sách', exact: true })
     .click();
-  await expect(page).toHaveURL(
-    /\/app\/access\?scope=all&tab=users&q=Qu%E1%BA%A3n&page=1$/,
-  );
-  await page
-    .getByRole('link', { name: /Quản lý khu trọ/ })
-    .last()
-    .click();
-  await expect(
-    page.getByRole('form', { name: 'Chỉnh sửa phân quyền' }),
-  ).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`[?&]property=${property}`));
+  await page.getByRole('button', { name: 'Xóa bộ lọc', exact: true }).click();
+  await expect(page).not.toHaveURL(/property=/);
   await page.getByRole('button', { name: /Tài khoản:/ }).click();
   await page.getByRole('menuitem', { name: 'Đăng xuất', exact: true }).click();
-  await signIn(page, url, 'delegate');
+  await signIn(page, url, 'manager');
   await expect(
     page.getByRole('button', { name: 'Chỉnh sửa hồ sơ', exact: true }),
   ).toHaveCount(0);
@@ -486,38 +460,22 @@ test('pending Access preflight blocks sibling profile writes while tabs preserve
   await signIn(page);
   await profile(page);
   await tab(page, 'Phân quyền');
-  await page
-    .getByRole('group', { name: /^Khu trọ 1/ })
-    .getByText(/^Quyền bổ sung \(\d+\)$/)
-    .click();
-  await page
-    .getByRole('group', { name: /^Khu trọ 1/ })
-    .getByRole('checkbox', { name: /tenant\.manage/ })
-    .check();
+  await changeRole(page);
   await page.evaluate(async () => {
     const browserModule = '/src/testing/mocks/browser.ts';
     const mswModule = '/node_modules/.vite/deps/msw.js';
-    const fixturesModule = '/src/testing/mocks/access-fixtures.ts';
     const { worker } = await import(/* @vite-ignore */ browserModule);
-    const { http, HttpResponse } = await import(/* @vite-ignore */ mswModule);
-    const { mockRoles } = await import(/* @vite-ignore */ fixturesModule);
+    const { http, passthrough } = await import(/* @vite-ignore */ mswModule);
     const gate = new Promise<void>((resolve) => {
       Object.assign(window, { releaseWorkspacePreflight: resolve });
     });
     worker.use(
-      http.get(
-        '*/api/v1/properties/10000000-0000-4000-8000-000000000001/roles',
+      http.put(
+        '*/api/v1/users/00000000-0000-4000-8000-000000000002/access',
         async () => {
           await gate;
 
-          return HttpResponse.json(
-            mockRoles.filter(
-              (role: { isProtected: boolean; propertyId: string | null }) =>
-                !role.isProtected &&
-                (role.propertyId === null ||
-                  role.propertyId === '10000000-0000-4000-8000-000000000001'),
-            ),
-          );
+          return passthrough();
         },
         { once: true },
       ),
@@ -581,14 +539,7 @@ test('security dialog retained through tab history blocks an obsolete account re
   await page.getByRole('checkbox', { name: /Tôi xác nhận/ }).check();
   await page.goBack();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page
-    .getByRole('group', { name: /^Khu trọ 1/ })
-    .getByText(/^Quyền bổ sung \(\d+\)$/)
-    .click();
-  await page
-    .getByRole('group', { name: /^Khu trọ 1/ })
-    .getByRole('checkbox', { name: /tenant\.manage/ })
-    .check();
+  await changeRole(page);
   await accessSave(page).click();
   await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
   await expect(
@@ -646,30 +597,12 @@ for (const width of [1440, 375]) {
     await signIn(page, `${url}&tab=access`);
     const first = page.getByRole('group', { name: 'Khu trọ 1', exact: true });
     await expect(first).toHaveAccessibleName('Khu trọ 1');
-    await first.getByText(/^Quyền bổ sung \(\d+\)$/).click();
-    await first.getByText(/^Quyền từ vai trò \(\d+\)$/).click();
-    const inherited = first.getByRole('region', { name: 'Quyền từ vai trò' });
-    await expect(inherited.getByRole('listitem')).toHaveCount(6);
-    await expect(inherited.getByRole('checkbox')).toHaveCount(0);
-    const extras = first.getByRole('group', {
-      name: 'Quyền bổ sung',
-      exact: true,
+    await first.getByText(/^Xem quyền từ vai trò \(\d+\)$/).click();
+    const inherited = first.getByRole('region', {
+      name: 'Xem quyền từ vai trò',
     });
-    await expect(
-      extras.getByRole('checkbox', { name: /property\.read/ }),
-    ).toHaveCount(0);
-    await expect(
-      extras.getByRole('checkbox', { name: /tenant\.manage/ }),
-    ).toBeEnabled();
-    await expect(first.locator('details')).toHaveCount(2);
-    await expect(extras.locator('legend').first()).toHaveCSS(
-      'font-size',
-      '14px',
-    );
-    await expect(extras.locator('label').first()).toHaveCSS(
-      'font-size',
-      '14px',
-    );
+    await expect(inherited.getByRole('listitem')).toHaveCount(16);
+    await expect(first.getByRole('checkbox')).toHaveCount(0);
     await page.screenshot({
       path: info.outputPath(`permission-sections-${width}.png`),
       fullPage: true,

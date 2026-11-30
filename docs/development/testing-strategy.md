@@ -9,7 +9,7 @@ Commands, CI jobs and evidence recording are in [testing](testing.md).
 | --- | --- | --- | --- |
 | Pure unit (Vitest) | `*.test.ts` beside the code | Parsers, Zod contracts, key factories and refresh policies, filter/URL models, presentation mappers, guards such as `room-write` | Rendering, routing, network |
 | Component (Vitest + Testing Library) | `*.test.tsx` beside the component | Behavior of one shared control or feature component: states, keyboard, focus, accessible names | Real layout, real API |
-| Workflow integration (Vitest + MSW) | `src/app/__tests__/` | A user flow through real providers, router, query cache and the MSW API: drafts, conflicts, authority races, refresh after commit | Real browser layout; backend behavior |
+| Workflow integration (Vitest + MSW) | Single-page cases beside the page as `src/app/routes/app/<module>/<page>.test.tsx`; cross-page flows and Property pages in `src/app/__tests__/`, with each module's shared setup in `<module>-harness.tsx` | A user flow through real providers, router, query cache and the MSW API: drafts, conflicts, authority races, refresh after commit | Real browser layout; backend behavior |
 | MSW handler checks | `src/testing/mocks/*.test.ts` | The mocks still follow the released contract rules other tests rely on (scope, filtering, pagination, redaction) | That the backend does the same |
 | Mock browser (Playwright) | `e2e/*.spec.ts` | Real-browser layout, reflow, viewport widths, focus and dialogs against MSW. `@smoke` marks one critical path per area for PR CI | Backend integration |
 | Storybook browser | `e2e/storybook/` | Shared components in isolation in a real browser | App wiring |

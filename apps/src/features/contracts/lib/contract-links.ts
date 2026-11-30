@@ -1,32 +1,23 @@
+import { appHref } from '@/config/paths';
 import type { CapabilityKey } from '@/lib/capabilities';
 
 /** Contract pages live under the selected Property; the Property travels in the query string. */
-const scoped = (
-  path: string,
-  propertyId: string,
-  extra: Record<string, string> = {},
-) => `${path}?${new URLSearchParams({ propertyId, ...extra })}`;
-
 export const contractsHref = (
   propertyId: string,
   filters: Record<string, string> = {},
-) => scoped('/app/contracts', propertyId, filters);
+) => appHref('contracts', {}, { propertyId, ...filters });
 
 export const contractCreateHref = (propertyId: string) =>
-  scoped('/app/contracts/new', propertyId);
+  appHref('contractCreate', {}, { propertyId });
 
 export const contractDetailHref = (
   propertyId: string,
   contractId: string,
   tab?: string,
-) => scoped(`/app/contracts/${contractId}`, propertyId, tab ? { tab } : {});
+) => appHref('contract', { contractId }, { propertyId, tab });
 
 export const depositsHref = (propertyId: string, contractId?: string) =>
-  scoped(
-    '/app/contracts',
-    propertyId,
-    contractId ? { view: 'deposits', contractId } : { view: 'deposits' },
-  );
+  appHref('contracts', {}, { propertyId, view: 'deposits', contractId });
 
 export type ContractsView = 'contracts' | 'deposits';
 
@@ -44,4 +35,4 @@ export const contractsView = (
         : 'contracts';
 
 export const contractsTabHref = (propertyId: string) =>
-  scoped('/app/contracts', propertyId, { view: 'contracts' });
+  appHref('contracts', {}, { propertyId, view: 'contracts' });

@@ -1,50 +1,45 @@
 import { QueryClient, useQueryClient } from '@tanstack/react-query';
-import { useMemo, type ComponentType } from 'react';
-import {
-  createBrowserRouter,
-  type RouteObject,
-  type LoaderFunction,
-  type ActionFunction,
-} from 'react-router';
+import { useMemo } from 'react';
+import { createBrowserRouter, type RouteObject } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 
-import { appPageCatalog, dedicatedPageContracts } from '@/app/page-catalog';
+import {
+  appPageCatalog,
+  dedicatedPageContracts,
+  type LazyRouteModule,
+  type RouteModuleLoader,
+} from '@/app/page-catalog';
 import { appRouteCatalog, type AppRouteMetadata } from '@/app/route-catalog';
 import { RouteErrorFallback } from '@/components/errors/main';
 import { paths } from '@/config/paths';
 import { ProtectedRoute } from '@/lib/auth';
+import { loadNamespaces } from '@/lib/i18n/instance';
+import type { ModuleNamespace } from '@/lib/i18n/resources';
 
-type LazyRouteModule = {
-  default: ComponentType;
-  clientLoader?: (queryClient: QueryClient) => LoaderFunction;
-  clientAction?: (queryClient: QueryClient) => ActionFunction;
-} & Pick<
-  RouteObject,
-  'ErrorBoundary' | 'errorElement' | 'handle' | 'shouldRevalidate'
->;
-type RouteModuleLoader = () => Promise<LazyRouteModule>;
-
-const loadModuleEntry: RouteModuleLoader = () =>
-  import('./routes/app/module-entry');
-
-type AppRouteModule = {
-  page: RouteModuleLoader;
-  layout?: RouteModuleLoader;
+// Module layouts wrap every page of their module inside the catalog guard.
+const moduleLayouts: Partial<
+  Record<AppRouteMetadata['id'], RouteModuleLoader>
+> = {
+  'tenant-occupancy': () => import('./routes/app/tenants/layout'),
+  'contract-deposit': () => import('./routes/app/contracts/layout'),
+  audit: () => import('./routes/app/audit/layout'),
 };
 
-const appRouteModules: Record<AppRouteMetadata['id'], AppRouteModule> = {
-  dashboard: { page: loadModuleEntry },
-  'property-room': { page: () => import('./routes/app/properties') },
-  'tenant-occupancy': { page: () => import('./routes/app/tenants') },
-  'contract-deposit': { page: () => import('./routes/app/contracts') },
-  'meter-service': { page: loadModuleEntry },
-  'invoice-payment-debt': { page: loadModuleEntry },
-  users: { page: () => import('./routes/app/users') },
-  access: { page: () => import('./routes/app/access') },
-  audit: {
-    page: () => import('./routes/app/audit'),
-    layout: () => import('./routes/app/audit-layout'),
-  },
+// Locale namespaces each module's pages render. Property, Tenant and Contract pages embed
+// each other's sections, so they share one set.
+const propertyTenantContract: ModuleNamespace[] = [
+  'properties',
+  'tenants',
+  'contracts',
+];
+const moduleNamespaces: Partial<
+  Record<AppRouteMetadata['id'], ModuleNamespace[]>
+> = {
+  'property-room': propertyTenantContract,
+  'tenant-occupancy': propertyTenantContract,
+  'contract-deposit': propertyTenantContract,
+  users: ['users', 'access'],
+  audit: ['audit', 'access'],
 };
 
 // Placeholders show their own unavailable state, and Property collections authorize
@@ -93,13 +88,17 @@ export const createAppRoutes = (queryClient: QueryClient): RouteObject[] => [
     children: appRouteCatalog
       .flatMap((entry): RouteObject[] => {
         const { id } = entry;
-        const { page: loadPage, layout: loadLayout } = appRouteModules[id];
+        const loadLayout = moduleLayouts[id];
         const pages: RouteObject[] = appPageCatalog
           .filter(({ routeId }) => routeId === id)
-          .map(({ path, routeId, page }) => ({
+          .map(({ path, routeId, page, load }) => ({
             path,
             handle: { routeId, page },
-            lazy: () => loadPage().then(convert(queryClient)),
+            lazy: () =>
+              Promise.all([
+                load(),
+                loadNamespaces(moduleNamespaces[routeId] ?? []),
+              ]).then(([module]) => convert(queryClient)(module)),
           }));
 
         const routes = loadLayout

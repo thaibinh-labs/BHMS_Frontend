@@ -39,8 +39,7 @@ beforeEach(() => {
   vi.mocked(getProperty).mockReset().mockResolvedValue(status('active'));
   vi.spyOn(buildingsApi, 'detail').mockResolvedValue(status('active'));
   vi.spyOn(floorsApi, 'detail').mockResolvedValue(status('active'));
-  vi.spyOn(roomsApi, 'reactivate').mockResolvedValue(room);
-  vi.spyOn(roomsApi, 'deactivate').mockResolvedValue(room);
+  vi.spyOn(roomsApi, 'setStatus').mockResolvedValue(room);
 });
 
 test.each([
@@ -64,7 +63,7 @@ test.each([
       kind: 'lifecycle-conflict',
       title: 'properties:thePropertyAndLocationMustBeActive',
     });
-    expect(roomsApi.reactivate).not.toHaveBeenCalled();
+    expect(roomsApi.setStatus).not.toHaveBeenCalled();
   },
 );
 
@@ -72,7 +71,7 @@ test('deactivation skips ancestor activity checks', async () => {
   vi.mocked(getProperty).mockResolvedValue(status('inactive'));
   await lifecycle({ ...room, status: 'available' });
   expect(buildingsApi.detail).not.toHaveBeenCalled();
-  expect(roomsApi.deactivate).toHaveBeenCalledWith(propertyId, room.id, {
+  expect(roomsApi.setStatus).toHaveBeenCalledWith(propertyId, room.id, false, {
     reason: 'Reason',
     version: 3,
   });
@@ -88,5 +87,5 @@ test('a scope change during ancestor reads prevents the write', async () => {
   await expect(lifecycle(room, () => current)).rejects.toMatchObject({
     kind: 'forbidden',
   });
-  expect(roomsApi.reactivate).not.toHaveBeenCalled();
+  expect(roomsApi.setStatus).not.toHaveBeenCalled();
 });

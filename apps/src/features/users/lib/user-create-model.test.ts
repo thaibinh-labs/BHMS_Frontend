@@ -1,10 +1,6 @@
 import { messageText, type MessageMap } from '@/lib/i18n/controlled-errors';
 import { translate } from '@/lib/i18n/instance';
-import {
-  fixtureIds,
-  mockRoles,
-  resetAccessFixtures,
-} from '@/testing/mocks/access-fixtures';
+import { fixtureIds } from '@/testing/mocks/access-fixtures';
 
 import {
   accessErrors as accessErrorsDescriptors,
@@ -12,7 +8,6 @@ import {
   assignmentField,
   createErrorFields,
   reasonErrors as reasonErrorsDescriptors,
-  resolveAssignment,
   type DraftAssignment,
 } from './user-create-model';
 
@@ -33,16 +28,10 @@ const reasonErrors = (...args: Parameters<typeof reasonErrorsDescriptors>) =>
 const accessErrors = (...args: Parameters<typeof accessErrorsDescriptors>) =>
   renderErrors(accessErrorsDescriptors(...args));
 
-beforeEach(resetAccessFixtures);
-
 const row = (): DraftAssignment => ({
   draftId: 'draft-a',
   propertyId: fixtureIds.propertyA,
-  roleId: fixtureIds.localRole,
-  role: structuredClone(
-    mockRoles.find((item) => item.id === fixtureIds.localRole)!,
-  ),
-  extraCapabilities: [],
+  role: 'Manager',
 });
 
 test('account validation distinguishes required, format, length, control characters, and matching without trimming secrets', () => {
@@ -87,66 +76,27 @@ test('reason keeps the released single-line contract', () => {
   expect(reasonErrors('  Phân công vận hành  ')).toEqual({});
 });
 
-test('effective access deduplicates grants while retaining explicit overlap separately', () => {
-  const draft = {
-    ...row(),
-    extraCapabilities: ['property.read', 'invoice.read'],
-  };
-  const state = resolveAssignment(draft, mockRoles, false, false);
-  expect(messageText(state.problem, translate)).toBeUndefined();
-  expect(state.additional).toEqual(['invoice.read', 'property.read']);
-  expect(state.effective).toEqual([
-    'invoice.read',
-    'property.read',
-    'tenant.read',
-  ]);
-  expect(draft.extraCapabilities).toEqual(['property.read', 'invoice.read']);
-});
-
-test('role drift and missing property-read prevent readiness before final submission', () => {
-  const draft = row();
-  const changed = mockRoles.map((role) =>
-    role.id === draft.roleId
-      ? {
-          ...role,
-          version: crypto.randomUUID(),
-          capabilities: [...role.capabilities, 'invoice.read'],
-        }
-      : role,
-  );
-  expect(resolveAssignment(draft, changed, false, false)).toMatchObject({
-    changed: true,
-    problem: {
-      key: 'users:theRoleHasChangedReviewAndConfirmTheNewPermissions',
-    },
-  });
-  const noRead = { ...draft.role!, capabilities: ['invoice.read'] };
-  expect(
-    resolveAssignment({ ...draft, role: noRead }, [noRead], false, false)
-      .problem?.key,
-  ).toBe('users:propertyReadAccessIsRequiredChooseAnotherRoleOrAdd');
-});
-
-test('access validation rejects duplicates and pending/error reads, while Owner excludes inactive drafts', () => {
+test('access validation requires a Property and a role once per row, while Owner needs none', () => {
   const first = row();
   const duplicate = { ...first, draftId: 'draft-b' };
-  const states = [first, duplicate].map((draft) =>
-    resolveAssignment(draft, mockRoles, false, false),
-  );
   expect(
-    accessErrors(false, states)[assignmentField('draft-b', 'propertyId')],
+    accessErrors(false, [first, duplicate])[
+      assignmentField('draft-b', 'propertyId')
+    ],
   ).toContain('dòng khác');
   expect(
-    accessErrors(false, [resolveAssignment(first, mockRoles, true, false)])[
-      assignmentField('draft-a', 'availability')
-    ],
-  ).toContain('Đang kiểm tra');
-  expect(
-    accessErrors(false, [resolveAssignment(first, undefined, false, true)])[
-      assignmentField('draft-a', 'availability')
-    ],
-  ).toContain('Không tải được');
-  expect(accessErrors(true, states)).toEqual({});
+    Object.keys(
+      accessErrors(false, [
+        { ...first, propertyId: '' },
+        { ...duplicate, propertyId: fixtureIds.propertyB, role: '' },
+      ]),
+    ),
+  ).toEqual([
+    assignmentField('draft-a', 'propertyId'),
+    assignmentField('draft-b', 'role'),
+  ]);
+  expect(accessErrors(false, [])).toHaveProperty(['access.assignments']);
+  expect(accessErrors(true, [first, duplicate])).toEqual({});
 });
 
 test('create-specific error mapping supports server profile fields and stable assignment targets', () => {
@@ -154,12 +104,12 @@ test('create-specific error mapping supports server profile fields and stable as
     createErrorFields({
       DisplayName: ['Name rejected'],
       'Credentials.InitialPassword': ['Policy rejected'],
-      'assignments.draft-a.roleId': ['Role changed'],
+      'assignments.draft-a.role': ['Role changed'],
     }),
   ).toEqual({
     'profile.displayName': 'Name rejected',
     'credentials.initialPassword': 'Policy rejected',
-    'assignments.draft-a.roleId': 'Role changed',
+    'assignments.draft-a.role': 'Role changed',
   });
 });
 
@@ -168,14 +118,14 @@ test('indexed API assignment errors target stable draft IDs and unknown paths ta
   expect(
     createErrorFields(
       {
-        'Access.Assignments[1].RoleId': ['Role rejected'],
+        'Access.Assignments[1].Role': ['Role rejected'],
         'Assignments[0].PropertyId': ['Property rejected'],
-        'Access.Assignments[5].RoleId': ['Assignment rejected'],
+        'Access.Assignments[5].Role': ['Assignment rejected'],
       },
       assignments,
     ),
   ).toEqual({
-    'assignments.draft-a.roleId': 'Role rejected',
+    'assignments.draft-a.role': 'Role rejected',
     'assignments.draft-b.propertyId': 'Property rejected',
     'access.assignments': 'Assignment rejected',
   });

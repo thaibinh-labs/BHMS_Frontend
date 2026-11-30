@@ -1,6 +1,5 @@
 import { http, HttpResponse } from 'msw';
 
-import { accessApi } from '@/features/access/api/access';
 import { translate } from '@/lib/i18n/instance';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import { createHttpSessionPort } from '@/lib/session/http-session-port';
@@ -9,7 +8,6 @@ import {
   fixtureIds,
   mockAccess,
   mockAccounts,
-  mockRoles,
   resetAccessFixtures,
 } from '@/testing/mocks/access-fixtures';
 import { resetMockSession } from '@/testing/mocks/handlers';
@@ -33,8 +31,7 @@ const input = (): CreateUserAccount => ({
     assignments: [
       {
         propertyId: fixtureIds.propertyA,
-        roleId: fixtureIds.localRole,
-        extraCapabilities: [],
+        role: 'Manager',
       },
     ],
   },
@@ -157,9 +154,8 @@ test('rejects invalid onboarding before creating any profile or access state', a
   const before = structuredClone({ mockAccounts, mockAccess });
   const bad = input();
   bad.access.assignments.push({
-    propertyId: fixtureIds.propertyB,
-    roleId: fixtureIds.localRole,
-    extraCapabilities: [],
+    propertyId: fixtureIds.propertyA,
+    role: 'CashierAccountant',
   });
   await expect(usersApi.create(bad)).rejects.toMatchObject({
     kind: 'validation',
@@ -193,7 +189,7 @@ test('profile updates advance the revision without invalidating the current sess
 test('status and reset commands preserve inactive targets and require readable reactivation', async () => {
   await signIn();
   const before = await usersApi.detail(manager);
-  const inactive = await usersApi.deactivate(manager, {
+  const inactive = await usersApi.setStatus(manager, false, {
     accessVersion: before.accessVersion,
     reason: 'Pause',
   });
@@ -206,7 +202,7 @@ test('status and reset commands preserve inactive targets and require readable r
   expect(reset.isActive).toBe(false);
   mockAccess[manager].assignments = [];
   await expect(
-    usersApi.reactivate(manager, {
+    usersApi.setStatus(manager, true, {
       accessVersion: reset.accessVersion,
       reason: 'Resume',
     }),
@@ -214,7 +210,7 @@ test('status and reset commands preserve inactive targets and require readable r
   mockAccess[manager].assignments = before.assignments;
   expect(
     (
-      await usersApi.reactivate(manager, {
+      await usersApi.setStatus(manager, true, {
         accessVersion: reset.accessVersion,
         reason: 'Resume',
       })
@@ -222,11 +218,14 @@ test('status and reset commands preserve inactive targets and require readable r
   ).toBe(true);
 });
 
-test('self status/reset are forbidden and Property delegates cannot administer accounts', async () => {
+test('self status/reset are forbidden and Property members cannot administer accounts', async () => {
   await signIn();
   const revision = mockAccess[owner].accessVersion;
   await expect(
-    usersApi.deactivate(owner, { accessVersion: revision, reason: 'Pause' }),
+    usersApi.setStatus(owner, false, {
+      accessVersion: revision,
+      reason: 'Pause',
+    }),
   ).rejects.toMatchObject({ status: 403 });
   await expect(
     usersApi.resetPassword(owner, {
@@ -235,7 +234,7 @@ test('self status/reset are forbidden and Property delegates cannot administer a
       newPassword: 'temporary',
     }),
   ).rejects.toMatchObject({ status: 403 });
-  await signIn('delegate');
+  await signIn('manager');
   await expect(usersApi.detail(manager)).rejects.toMatchObject({ status: 403 });
   await expect(usersApi.create(input())).rejects.toMatchObject({ status: 403 });
 });
@@ -273,57 +272,33 @@ test('own password validates the current secret, returns 204, and invalidates th
   ).toBe(' replacement ');
 });
 
-test('role deactivation removes memberships AND grants; reactivation restores the definition only', async () => {
+test('access replacement returns the account document and the list filters by Property', async () => {
   await signIn();
-  const access = await accessApi.user(manager);
-  await accessApi.writeUser(manager, {
-    ...access,
-    assignments: access.assignments.map((assignment) =>
-      assignment.propertyId === fixtureIds.propertyA
-        ? {
-            ...assignment,
-            roleId: fixtureIds.localRole,
-            extraCapabilities: ['audit.read'],
-          }
-        : assignment,
-    ),
+  expect((await usersApi.roles()).map((role) => role.name)).toEqual([
+    'Manager',
+    'CashierAccountant',
+  ]);
+  const before = await usersApi.detail(manager);
+  const after = await usersApi.replaceAccess(manager, {
+    accessVersion: before.accessVersion,
+    isGlobalOwner: false,
+    assignments: [
+      { propertyId: fixtureIds.propertyB, role: 'CashierAccountant' },
+    ],
   });
-  const local = mockRoles.find((role) => role.id === fixtureIds.localRole)!;
-  const disabled = await accessApi.writeRole(fixtureIds.propertyA, local.id, {
-    version: local.version,
-    isActive: false,
-    capabilities: local.capabilities,
+  expect(after).toMatchObject({
+    id: manager,
+    assignments: [
+      { propertyId: fixtureIds.propertyB, role: 'CashierAccountant' },
+    ],
   });
-  expect(
-    mockAccess[manager].assignments.map((assignment) => assignment.propertyId),
-  ).toEqual([fixtureIds.propertyB]);
-  const revision = mockAccess[manager].accessVersion;
-  await accessApi.writeRole(fixtureIds.propertyA, local.id, {
-    version: disabled.version,
-    isActive: true,
-    capabilities: disabled.capabilities,
-  });
-  expect(mockAccess[manager].accessVersion).toBe(revision);
-  expect(
-    mockAccess[manager].assignments.map((assignment) => assignment.propertyId),
-  ).toEqual([fixtureIds.propertyB]);
-});
-
-test('role updates require readability somewhere; individual membership writes require it at that Property', async () => {
-  await signIn();
-  const local = mockRoles.find((role) => role.id === fixtureIds.localRole)!;
-  mockAccess[manager].assignments[0].roleId = local.id;
-  await accessApi.writeRole(fixtureIds.propertyA, local.id, {
-    version: local.version,
-    isActive: true,
-    capabilities: [],
-  });
-  const access = mockAccess[manager];
+  expect(after.accessVersion).not.toBe(before.accessVersion);
+  const members = await usersApi.list({ propertyId: fixtureIds.propertyA });
+  expect(members.items.map((item) => item.id)).not.toContain(manager);
   await expect(
-    accessApi.writeMember(fixtureIds.propertyA, manager, {
-      accessVersion: access.accessVersion,
-      roleId: local.id,
-      extraCapabilities: [],
+    usersApi.replaceAccess(manager, {
+      ...after,
+      accessVersion: before.accessVersion,
     }),
-  ).rejects.toMatchObject({ status: 400 });
+  ).rejects.toMatchObject({ status: 409 });
 });

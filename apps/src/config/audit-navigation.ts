@@ -65,7 +65,6 @@ export const auditReturnTo = (
       /^\/app\/properties\/([^/]+)\/rooms\/([^/]+)$/,
     );
     const user = url.pathname.match(/^\/app\/users\/([^/]+)$/);
-    const role = url.pathname.match(/^\/app\/access\/roles\/([^/]+)$/);
     if (room) {
       if (
         propertyId !== room[1] ||
@@ -81,10 +80,11 @@ export const auditReturnTo = (
           .every((id) => auditIdSchema.safeParse(id).success)
       )
         return undefined;
-    } else if (user) {
-      if (propertyId !== null || !auditIdSchema.safeParse(user[1]).success)
-        return undefined;
-    } else if (!role || !auditIdSchema.safeParse(role[1]).success)
+    } else if (
+      !user ||
+      propertyId !== null ||
+      !auditIdSchema.safeParse(user[1]).success
+    )
       return undefined;
     if (
       [...url.searchParams.keys()].some(

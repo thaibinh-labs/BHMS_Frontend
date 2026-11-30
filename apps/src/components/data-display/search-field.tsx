@@ -28,7 +28,7 @@ export const SearchField = ({
         id={id}
         type="search"
         maxLength={100}
-        className="pl-9"
+        className="min-h-11 pl-9"
         {...props}
       />
     </span>

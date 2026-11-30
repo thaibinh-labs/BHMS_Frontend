@@ -4,20 +4,20 @@ import { PageSection } from '@/components/layouts';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { InputField } from '@/components/ui/form/input-field';
-import { messageText } from '@/lib/i18n/controlled-errors';
+import { PermissionDetails } from '@/features/access/permission-presentation';
 import { useTranslate } from '@/lib/i18n/instance';
 
+import type { Role } from '../api/users';
 import type { useUserCreateDraft } from '../hooks/use-user-create-draft';
-import type { AssignmentState } from '../lib/user-create-model';
 
-import { EffectiveAccess } from './user-create-permissions';
+import { roleLabelKey } from './assignment-fields';
 
 export const UserCreateReview = ({
   draft,
-  assignments,
+  roles,
 }: {
   draft: ReturnType<typeof useUserCreateDraft>;
-  assignments: AssignmentState[];
+  roles: readonly Role[] | undefined;
 }) => {
   const t = useTranslate();
 
@@ -112,28 +112,26 @@ export const UserCreateReview = ({
                 aria-label={t('users:assignedProperties')}
                 className="space-y-4"
               >
-                {assignments.map((state) => (
+                {draft.assignments.map((row) => (
                   <li
-                    key={state.row.draftId}
+                    key={row.draftId}
                     className="min-w-0 space-y-3 rounded-control border p-4"
                   >
                     <h4 className="text-sm font-semibold [overflow-wrap:anywhere]">
-                      {state.row.propertyLabel ?? state.row.propertyId}
+                      {row.propertyLabel ?? row.propertyId}
                     </h4>
                     <p className="text-sm [overflow-wrap:anywhere]">
                       <span className="text-muted-foreground">
                         {t('users:role')}{' '}
                       </span>
-                      {state.row.role?.name ?? state.row.roleId}
+                      {row.role && t(roleLabelKey(row.role))}
                     </p>
-                    {state.problem && (
-                      <p role="status" className="text-sm text-warning">
-                        {messageText(state.problem, t)}
-                      </p>
-                    )}
-                    <EffectiveAccess
-                      inherited={state.inherited}
-                      additional={state.additional}
+                    <PermissionDetails
+                      keys={
+                        roles?.find((role) => role.name === row.role)
+                          ?.capabilities ?? []
+                      }
+                      title={t('users:viewRoleCapabilities')}
                     />
                   </li>
                 ))}

@@ -1,10 +1,7 @@
 import { CanceledError, isCancel } from 'axios';
 import { http, HttpResponse } from 'msw';
 
-import {
-  propertyAccessSchema,
-  roleSchema,
-} from '@/features/access/api/access-contracts';
+import { propertyAccessSchema } from '@/features/access/api/access-contracts';
 import { propertyPageSchema } from '@/features/properties/api/property-contracts';
 import { translate } from '@/lib/i18n/instance';
 import { fixtureActors } from '@/lib/session/fixture-actors';
@@ -20,7 +17,7 @@ import { integerSchema, parseContract } from './api-contracts';
 import { toApiError } from './api-error';
 import { retryTransientRead } from './react-query';
 
-test('normalizes integer wire values and keeps access/role UUID revisions opaque', () => {
+test('normalizes integer wire values and keeps access UUID revisions opaque', () => {
   const page = parseContract(propertyPageSchema, {
     items: [{ ...mockProperties[0], version: '4294967295' }],
     page: '1',
@@ -40,7 +37,6 @@ test('normalizes integer wire values and keeps access/role UUID revisions opaque
   expect(parseContract(propertyAccessSchema, access).accessVersion).toBe(
     access.accessVersion,
   );
-  expect(roleSchema.safeParse({ version: 42 }).success).toBe(false);
 });
 
 test.each(['1.5', '1e3', '', 1.5, Number.MAX_SAFE_INTEGER + 1])(

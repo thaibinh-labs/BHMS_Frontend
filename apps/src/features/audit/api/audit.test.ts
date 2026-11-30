@@ -32,7 +32,12 @@ test('detail accepts neutral references and defaults older responses to an empty
   delete older.references;
   expect(auditDetailSchema.parse(older).references).toEqual([]);
   const references = [
-    { type: 'Role', id: fixtureIds.ownerRole, propertyId, current: null },
+    {
+      type: 'Property',
+      id: propertyId,
+      propertyId,
+      current: null,
+    },
   ];
   expect(auditDetailSchema.parse({ ...detail, references }).references).toEqual(
     references,

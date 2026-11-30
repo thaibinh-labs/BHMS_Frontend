@@ -41,7 +41,7 @@ for (const width of [375, 768, 1440]) {
     ).toBeVisible();
     await expect(
       nav.getByRole('link', { name: 'Phân quyền', exact: true }),
-    ).toBeVisible();
+    ).toHaveCount(0);
     await nav.getByRole('link', { name: 'Nhật ký', exact: true }).click();
     await expect(
       page.getByRole('table', { name: 'Lịch sử thao tác' }),
@@ -97,7 +97,7 @@ test('Users reflows without horizontal scroll at 200% zoom of a 1440px screen', 
   });
 });
 
-test('Property delegate is denied all global Users entry paths', async ({
+test('a Property Manager is denied all global Users entry paths', async ({
   page,
 }) => {
   for (const path of [
@@ -105,7 +105,7 @@ test('Property delegate is denied all global Users entry paths', async ({
     '/app/users/new',
     '/app/users/00000000-0000-4000-8000-000000000002',
   ]) {
-    await signIn(page, path, 'delegate');
+    await signIn(page, path, 'manager');
     await expect(
       page.getByRole('heading', {
         name: 'Không có quyền truy cập',
@@ -117,20 +117,4 @@ test('Property delegate is denied all global Users entry paths', async ({
       nav.getByRole('link', { name: 'Người dùng', exact: true }),
     ).toHaveCount(0);
   }
-});
-
-test('clean Access detail changes scope without discard and drops list return state', async ({
-  page,
-}) => {
-  await signIn(
-    page,
-    '/app/access/roles/20000000-0000-4000-8000-000000000004?propertyId=10000000-0000-4000-8000-000000000001&returnTo=%2Fapp%2Faccess%3FpropertyId%3D10000000-0000-4000-8000-000000000001%26tab%3Droles',
-  );
-  await expect(page.getByLabel('Tên vai trò')).toHaveValue('Tra cứu khu trọ');
-  await page.getByRole('combobox', { name: /Phạm vi khu trọ:/ }).click();
-  await page
-    .getByRole('option', { name: 'Tất cả khu trọ', exact: true })
-    .click();
-  await expect(page).toHaveURL(/\/app\/access\?scope=all$/);
-  await expect(page.getByRole('alertdialog')).toHaveCount(0);
 });

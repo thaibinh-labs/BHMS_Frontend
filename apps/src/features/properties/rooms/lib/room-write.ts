@@ -82,15 +82,10 @@ export const writeRoom = async (
       roomUpdateSchema.parse(input),
     );
 
-  return snapshot!.status === 'available'
-    ? roomsApi.deactivate(
-        propertyId,
-        snapshot!.id,
-        roomLifecycleSchema.parse(input),
-      )
-    : roomsApi.reactivate(
-        propertyId,
-        snapshot!.id,
-        roomLifecycleSchema.parse(input),
-      );
+  return roomsApi.setStatus(
+    propertyId,
+    snapshot!.id,
+    snapshot!.status !== 'available',
+    roomLifecycleSchema.parse(input),
+  );
 };

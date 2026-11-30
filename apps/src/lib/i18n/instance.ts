@@ -1,4 +1,9 @@
-import { createInstance, type i18n } from 'i18next';
+import {
+  createInstance,
+  type BackendModule,
+  type i18n,
+  type Resource,
+} from 'i18next';
 import { useCallback } from 'react';
 import { initReactI18next, useTranslation } from 'react-i18next';
 
@@ -8,11 +13,43 @@ import {
   normalizeLanguage,
   type Language,
 } from './language';
-import { resources, type Translate } from './resources';
+import {
+  coreResources,
+  type ModuleNamespace,
+  type Translate,
+} from './resources';
 
-const initializeI18n = (instance: i18n, language: Language) => {
-  void instance.init({
+const moduleCatalogs = import.meta.glob<Record<string, string>>(
+  ['./locales/*/*.json', '!./locales/*/{common,app,auth,validation}.json'],
+  { import: 'default' },
+);
+
+// Each module catalog is its own chunk, fetched by language and namespace.
+const moduleCatalogBackend: BackendModule = {
+  type: 'backend',
+  init: () => undefined,
+  read: (language, namespace, callback) => {
+    const load = moduleCatalogs[`./locales/${language}/${namespace}.json`];
+
+    if (!load)
+      return callback(new Error(`No catalog ${language}/${namespace}`), false);
+
+    load().then(
+      (catalog) => callback(null, catalog),
+      (error: Error) => callback(error, false),
+    );
+  },
+};
+
+const initializeI18n = (
+  instance: i18n,
+  language: Language,
+  // i18next adds loaded bundles to this object, so each instance gets its own copy.
+  resources: Resource = structuredClone(coreResources),
+) => {
+  void instance.use(moduleCatalogBackend).init({
     resources,
+    partialBundledLanguages: true,
     lng: language,
     fallbackLng: 'vi',
     supportedLngs: ['vi', 'en'],
@@ -27,13 +64,33 @@ const initializeI18n = (instance: i18n, language: Language) => {
   return instance;
 };
 
-export const createAppI18n = (language: Language = 'vi') =>
-  initializeI18n(createInstance(), language);
-
 export const appI18n = initializeI18n(
   createInstance().use(initReactI18next),
   'vi',
 );
+
+/** An independent instance that starts with every catalog the app has loaded. */
+export const createAppI18n = (language: Language = 'vi') =>
+  initializeI18n(
+    createInstance(),
+    language,
+    structuredClone(appI18n.store.data),
+  );
+
+/**
+ * Loads module namespaces for the active language. Rejects when one failed, so the
+ * route shows its error state instead of raw keys.
+ */
+export const loadNamespaces = async (
+  namespaces: readonly ModuleNamespace[],
+  instance: i18n = appI18n,
+) => {
+  await instance.loadNamespaces([...namespaces]);
+  const missing = namespaces.filter((ns) => !instance.hasLoadedNamespace(ns));
+
+  if (missing.length > 0)
+    throw new Error(`Translations failed to load: ${missing.join(', ')}`);
+};
 
 export const getLanguage = (): Language =>
   normalizeLanguage(appI18n.resolvedLanguage) ?? 'vi';

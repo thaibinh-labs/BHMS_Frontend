@@ -13,8 +13,10 @@ Runtime versions and clean setup are in the [setup guide](../development/setup.m
   are fetched after authorization; forms use notifications and field errors without recovery panels.
 - `features/auth` supplies login; `lib/session` owns session contracts, token
   storage, transport adaptation, and actor cache isolation.
-- `features/users` owns global accounts and atomic onboarding. `features/access`
-  owns global/scoped roles, assignments, and permission editors.
+- `features/users` owns global accounts, atomic onboarding and access
+  administration: the Owner flag and (Property, role) assignments with the fixed
+  Manager and CashierAccountant roles. `features/access` owns the current actor's
+  Property authority read and capability labels.
 - `features/properties` owns Property, Building, and Floor workflows and parent
   validation. Room and Audit have no released UI contract here. Audit and other
   unavailable modules retain explicit placeholder states.

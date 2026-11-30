@@ -1,5 +1,5 @@
 import { api, type RequestOptions } from '@/lib/api-client';
-import { isApiError } from '@/lib/api-error';
+import { isApiError, type ApiError } from '@/lib/api-error';
 
 // Keys for creates whose outcome is still unknown, by a digest of route and body.
 const uncertainCreates = new Map<string, string>();
@@ -15,12 +15,11 @@ const digest = async (text: string) => {
   ).join('');
 };
 
-// No response, a server failure, or the first attempt still running: the create may have happened.
-const isUncertain = (error: unknown) =>
-  isApiError(error) &&
-  (error.status === null ||
-    error.status >= 500 ||
-    error.code === 'concurrency_conflict');
+/** No response, a server failure, or the first attempt still running: the create may have happened. */
+export const isUncertainOutcome = (error: ApiError) =>
+  error.status === null ||
+  error.status >= 500 ||
+  error.kind === 'concurrency-conflict';
 
 /**
  * POSTs a create with an Idempotency-Key. Retrying the same body after an unknown
@@ -45,7 +44,8 @@ ${JSON.stringify(body)}`);
 
     return result;
   } catch (error) {
-    if (!isUncertain(error)) uncertainCreates.delete(intent);
+    if (!isApiError(error) || !isUncertainOutcome(error))
+      uncertainCreates.delete(intent);
     throw error;
   }
 };

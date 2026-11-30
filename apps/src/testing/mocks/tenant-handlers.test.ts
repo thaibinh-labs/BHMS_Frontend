@@ -33,6 +33,11 @@ const post = (
 
 beforeEach(() => {
   resetAccessFixtures();
+  // Tests grant Tenant write and sensitive-read authority explicitly.
+  const manager = mockRoles.find((role) => role.name === 'Manager')!;
+  manager.capabilities = manager.capabilities.filter(
+    (key) => key !== 'tenant.manage' && key !== 'tenant.sensitive.read',
+  );
   resetTenantFixtures();
 });
 
@@ -101,6 +106,10 @@ test('create needs tenant.manage and search needs tenant.read', async () => {
     tenantsApi.create(propertyId, { fullName: 'Mới' } as never),
   ).rejects.toMatchObject({ status: 403 });
 
+  const cashier = mockRoles.find((role) => role.name === 'CashierAccountant')!;
+  cashier.capabilities = cashier.capabilities.filter(
+    (key) => key !== 'tenant.read',
+  );
   as('CashierAccountant');
   await expect(tenantsApi.search(propertyId, {})).rejects.toMatchObject({
     status: 403,

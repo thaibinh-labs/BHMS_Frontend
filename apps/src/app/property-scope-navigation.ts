@@ -16,7 +16,6 @@ const scopeSwitchPolicies: Partial<
   Record<AppRouteMetadata['id'], ScopeSwitchPolicy>
 > = {
   audit: { clearSearch: true },
-  access: { clearSearch: false },
   // A Tenant belongs to one Property context, so a switch returns to the list.
   'tenant-occupancy': { clearSearch: true },
 };

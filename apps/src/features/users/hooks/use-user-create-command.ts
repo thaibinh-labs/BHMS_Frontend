@@ -1,17 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import {
   normalizeFeedbackError,
   notifyApiError,
 } from '@/components/ui/notifications';
-import {
-  getOnboardingRoles,
-  onboardingRolesKey,
-} from '@/features/access/onboarding';
-import type { AccessRole } from '@/features/access/onboarding-contracts';
 import type { ApiError } from '@/lib/api-error';
-import { messageText } from '@/lib/i18n/controlled-errors';
 import { useTranslate } from '@/lib/i18n/instance';
 import { useOperationFeedback } from '@/lib/operation-feedback';
 import { actorRefreshPolicy } from '@/lib/query-keys';
@@ -20,6 +14,7 @@ import {
   withQueryFeedbackOwner,
 } from '@/lib/react-query';
 import { useSession } from '@/lib/session/session-provider';
+import { useAuthorityCheck, useRetryCountdown } from '@/lib/write-command';
 
 import {
   usersApi,
@@ -27,9 +22,7 @@ import {
   type UserAccount,
 } from '../api/users';
 import {
-  accessErrors,
   createErrorFields,
-  resolveAssignment,
   type DraftAssignment,
   type FormErrors,
 } from '../lib/user-create-model';
@@ -66,8 +59,8 @@ export const useUserCreateCommand = () => {
   const running = useRef(false);
   const [phase, setPhase] = useState<Phase>('idle');
   const [failure, setFailure] = useState<Failure>();
-  const [retryAt, setRetryAt] = useState(0);
-  const [now, setNow] = useState(Date.now);
+  const check = useAuthorityCheck();
+  const { retrySeconds, waitFor } = useRetryCountdown();
 
   const feedback = useOperationFeedback({
     actorId: session.actor?.id,
@@ -78,18 +71,6 @@ export const useUserCreateCommand = () => {
       ),
   });
 
-  useEffect(() => {
-    if (retryAt <= Date.now()) return;
-    const timer = window.setInterval(() => {
-      const time = Date.now();
-      setNow(time);
-      if (time >= retryAt) window.clearInterval(timer);
-    }, 1000);
-
-    return () => window.clearInterval(timer);
-  }, [retryAt]);
-
-  const retrySeconds = Math.max(0, Math.ceil((retryAt - now) / 1000));
   const locked =
     phase === 'uncertain' ||
     phase === 'forbidden' ||
@@ -111,50 +92,11 @@ export const useUserCreateCommand = () => {
     let stage: Failure['stage'] = 'preflight';
 
     try {
-      const current = await session.revalidateActor();
-      if (
-        !current ||
-        current.id !== session.actor?.id ||
-        !current.isActive ||
-        !current.hasGlobalPropertyAccess ||
-        !current.globalCapabilities.includes('access.users.manage')
-      )
-        throw {
-          kind: 'forbidden',
-          status: 403,
-          title: t('users:noPermissionToCreateAccounts'),
-          fieldErrors: {},
-        } satisfies ApiError;
-
-      if (!input.access.isGlobalOwner) {
-        const lists = await Promise.all(
-          assignments.map((row) => getOnboardingRoles(row.propertyId)),
-        );
-        lists.forEach((roles, index) =>
-          client.setQueryData<AccessRole[]>(
-            onboardingRolesKey(session.actor, assignments[index].propertyId),
-            roles,
-          ),
-        );
-        const fields = accessErrors(
-          false,
-          assignments.map((row, index) =>
-            resolveAssignment(row, lists[index], false, false),
-          ),
-        );
-        if (Object.keys(fields).length)
-          throw {
-            kind: 'validation',
-            status: 400,
-            title: t('users:recheckAccessBeforeCreating'),
-            fieldErrors: Object.fromEntries(
-              Object.entries(fields).map(([key, message]) => [
-                key,
-                [messageText(message, t)!],
-              ]),
-            ),
-          } satisfies ApiError;
-      }
+      await check({
+        allows: ({ actor, can }) =>
+          actor.hasGlobalPropertyAccess && can('access.users.manage'),
+        title: t('users:noPermissionToCreateAccounts'),
+      });
 
       stage = 'create';
       setPhase('submitting');
@@ -186,10 +128,7 @@ export const useUserCreateCommand = () => {
             : 'rejected',
       );
 
-      if (error.status === 429 && error.retryAfterSeconds) {
-        setNow(Date.now());
-        setRetryAt(Date.now() + error.retryAfterSeconds * 1000);
-      }
+      waitFor(error);
 
       if (
         error.kind !== 'unexpected' &&

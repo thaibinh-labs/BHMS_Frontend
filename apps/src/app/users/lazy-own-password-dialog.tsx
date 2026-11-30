@@ -6,11 +6,14 @@ import {
   FormDialogBody,
   FormDialogFooter,
 } from '@/components/ui/dialog';
-import { useTranslate } from '@/lib/i18n/instance';
+import { loadNamespaces, useTranslate } from '@/lib/i18n/instance';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 const loadPasswordDialog = () =>
-  import('@/features/users/components/own-password-dialog');
+  Promise.all([
+    import('@/features/users/components/own-password-dialog'),
+    loadNamespaces(['users']),
+  ]).then(([module]) => module);
 
 type PasswordDialog = Awaited<
   ReturnType<typeof loadPasswordDialog>

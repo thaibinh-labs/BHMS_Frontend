@@ -13,8 +13,8 @@ export const auditInactiveActorId = '60000000-0000-4000-8000-000000000001';
 export const auditFixtureActors: AuditActor[] = [
   { id: fixtureActors.Owner.id, displayName: 'Chủ hệ thống', isActive: true },
   {
-    id: fixtureActors.Delegate.id,
-    displayName: 'Quản trị khu trọ',
+    id: fixtureActors.Manager.id,
+    displayName: 'Quản lý khu trọ',
     isActive: true,
   },
   { id: auditInactiveActorId, displayName: 'Nguyễn Minh An', isActive: false },
@@ -77,7 +77,7 @@ export const auditFixtureDetails: AuditDetail[] = Array.from(
           : index === 2
             ? auditInactiveActorId
             : fixtureActors.Owner.id,
-        roles: [{ id: fixtureIds.ownerRole, name: unknown ? '' : 'Owner' }],
+        roles: [unknown ? '' : 'Owner'],
         capabilities: unknown
           ? []
           : index === 1 || index === 3

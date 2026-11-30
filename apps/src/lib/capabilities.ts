@@ -17,7 +17,6 @@ export const capabilityKeys = [
   'payment.record',
   'payment.correct',
   'access.users.manage',
-  'access.roles.manage',
   'audit.read',
   'report.operational.read',
   'report.financial.read',

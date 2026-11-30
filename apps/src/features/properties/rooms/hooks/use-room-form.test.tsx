@@ -26,13 +26,15 @@ vi.mock('@/lib/session/session-provider', () => ({
   useSession: () => ({ actor: scope.actor, revalidateActor: scope.revalidate }),
 }));
 
-vi.mock('@/lib/property-context', () => ({
-  usePropertyContext: () => ({
+vi.mock('@/lib/property-context', () => {
+  const context = () => ({
     can: () => true,
     property: { id: scope.propertyId },
     revalidateAuthority: scope.authorize,
-  }),
-}));
+  });
+
+  return { usePropertyContext: context, useOptionalPropertyContext: context };
+});
 
 vi.mock('@/features/properties/shared/hooks/use-room-locations', () => ({
   useRoomLocations: () => ({}),
@@ -120,7 +122,7 @@ beforeEach(() => {
     >);
   vi.spyOn(roomsApi, 'create').mockResolvedValue(room);
   vi.spyOn(roomsApi, 'update').mockResolvedValue(room);
-  vi.spyOn(roomsApi, 'deactivate').mockResolvedValue({
+  vi.spyOn(roomsApi, 'setStatus').mockResolvedValue({
     ...room,
     status: 'inactive',
   });
@@ -193,7 +195,7 @@ test.each(['create', 'edit', 'lifecycle'] as const)(
     await act(() => hook.result.current.submit(event));
     expect(
       roomsApi[
-        mode === 'create' ? 'create' : mode === 'edit' ? 'update' : 'deactivate'
+        mode === 'create' ? 'create' : mode === 'edit' ? 'update' : 'setStatus'
       ],
     ).toHaveBeenCalledTimes(1);
     vi.mocked(roomsApi.detail).mockResolvedValue(room);

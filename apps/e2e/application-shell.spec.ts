@@ -160,7 +160,7 @@ test.describe('Mock access and application shell', () => {
       await page.keyboard.press('Escape');
 
       // Reloading resets the memory-only MSW session; authenticate the direct route again.
-      await page.goto('/app/access');
+      await page.goto('/app/users?scope=all');
       await signIn(page, account);
       await expect(page.getByText('Không có quyền truy cập')).toBeVisible();
       await expect(page.getByText('Chưa sẵn sàng')).toHaveCount(0);

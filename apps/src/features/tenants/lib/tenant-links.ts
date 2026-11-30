@@ -1,18 +1,17 @@
-/** Tenant pages live under the selected Property; the Property travels in the query string. */
-const scoped = (path: string, propertyId: string) =>
-  `${path}?${new URLSearchParams({ propertyId })}`;
+import { appHref } from '@/config/paths';
 
+/** Tenant pages live under the selected Property; the Property travels in the query string. */
 export const tenantsHref = (propertyId: string) =>
-  scoped('/app/tenants', propertyId);
+  appHref('tenants', {}, { propertyId });
 
 export const tenantCreateHref = (propertyId: string) =>
-  scoped('/app/tenants/new', propertyId);
+  appHref('tenantCreate', {}, { propertyId });
 
 export const tenantLinkHref = (propertyId: string) =>
-  scoped('/app/tenants/link', propertyId);
+  appHref('tenantLink', {}, { propertyId });
 
 export const tenantDetailHref = (propertyId: string, tenantId: string) =>
-  scoped(`/app/tenants/${tenantId}`, propertyId);
+  appHref('tenant', { tenantId }, { propertyId });
 
 export const tenantEditHref = (propertyId: string, tenantId: string) =>
-  scoped(`/app/tenants/${tenantId}/edit`, propertyId);
+  appHref('tenantEdit', { tenantId }, { propertyId });

@@ -118,7 +118,7 @@ test('capability helpers evaluate global grants only', () => {
 });
 
 test.each([
-  ['Owner', ['Người dùng', 'Phân quyền', 'Nhật ký'], []],
+  ['Owner', ['Người dùng', 'Nhật ký'], ['Phân quyền']],
   ['Manager', ['Khu trọ và phòng'], ['Người dùng', 'Phân quyền', 'Nhật ký']],
   [
     'CashierAccountant',

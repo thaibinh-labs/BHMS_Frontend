@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { FilterX } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 
 import {
@@ -8,22 +9,18 @@ import {
   TableDetailLink,
   TablePrimaryLink,
 } from '@/components/data-display';
-import {
-  ContentActionBar,
-  PageContent,
-  PageShell,
-  createPageAction,
-} from '@/components/layouts';
+import { PageContent, PageShell, createPageAction } from '@/components/layouts';
 import { EmptyState, QueryList } from '@/components/states';
 import { Button } from '@/components/ui/button';
-import type { AccessUser } from '@/features/access/user-directory';
 import { usersKeys } from '@/features/users/api/users-keys';
 import { useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
 import { useUrlSearch } from '@/lib/use-url-search';
 
-import { usersApi } from '../api/users';
+import { usersApi, type UserSummary } from '../api/users';
 import { userDetailHref } from '../lib/user-navigation';
+
+import { PropertyPicker } from './property-picker';
 
 export const UserList = () => {
   const t = useTranslate();
@@ -35,7 +32,30 @@ export const UserList = () => {
   const validPage = Number.isInteger(rawPage) && rawPage > 0;
   const searchBox = useUrlSearch();
   const search = searchBox.committed;
-  const input = { search, page, pageSize: 20 };
+  // `property` filters members; `propertyId` would switch the Property scope.
+  const propertyId = params.get('property') ?? undefined;
+  const input = { search, page, pageSize: 20, propertyId };
+
+  const filterByProperty = (next: string) =>
+    setParams((current) => {
+      const params = new URLSearchParams(current);
+      // One navigation keeps text typed but not yet committed.
+      searchBox.applyTo(params);
+      params.set('property', next);
+      params.delete('page');
+
+      return params;
+    });
+
+  const clearFilters = () =>
+    setParams((current) => {
+      const params = new URLSearchParams(current);
+      // Recording the draft as pushed lets the search box empty itself.
+      searchBox.applyTo(params);
+      ['q', 'property', 'page'].forEach((key) => params.delete(key));
+
+      return params;
+    });
 
   const query = useQuery({
     queryKey: usersKeys.list(actor, input),
@@ -43,14 +63,14 @@ export const UserList = () => {
     enabled: validPage,
   });
 
-  const getUserHref = (user: AccessUser) =>
+  const getUserHref = (user: UserSummary) =>
     userDetailHref(user.id, params.toString());
 
   const columns = [
     {
       id: 'name',
       header: t('common:users'),
-      cell: (user: AccessUser) => (
+      cell: (user: UserSummary) => (
         <TablePrimaryLink href={getUserHref(user)} underlineOnHover={false}>
           <div className="min-w-0 break-words">
             <p className="font-medium group-hover:underline group-focus-visible:underline">
@@ -68,7 +88,7 @@ export const UserList = () => {
     {
       id: 'status',
       header: t('common:status'),
-      cell: (user: AccessUser) => (
+      cell: (user: UserSummary) => (
         <StatusBadge
           label={user.isActive ? t('common:active') : t('common:inactive')}
           tone={user.isActive ? 'success' : 'secondary'}
@@ -97,18 +117,42 @@ export const UserList = () => {
     >
       <PageContent
         toolbar={
-          <ContentActionBar
-            controls={
-              <SearchField
-                id="user-search"
-                label={t('common:searchAccounts')}
-                value={searchBox.value}
-                onChange={searchBox.onChange}
-                onCompositionStart={searchBox.onCompositionStart}
-                onCompositionEnd={searchBox.onCompositionEnd}
+          <div
+            role="group"
+            aria-label={t('common:filters')}
+            className="grid gap-3 sm:flex sm:flex-wrap sm:items-end"
+          >
+            <SearchField
+              id="user-search"
+              className="sm:w-72"
+              label={t('common:searchAccounts')}
+              value={searchBox.value}
+              onChange={searchBox.onChange}
+              onCompositionStart={searchBox.onCompositionStart}
+              onCompositionEnd={searchBox.onCompositionEnd}
+            />
+            <div className="grid min-w-0 gap-2 text-sm sm:w-72">
+              <label htmlFor="user-property">{t('common:property')}</label>
+              <PropertyPicker
+                id="user-property"
+                value={propertyId ?? ''}
+                disabled={false}
+                placeholder={t('users:allProperties')}
+                onChange={filterByProperty}
               />
-            }
-          />
+            </div>
+            {(propertyId || searchBox.value) && (
+              <Button
+                type="button"
+                variant="secondary"
+                className="min-h-11"
+                onClick={clearFilters}
+              >
+                <FilterX className="size-4" aria-hidden="true" />
+                {t('common:clearFilters2')}
+              </Button>
+            )}
+          </div>
         }
       >
         <QueryList

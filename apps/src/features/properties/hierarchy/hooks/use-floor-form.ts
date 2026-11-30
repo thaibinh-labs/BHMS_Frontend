@@ -222,10 +222,11 @@ export const useFloorForm = ({
               snapshot!.id,
               floorUpdateSchema.parse(input),
             )
-          : floorsApi.lifecycle(
+          : floorsApi.setStatus(
               propertyId,
               buildingId,
-              snapshot!,
+              snapshot!.id,
+              snapshot!.status !== 'active',
               hierarchyLifecycleSchema.parse(input),
             );
     });

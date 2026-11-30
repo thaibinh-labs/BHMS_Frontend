@@ -1,39 +1,33 @@
-import type {
-  AccessRole,
-  UserAccess,
-  PropertyAccess,
-} from '@/features/access/api/access-contracts';
-import { localCapabilityMetadata } from '@/features/access/lib/access-policy';
+import type { PropertyAccess } from '@/features/access/api/access-contracts';
 import type {
   Building,
   Floor,
 } from '@/features/properties/api/hierarchy-contracts';
 import type { Property } from '@/features/properties/api/property-contracts';
 import type { RoomMutationResult } from '@/features/properties/api/room-contracts';
-import type { UserAccount } from '@/features/users/api/users';
+import type { Assignment, Role, UserAccount } from '@/features/users/api/users';
+import { capabilityKeys } from '@/lib/capabilities';
 import { fixtureActors, type FixtureRole } from '@/lib/session/fixture-actors';
 
 export const fixtureIds = {
   propertyA: '10000000-0000-4000-8000-000000000001',
   propertyB: '10000000-0000-4000-8000-000000000002',
-  ownerRole: '20000000-0000-4000-8000-000000000001',
-  managerRole: '20000000-0000-4000-8000-000000000002',
-  cashierRole: '20000000-0000-4000-8000-000000000003',
-  localRole: '20000000-0000-4000-8000-000000000004',
 };
 
-const allKeys = localCapabilityMetadata.map((item) => item.key);
-
-export const operationalKeys = localCapabilityMetadata
-  .filter((item) => item.propertyEligible)
-  .map((item) => item.key);
+type MockAccess = {
+  userId: string;
+  accessVersion: string;
+  isGlobalOwner: boolean;
+  assignments: Assignment[];
+};
 
 export let mockProperties: Property[] = [];
 export let mockBuildings: Building[] = [];
 export let mockFloors: Floor[] = [];
 export let mockRooms: RoomMutationResult[] = [];
-export let mockRoles: AccessRole[] = [];
-export let mockAccess: Record<string, UserAccess> = {};
+/** The fixed roles, mirroring the backend catalogue; tests may narrow or widen them. */
+export let mockRoles: Role[] = [];
+export let mockAccess: Record<string, MockAccess> = {};
 
 type AccountProfile = Omit<
   UserAccount,
@@ -93,47 +87,38 @@ export const resetAccessFixtures = () => {
   ];
   mockRoles = [
     {
-      id: fixtureIds.ownerRole,
-      name: 'Owner',
-      propertyId: null,
-      isActive: true,
-      isProtected: true,
-      version: '30000000-0000-4000-8000-000000000001',
-      capabilities: allKeys,
-    },
-    {
-      id: fixtureIds.managerRole,
       name: 'Manager',
-      propertyId: null,
-      isActive: true,
-      isProtected: false,
-      version: '30000000-0000-4000-8000-000000000002',
       capabilities: [
         'property.read',
         'property.manage',
         'tenant.read',
+        'tenant.manage',
+        'tenant.sensitive.read',
         'contract.read',
+        'contract.manage',
+        'deposit.record',
+        'billing.read',
+        'billing.manage',
         'invoice.read',
+        'invoice.manage',
+        'payment.record',
+        'audit.read',
         'report.operational.read',
+        'report.financial.read',
       ],
     },
     {
-      id: fixtureIds.cashierRole,
-      name: 'Cashier/Accountant',
-      propertyId: null,
-      isActive: true,
-      isProtected: false,
-      version: '30000000-0000-4000-8000-000000000003',
-      capabilities: ['property.read', 'invoice.read', 'payment.record'],
-    },
-    {
-      id: fixtureIds.localRole,
-      name: 'Tra cứu khu trọ',
-      propertyId: fixtureIds.propertyA,
-      isActive: true,
-      isProtected: false,
-      version: '30000000-0000-4000-8000-000000000004',
-      capabilities: ['property.read', 'tenant.read'],
+      name: 'CashierAccountant',
+      capabilities: [
+        'property.read',
+        'tenant.read',
+        'contract.read',
+        'deposit.record',
+        'billing.read',
+        'invoice.read',
+        'payment.record',
+        'report.financial.read',
+      ],
     },
   ];
   mockAccess = Object.fromEntries(
@@ -149,18 +134,16 @@ export const resetAccessFixtures = () => {
             : [
                 {
                   propertyId: fixtureIds.propertyA,
-                  roleId:
+                  role:
                     name === 'CashierAccountant'
-                      ? fixtureIds.cashierRole
-                      : fixtureIds.managerRole,
-                  extraCapabilities: name === 'Delegate' ? operationalKeys : [],
+                      ? ('CashierAccountant' as const)
+                      : ('Manager' as const),
                 },
                 ...(name === 'Manager'
                   ? [
                       {
                         propertyId: fixtureIds.propertyB,
-                        roleId: fixtureIds.managerRole,
-                        extraCapabilities: [],
+                        role: 'Manager' as const,
                       },
                     ]
                   : []),
@@ -182,7 +165,7 @@ export const fixtureActor = (name: FixtureRole) => {
     accessVersion: access.accessVersion,
     hasGlobalPropertyAccess: access.isGlobalOwner,
     globalCapabilities: access.isGlobalOwner
-      ? mockRoles.find((role) => role.isProtected)!.capabilities
+      ? fixtureActors.Owner.globalCapabilities
       : [],
   };
 };
@@ -221,42 +204,25 @@ export const mockPropertyAccess = (
   const access = mockAccess[userId];
   if (!access) return null;
 
-  if (access.isGlobalOwner) {
-    const role = mockRoles.find((item) => item.isProtected)!;
-
+  if (access.isGlobalOwner)
     return {
       propertyId,
-      roleId: role.id,
-      roleName: role.name,
-      roleCapabilities: role.capabilities,
-      extraCapabilities: [],
-      effectiveCapabilities: role.capabilities,
+      role: 'Owner',
+      effectiveCapabilities: [...capabilityKeys],
       accessVersion: access.accessVersion,
       hasGlobalAccess: true,
     };
-  }
 
   const assignment = access.assignments.find(
     (item) => item.propertyId === propertyId,
   );
-  const role = mockRoles.find(
-    (item) =>
-      item.id === assignment?.roleId &&
-      item.isActive &&
-      !item.isProtected &&
-      (item.propertyId === null || item.propertyId === propertyId),
-  );
+  const role = mockRoles.find((item) => item.name === assignment?.role);
   if (!assignment || !role) return null;
 
   return {
     propertyId,
-    roleId: role.id,
-    roleName: role.name,
-    roleCapabilities: role.capabilities,
-    extraCapabilities: assignment.extraCapabilities,
-    effectiveCapabilities: [
-      ...new Set([...role.capabilities, ...assignment.extraCapabilities]),
-    ],
+    role: role.name,
+    effectiveCapabilities: [...new Set(role.capabilities)],
     accessVersion: access.accessVersion,
     hasGlobalAccess: false,
   };

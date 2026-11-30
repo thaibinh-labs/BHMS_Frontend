@@ -168,8 +168,8 @@ test('Room lifecycle sends the fresh version and reason once', async () => {
     http.get(`*${apiRoutes.rooms.detail(fixtureIds.propertyA, roomId)}`, () =>
       HttpResponse.json(current),
     ),
-    http.post(
-      `*${apiRoutes.rooms.deactivate(fixtureIds.propertyA, roomId)}`,
+    http.put(
+      `*${apiRoutes.rooms.status(fixtureIds.propertyA, roomId)}`,
       async ({ request }) => {
         write(await request.json());
         current = { ...current, status: 'inactive', version: 2 };
@@ -186,7 +186,11 @@ test('Room lifecycle sends the fresh version and reason once', async () => {
   await userEvent.click(screen.getByRole('checkbox', { name: /Tôi xác nhận/ }));
   await userEvent.click(screen.getByRole('button', { name: 'Xác nhận' }));
   await waitFor(() => expect(write).toHaveBeenCalledOnce());
-  expect(write).toHaveBeenCalledWith({ reason: 'Repair', version: 1 });
+  expect(write).toHaveBeenCalledWith({
+    isActive: false,
+    reason: 'Repair',
+    version: 1,
+  });
   expect(await screen.findByText('Ngưng hoạt động')).toBeInTheDocument();
 });
 

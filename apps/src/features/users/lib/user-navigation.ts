@@ -1,5 +1,9 @@
+import { matchPath } from 'react-router';
+
+import { appHref, appPagePaths } from '@/config/paths';
+
 export const usersListHref = (search: string) => {
-  const fallback = '/app/users?scope=all';
+  const fallback = appHref('users', {}, { scope: 'all' });
   const value = new URLSearchParams(search).get('returnTo');
   if (!value) return fallback;
 
@@ -7,11 +11,11 @@ export const usersListHref = (search: string) => {
     const url = new URL(value, 'https://bhms.local');
     if (
       url.origin !== 'https://bhms.local' ||
-      url.pathname !== '/app/users' ||
+      url.pathname !== appHref('users') ||
       url.hash ||
       url.searchParams.get('scope') !== 'all' ||
       [...url.searchParams.keys()].some(
-        (key) => !['scope', 'q', 'page'].includes(key),
+        (key) => !['scope', 'q', 'page', 'property'].includes(key),
       )
     )
       return fallback;
@@ -23,48 +27,21 @@ export const usersListHref = (search: string) => {
 };
 
 export const userDetailHref = (id: string, listSearch: string) => {
-  const params = new URLSearchParams({
-    scope: 'all',
-    returnTo: `/app/users?${listSearch}`,
-  });
-
-  return `/app/users/${id}?${params}`;
-};
-
-/** Global Users and Access lists share a workspace, never a delegated scope. */
-export const userWorkspaceReturnHref = (search: string) => {
-  const value = new URLSearchParams(search).get('returnTo');
-  if (!value) return usersListHref(search);
-
-  try {
-    const url = new URL(value, 'https://bhms.local');
-    const allowed =
-      url.pathname === '/app/users'
-        ? ['scope', 'q', 'page']
-        : url.pathname === '/app/access'
-          ? ['scope', 'tab', 'q', 'page']
-          : [];
-    if (
-      url.origin !== 'https://bhms.local' ||
-      url.hash ||
-      !allowed.length ||
-      url.searchParams.getAll('scope').length !== 1 ||
-      url.searchParams.get('scope') !== 'all' ||
-      [...url.searchParams.keys()].some((key) => !allowed.includes(key))
-    )
-      return '/app/users?scope=all';
-
-    return `${url.pathname}${url.search}`;
-  } catch {
-    return '/app/users?scope=all';
-  }
+  return appHref(
+    'user',
+    { userId: id },
+    { scope: 'all', returnTo: `${appHref('users')}?${listSearch}` },
+  );
 };
 
 type Location = { pathname: string; search: string; hash: string };
 
 export const isUserTabNavigation = (current: Location, next: Location) => {
   if (
-    !/^\/app\/users\/[0-9a-f-]{36}\/?$/i.test(current.pathname) ||
+    !/^[0-9a-f-]{36}$/i.test(
+      matchPath(`/app/${appPagePaths.user}`, current.pathname)?.params.userId ??
+        '',
+    ) ||
     current.pathname !== next.pathname ||
     current.hash !== next.hash
   )

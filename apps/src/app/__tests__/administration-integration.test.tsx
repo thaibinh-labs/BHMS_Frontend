@@ -2,12 +2,14 @@ import { act, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 
-import AccessRoute from '@/app/routes/app/access';
-import AuditRoute from '@/app/routes/app/audit';
-import AuditLayout from '@/app/routes/app/audit-layout';
+import { CatalogGuard } from '@/app/routes/app/administration-route';
+import AuditDetailPage from '@/app/routes/app/audit/detail';
+import AuditLayout from '@/app/routes/app/audit/layout';
+import AuditListPage from '@/app/routes/app/audit/list';
 import AppRoot from '@/app/routes/app/root';
-import UsersRoute from '@/app/routes/app/users';
-import { accessDetailHref } from '@/features/access/lib/access-navigation';
+import UserCreatePage from '@/app/routes/app/users/create';
+import UserDetailPage from '@/app/routes/app/users/detail';
+import UserListPage from '@/app/routes/app/users/list';
 import { fixtureActors } from '@/lib/session/fixture-actors';
 import { createHttpSessionPort } from '@/lib/session/http-session-port';
 import { tokenStore } from '@/lib/session/token-store';
@@ -15,7 +17,6 @@ import {
   fixtureIds,
   mockAccess,
   mockAccounts,
-  mockRoles,
   resetAccessFixtures,
 } from '@/testing/mocks/access-fixtures';
 import { resetMockSession } from '@/testing/mocks/handlers';
@@ -48,21 +49,24 @@ const mount = async (path: string, account = 'owner') => {
         path: '/app',
         element: <AppRoot />,
         children: [
-          ...['users', 'users/new', 'users/:userId'].map((path) => ({
-            path,
-            element: <UsersRoute />,
-          })),
-          ...[
-            'access',
-            'access/users/:userId',
-            'access/members/:userId',
-            'access/roles/:roleId',
-          ].map((path) => ({ path, element: <AccessRoute /> })),
           {
-            element: <AuditLayout />,
+            element: <CatalogGuard routeId="users" />,
             children: [
-              { path: 'audit', element: <AuditRoute /> },
-              { path: 'audit/:eventId', element: <AuditRoute /> },
+              { path: 'users', element: <UserListPage /> },
+              { path: 'users/new', element: <UserCreatePage /> },
+              { path: 'users/:userId', element: <UserDetailPage /> },
+            ],
+          },
+          {
+            element: <CatalogGuard routeId="audit" />,
+            children: [
+              {
+                element: <AuditLayout />,
+                children: [
+                  { path: 'audit', element: <AuditListPage /> },
+                  { path: 'audit/:eventId', element: <AuditDetailPage /> },
+                ],
+              },
             ],
           },
         ],
@@ -111,10 +115,6 @@ test.each(['users', 'users/new', `users/${fixtureActors.Manager.id}`])(
     expect(
       screen.queryByRole('combobox', { name: /Phạm vi khu trọ:/ }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Phân quyền' })).toHaveAttribute(
-      'href',
-      `/app/access?propertyId=${P}`,
-    );
     expect(properties).not.toHaveBeenCalled();
     if (path === 'users')
       await waitFor(() => expect(accounts).toHaveBeenCalled());
@@ -123,9 +123,9 @@ test.each(['users', 'users/new', `users/${fixtureActors.Manager.id}`])(
 );
 
 test.each(['users', 'users/new', `users/${fixtureActors.Manager.id}`])(
-  'delegated account cannot open global %s even with Property user-management authority',
+  'a Property member cannot open global %s',
   async (path) => {
-    await mount(`/app/${path}?propertyId=${P}`, 'delegate');
+    await mount(`/app/${path}?propertyId=${P}`, 'manager');
     await screen.findByText('Không có quyền truy cập');
     expect(
       screen.queryByText('Quản lý người dùng đang được hoàn thiện'),
@@ -138,50 +138,19 @@ test.each(['users', 'users/new', `users/${fixtureActors.Manager.id}`])(
   },
 );
 
-test.each([
-  ['access.users.manage', true, false, 'Danh sách thành viên'],
-  ['access.roles.manage', true, false, 'Danh sách vai trò'],
-  ['audit.read', false, true, null],
-] as const)(
-  'Property authority %s exposes only relevant administration modules',
-  async (capability, accessVisible, auditVisible, table) => {
-    const delegate = fixtureActors.Delegate.id;
-    mockRoles.find((role) => role.id === fixtureIds.managerRole)!.capabilities =
-      ['property.read'];
-    mockAccess[delegate].assignments[0].extraCapabilities = [capability];
-    const { router } = await mount(
-      `/app/${auditVisible ? 'audit' : 'access'}?propertyId=${P}`,
-      'delegate',
-    );
-    if (table) await screen.findByRole('table', { name: table });
-    else await screen.findByRole('form', { name: 'Bộ lọc nhật ký' });
-    expect(
-      within(
-        screen.getByRole('navigation', { name: 'Điều hướng chính' }),
-      ).queryByRole('link', { name: 'Người dùng' }),
-    ).not.toBeInTheDocument();
-    expect(
-      Boolean(
-        within(
-          screen.getByRole('navigation', { name: 'Điều hướng chính' }),
-        ).queryByRole('link', { name: 'Phân quyền' }),
-      ),
-    ).toBe(accessVisible);
-    expect(
-      Boolean(
-        within(
-          screen.getByRole('navigation', { name: 'Điều hướng chính' }),
-        ).queryByRole('link', { name: 'Nhật ký' }),
-      ),
-    ).toBe(auditVisible);
-    await act(() =>
-      router.navigate(
-        `/app/${auditVisible ? 'access' : 'audit'}?propertyId=${P}`,
-      ),
-    );
-    await screen.findByText('Không có quyền truy cập');
-  },
-);
+test('a Manager sees Property Audit but no account administration', async () => {
+  await mount(`/app/audit?propertyId=${P}`, 'manager');
+  await screen.findByRole('form', { name: 'Bộ lọc nhật ký' });
+  const navigation = screen.getByRole('navigation', {
+    name: 'Điều hướng chính',
+  });
+  expect(
+    within(navigation).queryByRole('link', { name: 'Người dùng' }),
+  ).not.toBeInTheDocument();
+  expect(
+    within(navigation).getByRole('link', { name: 'Nhật ký' }),
+  ).toBeInTheDocument();
+});
 
 test('authorized Audit history requests the selected scope', async () => {
   const auditRequests = vi.fn();
@@ -211,10 +180,8 @@ test('authorized Audit history requests the selected scope', async () => {
 });
 
 test('empty Property discovery does not block global Users but gives contextual administration an empty state', async () => {
-  mockAccess[fixtureActors.Delegate.id].assignments = [];
-  const { router } = await mount('/app/audit', 'delegate');
-  await screen.findByText('Chưa có khu trọ được phân quyền');
-  await act(() => router.navigate('/app/access'));
+  mockAccess[fixtureActors.Manager.id].assignments = [];
+  await mount('/app/audit', 'manager');
   await screen.findByText('Chưa có khu trọ được phân quyền');
   unmountCurrent?.();
   await mount('/app/users');
@@ -245,63 +212,16 @@ test('inactive mock session cannot authenticate into administration', async () =
   ).rejects.toMatchObject({ status: 401 });
 });
 
-test('returning from an existing Access detail retains list state', async () => {
-  const { router, user } = await mount(
-    '/app/access?scope=all&tab=roles&q=Manager&page=1',
-  );
-  await screen.findByRole('table', { name: 'Danh sách vai trò' });
-  await user.click(screen.getByRole('link', { name: 'Xem vai trò Manager' }));
-  expect(await screen.findByLabelText('Tên vai trò')).toHaveValue('Manager');
-  await user.click(screen.getByRole('link', { name: 'Quay lại danh sách' }));
-  await waitFor(() =>
-    expect(router.state.location.search).toBe(
-      '?scope=all&tab=roles&q=Manager&page=1',
-    ),
-  );
-});
-
-test('successful Property role creation preserves its list return context', async () => {
-  const listSearch = `propertyId=${P}&tab=roles&q=lookup&page=2`;
-  const { router, user } = await mount(
-    accessDetailHref('/app/access/roles/new', `?propertyId=${P}`, listSearch),
-    'delegate',
-  );
-  await user.type(
-    await screen.findByLabelText('Tên vai trò'),
-    'New lookup role',
-  );
-  await user.click(screen.getByRole('button', { name: 'Tạo vai trò' }));
-  await waitFor(() =>
-    expect(router.state.location.pathname).not.toContain('/new'),
-  );
-  await waitFor(
-    () =>
-      expect(screen.getByLabelText('Tên vai trò')).toHaveAttribute('readonly'),
-    { timeout: 5000 },
-  );
-  await user.click(
-    await screen.findByRole('link', { name: 'Quay lại danh sách' }),
-  );
-  await waitFor(() =>
-    expect(router.state.location.search).toBe(`?${listSearch}`),
-  );
-});
-
-test('T9: after an Access save, the cached Users profile saves with the new revision', async () => {
+test('after an access save, the account profile saves with the new revision', async () => {
   const manager = fixtureActors.Manager.id;
-  const { router, user } = await mount(`/app/users/${manager}?scope=all`);
-  await screen.findByRole('button', { name: 'Chỉnh sửa hồ sơ' });
-
-  await act(() => router.navigate(`/app/access/users/${manager}?scope=all`));
+  const { router, user } = await mount(
+    `/app/users/${manager}?scope=all&tab=access`,
+  );
   const owner = await screen.findByRole('checkbox', {
     name: 'Owner toàn hệ thống',
   });
   await waitFor(() => expect(owner).toBeEnabled());
-  const first = screen.getByRole('group', { name: /^Khu trọ 1/ });
-  await user.click(within(first).getByText(/^Quyền bổ sung \(\d+\)$/));
-  await user.click(
-    within(first).getByRole('checkbox', { name: /tenant\.manage/ }),
-  );
+  await user.click(screen.getByRole('button', { name: 'Gỡ khu trọ 2' }));
   await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
   await user.click(await screen.findByRole('button', { name: 'Xác nhận' }));
   await screen.findByText('Đã lưu thay đổi.');
