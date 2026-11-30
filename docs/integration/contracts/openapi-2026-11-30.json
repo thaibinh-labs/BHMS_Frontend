@@ -7887,10 +7887,12 @@
           "contractCode",
           "roomId",
           "roomCode",
+          "actualEndDate",
           "finalized",
           "total",
           "charges",
-          "blockers"
+          "blockers",
+          "usages"
         ],
         "type": "object",
         "properties": {
@@ -7907,6 +7909,13 @@
           },
           "roomCode": {
             "type": "string"
+          },
+          "actualEndDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           },
           "finalized": {
             "type": "boolean"
@@ -7929,6 +7938,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ChargeBlockerResponse"
+            }
+          },
+          "usages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContractUsageResponse"
             }
           }
         },
@@ -8515,6 +8530,33 @@
               "string"
             ],
             "format": "uint32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ContractUsageResponse": {
+        "required": [
+          "id",
+          "serviceId",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         },
         "additionalProperties": false
