@@ -113,6 +113,25 @@ export const apiRoutes = {
     search: (propertyId: string) =>
       `${properties}/${propertyId}/deposits/search`,
   },
+  services: {
+    collection: (propertyId: string) => `${properties}/${propertyId}/services`,
+    detail: (propertyId: string, serviceId: string) =>
+      `${properties}/${propertyId}/services/${serviceId}`,
+    series: (propertyId: string, serviceId: string) =>
+      `${properties}/${propertyId}/services/${serviceId}/series`,
+    seriesDetail: (propertyId: string, serviceId: string, seriesId: string) =>
+      `${properties}/${propertyId}/services/${serviceId}/series/${seriesId}`,
+    seriesDefault: (propertyId: string, serviceId: string, seriesId: string) =>
+      `${properties}/${propertyId}/services/${serviceId}/series/${seriesId}/default`,
+    versions: (propertyId: string, serviceId: string, seriesId: string) =>
+      `${properties}/${propertyId}/services/${serviceId}/series/${seriesId}/versions`,
+    version: (propertyId: string, serviceId: string, versionId: string) =>
+      `${properties}/${propertyId}/services/${serviceId}/versions/${versionId}`,
+    publish: (propertyId: string, serviceId: string, versionId: string) =>
+      `${properties}/${propertyId}/services/${serviceId}/versions/${versionId}/publish`,
+    cancel: (propertyId: string, serviceId: string, versionId: string) =>
+      `${properties}/${propertyId}/services/${serviceId}/versions/${versionId}/cancel`,
+  },
   roles: `${apiV1}/roles`,
 } as const;
 

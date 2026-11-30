@@ -28,13 +28,17 @@ export const PropertyScopedLayout = ({
     notFoundTitle: MessageKey;
     notFoundDescription: MessageKey;
   };
-  /** The route parameter that names a record of the module. */
-  idParam: string;
+  /** The route parameters that name a record of the module. */
+  idParam: string | readonly string[];
   listHref: (propertyId: string) => string;
 }) => {
   const t = useTranslate();
   const { selection } = usePropertyContext();
-  const id = useParams()[idParam];
+  const params = useParams();
+  const id = [idParam]
+    .flat()
+    .map((name) => params[name])
+    .find(Boolean);
 
   // The all-Properties scope has no pages in these modules.
   if (selection.kind !== 'property')

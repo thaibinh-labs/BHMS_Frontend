@@ -140,9 +140,9 @@ test.describe('Mock access and application shell', () => {
     test(`${account} can view business placeholders without global grants`, async ({
       page,
     }) => {
-      await page.goto('/app/meters');
+      await page.goto('/app/invoices');
       await signIn(page, account);
-      await expect(page).toHaveURL(/\/app\/meters(?:\?|$)/);
+      await expect(page).toHaveURL(/\/app\/invoices(?:\?|$)/);
       await expect(page.getByText('Chưa sẵn sàng')).toBeVisible();
       await expect(page.getByText('Không có quyền truy cập')).toHaveCount(0);
       await expect(

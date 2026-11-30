@@ -196,10 +196,22 @@ export const appPageCatalog = [
     () => import('./routes/app/contracts/detail'),
   ),
   page(
-    'meters',
+    'billing',
     'meter-service',
-    { pattern: 'state', width: 'fluid' },
-    moduleEntry,
+    { pattern: 'list', width: 'fluid' },
+    () => import('./routes/app/billing/index'),
+  ),
+  page(
+    'billingServices',
+    'meter-service',
+    { pattern: 'list', titleKey: 'billing:servicesAndPrices', width: 'fluid' },
+    () => import('./routes/app/billing/services'),
+  ),
+  page(
+    'billingService',
+    'meter-service',
+    { pattern: 'detail', titleKey: 'billing:serviceDetails', width: 'wide' },
+    () => import('./routes/app/billing/service'),
   ),
   page(
     'invoices',

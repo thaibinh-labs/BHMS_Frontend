@@ -6,6 +6,7 @@ import type access from './locales/vi/access.json';
 import viApp from './locales/vi/app.json';
 import type audit from './locales/vi/audit.json';
 import viAuth from './locales/vi/auth.json';
+import type billing from './locales/vi/billing.json';
 import viCommon from './locales/vi/common.json';
 import type contracts from './locales/vi/contracts.json';
 import type properties from './locales/vi/properties.json';
@@ -24,6 +25,7 @@ export const moduleNamespaces = [
   'properties',
   'tenants',
   'contracts',
+  'billing',
   'users',
   'access',
   'audit',
@@ -34,6 +36,7 @@ export type Catalogs = (typeof coreResources)['vi'] & {
   properties: typeof properties;
   tenants: typeof tenants;
   contracts: typeof contracts;
+  billing: typeof billing;
   users: typeof users;
   access: typeof access;
   audit: typeof audit;

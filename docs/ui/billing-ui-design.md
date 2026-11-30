@@ -294,9 +294,9 @@ versions table:
 | Trạng thái | **Nháp** (neutral), **Đã duyệt** (success), **Đã hủy** (destructive surface) |
 | Ghi chú    | Note                                                                         |
 
-Row actions (need `billing.manage`): **Duyệt áp dụng** for a draft, **Sửa** and **Hủy** while the version
-is not used by a finalized charge. A used version shows "Đã dùng để tính phí" instead; the backend answers
-`409 lifecycle_conflict` if the UI is stale.
+Row actions (need `billing.manage`): **Duyệt áp dụng** and **Sửa** for a draft, **Sửa** and **Hủy** for an
+approved version. The service list does not say whether a finalized charge uses a version, so the actions stay
+and the dialog shows the backend's `409 lifecycle_conflict` when the version is locked.
 
 **Version dialog** (MG-04 9.2, fields follow the method):
 
@@ -423,14 +423,14 @@ keys, never shown raw.
 
 Each slice is one reviewable change with its own tests, in setup order:
 
-| Slice | Scope                                                                                                                                           | Needs                    |
-| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| F1    | Module available, path `/app/billing`, view tabs; services list, create, detail, series and version dialogs                                     | backend 5.2              |
-| F2    | Meters list, create with consecutive entry, detail, edit, replace, status; Room detail Meters section                                           | backend 5.1              |
-| F3    | Periods list with current work card and first-run steps; open dialog; period frame and task model; reading sheet with batch save and correction | backend 5.1              |
-| F4    | Phí và chốt kỳ tab: preview, blockers, usage dialogs, finalize Contract, finalize period                                                        | backend 5.3 with G1, G2  |
-| F5    | Contract Dịch vụ tab; settlement card on ended Contracts; closure next-step message                                                             | backend 5.2, 5.3 with G2 |
-| F6    | Live run and evidence                                                                                                                           | all above                |
+| Slice | Scope                                                                                                                                             | Needs                    |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| F1    | Module available, path `/app/billing` (opens the services until F3 brings the periods); services list, create, detail, series and version dialogs | backend 5.2              |
+| F2    | View tabs; Meters list, create with consecutive entry, detail, edit, replace, status; Room detail Meters section                                  | backend 5.1              |
+| F3    | Periods list with current work card and first-run steps; open dialog; period frame and task model; reading sheet with batch save and correction   | backend 5.1              |
+| F4    | Phí và chốt kỳ tab: preview, blockers, usage dialogs, finalize Contract, finalize period                                                          | backend 5.3 with G1, G2  |
+| F5    | Contract Dịch vụ tab; settlement card on ended Contracts; closure next-step message                                                               | backend 5.2, 5.3 with G2 |
+| F6    | Live run and evidence                                                                                                                             | all above                |
 
 ## 18. Owner decisions
 

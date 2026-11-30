@@ -11,6 +11,7 @@ import {
 } from './access-fixtures';
 import { createAccessHandlers } from './access-handlers';
 import { createAuditHandlers } from './audit-handlers';
+import { createBillingHandlers } from './billing-handlers';
 import { createContractHandlers } from './contract-handlers';
 import { createPropertyHandlers } from './property-handlers';
 import { createRoomHandlers } from './room-handlers';
@@ -137,6 +138,7 @@ export const handlers = [
   ...createRoomHandlers(authenticatedRole),
   ...createTenantHandlers(authenticatedRole),
   ...createContractHandlers(authenticatedRole),
+  ...createBillingHandlers(authenticatedRole),
   ...createUserHandlers(authenticatedRole, (userId) => {
     if (currentFixtureRole && fixtureActor(currentFixtureRole).id === userId) {
       sessionRevision = fixtureActor(currentFixtureRole).accessVersion;

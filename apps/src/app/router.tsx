@@ -22,6 +22,7 @@ const moduleLayouts: Partial<
 > = {
   'tenant-occupancy': () => import('./routes/app/tenants/layout'),
   'contract-deposit': () => import('./routes/app/contracts/layout'),
+  'meter-service': () => import('./routes/app/billing/layout'),
   audit: () => import('./routes/app/audit/layout'),
 };
 
@@ -38,6 +39,7 @@ const moduleNamespaces: Partial<
   'property-room': propertyTenantContract,
   'tenant-occupancy': propertyTenantContract,
   'contract-deposit': propertyTenantContract,
+  'meter-service': ['billing'],
   users: ['users', 'access'],
   audit: ['audit', 'access'],
 };
