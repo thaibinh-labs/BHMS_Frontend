@@ -326,17 +326,19 @@ draft stays and the row offers **Duyệt áp dụng**, and the notification says
 Offered with `billing.read`. A month switcher (previous / next, default the current month) and one row per
 service: service, series with **Mặc định** or **Riêng**, timing, price in effect, and **Không áp dụng** when
 `applies` is false. Row action **Đổi** (needs `billing.manage`, Contract not ended or cancelled) opens a
-dialog: **Từ tháng** (default the shown month), the choice as option cards (each series of the service,
-**Không tính dịch vụ này**, **Theo giá chung**), and the reason. Below the table, a collapsed **Lịch sử thay
+dialog: **Từ tháng** (default the shown month), the choice as option cards (each series of the service
+other than the default, **Không tính dịch vụ này**, and **Theo bảng giá mặc định (name)**, which follows
+a later change of default where picking the default series would pin it), and the reason. Below the table, a collapsed **Lịch sử thay
 đổi** lists the assignments. `409 lifecycle_conflict` (month already finalized) shows the server message.
 
 ### 9.2 Settlement card on an ended Contract
 
 After closure the Contract's settlement needs its final utility charges. On the **Tổng quan** tab of an ended
 Contract, a card **Điện nước khi trả phòng** finds the open period that contains the actual end date and
-shows that Contract's charges from the period preview, with blockers and **Chốt phí** (needs
-`billing.manage`). Once finalized it shows the stored charges from `GET /finalized-charges?contractId=`.
-The closure success message gains the next step: "Tiếp theo: chốt phí điện nước".
+shows that Contract's charges from the period preview, with blockers and **Chốt phí trả phòng** (needs
+`billing.manage`). Once finalized the same preview marks it **Đã chốt** with the stored amounts. When the
+period is not open yet the card says so. The closure dialog closes onto this overview, so the card itself is
+the next step; no extra message is added.
 
 ## 10. Permissions
 
@@ -370,10 +372,11 @@ update of money, readings or status.
 - **Feature** `features/billing/{api,components,hooks,lib}`; routes in `lib/api-routes.ts`; keys with
   `module: 'billing'`; a feature-local command hook on `useWriteCommand`, as in
   [new module](../architecture/new-module.md).
-- The Contract service routes belong to the contracts module (their path starts with `contracts`, the
-  OpenAPI drift check already assigns them there). The contracts feature reads the services list and the
-  period charges through billing's public read surface, added to the allowlist and covered by
-  `check-boundaries`. The Meter dialog reads Rooms through the existing properties Room surface.
+- The Contract service routes sit under `contracts`, so the OpenAPI drift check lists them with the
+  contracts module, while Billing owns their adapter and schemas. Billing comes after Contracts, so the
+  Contract page never imports it: `ContractDetail` takes a `related` slot that the app route fills with the
+  Billing-owned `ContractServicesTab` and `ContractSettlement`. The Meter dialog reads Rooms through the
+  properties `room-reads` surface.
 - **Schemas:** strict Zod mirroring the backend contract; money is a whole number of VND formatted with
   `Intl.NumberFormat('vi-VN')`; dates are `YYYY-MM-DD` and months `YYYY-MM` strings, never shifted through
   `Date`; "today" comes from the app's business calendar.

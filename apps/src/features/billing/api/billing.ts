@@ -27,6 +27,12 @@ import {
   usageRecordSchema,
 } from './charge-contracts';
 import {
+  assignmentSchema,
+  assignmentSetSchema,
+  contractServicesSchema,
+  type AssignmentSet,
+} from './contract-service-contracts';
+import {
   meterChangedSchema,
   meterCreateSchema,
   meterPageSchema,
@@ -375,6 +381,35 @@ export const chargesApi = {
         ),
         {},
         { lossless: true },
+      ),
+    ),
+};
+
+/** Which price series a Contract uses for each service, month by month. */
+export const contractServicesApi = {
+  get: async (
+    propertyId: string,
+    contractId: string,
+    month: string,
+    signal?: AbortSignal,
+  ) =>
+    parseBillingResponse(
+      contractServicesSchema,
+      await api.get<unknown>(
+        apiRoutes.contracts.services(id(propertyId), id(contractId)),
+        { params: { month }, signal, lossless: true },
+      ),
+    ),
+  assign: async (
+    propertyId: string,
+    contractId: string,
+    input: AssignmentSet,
+  ) =>
+    parseBillingResponse(
+      assignmentSchema,
+      await api.post<unknown>(
+        apiRoutes.contracts.services(id(propertyId), id(contractId)),
+        assignmentSetSchema.parse(input),
       ),
     ),
 };

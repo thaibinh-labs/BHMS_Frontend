@@ -108,6 +108,8 @@ export const apiRoutes = {
       `${properties}/${propertyId}/contracts/${contractId}/close`,
     participants: (propertyId: string, contractId: string) =>
       `${properties}/${propertyId}/contracts/${contractId}/participants`,
+    services: (propertyId: string, contractId: string) =>
+      `${properties}/${propertyId}/contracts/${contractId}/services`,
   },
   deposits: {
     search: (propertyId: string) =>

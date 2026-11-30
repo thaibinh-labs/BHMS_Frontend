@@ -1,3 +1,8 @@
+import {
+  assignmentSchema,
+  assignmentSetSchema,
+  contractServicesSchema,
+} from '@/features/billing/api/contract-service-contracts';
 import { apiRoutes as routes } from '@/lib/api-routes';
 import { describeOpenApiContract } from '@/testing/openapi-contract';
 
@@ -54,7 +59,7 @@ describeOpenApiContract('contracts', {
     ['post', routes.contracts.submit(property, contract), '200'],
     ['post', routes.contracts.revise(property, contract), '200'],
     ['post', routes.deposits.search(property), '200'],
-    // The Contract's service assignments, until the billing screens bring their adapter.
+    // The Contract's service assignments; Billing owns the adapter and its schemas.
     ['get', `${routes.contracts.detail(property, contract)}/services`, '200'],
     ['post', `${routes.contracts.detail(property, contract)}/services`, '201'],
     // Finalizing one Contract's charges, under its billing period.
@@ -77,6 +82,7 @@ describeOpenApiContract('contracts', {
     ['RecordDepositRequest', depositRecordSchema],
     ['VoidDepositRequest', depositVoidSchema],
     ['SearchDepositsRequest', depositSearchSchema],
+    ['SetContractServiceRequest', assignmentSetSchema],
   ],
   responses: [
     ['ContractCreatedResponse', contractCreatedSchema],
@@ -86,5 +92,7 @@ describeOpenApiContract('contracts', {
     ['ContractAttachmentResponse', attachmentSchema],
     ['DepositRecordedResponse', depositRecordedSchema],
     ['PageResponseOfDepositSummaryResponse', depositPageSchema],
+    ['ContractServicesResponse', contractServicesSchema],
+    ['ServiceAssignmentResponse', assignmentSchema],
   ],
 });

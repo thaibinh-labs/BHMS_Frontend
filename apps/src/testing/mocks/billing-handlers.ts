@@ -21,6 +21,7 @@ import {
   usageCorrectSchema,
   usageRecordSchema,
 } from '@/features/billing/api/charge-contracts';
+import { assignmentSetSchema } from '@/features/billing/api/contract-service-contracts';
 import {
   meterCreateSchema,
   meterReplaceSchema,
@@ -160,6 +161,19 @@ export type StoredContractCharges = {
 
 /** The charges preview of each period, by period id. The backend computes them; tests seed them. */
 export let mockCharges: Record<string, StoredContractCharges[]> = {};
+
+export type StoredAssignment = {
+  id: string;
+  contractId: string;
+  serviceId: string;
+  startMonth: string;
+  choice: 'series' | 'not_applicable' | 'default';
+  seriesId: string | null;
+  reason: string;
+  createdAt: string;
+};
+
+export let mockAssignments: StoredAssignment[] = [];
 let receipts = new Map<string, { body: string; response: JsonBodyType }>();
 
 export const resetBillingFixtures = () => {
@@ -167,6 +181,7 @@ export const resetBillingFixtures = () => {
   mockMeters = [];
   mockPeriods = [];
   mockCharges = {};
+  mockAssignments = [];
   receipts = new Map();
 };
 
@@ -1058,7 +1073,125 @@ export const createBillingHandlers = (
     ),
   ];
 
+  const inEffect = (series: StoredSeries, month: string) =>
+    series.versions
+      .filter(
+        (version) => version.status === 'active' && version.startMonth <= month,
+      )
+      .sort((a, b) => b.startMonth.localeCompare(a.startMonth))[0];
+
+  const assignmentView = (
+    assignment: StoredAssignment,
+    service: StoredService,
+  ) => ({
+    id: assignment.id,
+    serviceId: assignment.serviceId,
+    startMonth: assignment.startMonth,
+    choice: assignment.choice,
+    seriesId: assignment.seriesId,
+    seriesName:
+      service.series.find((series) => series.id === assignment.seriesId)
+        ?.name ?? null,
+    reason: assignment.reason,
+    createdAt: assignment.createdAt,
+  });
+
+  const contractServiceHandlers = [
+    http.get(
+      `*${apiRoutes.contracts.services(':propertyId', ':contractId')}`,
+      ({ request, params }) =>
+        execute(() => {
+          const propertyId = String(params.propertyId);
+          authorize(request, propertyId, 'billing.read');
+          const contractId = String(params.contractId);
+          const month =
+            new URL(request.url).searchParams.get('month') ??
+            businessToday().slice(0, 7);
+          const services = mockServices
+            .filter((service) => service.propertyId === propertyId)
+            .sort((a, b) => a.code.localeCompare(b.code));
+          const own = mockAssignments
+            .filter((assignment) => assignment.contractId === contractId)
+            .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+
+          return {
+            month,
+            services: services.map((service) => {
+              const assignment = own
+                .filter(
+                  (item) =>
+                    item.serviceId === service.id && item.startMonth <= month,
+                )
+                .sort((a, b) => a.startMonth.localeCompare(b.startMonth))
+                .at(-1);
+              const series =
+                assignment?.choice === 'series'
+                  ? service.series.find(
+                      (item) => item.id === assignment.seriesId,
+                    )
+                  : service.series.find((item) => item.isDefault);
+              const off = assignment?.choice === 'not_applicable';
+              const version =
+                off || !series ? undefined : inEffect(series, month);
+
+              return {
+                serviceId: service.id,
+                serviceCode: service.code,
+                serviceName: service.name,
+                category: service.category,
+                source:
+                  assignment && assignment.choice !== 'default'
+                    ? 'assignment'
+                    : 'default',
+                applies: !off && version?.method !== 'not_applicable',
+                seriesId: off ? null : series?.id ?? null,
+                seriesName: off ? null : series?.name ?? null,
+                timing: off ? null : series?.timing ?? null,
+                version: version ?? null,
+              };
+            }),
+            assignments: own.map((assignment) =>
+              assignmentView(
+                assignment,
+                services.find(
+                  (service) => service.id === assignment.serviceId,
+                )!,
+              ),
+            ),
+          };
+        }),
+    ),
+    http.post(
+      `*${apiRoutes.contracts.services(':propertyId', ':contractId')}`,
+      async ({ request, params }) => {
+        const body: unknown = await request.json();
+
+        return execute(() => {
+          const propertyId = String(params.propertyId);
+          authorize(request, propertyId, 'billing.manage');
+          const input = validate(assignmentSetSchema, body);
+          const service = serviceOf(propertyId, input.serviceId);
+          if (input.seriesId) seriesOf(service, input.seriesId);
+          const assignment: StoredAssignment = {
+            id: crypto.randomUUID(),
+            contractId: String(params.contractId),
+            serviceId: input.serviceId,
+            startMonth: input.startMonth,
+            choice: input.choice,
+            seriesId: input.seriesId,
+            reason: input.reason,
+            createdAt: new Date().toISOString(),
+          };
+          mockAssignments.push(assignment);
+
+          return assignmentView(assignment, service);
+        }, 201);
+      },
+    ),
+  ];
+
   return [
+    ...contractServiceHandlers,
     ...chargeHandlers,
     ...periodHandlers,
     ...meterHandlers,

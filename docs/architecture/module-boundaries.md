@@ -30,11 +30,13 @@ Dependencies follow the backend module order, Properties ← Tenants ← Contrac
 never imports one that comes after it. When an earlier module's page shows a later module's
 records, the app supplies them:
 
-- `TenantDetail` takes `contractsTab`.
+- `TenantDetail` takes `contractsTab`, and `ContractDetail` takes `related` (a services tab and an
+  overview section).
 - Room detail reads `RoomRelatedProvider` from `properties/rooms/components/room-related.tsx`.
   Room details also open inside the Room workspace drawer.
 - The Tenant and Property routes fill these with the Contract-owned `TenantContractsTab` and
-  `RoomContractHistory`, and the Billing-owned `RoomMeters`.
+  `RoomContractHistory`, and the Billing-owned `RoomMeters`; the Contract route fills `related` with the
+  Billing-owned `ContractServicesTab` and `ContractSettlement`.
 
 Do not export mutation adapters or an entire feature barrel through a collaboration
 interface. Additions require a concrete workflow need and boundary-check coverage.
