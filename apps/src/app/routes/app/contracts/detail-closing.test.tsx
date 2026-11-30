@@ -131,7 +131,6 @@ describe('cancel and close', () => {
           code: 'E-101',
           utility: 'electricity',
           unit: 'kwh',
-          kind: 'room',
           latestReadingDate: '2026-11-05',
           latestValue: 120,
         },

@@ -137,7 +137,6 @@ describe('activation', () => {
           code: 'E-101',
           utility: 'electricity',
           unit: 'kwh',
-          kind: 'room',
           latestReadingDate: '2026-10-31',
           latestValue: 100,
         },

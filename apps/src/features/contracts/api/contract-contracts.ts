@@ -495,7 +495,6 @@ export const handoverMeterSchema = z.object({
   code: z.string(),
   utility: z.string(),
   unit: z.string(),
-  kind: z.string(),
   latestReadingDate: dateOnly.nullable(),
   latestValue: integerSchema.nullable(),
 });

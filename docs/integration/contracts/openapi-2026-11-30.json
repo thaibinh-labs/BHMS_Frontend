@@ -1050,7 +1050,7 @@
           "BillingPeriods"
         ],
         "summary": "Get reading sheet",
-        "description": "Return one row per active Meter of the selected Property for a period, ordered by Meter code. Requires contextual billing.read. required marks the Meters covering a Room with a Contract during the period; missingCount counts required rows without a reading. Each row shows the previous official reading, this period's reading if any, and the consumption between them.",
+        "description": "Return one row per active Meter of the selected Property for a period, ordered by Meter code. Requires contextual billing.read. required marks the Meters of a Room with a Contract during the period; missingCount counts required rows without a reading. Each row shows the previous official reading, this period's reading if any, and the consumption between them.",
         "operationId": "GetReadingSheet",
         "parameters": [
           {
@@ -1967,7 +1967,7 @@
           "Contracts"
         ],
         "summary": "Sign and activate Contract",
-        "description": "Activate a pending_signature Contract in one transaction. Requires contextual contract.manage, the current version and signedOn, the date the paper was signed (not after today and not before the start date); the actor and server time are recorded with it. The deposit becomes held, and the Room and Occupancies change with the Contract or not at all. With moveInDate (not after today, not before the start date) everyone moves in now: Occupancies become active from that day and the Room becomes occupied. Without it the Occupancies stay planned and the Room becomes pending_move_in; confirm later with the move-in route. A move-in records a move_in reading for each active Room Meter of the Room in the same transaction; readings lists one value (meterId, value) for each Meter in the detail handoverMeters; a missing, extra or repeated Meter, a value below the Meter's latest reading, or a date in a finalized period is refused and nothing changes. A Room without Meters takes no readings. Activation needs an available Room, at least one planned Occupant, eligible participants within the Room capacity with no overlapping stay, and, when the agreed deposit is above zero, a collected deposit of that amount. The detail lists what is missing in activationBlockers. A Room held by another Contract, including a race between two activations, returns 409 lifecycle_conflict or 409 concurrency_conflict for the loser. A stale version returns 409 concurrency_conflict.",
+        "description": "Activate a pending_signature Contract in one transaction. Requires contextual contract.manage, the current version and signedOn, the date the paper was signed (not after today and not before the start date); the actor and server time are recorded with it. The deposit becomes held, and the Room and Occupancies change with the Contract or not at all. With moveInDate (not after today, not before the start date) everyone moves in now: Occupancies become active from that day and the Room becomes occupied. Without it the Occupancies stay planned and the Room becomes pending_move_in; confirm later with the move-in route. A move-in records a move_in reading for each active Meter of the Room in the same transaction; readings lists one value (meterId, value) for each Meter in the detail handoverMeters; a missing, extra or repeated Meter, a value below the Meter's latest reading, or a date in a finalized period is refused and nothing changes. A Room without Meters takes no readings. Activation needs an available Room, at least one planned Occupant, eligible participants within the Room capacity with no overlapping stay, and, when the agreed deposit is above zero, a collected deposit of that amount. The detail lists what is missing in activationBlockers. A Room held by another Contract, including a race between two activations, returns 409 lifecycle_conflict or 409 concurrency_conflict for the loser. A stale version returns 409 concurrency_conflict.",
         "operationId": "ActivateContract",
         "parameters": [
           {
@@ -2033,7 +2033,7 @@
           "Contracts"
         ],
         "summary": "Confirm Contract move-in",
-        "description": "Confirm the actual move-in of an active Contract whose Room is pending_move_in. Requires contextual contract.manage, the current version and moveInDate (not after today, not before the start date). Every planned Occupancy becomes active from that day in one act and the Room becomes occupied. Moving in only some Occupants is not supported. A move_in reading is recorded for each active Room Meter of the Room in the same transaction; readings lists one value (meterId, value) for each Meter in the detail handoverMeters; a missing, extra or repeated Meter, a value below the Meter's latest reading, or a date in a finalized period is refused and nothing changes. A Room without Meters takes no readings. A Contract with nothing to move in returns 409 lifecycle_conflict; a stay that now overlaps another returns 409 lifecycle_conflict.",
+        "description": "Confirm the actual move-in of an active Contract whose Room is pending_move_in. Requires contextual contract.manage, the current version and moveInDate (not after today, not before the start date). Every planned Occupancy becomes active from that day in one act and the Room becomes occupied. Moving in only some Occupants is not supported. A move_in reading is recorded for each active Meter of the Room in the same transaction; readings lists one value (meterId, value) for each Meter in the detail handoverMeters; a missing, extra or repeated Meter, a value below the Meter's latest reading, or a date in a finalized period is refused and nothing changes. A Room without Meters takes no readings. A Contract with nothing to move in returns 409 lifecycle_conflict; a stay that now overlaps another returns 409 lifecycle_conflict.",
         "operationId": "ConfirmMoveIn",
         "parameters": [
           {
@@ -2165,7 +2165,7 @@
           "Contracts"
         ],
         "summary": "Close Contract",
-        "description": "Administratively close an active Contract. Requires contextual contract.manage, the current version, a reason, actualEndDate and roomTarget. actualEndDate is the first day the Occupants are no longer there: not after today, not before the start date and not before the move-in; the move-in day itself is allowed. Active Occupancies become ended on that day; planned ones become cancelled, so closing a Contract nobody moved into creates no stay. roomTarget is available, or inactive only when the Occupants had moved in (the Room is occupied); otherwise 400 validation_failed on RoomTarget. The held deposit stays held and is never refunded or deducted here, and no Debt is read or changed. When the Occupants had moved in, a move_out reading is recorded for every active Meter covering the Room, master Meters included; readings lists one value (meterId, value) for each Meter in the detail handoverMeters; a missing, extra or repeated Meter, a value below the Meter's latest reading, or a date in a finalized period is refused and nothing changes. A Room without Meters takes no readings. Everything commits together or not at all. A Contract that is not active returns 409 lifecycle_conflict.",
+        "description": "Administratively close an active Contract. Requires contextual contract.manage, the current version, a reason, actualEndDate and roomTarget. actualEndDate is the first day the Occupants are no longer there: not after today, not before the start date and not before the move-in; the move-in day itself is allowed. Active Occupancies become ended on that day; planned ones become cancelled, so closing a Contract nobody moved into creates no stay. roomTarget is available, or inactive only when the Occupants had moved in (the Room is occupied); otherwise 400 validation_failed on RoomTarget. The held deposit stays held and is never refunded or deducted here, and no Debt is read or changed. When the Occupants had moved in, a move_out reading is recorded for every active Meter of the Room; readings lists one value (meterId, value) for each Meter in the detail handoverMeters; a missing, extra or repeated Meter, a value below the Meter's latest reading, or a date in a finalized period is refused and nothing changes. A Room without Meters takes no readings. Everything commits together or not at all. A Contract that is not active returns 409 lifecycle_conflict.",
         "operationId": "CloseContract",
         "parameters": [
           {
@@ -3109,7 +3109,7 @@
           "Meters"
         ],
         "summary": "Create Meter",
-        "description": "Create an active electricity or water Meter of the selected Property with its initial reading. Requires contextual billing.manage. The Idempotency-Key header is required. kind is room (exactly one Room) or master (at least two different Rooms); every Room must belong to this Property. A Room has at most one active Room Meter and one active master Meter per utility. The unit follows the utility: kwh for electricity, m3 for water. The initial reading date cannot be in the future. Coverage never changes after creation.",
+        "description": "Create an active electricity or water Meter of a Room of the selected Property with its initial reading. Requires contextual billing.manage. The Idempotency-Key header is required. A Room has at most one active Meter per utility. The unit follows the utility: kwh for electricity, m3 for water. The initial reading date cannot be in the future. The Room never changes after creation.",
         "operationId": "CreateMeter",
         "parameters": [
           {
@@ -3176,7 +3176,7 @@
           "Meters"
         ],
         "summary": "Search Meters",
-        "description": "List Meters of the selected Property. Requires contextual billing.read. code and serial are case-insensitive contains matches; roomId selects Meters covering that Room; utility and status are exact. Criteria combine with AND. Scope applies before filters, totalCount and paging. Ordered by code; page defaults to 1 and pageSize to 20, at most 100. Each row carries its Rooms and its latest official reading.",
+        "description": "List Meters of the selected Property. Requires contextual billing.read. code and serial are case-insensitive contains matches; roomId selects the Meters of that Room; utility and status are exact. Criteria combine with AND. Scope applies before filters, totalCount and paging. Ordered by code; page defaults to 1 and pageSize to 20, at most 100. Each row carries its Room and its latest official reading.",
         "operationId": "SearchMeters",
         "parameters": [
           {
@@ -3233,7 +3233,7 @@
           "Meters"
         ],
         "summary": "Get Meter",
-        "description": "Return a Meter of the selected Property with its Rooms, every reading oldest first, and the Meter it replaced and the one that replaced it. Requires contextual billing.read. A missing Meter and one of another Property return the same 404.",
+        "description": "Return a Meter of the selected Property with its Room, every reading oldest first, and the Meter it replaced and the one that replaced it. Requires contextual billing.read. A missing Meter and one of another Property return the same 404.",
         "operationId": "GetMeter",
         "parameters": [
           {
@@ -3287,7 +3287,7 @@
           "Meters"
         ],
         "summary": "Update Meter",
-        "description": "Change the code, serial and note of a Meter. Requires contextual billing.manage and the current version. Utility, kind and coverage never change. A serial is unique among active Meters of the Property. An unchanged request returns the same version and records no audit.",
+        "description": "Change the code, serial and note of a Meter. Requires contextual billing.manage and the current version. Room and utility never change. A serial is unique among active Meters of the Property. An unchanged request returns the same version and records no audit.",
         "operationId": "UpdateMeter",
         "parameters": [
           {
@@ -3353,7 +3353,7 @@
           "Meters"
         ],
         "summary": "Set Meter status",
-        "description": "Stop (isActive=false) or resume (isActive=true) using a Meter, with a reason. Requires contextual billing.manage and the current version. A replaced Meter never changes. Resuming is refused with 409 lifecycle_conflict when a covered Room has meanwhile got another active Meter of the same kind and utility. Asking for the current state returns it unchanged.",
+        "description": "Stop (isActive=false) or resume (isActive=true) using a Meter, with a reason. Requires contextual billing.manage and the current version. A replaced Meter never changes. Resuming is refused with 409 lifecycle_conflict when the Room has meanwhile got another active Meter of the same utility. Asking for the current state returns it unchanged.",
         "operationId": "SetMeterStatus",
         "parameters": [
           {
@@ -3419,7 +3419,7 @@
           "Meters"
         ],
         "summary": "Replace Meter",
-        "description": "Replace an active Meter on one day, with a reason. Requires contextual billing.manage and the old Meter's current version. The old Meter gets a replacement_out reading (finalReadingValue, not below its latest reading) and becomes replaced; a new Meter with the given code, the same utility, kind and Rooms starts with a replacement_in reading (initialReadingValue). The date is not in the future and not before the latest reading. Returns the new Meter.",
+        "description": "Replace an active Meter on one day, with a reason. Requires contextual billing.manage and the old Meter's current version. The old Meter gets a replacement_out reading (finalReadingValue, not below its latest reading) and becomes replaced; a new Meter with the given code, the same Room and utility starts with a replacement_in reading (initialReadingValue). The date is not in the future and not before the latest reading. Returns the new Meter.",
         "operationId": "ReplaceMeter",
         "parameters": [
           {
@@ -7186,30 +7186,23 @@
       },
       "CreateMeterRequest": {
         "required": [
+          "roomId",
           "code",
           "utility",
-          "kind",
-          "roomIds",
           "initialReadingDate",
           "initialReadingValue"
         ],
         "type": "object",
         "properties": {
+          "roomId": {
+            "type": "string",
+            "format": "uuid"
+          },
           "code": {
             "type": "string"
           },
           "utility": {
             "type": "string"
-          },
-          "kind": {
-            "type": "string"
-          },
-          "roomIds": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
           },
           "initialReadingDate": {
             "type": "string",
@@ -7776,7 +7769,6 @@
           "code",
           "utility",
           "unit",
-          "kind",
           "latestReadingDate",
           "latestValue"
         ],
@@ -7793,9 +7785,6 @@
             "type": "string"
           },
           "unit": {
-            "type": "string"
-          },
-          "kind": {
             "type": "string"
           },
           "latestReadingDate": {
@@ -8132,9 +8121,9 @@
           "note",
           "utility",
           "unit",
-          "kind",
           "status",
-          "rooms",
+          "roomId",
+          "roomCode",
           "replacesMeterId",
           "replacedByMeterId",
           "readings",
@@ -8171,17 +8160,15 @@
           "unit": {
             "type": "string"
           },
-          "kind": {
-            "type": "string"
-          },
           "status": {
             "type": "string"
           },
-          "rooms": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MeterRoomResponse"
-            }
+          "roomId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roomCode": {
+            "type": "string"
           },
           "replacesMeterId": {
             "type": [
@@ -8210,23 +8197,6 @@
               "string"
             ],
             "format": "uint32"
-          }
-        },
-        "additionalProperties": false
-      },
-      "MeterRoomResponse": {
-        "required": [
-          "roomId",
-          "roomCode"
-        ],
-        "type": "object",
-        "properties": {
-          "roomId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "roomCode": {
-            "type": "string"
           }
         },
         "additionalProperties": false
@@ -8263,9 +8233,9 @@
           "serial",
           "utility",
           "unit",
-          "kind",
           "status",
-          "rooms",
+          "roomId",
+          "roomCode",
           "latestReadingDate",
           "latestReadingValue",
           "version"
@@ -8291,17 +8261,15 @@
           "unit": {
             "type": "string"
           },
-          "kind": {
-            "type": "string"
-          },
           "status": {
             "type": "string"
           },
-          "rooms": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MeterRoomResponse"
-            }
+          "roomId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roomCode": {
+            "type": "string"
           },
           "latestReadingDate": {
             "type": [
@@ -9151,8 +9119,8 @@
           "meterCode",
           "utility",
           "unit",
-          "kind",
-          "rooms",
+          "roomId",
+          "roomCode",
           "required",
           "previousReadingDate",
           "previousValue",
@@ -9176,14 +9144,12 @@
           "unit": {
             "type": "string"
           },
-          "kind": {
-            "type": "string"
+          "roomId": {
+            "type": "string",
+            "format": "uuid"
           },
-          "rooms": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MeterRoomResponse"
-            }
+          "roomCode": {
+            "type": "string"
           },
           "required": {
             "type": "boolean"
