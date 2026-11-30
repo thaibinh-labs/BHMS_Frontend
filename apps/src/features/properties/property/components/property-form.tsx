@@ -150,6 +150,7 @@ const PropertyCreateForm = ({
       </HierarchyFormBody>
       <HierarchyFormFooter modal={Boolean(close)}>
         <FormActionBar
+          placement={close ? 'inline' : 'sticky'}
           pending={busy}
           disabledReason={
             command.blocked || created || !permitted
@@ -306,6 +307,7 @@ export const PropertyDialog = ({
         </HierarchyFormBody>
         <HierarchyFormFooter modal>
           <FormActionBar
+            placement="inline"
             pending={busy}
             unchanged={mode === 'edit' && !changes.changed}
             disabledReason={

@@ -275,12 +275,15 @@ test('external form association keeps native submission and blocks unchanged/pen
   expect(
     screen.getByRole('button', { name: 'Lưu thay đổi' }),
   ).toHaveAccessibleDescription('Không có thay đổi');
+  expect(
+    screen.getByRole('group', { name: 'Thao tác biểu mẫu' }),
+  ).toHaveAttribute('data-form-actions', 'sticky');
   rerender(
     <>
       <form id="edit" onSubmit={submit}>
         <input aria-label="Tên" />
       </form>
-      <FormActionBar form="edit" placement="sticky" onCancel={cancel} />
+      <FormActionBar form="edit" onCancel={cancel} />
     </>,
   );
   await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));

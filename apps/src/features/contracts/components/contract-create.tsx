@@ -184,16 +184,16 @@ const ContractForm = ({ propertyId }: { propertyId: string }) => {
                     </AlertDescription>
                   </Alert>
                 )}
-
-                <FormActionBar
-                  submitLabel={t('contracts:saveDraft')}
-                  pending={command.busy}
-                  disabledReason={disabledReason}
-                />
               </>
             }
           />
         </div>
+        <FormActionBar
+          submitLabel={t('contracts:saveDraft')}
+          pending={command.busy}
+          disabledReason={disabledReason}
+          onCancel={() => navigate(contractsHref(propertyId))}
+        />
       </form>
     </FormProvider>
   );

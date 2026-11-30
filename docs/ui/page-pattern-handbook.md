@@ -105,7 +105,7 @@ the visible direct button text. Keep task-specific names descriptive.
 | Page    | Breadcrumb/action row                                | Create, supported entity task, task navigation |
 | Content | Adjacent to the affected results/section             | Search, filters, supported sort/refresh        |
 | Item    | Labelled row/entity action or menu                   | Open record, supported record command          |
-| Form    | Inline for short forms; sticky footer for long forms | Save/cancel or previous/continue/final submit  |
+| Form    | Sticky footer on pages; pinned footer in dialogs     | Save/cancel or previous/continue/final submit  |
 | Bulk    | Selection bar shown only for a nonempty selection    | Count, clear, supported configured operation   |
 
 Do not put creation into the search/filter toolbar. At most one primary action
@@ -125,8 +125,10 @@ actions cannot depend on hover. Icon-only controls need an accessible name and
 keyboard-accessible tooltip. Disabled reasons remain discoverable.
 
 `FormActionBar` must preserve native submission (`type="submit"`, with `form`
-association if outside the form). Long Access editors use one common sticky
-footer; the Access migration removed the role top-submit toolbar. Reserve its full
+association if outside the form). Every create and edit page uses one common
+sticky footer, whatever the form's length; the Access migration removed the role
+top-submit toolbar. Order: leading content, Cancel (outline), then the primary
+submit at the right. Below 640px the buttons share one row in equal widths. Reserve its full
 height including wrapped actions and safe-area padding; derive offsets from shared
 shell tokens. Focused fields, errors, anchors and last content must remain visible
 at narrow widths and 200% zoom. Do not duplicate Save at the top and bottom.

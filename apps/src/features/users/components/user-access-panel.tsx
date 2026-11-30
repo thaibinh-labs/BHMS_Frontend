@@ -314,7 +314,6 @@ export const UserAccessPanel = ({
       )}
       {active && (
         <FormActionBar
-          placement="sticky"
           pending={command.busy}
           unchanged={!changes.changed}
           disabledReason={
