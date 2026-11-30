@@ -35,7 +35,8 @@ export const operationOwner = (path: string): ContractModule => {
   if (
     segments.includes('meters') ||
     segments.includes('meter-readings') ||
-    segments.includes('billing-periods')
+    segments.includes('billing-periods') ||
+    segments.includes('services')
   )
     return 'billing';
   if (segments.includes('tenants')) return 'tenants';

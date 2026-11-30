@@ -54,6 +54,9 @@ describeOpenApiContract('contracts', {
     ['post', routes.contracts.submit(property, contract), '200'],
     ['post', routes.contracts.revise(property, contract), '200'],
     ['post', routes.deposits.search(property), '200'],
+    // The Contract's service assignments, until the billing screens bring their adapter.
+    ['get', `${routes.contracts.detail(property, contract)}/services`, '200'],
+    ['post', `${routes.contracts.detail(property, contract)}/services`, '201'],
   ],
   requests: [
     ['CreateContractRequest', contractCreateSchema],
