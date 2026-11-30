@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { z } from 'zod';
 
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 import {
@@ -11,7 +12,7 @@ import {
   FormLabel,
   FormMessage,
 } from './form';
-import { FormActions, FormFieldLabel, FormSheet } from './operational-form';
+import { FormFieldLabel, FormSheet } from './operational-form';
 
 const schema = z.object({ code: z.string().min(1, 'Mã phòng là bắt buộc.') });
 const meta: Meta = { title: 'UI/Operational form' };
@@ -25,7 +26,7 @@ export const ValidationAndPending: Story = {
       schema={schema}
       onSubmit={async () => new Promise((resolve) => setTimeout(resolve, 500))}
     >
-      {() => (
+      {({ formState }) => (
         <>
           <FormField
             name="code"
@@ -41,7 +42,9 @@ export const ValidationAndPending: Story = {
               </FormItem>
             )}
           />
-          <FormActions onCancel={() => undefined} />
+          <Button type="submit" isLoading={formState.isSubmitting}>
+            Lưu
+          </Button>
         </>
       )}
     </Form>

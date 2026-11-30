@@ -44,7 +44,7 @@ export const FormActionBar = ({
   pending = false,
   unchanged = false,
   disabledReason,
-  placement = 'inline',
+  placement = 'sticky',
   leading,
   secondarySubmit,
 }: FormActionBarProps) => {
@@ -84,7 +84,7 @@ export const FormActionBar = ({
         placement === 'sticky' && 'form-actions-sticky',
       )}
     >
-      <div className="flex min-w-0 flex-wrap items-center justify-end gap-toolbar">
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-toolbar max-sm:[&>button]:flex-1">
         {leading && <div className="min-w-0 flex-auto">{leading}</div>}
         {onCancel && (
           <Button

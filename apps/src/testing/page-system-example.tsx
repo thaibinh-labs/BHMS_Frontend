@@ -149,7 +149,6 @@ export const PageSystemExample = ({
             </form>
             <FormActionBar
               form="foundation-form"
-              placement="sticky"
               unchanged={!changes.changed}
               pending={pending}
               onCancel={() => {

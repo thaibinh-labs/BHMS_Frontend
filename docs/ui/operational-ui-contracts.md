@@ -12,8 +12,8 @@ records destinations; PS-0 coverage does not mean runtime pages are migrated.
 New target layouts use one shell-owned heading/gutter/width contract: lists are
 fluid, detail/complex editors wide, focused forms narrow, and reading content
 prose. Creation belongs in page actions; filters/search belong beside results;
-item actions name their target. Long-form submit uses a single sticky footer,
-superseding the existing role top-submit placement. Keep native submit semantics,
+item actions name their target. Every create and edit page submits from a single
+sticky footer, superseding the existing role top-submit placement. Keep native submit semantics,
 pending/disabled explanations and focused content clear of sticky UI.
 
 The Users responsive record below retains the tested D2 baseline. The Users

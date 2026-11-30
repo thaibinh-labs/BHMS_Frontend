@@ -23,6 +23,17 @@ describe('create draft', () => {
     );
   };
 
+  test('Cancel on an untouched form returns to the Contract list', async () => {
+    const { user, router } = await mount(`/app/contracts/new?propertyId=${P}`);
+    const actions = within(
+      await screen.findByRole('group', { name: 'Thao tác biểu mẫu' }),
+    );
+
+    await user.click(actions.getByRole('button', { name: 'Hủy' }));
+
+    expect(router.state.location.pathname).toBe('/app/contracts');
+  });
+
   test('creates a draft with the Room price as the starting rent and opens it', async () => {
     mockRooms.push({
       id: '50000000-0000-4000-8000-000000000001',

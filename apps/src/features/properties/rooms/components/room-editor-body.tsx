@@ -112,6 +112,7 @@ export const RoomEditorBody = ({
           </div>
         )}
         <FormActionBar
+          placement={close ? 'inline' : 'sticky'}
           submitIcon={
             mode === 'create' ? (
               <Plus aria-hidden="true" />

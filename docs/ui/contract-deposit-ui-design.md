@@ -80,7 +80,7 @@ clear-filters action; recoverable error with retry; forbidden by the route guard
 
 ## 5. Create draft (SF-31)
 
-A wide page: one form card, and from 1280 px a sticky summary of 20 rem on its right; below that the summary stacks under the form. The page has no visible title, the breadcrumb says where the user is. The one action **Lưu nháp** (the page already has a back button) and the messages of a failed create sit at the bottom of the summary. The sticky summary starts below the header and scrolls inside itself on a short screen, so the action is never hidden. The card is one grid in working order, without sub-cards:
+A wide page: one form card, and from 1280 px a sticky summary of 20 rem on its right; below that the summary stacks under the form. The page has no visible title, the breadcrumb says where the user is. The messages of a failed create sit at the bottom of the summary. The sticky summary starts below the header and scrolls inside itself on a short screen. **Lưu nháp** and **Hủy** sit in the shared sticky form footer at every width, like every other create page (owner decision, 2026-11-30). The card is one grid in working order, without sub-cards:
 
 1. **Phòng** and **Người đứng tên chính**, side by side. Each is a field that shows the choice (or a prompt) and opens a modal. The checkbox **Người này cũng ở tại phòng** (on by default) sits under the holder. Under the row, only when it applies, the note built from `POST /contracts/search {roomId}`: a Contract in force ("Phòng đang có HD-… hiệu lực đến dd/mm/yyyy") with a warning when the start date is not after its planned end, and "Phòng này còn n hợp đồng chưa hiệu lực khác".
 2. **Ngày bắt đầu** and **Ngày kết thúc dự kiến**. The length is shown in the summary only.

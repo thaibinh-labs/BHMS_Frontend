@@ -222,6 +222,7 @@ const BuildingForm = ({
       </HierarchyFormBody>
       <HierarchyFormFooter modal={Boolean(close)}>
         <FormActionBar
+          placement={close ? 'inline' : 'sticky'}
           pending={busy}
           unchanged={mode === 'edit' && !changes.changed}
           disabledReason={

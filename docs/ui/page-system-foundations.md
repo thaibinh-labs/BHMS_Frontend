@@ -79,7 +79,6 @@ have a separately focusable explanation. Pending names remain stable.
 <form id="profile-form" onSubmit={handleSubmit}>...</form>
 <FormActionBar
   form="profile-form"
-  placement="sticky"
   unchanged={!changes.changed}
   pending={pending}
   disabledReason={blockedReason}
@@ -87,7 +86,10 @@ have a separately focusable explanation. Pending names remain stable.
 />
 ```
 
-Omit `form` when the bar is inside its form. Short forms default to inline actions.
+Omit `form` when the bar is inside its form. The bar is sticky by default, so
+every create and edit page keeps Save in view; a sticky bar on a form that fits
+the screen sits at its end like an inline one. Pass `placement="inline"` only
+when the bar is inside a dialog footer, which is already pinned.
 Use one action bar per active form; the component does not decide cancel/discard
 policy. `submitLabel`, `cancelLabel` and `leading` support task-specific labels or
 step navigation. Pending state disables both submit and cancel; unchanged updates

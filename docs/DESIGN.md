@@ -82,8 +82,9 @@ Form controls are 40px on desktop and 44px on narrow screens; icon, menu and
 navigation targets remain at least 44px high.
 Search and actions wrap on small screens; identity and status remain table
 columns, with overflow confined to the table. Permission groups stack below
-640px. Short forms use inline actions; long editors use one sticky footer with
-reserved space and safe-area padding. Actions wrap or use measured overflow as
+640px. Every create and edit page uses one sticky footer with reserved space and
+safe-area padding; on a form that fits the screen it simply sits at the end.
+Dialog forms keep their pinned dialog footer (owner decision, 2026-11-30). Actions wrap or use measured overflow as
 specified by the handbook, retaining one accessible interactive copy.
 Long Property names truncate within a shrinking trigger; its chevron remains
 visible, and the existing labelled picker reveals the full choice.

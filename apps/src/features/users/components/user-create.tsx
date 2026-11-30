@@ -263,7 +263,6 @@ export const UserCreate = () => {
               </p>
             )}
             <FormActionBar
-              placement="sticky"
               pending={command.busy}
               submitLabel={
                 draft.step === 2

@@ -309,6 +309,7 @@ const FloorForm = ({
           </div>
         )}
         <FormActionBar
+          placement={close ? 'inline' : 'sticky'}
           pending={busy}
           unchanged={mode === 'edit' && !changes.changed}
           disabledReason={

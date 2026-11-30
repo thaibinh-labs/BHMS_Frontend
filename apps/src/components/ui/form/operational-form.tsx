@@ -1,7 +1,5 @@
 import * as React from 'react';
-import { useFormContext } from 'react-hook-form';
 
-import { Button } from '@/components/ui/button';
 import {
   Sheet,
   SheetContent,
@@ -11,7 +9,6 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { useTranslate } from '@/lib/i18n/instance';
-import { cn } from '@/utils/cn';
 
 export const RequiredIndicator = () => (
   <span aria-hidden="true" className="ml-0.5 text-muted-foreground">
@@ -38,50 +35,6 @@ export const FormFieldLabel = ({
         </>
       )}
     </span>
-  );
-};
-
-export const FormActions = ({
-  cancelLabel: providedCancelLabel,
-  submitLabel: providedSubmitLabel,
-  onCancel,
-  className,
-}: {
-  cancelLabel?: string;
-  submitLabel?: string;
-  onCancel: () => void;
-  className?: string;
-}) => {
-  const t = useTranslate();
-
-  const cancelLabel = providedCancelLabel ?? t('common:cancel');
-  const submitLabel = providedSubmitLabel ?? t('common:save');
-
-  const { formState } = useFormContext();
-
-  return (
-    <div
-      className={cn(
-        'flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end',
-        className,
-      )}
-    >
-      <Button
-        type="button"
-        variant="secondary"
-        onClick={onCancel}
-        disabled={formState.isSubmitting}
-      >
-        {cancelLabel}
-      </Button>
-      <Button
-        type="submit"
-        disabled={formState.isSubmitting}
-        isLoading={formState.isSubmitting}
-      >
-        {submitLabel}
-      </Button>
-    </div>
   );
 };
 

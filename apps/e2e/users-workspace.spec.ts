@@ -438,7 +438,7 @@ for (const width of [375, 1440]) {
     });
     await tab(page, 'Tài khoản');
     await expect(page.locator('[data-form-actions]')).toHaveCount(1);
-    await expect(page.locator('[data-form-actions="inline"]')).toBeVisible();
+    await expect(page.locator('[data-form-actions="sticky"]')).toBeVisible();
     await page.screenshot({
       path: info.outputPath(`workspace-account-${width}.png`),
       fullPage: true,
