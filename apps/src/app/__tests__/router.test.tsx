@@ -34,7 +34,13 @@ test('registers all P1 module entries from the route catalogue', () => {
           : route.id === 'contract-deposit'
             ? ['contracts', 'contracts/new', 'contracts/:contractId']
             : route.id === 'meter-service'
-              ? ['billing', 'billing/services', 'billing/services/:serviceId']
+              ? [
+                  'billing',
+                  'billing/services',
+                  'billing/services/:serviceId',
+                  'billing/meters',
+                  'billing/meters/:meterId',
+                ]
               : route.id === 'tenant-occupancy'
                 ? [
                     'tenants',

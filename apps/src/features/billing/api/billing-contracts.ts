@@ -59,12 +59,12 @@ export const priceOf = (method: CalculationMethod) =>
       ? 'fixedAmount'
       : null;
 
-const blank = (value: unknown) =>
+export const blank = (value: unknown) =>
   value === undefined ||
   value === null ||
   (typeof value === 'string' && value.trim() === '');
 
-const text = (max: number, multiline = false) =>
+export const text = (max: number, multiline = false) =>
   z
     .string()
     .refine(
@@ -74,7 +74,7 @@ const text = (max: number, multiline = false) =>
     .transform((value) => value.trim())
     .pipe(z.string().min(1).max(max));
 
-const optionalText = (max: number) =>
+export const optionalText = (max: number) =>
   z.preprocess(
     (value) => (blank(value) ? null : value),
     text(max, true).nullable(),

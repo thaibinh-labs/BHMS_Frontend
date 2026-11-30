@@ -4,11 +4,14 @@ import { createHttpSessionPort } from '@/lib/session/http-session-port';
 import { tokenStore } from '@/lib/session/token-store';
 import {
   fixtureIds,
+  mockRooms,
   resetAccessFixtures,
 } from '@/testing/mocks/access-fixtures';
 import {
+  mockMeters,
   mockServices,
   resetBillingFixtures,
+  type StoredMeter,
   type StoredService,
   type StoredVersion,
 } from '@/testing/mocks/billing-handlers';
@@ -92,4 +95,57 @@ export const seedElectricity = (
   mockServices.push(service);
 
   return service;
+};
+
+export const roomId = '50000000-0000-4000-8000-000000000001';
+
+export const seedRoom = (code = '101', id = roomId) => {
+  mockRooms.push({
+    id,
+    propertyId: P,
+    code,
+    typeLabel: 'Standard',
+    area: null,
+    currentRentalAmount: '3000000',
+    capacity: 2,
+    buildingId: null,
+    floorId: null,
+    status: 'available',
+    version: 1,
+  });
+
+  return id;
+};
+
+export const meterId = '91000000-0000-4000-8000-000000000001';
+
+/** An active electricity Meter on the seeded Room with its initial reading. */
+export const seedMeter = (overrides: Partial<StoredMeter> = {}) => {
+  const meter: StoredMeter = {
+    id: meterId,
+    propertyId: P,
+    roomId,
+    code: '101-D',
+    serial: null,
+    note: null,
+    utility: 'electricity',
+    status: 'active',
+    replacesMeterId: null,
+    replacedByMeterId: null,
+    readings: [
+      {
+        id: '92000000-0000-4000-8000-000000000001',
+        context: 'initial',
+        readingDate: '2026-01-01',
+        value: 100,
+        status: 'official',
+        recordedAt: '2026-01-01T03:00:00Z',
+      },
+    ],
+    version: 1,
+    ...overrides,
+  };
+  mockMeters.push(meter);
+
+  return meter;
 };

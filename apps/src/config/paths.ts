@@ -44,6 +44,8 @@ export const appPagePaths = {
   billing: 'billing',
   billingServices: 'billing/services',
   billingService: 'billing/services/:serviceId',
+  billingMeters: 'billing/meters',
+  billingMeter: 'billing/meters/:meterId',
   invoices: 'invoices',
   users: 'users',
   userCreate: 'users/new',

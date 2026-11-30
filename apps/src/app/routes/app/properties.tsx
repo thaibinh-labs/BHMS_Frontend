@@ -6,6 +6,7 @@ import {
   ForbiddenState,
   UnavailableState,
 } from '@/components/states';
+import { RoomMeters } from '@/features/billing/components/room-meters';
 import { RoomContractHistory } from '@/features/contracts/components/room-contract-history';
 import { BuildingDetail } from '@/features/properties/hierarchy/components/building-detail';
 import { BuildingCreate } from '@/features/properties/hierarchy/components/building-form';
@@ -28,8 +29,11 @@ import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 
-const roomContracts: RoomRelated = ({ propertyId, roomId }) => (
-  <RoomContractHistory propertyId={propertyId} roomId={roomId} />
+const roomRelated: RoomRelated = ({ propertyId, roomId, roomCode }) => (
+  <>
+    <RoomMeters propertyId={propertyId} roomId={roomId} roomCode={roomCode} />
+    <RoomContractHistory propertyId={propertyId} roomId={roomId} />
+  </>
 );
 
 const PropertiesPage = () => {
@@ -122,9 +126,9 @@ const PropertiesPage = () => {
   );
 };
 
-// Room pages show the Room's Contracts without Properties importing Contracts.
+// Room pages show the Room's Meters and Contracts without Properties importing those modules.
 const PropertiesRoute = () => (
-  <RoomRelatedProvider value={roomContracts}>
+  <RoomRelatedProvider value={roomRelated}>
     <PropertiesPage />
   </RoomRelatedProvider>
 );

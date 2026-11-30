@@ -9,6 +9,11 @@ import type {
   ServiceCategory,
   VersionStatus,
 } from '../api/billing-contracts';
+import type {
+  MeterStatus,
+  ReadingContext,
+  Utility,
+} from '../api/meter-contracts';
 
 export const categoryLabel = (category: ServiceCategory, t: Translate) =>
   ({
@@ -96,3 +101,30 @@ export const versionInEffect = (
       (version) => version.status === 'active' && version.startMonth <= month,
     )
     .sort((a, b) => b.startMonth.localeCompare(a.startMonth))[0];
+
+export const utilityLabel = (utility: Utility, t: Translate) =>
+  utility === 'water' ? t('billing:water') : t('billing:electricity');
+
+/** The unit an index is read in; fixed by the utility. */
+export const readingUnit = (utility: Utility) =>
+  utility === 'water' ? 'm³' : 'kWh';
+
+export const meterStatusLabel = (status: MeterStatus, t: Translate) =>
+  ({
+    active: t('billing:meterActive'),
+    inactive: t('billing:meterInactive'),
+    replaced: t('billing:meterReplaced'),
+  })[status];
+
+export const meterStatusTone = (status: MeterStatus): StatusTone =>
+  status === 'active' ? 'success' : 'secondary';
+
+export const readingContextLabel = (context: ReadingContext, t: Translate) =>
+  ({
+    initial: t('billing:contextInitial'),
+    periodic: t('billing:contextPeriodic'),
+    move_in: t('billing:contextMoveIn'),
+    move_out: t('billing:contextMoveOut'),
+    replacement_out: t('billing:contextReplacementOut'),
+    replacement_in: t('billing:contextReplacementIn'),
+  })[context];

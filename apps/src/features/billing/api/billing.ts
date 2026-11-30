@@ -19,6 +19,20 @@ import {
   type VersionCreate,
   type VersionUpdate,
 } from './billing-contracts';
+import {
+  meterChangedSchema,
+  meterCreateSchema,
+  meterPageSchema,
+  meterReplaceSchema,
+  meterSchema,
+  meterSearchSchema,
+  meterStatusSchema,
+  meterUpdateSchema,
+  type MeterCreate,
+  type MeterReplace,
+  type MeterSearch,
+  type MeterUpdate,
+} from './meter-contracts';
 
 const id = (value: string) => uuidSchema.parse(value);
 
@@ -154,6 +168,67 @@ export const servicesApi = {
       api.post<unknown>(
         apiRoutes.services.cancel(id(propertyId), id(serviceId), id(versionId)),
         versionCancelSchema.parse(input),
+      ),
+    ),
+};
+
+export const metersApi = {
+  search: async (
+    propertyId: string,
+    input: MeterSearch,
+    signal?: AbortSignal,
+  ) =>
+    parseBillingResponse(
+      meterPageSchema,
+      await api.post<unknown>(
+        apiRoutes.meters.search(id(propertyId)),
+        meterSearchSchema.parse(input),
+        { signal, lossless: true },
+      ),
+    ),
+  detail: async (propertyId: string, meterId: string, signal?: AbortSignal) =>
+    parseBillingResponse(
+      meterSchema,
+      await api.get<unknown>(
+        apiRoutes.meters.detail(id(propertyId), id(meterId)),
+        { signal, lossless: true },
+      ),
+    ),
+  /** Retrying the same body after an unknown outcome resends the same Idempotency-Key. */
+  create: async (propertyId: string, input: MeterCreate) =>
+    parseBillingResponse(
+      meterChangedSchema,
+      await sendCreate(
+        apiRoutes.meters.collection(id(propertyId)),
+        meterCreateSchema.parse(input),
+      ),
+    ),
+  update: async (propertyId: string, meterId: string, input: MeterUpdate) =>
+    parseBillingResponse(
+      meterChangedSchema,
+      await api.put<unknown>(
+        apiRoutes.meters.detail(id(propertyId), id(meterId)),
+        meterUpdateSchema.parse(input),
+      ),
+    ),
+  setStatus: async (
+    propertyId: string,
+    meterId: string,
+    input: { isActive: boolean; reason: string; version: number },
+  ) =>
+    parseBillingResponse(
+      meterChangedSchema,
+      await api.put<unknown>(
+        apiRoutes.meters.status(id(propertyId), id(meterId)),
+        meterStatusSchema.parse(input),
+      ),
+    ),
+  replace: async (propertyId: string, meterId: string, input: MeterReplace) =>
+    parseBillingResponse(
+      meterChangedSchema,
+      await api.post<unknown>(
+        apiRoutes.meters.replace(id(propertyId), id(meterId)),
+        meterReplaceSchema.parse(input),
       ),
     ),
 };

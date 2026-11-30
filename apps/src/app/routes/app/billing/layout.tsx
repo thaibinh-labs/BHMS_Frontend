@@ -11,7 +11,7 @@ const BillingLayout = () => (
       notFoundTitle: 'billing:recordNotFound',
       notFoundDescription: 'billing:theRecordIsInvalidOrOutsideThisProperty',
     }}
-    idParam={['serviceId']}
+    idParam={['serviceId', 'meterId']}
     listHref={(propertyId) => servicesHref(propertyId)}
   />
 );

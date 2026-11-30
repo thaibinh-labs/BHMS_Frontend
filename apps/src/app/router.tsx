@@ -27,11 +27,12 @@ const moduleLayouts: Partial<
 };
 
 // Locale namespaces each module's pages render. Property, Tenant and Contract pages embed
-// each other's sections, so they share one set.
+// each other's sections, and the Room page shows its Meters, so they share one set.
 const propertyTenantContract: ModuleNamespace[] = [
   'properties',
   'tenants',
   'contracts',
+  'billing',
 ];
 const moduleNamespaces: Partial<
   Record<AppRouteMetadata['id'], ModuleNamespace[]>

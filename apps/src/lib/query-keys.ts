@@ -26,6 +26,7 @@ export type QueryDescriptor = {
   tenantId?: string;
   contractId?: string;
   attachmentId?: string;
+  meterId?: string;
   userId?: string;
   eventId?: string;
 };

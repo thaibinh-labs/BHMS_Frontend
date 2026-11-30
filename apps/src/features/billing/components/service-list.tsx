@@ -42,6 +42,7 @@ import {
 import { serviceDetailHref } from '../lib/billing-links';
 
 import { Labelled, OptionCards, WriteProblem } from './billing-fields';
+import { BillingViewTabs } from './billing-view-tabs';
 import { ServicePrice } from './service-price';
 
 /** Electricity and water are one per Property, so their usual name and code come first. */
@@ -347,6 +348,7 @@ export const ServiceList = ({ propertyId }: { propertyId: string }) => {
           : []
       }
     >
+      <BillingViewTabs propertyId={propertyId} view="services" />
       <PageContent>
         <QueryList
           query={query}

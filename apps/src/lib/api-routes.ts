@@ -113,6 +113,16 @@ export const apiRoutes = {
     search: (propertyId: string) =>
       `${properties}/${propertyId}/deposits/search`,
   },
+  meters: {
+    collection: (propertyId: string) => `${properties}/${propertyId}/meters`,
+    search: (propertyId: string) => `${properties}/${propertyId}/meters/search`,
+    detail: (propertyId: string, meterId: string) =>
+      `${properties}/${propertyId}/meters/${meterId}`,
+    status: (propertyId: string, meterId: string) =>
+      `${properties}/${propertyId}/meters/${meterId}/status`,
+    replace: (propertyId: string, meterId: string) =>
+      `${properties}/${propertyId}/meters/${meterId}/replace`,
+  },
   services: {
     collection: (propertyId: string) => `${properties}/${propertyId}/services`,
     detail: (propertyId: string, serviceId: string) =>

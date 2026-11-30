@@ -15,25 +15,30 @@ import {
   versionOnlySchema,
   versionUpdateSchema,
 } from './billing-contracts';
+import {
+  meterChangedSchema,
+  meterCreateSchema,
+  meterPageSchema,
+  meterReplaceSchema,
+  meterSchema,
+  meterSearchSchema,
+  meterStatusSchema,
+  meterUpdateSchema,
+} from './meter-contracts';
 
 const property = '/api/v1/properties/{propertyId}';
 const p = '{propertyId}',
   service = '{serviceId}',
   series = '{seriesId}',
-  version = '{versionId}';
+  version = '{versionId}',
+  meter = '{meterId}';
 
 /**
- * Every billing route the module calls. The Meter, period, reading and charge routes are
- * listed by path until their screens bring adapters and schemas.
+ * Every billing route the module calls. The period, reading and charge routes are listed
+ * by path until their screens bring adapters and schemas.
  */
 describeOpenApiContract('billing', {
   operations: [
-    ['post', `${property}/meters`, '201'],
-    ['post', `${property}/meters/search`, '200'],
-    ['get', `${property}/meters/{meterId}`, '200'],
-    ['put', `${property}/meters/{meterId}`, '200'],
-    ['put', `${property}/meters/{meterId}/status`, '200'],
-    ['post', `${property}/meters/{meterId}/replace`, '201'],
     ['post', `${property}/billing-periods`, '201'],
     ['get', `${property}/billing-periods`, '200'],
     [
@@ -53,6 +58,12 @@ describeOpenApiContract('billing', {
     ['get', `${property}/finalized-charges`, '200'],
     ['post', `${property}/meter-readings/search`, '200'],
     ['post', `${property}/meter-readings/{meterReadingId}/correct`, '201'],
+    ['post', routes.meters.collection(p), '201'],
+    ['post', routes.meters.search(p), '200'],
+    ['get', routes.meters.detail(p, meter), '200'],
+    ['put', routes.meters.detail(p, meter), '200'],
+    ['put', routes.meters.status(p, meter), '200'],
+    ['post', routes.meters.replace(p, meter), '201'],
     ['post', routes.services.collection(p), '201'],
     ['get', routes.services.collection(p), '200'],
     ['put', routes.services.detail(p, service), '200'],
@@ -73,11 +84,19 @@ describeOpenApiContract('billing', {
     ['PolicyVersionRequest', versionCreateSchema],
     ['UpdatePolicyVersionRequest', versionUpdateSchema],
     ['CancelPolicyVersionRequest', versionCancelSchema],
+    ['CreateMeterRequest', meterCreateSchema],
+    ['UpdateMeterRequest', meterUpdateSchema],
+    ['MeterStatusRequest', meterStatusSchema],
+    ['ReplaceMeterRequest', meterReplaceSchema],
+    ['SearchMetersRequest', meterSearchSchema],
   ],
   responses: [
     ['ServiceResponse', serviceSchema],
     ['PolicySeriesResponse', policySeriesSchema],
     ['PolicyVersionResponse', policyVersionSchema],
     ['ServiceChangedResponse', serviceChangedSchema],
+    ['MeterChangedResponse', meterChangedSchema],
+    ['PageResponseOfMeterSummaryResponse', meterPageSchema],
+    ['MeterResponse', meterSchema],
   ],
 });

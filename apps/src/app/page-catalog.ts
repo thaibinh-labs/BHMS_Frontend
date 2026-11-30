@@ -214,6 +214,18 @@ export const appPageCatalog = [
     () => import('./routes/app/billing/service'),
   ),
   page(
+    'billingMeters',
+    'meter-service',
+    { pattern: 'list', titleKey: 'billing:meters', width: 'fluid' },
+    () => import('./routes/app/billing/meters'),
+  ),
+  page(
+    'billingMeter',
+    'meter-service',
+    { pattern: 'detail', titleKey: 'billing:meterDetails', width: 'wide' },
+    () => import('./routes/app/billing/meter'),
+  ),
+  page(
     'invoices',
     'invoice-payment-debt',
     { pattern: 'state', width: 'fluid' },

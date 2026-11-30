@@ -16,6 +16,16 @@ import {
   type ServiceCategory,
   type VersionStatus,
 } from '@/features/billing/api/billing-contracts';
+import {
+  meterCreateSchema,
+  meterReplaceSchema,
+  meterSearchSchema,
+  meterStatusSchema,
+  meterUpdateSchema,
+  type MeterStatus,
+  type ReadingContext,
+  type Utility,
+} from '@/features/billing/api/meter-contracts';
 import { apiRoutes } from '@/lib/api-routes';
 import type { CapabilityKey } from '@/lib/capabilities';
 import type { FixtureRole } from '@/lib/session/fixture-actors';
@@ -24,6 +34,7 @@ import {
   fixtureActor,
   mockProperties,
   mockPropertyAccess,
+  mockRooms,
 } from './access-fixtures';
 
 export type StoredVersion = {
@@ -56,11 +67,37 @@ export type StoredService = {
   series: StoredSeries[];
 };
 
+export type StoredReading = {
+  id: string;
+  context: ReadingContext;
+  readingDate: string;
+  value: number;
+  status: 'official' | 'superseded';
+  recordedAt: string;
+};
+
+export type StoredMeter = {
+  id: string;
+  propertyId: string;
+  roomId: string;
+  code: string;
+  serial: string | null;
+  note: string | null;
+  utility: Utility;
+  status: MeterStatus;
+  replacesMeterId: string | null;
+  replacedByMeterId: string | null;
+  readings: StoredReading[];
+  version: number;
+};
+
 export let mockServices: StoredService[] = [];
+export let mockMeters: StoredMeter[] = [];
 let receipts = new Map<string, { body: string; response: JsonBodyType }>();
 
 export const resetBillingFixtures = () => {
   mockServices = [];
+  mockMeters = [];
   receipts = new Map();
 };
 
@@ -189,7 +226,319 @@ export const createBillingHandlers = (
   const base = (propertyId: string) =>
     apiRoutes.services.collection(propertyId);
 
+  const meterOf = (propertyId: string, meterId: string) =>
+    mockMeters.find(
+      (meter) => meter.id === meterId && meter.propertyId === propertyId,
+    ) ?? fail(404, 'resource_not_found');
+
+  const roomCode = (roomId: string) =>
+    mockRooms.find((room) => room.id === roomId)?.code ?? '';
+
+  const official = (meter: StoredMeter) =>
+    meter.readings.filter((reading) => reading.status === 'official').at(-1);
+
+  const unique = (
+    propertyId: string,
+    code: string,
+    serial: string | null,
+    except?: StoredMeter,
+  ) => {
+    const mine = mockMeters.filter(
+      (meter) => meter.propertyId === propertyId && meter !== except,
+    );
+    if (
+      mine.some(
+        (meter) =>
+          meter.code.toUpperCase() === code.toUpperCase() ||
+          (serial !== null &&
+            meter.status === 'active' &&
+            meter.serial?.toUpperCase() === serial.toUpperCase()),
+      )
+    )
+      fail(409, 'duplicate_resource');
+  };
+
+  const occupied = (propertyId: string, roomId: string, utility: Utility) =>
+    mockMeters.some(
+      (meter) =>
+        meter.propertyId === propertyId &&
+        meter.roomId === roomId &&
+        meter.utility === utility &&
+        meter.status === 'active',
+    );
+
+  const reading = (
+    context: ReadingContext,
+    readingDate: string,
+    value: number,
+  ): StoredReading => ({
+    id: crypto.randomUUID(),
+    context,
+    readingDate,
+    value,
+    status: 'official',
+    recordedAt: new Date().toISOString(),
+  });
+
+  const meterChanged = (meter: StoredMeter) => ({
+    id: meter.id,
+    propertyId: meter.propertyId,
+    code: meter.code,
+    status: meter.status,
+    version: meter.version,
+  });
+
+  const unitOf = (utility: Utility) => (utility === 'water' ? 'm3' : 'kwh');
+
+  const meterHandlers = [
+    http.post(
+      `*${apiRoutes.meters.search(':propertyId')}`,
+      async ({ request, params }) => {
+        const body: unknown = await request.json();
+
+        return execute(() => {
+          const propertyId = String(params.propertyId);
+          authorize(request, propertyId, 'billing.read');
+          const input = validate(meterSearchSchema, body);
+          const rows = mockMeters
+            .filter(
+              (meter) =>
+                meter.propertyId === propertyId &&
+                (!input.code ||
+                  meter.code
+                    .toUpperCase()
+                    .includes(input.code.toUpperCase())) &&
+                (!input.roomId || meter.roomId === input.roomId) &&
+                (!input.utility || meter.utility === input.utility) &&
+                (!input.status || meter.status === input.status),
+            )
+            .sort((a, b) => a.code.localeCompare(b.code));
+          const start = (input.page - 1) * input.pageSize;
+
+          return {
+            items: rows.slice(start, start + input.pageSize).map((meter) => ({
+              id: meter.id,
+              code: meter.code,
+              serial: meter.serial,
+              utility: meter.utility,
+              unit: unitOf(meter.utility),
+              status: meter.status,
+              roomId: meter.roomId,
+              roomCode: roomCode(meter.roomId),
+              latestReadingDate: official(meter)?.readingDate ?? null,
+              latestReadingValue: official(meter)?.value ?? null,
+              version: meter.version,
+            })),
+            totalCount: rows.length,
+            page: input.page,
+            pageSize: input.pageSize,
+          };
+        });
+      },
+    ),
+    http.get(
+      `*${apiRoutes.meters.detail(':propertyId', ':meterId')}`,
+      ({ request, params }) =>
+        execute(() => {
+          const propertyId = String(params.propertyId);
+          authorize(request, propertyId, 'billing.read');
+          const meter = meterOf(propertyId, String(params.meterId));
+
+          return {
+            id: meter.id,
+            propertyId,
+            code: meter.code,
+            serial: meter.serial,
+            note: meter.note,
+            utility: meter.utility,
+            unit: unitOf(meter.utility),
+            status: meter.status,
+            roomId: meter.roomId,
+            roomCode: roomCode(meter.roomId),
+            replacesMeterId: meter.replacesMeterId,
+            replacedByMeterId: meter.replacedByMeterId,
+            readings: meter.readings,
+            version: meter.version,
+          };
+        }),
+    ),
+    http.post(
+      `*${apiRoutes.meters.collection(':propertyId')}`,
+      async ({ request, params }) => {
+        const propertyId = String(params.propertyId);
+        const text = await request.text();
+
+        return execute(() => {
+          authorize(request, propertyId, 'billing.manage');
+          const key = request.headers.get('Idempotency-Key');
+          if (!key) return fail(400, 'validation_failed');
+          const replay = receipts.get(key);
+
+          if (replay) {
+            if (replay.body !== text)
+              return fail(409, 'idempotency_key_conflict');
+
+            return replay.response;
+          }
+
+          const input = validate(meterCreateSchema, JSON.parse(text));
+          if (
+            !mockRooms.some(
+              (room) =>
+                room.id === input.roomId && room.propertyId === propertyId,
+            )
+          )
+            return fail(400, 'validation_failed', {
+              RoomId: ['The Room is not in this Property.'],
+            });
+          unique(propertyId, input.code, input.serial);
+          if (occupied(propertyId, input.roomId, input.utility))
+            return fail(409, 'lifecycle_conflict');
+          const meter: StoredMeter = {
+            id: crypto.randomUUID(),
+            propertyId,
+            roomId: input.roomId,
+            code: input.code,
+            serial: input.serial,
+            note: input.note,
+            utility: input.utility,
+            status: 'active',
+            replacesMeterId: null,
+            replacedByMeterId: null,
+            readings: [
+              reading(
+                'initial',
+                input.initialReadingDate,
+                input.initialReadingValue,
+              ),
+            ],
+            version: 1,
+          };
+          mockMeters.push(meter);
+          const response = meterChanged(meter);
+          receipts.set(key, { body: text, response });
+
+          return response;
+        }, 201);
+      },
+    ),
+    http.put(
+      `*${apiRoutes.meters.detail(':propertyId', ':meterId')}`,
+      async ({ request, params }) => {
+        const body: unknown = await request.json();
+
+        return execute(() => {
+          const propertyId = String(params.propertyId);
+          authorize(request, propertyId, 'billing.manage');
+          const meter = meterOf(propertyId, String(params.meterId));
+          const input = validate(meterUpdateSchema, body);
+          stale(meter, input.version);
+          unique(propertyId, input.code, input.serial, meter);
+
+          if (
+            meter.code !== input.code ||
+            meter.serial !== input.serial ||
+            meter.note !== input.note
+          ) {
+            Object.assign(meter, {
+              code: input.code,
+              serial: input.serial,
+              note: input.note,
+            });
+            bump(meter);
+          }
+
+          return meterChanged(meter);
+        });
+      },
+    ),
+    http.put(
+      `*${apiRoutes.meters.status(':propertyId', ':meterId')}`,
+      async ({ request, params }) => {
+        const body: unknown = await request.json();
+
+        return execute(() => {
+          const propertyId = String(params.propertyId);
+          authorize(request, propertyId, 'billing.manage');
+          const meter = meterOf(propertyId, String(params.meterId));
+          const input = validate(meterStatusSchema, body);
+          stale(meter, input.version);
+          if (meter.status === 'replaced')
+            return fail(409, 'lifecycle_conflict');
+          const next = input.isActive ? 'active' : 'inactive';
+
+          if (meter.status !== next) {
+            if (
+              input.isActive &&
+              occupied(propertyId, meter.roomId, meter.utility)
+            )
+              return fail(409, 'lifecycle_conflict');
+            meter.status = next;
+            bump(meter);
+          }
+
+          return meterChanged(meter);
+        });
+      },
+    ),
+    http.post(
+      `*${apiRoutes.meters.replace(':propertyId', ':meterId')}`,
+      async ({ request, params }) => {
+        const body: unknown = await request.json();
+
+        return execute(() => {
+          const propertyId = String(params.propertyId);
+          authorize(request, propertyId, 'billing.manage');
+          const old = meterOf(propertyId, String(params.meterId));
+          const input = validate(meterReplaceSchema, body);
+          stale(old, input.version);
+          if (old.status !== 'active') return fail(409, 'lifecycle_conflict');
+          const last = official(old);
+          if (last && input.finalReadingValue < last.value)
+            return fail(400, 'validation_failed', {
+              FinalReadingValue: ['Below the latest reading.'],
+            });
+          unique(propertyId, input.code, input.serial);
+          const meter: StoredMeter = {
+            id: crypto.randomUUID(),
+            propertyId,
+            roomId: old.roomId,
+            code: input.code,
+            serial: input.serial,
+            note: input.note,
+            utility: old.utility,
+            status: 'active',
+            replacesMeterId: old.id,
+            replacedByMeterId: null,
+            readings: [
+              reading(
+                'replacement_in',
+                input.replacementDate,
+                input.initialReadingValue,
+              ),
+            ],
+            version: 1,
+          };
+          old.readings.push(
+            reading(
+              'replacement_out',
+              input.replacementDate,
+              input.finalReadingValue,
+            ),
+          );
+          old.status = 'replaced';
+          old.replacedByMeterId = meter.id;
+          bump(old);
+          mockMeters.push(meter);
+
+          return meterChanged(meter);
+        }, 201);
+      },
+    ),
+  ];
+
   return [
+    ...meterHandlers,
     http.get(`*${base(':propertyId')}`, ({ request, params }) =>
       execute(() => {
         const propertyId = String(params.propertyId);

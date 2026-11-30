@@ -9,3 +9,11 @@ export const servicesHref = (propertyId: string) =>
 
 export const serviceDetailHref = (propertyId: string, serviceId: string) =>
   appHref('billingService', { serviceId }, { propertyId });
+
+export const metersHref = (
+  propertyId: string,
+  filters: Record<string, string> = {},
+) => appHref('billingMeters', {}, { propertyId, ...filters });
+
+export const meterDetailHref = (propertyId: string, meterId: string) =>
+  appHref('billingMeter', { meterId }, { propertyId });

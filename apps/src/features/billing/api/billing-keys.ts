@@ -10,6 +10,22 @@ export const billingKeys = {
   /** Services come as one list with their series and versions; it is small. */
   services: (actor: QueryActor, propertyId: string) =>
     actorQueryKey(actor, { ...own, resource: 'services', propertyId }),
+  /** Meter filters are not personal data, so the criteria sit in the key. */
+  meterSearch: (
+    actor: QueryActor,
+    propertyId: string,
+    input: { criteria: string; page: number },
+  ) =>
+    actorQueryKey(
+      actor,
+      { ...own, resource: 'meter-search', propertyId },
+      input,
+    ),
+  meter: (actor: QueryActor, propertyId: string, meterId: string) =>
+    actorQueryKey(actor, { ...own, resource: 'meter', propertyId, meterId }),
+  /** The Rooms offered when installing a Meter. */
+  roomOptions: (actor: QueryActor, propertyId: string) =>
+    actorQueryKey(actor, { ...own, resource: 'room-options', propertyId }),
 };
 
 /** Current-revision billing reads at one Property. */

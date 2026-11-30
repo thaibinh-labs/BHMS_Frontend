@@ -224,7 +224,7 @@ bản này" until Stage 6). It sends the period `version`.
 
 ### 7.1 Meters list (SF-35)
 
-Filters in the URL: one search (code or serial), Room, utility, status (Đang dùng, Ngừng dùng, Đã thay).
+Filters in the URL: code, Room, utility, status (Đang dùng, Ngừng dùng, Đã thay).
 Columns: code (link), Room, utility, latest reading (value + unit, date muted), status chip. Server
 pagination. Primary action **Thêm đồng hồ** (needs `billing.manage`).
 
@@ -232,25 +232,27 @@ pagination. Primary action **Thêm đồng hồ** (needs `billing.manage`).
 
 | Field                    | Behaviour                                                                                                                                   |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Phòng                    | Room picker (reuses the Room picker surface already used by Contracts)                                                                      |
+| Phòng                    | Room picker over the Properties `room-reads` surface; an empty Property says to create Rooms first                                          |
 | Loại                     | Option cards **Điện (kWh)** / **Nước (m³)**; a utility the Room already has an active Meter for is disabled with "Phòng đã có đồng hồ điện" |
 | Mã đồng hồ               | Required; suggested as `<Room code>-D` or `<Room code>-N`, editable                                                                         |
 | Số serial, Ghi chú       | Optional                                                                                                                                    |
 | Ngày lắp, Chỉ số ban đầu | Date (default today) and a whole number; the dialog says that consumption counts from this reading                                          |
 
-Footer: **Lưu và thêm tiếp** (keeps the dialog open with a fresh Idempotency-Key and the next Room) and
-**Lưu**, the consecutive-create pattern of the Room workspace. Setting up 30 Rooms stays in one dialog.
+Footer: **Lưu và thêm tiếp** and **Thêm đồng hồ**, the consecutive-create pattern of the Room workspace.
+After **Lưu và thêm tiếp** the dialog moves to the same Room's other utility when it has none, with its code
+suggested and the reading focused, or clears the Room for the next one. Each Meter is its own request with
+its own Idempotency-Key. Setting up 30 Rooms stays in one dialog.
 
 ### 7.3 Meter detail (SF-36)
 
 Identity: code, utility, status chip, Room (link). Facts: serial, unit, note, and the replacement chain
-("Thay cho …", "Đã được thay bằng …" as links). Page actions: **Sửa** (code, serial, note), **Thay đồng hồ**,
-and in the menu **Ngừng sử dụng** or **Dùng lại**; all need `billing.manage` and an active Meter (Dùng lại
-for an inactive one).
+("Thay cho …", "Đã được thay bằng …" as links). Page actions: **Thay đồng hồ** first, because a broken
+Meter is the common reason to open the page, then **Sửa** (code, serial, note), and in the menu **Ngừng dùng**
+or **Dùng lại**; all need `billing.manage`. A replaced Meter has none.
 
 **Lịch sử chỉ số:** date, context (**Ban đầu**, **Định kỳ**, **Dọn vào**, **Trả phòng**, **Thay đồng hồ –
-cũ**, **Thay đồng hồ – mới**), value, status. A superseded reading is muted with its reason and a link to the
-reading that replaced it.
+cũ**, **Thay đồng hồ – mới**), value, status. A corrected reading is struck through and marked **Đã sửa**;
+the Meter detail does not carry the correction reason, which the reading sheet shows (F3).
 
 **Thay đồng hồ dialog** (MG-04 9.2): one date and reason, then two columns side by side, **Đồng hồ cũ**
 (final reading, at least the latest value) and **Đồng hồ mới** (code, serial, initial reading). The
