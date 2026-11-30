@@ -33,6 +33,18 @@ import {
   type MeterSearch,
   type MeterUpdate,
 } from './meter-contracts';
+import {
+  meterReadingRowSchema,
+  periodOpenSchema,
+  periodPageSchema,
+  periodSchema,
+  readingCorrectSchema,
+  readingSheetSchema,
+  readingsRecordSchema,
+  readingsResultSchema,
+  type ReadingCorrect,
+  type ReadingRow,
+} from './period-contracts';
 
 const id = (value: string) => uuidSchema.parse(value);
 
@@ -229,6 +241,64 @@ export const metersApi = {
       await api.post<unknown>(
         apiRoutes.meters.replace(id(propertyId), id(meterId)),
         meterReplaceSchema.parse(input),
+      ),
+    ),
+};
+
+export const periodsApi = {
+  list: async (
+    propertyId: string,
+    page: number,
+    pageSize: number,
+    signal?: AbortSignal,
+  ) =>
+    parseBillingResponse(
+      periodPageSchema,
+      await api.get<unknown>(
+        apiRoutes.billingPeriods.collection(id(propertyId)),
+        {
+          params: { page, pageSize },
+          signal,
+        },
+      ),
+    ),
+  /** Retrying the same body after an unknown outcome resends the same Idempotency-Key. */
+  open: async (propertyId: string, startDate?: string) =>
+    parseBillingResponse(
+      periodSchema,
+      await sendCreate(
+        apiRoutes.billingPeriods.collection(id(propertyId)),
+        periodOpenSchema.parse(startDate ? { startDate } : {}),
+      ),
+    ),
+  sheet: async (propertyId: string, periodId: string, signal?: AbortSignal) =>
+    parseBillingResponse(
+      readingSheetSchema,
+      await api.get<unknown>(
+        apiRoutes.billingPeriods.readingSheet(id(propertyId), id(periodId)),
+        { signal, lossless: true },
+      ),
+    ),
+  /** Valid rows are saved together; each invalid row comes back on its own. */
+  record: async (propertyId: string, periodId: string, rows: ReadingRow[]) =>
+    parseBillingResponse(
+      readingsResultSchema,
+      await api.post<unknown>(
+        apiRoutes.billingPeriods.readings(id(propertyId), id(periodId)),
+        readingsRecordSchema.parse({ readings: rows }),
+      ),
+    ),
+  correct: async (
+    propertyId: string,
+    readingId: string,
+    input: ReadingCorrect,
+  ) =>
+    parseBillingResponse(
+      meterReadingRowSchema,
+      await api.post<unknown>(
+        apiRoutes.meterReadings.correct(id(propertyId), id(readingId)),
+        readingCorrectSchema.parse(input),
+        { lossless: true },
       ),
     ),
 };

@@ -42,6 +42,7 @@ export const appPagePaths = {
   contractCreate: 'contracts/new',
   contract: 'contracts/:contractId',
   billing: 'billing',
+  billingPeriod: 'billing/periods/:periodId',
   billingServices: 'billing/services',
   billingService: 'billing/services/:serviceId',
   billingMeters: 'billing/meters',

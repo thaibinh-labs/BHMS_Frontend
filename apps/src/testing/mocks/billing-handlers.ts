@@ -26,7 +26,14 @@ import {
   type ReadingContext,
   type Utility,
 } from '@/features/billing/api/meter-contracts';
+import {
+  periodOpenSchema,
+  readingCorrectSchema,
+  readingsRecordSchema,
+} from '@/features/billing/api/period-contracts';
+import { nextDay, monthEnd } from '@/features/billing/lib/billing-labels';
 import { apiRoutes } from '@/lib/api-routes';
+import { businessToday } from '@/lib/business-date';
 import type { CapabilityKey } from '@/lib/capabilities';
 import type { FixtureRole } from '@/lib/session/fixture-actors';
 
@@ -74,6 +81,21 @@ export type StoredReading = {
   value: number;
   status: 'official' | 'superseded';
   recordedAt: string;
+  billingPeriodId?: string;
+  reason?: string | null;
+  supersededById?: string | null;
+};
+
+export type StoredPeriod = {
+  id: string;
+  propertyId: string;
+  code: string;
+  startDate: string;
+  endDate: string;
+  status: 'open' | 'finalized';
+  version: number;
+  /** Meters the period does not need a reading for; every other active Meter is required. */
+  notRequired?: string[];
 };
 
 export type StoredMeter = {
@@ -93,11 +115,13 @@ export type StoredMeter = {
 
 export let mockServices: StoredService[] = [];
 export let mockMeters: StoredMeter[] = [];
+export let mockPeriods: StoredPeriod[] = [];
 let receipts = new Map<string, { body: string; response: JsonBodyType }>();
 
 export const resetBillingFixtures = () => {
   mockServices = [];
   mockMeters = [];
+  mockPeriods = [];
   receipts = new Map();
 };
 
@@ -537,7 +561,293 @@ export const createBillingHandlers = (
     ),
   ];
 
+  const shift = (date: string, days: number) => {
+    const [year, month, day] = date.split('-').map(Number);
+
+    return new Date(Date.UTC(year, month - 1, day + days))
+      .toISOString()
+      .slice(0, 10);
+  };
+
+  const periodView = (period: StoredPeriod) => ({
+    id: period.id,
+    propertyId: period.propertyId,
+    code: period.code,
+    startDate: period.startDate,
+    endDate: period.endDate,
+    status: period.status,
+    readingWindowStart: shift(period.endDate, -5),
+    readingWindowEnd: shift(period.endDate, 5),
+    version: period.version,
+  });
+
+  const periodOf = (propertyId: string, periodId: string) =>
+    mockPeriods.find(
+      (period) => period.id === periodId && period.propertyId === propertyId,
+    ) ?? fail(404, 'resource_not_found');
+
+  const periodicOf = (meter: StoredMeter, period: StoredPeriod) =>
+    meter.readings.find(
+      (reading) =>
+        reading.billingPeriodId === period.id &&
+        reading.context === 'periodic' &&
+        reading.status === 'official',
+    );
+
+  /** The latest official reading other than `except`, by date. */
+  const previousOf = (meter: StoredMeter, except?: StoredReading) =>
+    meter.readings
+      .filter((reading) => reading.status === 'official' && reading !== except)
+      .sort((a, b) => a.readingDate.localeCompare(b.readingDate))
+      .at(-1);
+
+  const periodHandlers = [
+    http.get(
+      `*${apiRoutes.billingPeriods.collection(':propertyId')}`,
+      ({ request, params }) =>
+        execute(() => {
+          const propertyId = String(params.propertyId);
+          authorize(request, propertyId, 'billing.read');
+          const url = new URL(request.url);
+          const page = Number(url.searchParams.get('page') ?? 1);
+          const pageSize = Number(url.searchParams.get('pageSize') ?? 20);
+          const rows = mockPeriods
+            .filter((period) => period.propertyId === propertyId)
+            .sort((a, b) => b.startDate.localeCompare(a.startDate));
+
+          return {
+            items: rows
+              .slice((page - 1) * pageSize, page * pageSize)
+              .map(periodView),
+            totalCount: rows.length,
+            page,
+            pageSize,
+          };
+        }),
+    ),
+    http.post(
+      `*${apiRoutes.billingPeriods.collection(':propertyId')}`,
+      async ({ request, params }) => {
+        const propertyId = String(params.propertyId);
+        const text = await request.text();
+
+        return execute(() => {
+          authorize(request, propertyId, 'billing.manage');
+          const key = request.headers.get('Idempotency-Key');
+          if (!key) return fail(400, 'validation_failed');
+          const replay = receipts.get(key);
+          if (replay) return replay.response;
+          const input = validate(periodOpenSchema, JSON.parse(text));
+          const mine = mockPeriods
+            .filter((period) => period.propertyId === propertyId)
+            .sort((a, b) => b.startDate.localeCompare(a.startDate));
+          let startDate: string;
+
+          if (!mine.length) {
+            if (!input.startDate)
+              return fail(400, 'validation_failed', {
+                StartDate: ['A start date is required.'],
+              });
+            if (input.startDate > businessToday())
+              return fail(409, 'lifecycle_conflict');
+            startDate = input.startDate;
+          } else {
+            startDate = nextDay(mine[0]!.endDate);
+            if (startDate > businessToday())
+              return fail(409, 'lifecycle_conflict');
+          }
+
+          const period: StoredPeriod = {
+            id: crypto.randomUUID(),
+            propertyId,
+            code: startDate.slice(0, 7),
+            startDate,
+            endDate: monthEnd(startDate),
+            status: 'open',
+            version: 1,
+          };
+          mockPeriods.push(period);
+          const response = periodView(period);
+          receipts.set(key, { body: text, response });
+
+          return response;
+        }, 201);
+      },
+    ),
+    http.get(
+      `*${apiRoutes.billingPeriods.readingSheet(':propertyId', ':periodId')}`,
+      ({ request, params }) =>
+        execute(() => {
+          const propertyId = String(params.propertyId);
+          authorize(request, propertyId, 'billing.read');
+          const period = periodOf(propertyId, String(params.periodId));
+          const rows = mockMeters
+            .filter(
+              (meter) =>
+                meter.propertyId === propertyId && meter.status === 'active',
+            )
+            .sort((a, b) => a.code.localeCompare(b.code))
+            .map((meter) => {
+              const own = periodicOf(meter, period);
+              const previous = previousOf(meter, own);
+              const required = !(period.notRequired ?? []).includes(meter.id);
+
+              return {
+                meterId: meter.id,
+                meterCode: meter.code,
+                utility: meter.utility,
+                unit: unitOf(meter.utility),
+                roomId: meter.roomId,
+                roomCode: roomCode(meter.roomId),
+                required,
+                previousReadingDate: previous?.readingDate ?? null,
+                previousValue: previous?.value ?? null,
+                readingId: own?.id ?? null,
+                readingDate: own?.readingDate ?? null,
+                value: own?.value ?? null,
+                consumption:
+                  own && previous ? own.value - previous.value : null,
+              };
+            });
+
+          return {
+            period: periodView(period),
+            missingCount: rows.filter(
+              (row) => row.required && row.readingId === null,
+            ).length,
+            rows,
+          };
+        }),
+    ),
+    http.post(
+      `*${apiRoutes.billingPeriods.readings(':propertyId', ':periodId')}`,
+      async ({ request, params }) => {
+        const body: unknown = await request.json();
+
+        return execute(() => {
+          const propertyId = String(params.propertyId);
+          authorize(request, propertyId, 'billing.manage');
+          const period = periodOf(propertyId, String(params.periodId));
+          if (period.status !== 'open') return fail(409, 'lifecycle_conflict');
+          const input = validate(readingsRecordSchema, body);
+          const view = periodView(period);
+          const recorded: { meterId: string; readingId: string }[] = [];
+          const rejected: {
+            meterId: string;
+            reason: string;
+            message: string;
+          }[] = [];
+          const seen = new Set<string>();
+
+          for (const row of input.readings) {
+            const reject = (reason: string) =>
+              rejected.push({ meterId: row.meterId, reason, message: reason });
+            const meter = mockMeters.find(
+              (candidate) =>
+                candidate.id === row.meterId &&
+                candidate.propertyId === propertyId,
+            );
+
+            if (!meter) reject('meter_not_found');
+            else if (seen.has(meter.id)) reject('repeated_in_request');
+            else if (meter.status !== 'active') reject('meter_not_active');
+            else if (periodicOf(meter, period)) reject('already_recorded');
+            else if (
+              row.readingDate < view.readingWindowStart ||
+              row.readingDate > view.readingWindowEnd ||
+              row.readingDate > businessToday()
+            )
+              reject('date_invalid');
+            else if ((previousOf(meter)?.value ?? 0) > row.value)
+              reject('value_invalid');
+            else {
+              const reading: StoredReading = {
+                id: crypto.randomUUID(),
+                context: 'periodic',
+                readingDate: row.readingDate,
+                value: row.value,
+                status: 'official',
+                recordedAt: new Date().toISOString(),
+                billingPeriodId: period.id,
+              };
+              meter.readings.push(reading);
+              recorded.push({ meterId: meter.id, readingId: reading.id });
+            }
+
+            seen.add(row.meterId);
+          }
+
+          return { recorded, rejected };
+        });
+      },
+    ),
+    http.post(
+      `*${apiRoutes.meterReadings.correct(':propertyId', ':readingId')}`,
+      async ({ request, params }) => {
+        const body: unknown = await request.json();
+
+        return execute(() => {
+          const propertyId = String(params.propertyId);
+          authorize(request, propertyId, 'billing.manage');
+          const meter = mockMeters.find(
+            (candidate) =>
+              candidate.propertyId === propertyId &&
+              candidate.readings.some(
+                (reading) => reading.id === String(params.readingId),
+              ),
+          );
+          if (!meter) return fail(404, 'resource_not_found');
+          const old = meter.readings.find(
+            (reading) => reading.id === String(params.readingId),
+          )!;
+          const period = mockPeriods.find(
+            (candidate) => candidate.id === old.billingPeriodId,
+          );
+          if (
+            old.context !== 'periodic' ||
+            old.status !== 'official' ||
+            period?.status !== 'open'
+          )
+            return fail(409, 'lifecycle_conflict');
+          const input = validate(readingCorrectSchema, body);
+          if ((previousOf(meter, old)?.value ?? 0) > input.value)
+            return fail(400, 'validation_failed', {
+              Value: ['Below the previous reading.'],
+            });
+          const reading: StoredReading = {
+            id: crypto.randomUUID(),
+            context: 'periodic',
+            readingDate: input.readingDate,
+            value: input.value,
+            status: 'official',
+            recordedAt: new Date().toISOString(),
+            billingPeriodId: period.id,
+            reason: input.reason,
+          };
+          old.status = 'superseded';
+          old.supersededById = reading.id;
+          meter.readings.push(reading);
+
+          return {
+            id: reading.id,
+            meterId: meter.id,
+            meterCode: meter.code,
+            context: reading.context,
+            readingDate: reading.readingDate,
+            value: reading.value,
+            status: reading.status,
+            billingPeriodId: period.id,
+            reason: input.reason,
+            supersededById: null,
+            recordedAt: reading.recordedAt,
+          };
+        }, 201);
+      },
+    ),
+  ];
+
   return [
+    ...periodHandlers,
     ...meterHandlers,
     http.get(`*${base(':propertyId')}`, ({ request, params }) =>
       execute(() => {

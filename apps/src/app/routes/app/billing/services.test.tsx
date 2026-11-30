@@ -1,7 +1,6 @@
 import { within } from '@testing-library/react';
 
 import {
-  P,
   mount,
   seedElectricity,
   serviceId,
@@ -10,13 +9,6 @@ import { mockServices } from '@/testing/mocks/billing-handlers';
 import { screen } from '@/testing/test-utils';
 
 describe('services list', () => {
-  test('the module opens on the services until the periods arrive', async () => {
-    const { router } = await mount(`/app/billing?propertyId=${P}`);
-
-    expect(await screen.findByText('Chưa có dịch vụ')).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/app/billing/services');
-  });
-
   test('adds electricity with its usual name and code and opens it without a price', async () => {
     const { user, router } = await mount();
 

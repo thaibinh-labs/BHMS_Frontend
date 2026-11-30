@@ -202,6 +202,12 @@ export const appPageCatalog = [
     () => import('./routes/app/billing/index'),
   ),
   page(
+    'billingPeriod',
+    'meter-service',
+    { pattern: 'detail', titleKey: 'billing:periodDetails', width: 'wide' },
+    () => import('./routes/app/billing/period'),
+  ),
+  page(
     'billingServices',
     'meter-service',
     { pattern: 'list', titleKey: 'billing:servicesAndPrices', width: 'fluid' },

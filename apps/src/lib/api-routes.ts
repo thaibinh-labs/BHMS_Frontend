@@ -123,6 +123,18 @@ export const apiRoutes = {
     replace: (propertyId: string, meterId: string) =>
       `${properties}/${propertyId}/meters/${meterId}/replace`,
   },
+  billingPeriods: {
+    collection: (propertyId: string) =>
+      `${properties}/${propertyId}/billing-periods`,
+    readingSheet: (propertyId: string, periodId: string) =>
+      `${properties}/${propertyId}/billing-periods/${periodId}/reading-sheet`,
+    readings: (propertyId: string, periodId: string) =>
+      `${properties}/${propertyId}/billing-periods/${periodId}/readings`,
+  },
+  meterReadings: {
+    correct: (propertyId: string, readingId: string) =>
+      `${properties}/${propertyId}/meter-readings/${readingId}/correct`,
+  },
   services: {
     collection: (propertyId: string) => `${properties}/${propertyId}/services`,
     detail: (propertyId: string, serviceId: string) =>

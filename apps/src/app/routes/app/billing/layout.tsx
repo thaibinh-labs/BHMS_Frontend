@@ -1,4 +1,4 @@
-import { servicesHref } from '@/features/billing/lib/billing-links';
+import { billingHref } from '@/features/billing/lib/billing-links';
 
 import { PropertyScopedLayout } from '../property-scoped-layout';
 
@@ -11,8 +11,8 @@ const BillingLayout = () => (
       notFoundTitle: 'billing:recordNotFound',
       notFoundDescription: 'billing:theRecordIsInvalidOrOutsideThisProperty',
     }}
-    idParam={['serviceId', 'meterId']}
-    listHref={(propertyId) => servicesHref(propertyId)}
+    idParam={['serviceId', 'meterId', 'periodId']}
+    listHref={(propertyId) => billingHref(propertyId)}
   />
 );
 

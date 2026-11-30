@@ -1,14 +1,11 @@
-import { Navigate } from 'react-router';
-
-import { servicesHref } from '@/features/billing/lib/billing-links';
+import { PeriodList } from '@/features/billing/components/period-list';
 
 import { usePropertyScope } from '../property-scoped-layout';
 
-// shortcut: the periods list is the module's base page; until it is built the base page opens the services.
-const BillingPage = () => {
+const PeriodsPage = () => {
   const { propertyId } = usePropertyScope();
 
-  return <Navigate replace to={servicesHref(propertyId)} />;
+  return <PeriodList key={propertyId} propertyId={propertyId} />;
 };
 
-export default BillingPage;
+export default PeriodsPage;

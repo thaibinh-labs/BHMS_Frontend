@@ -23,6 +23,15 @@ export const billingKeys = {
     ),
   meter: (actor: QueryActor, propertyId: string, meterId: string) =>
     actorQueryKey(actor, { ...own, resource: 'meter', propertyId, meterId }),
+  periods: (actor: QueryActor, propertyId: string, page: number) =>
+    actorQueryKey(actor, { ...own, resource: 'periods', propertyId }, { page }),
+  sheet: (actor: QueryActor, propertyId: string, periodId: string) =>
+    actorQueryKey(actor, {
+      ...own,
+      resource: 'reading-sheet',
+      propertyId,
+      periodId,
+    }),
   /** The Rooms offered when installing a Meter. */
   roomOptions: (actor: QueryActor, propertyId: string) =>
     actorQueryKey(actor, { ...own, resource: 'room-options', propertyId }),

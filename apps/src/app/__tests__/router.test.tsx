@@ -36,6 +36,7 @@ test('registers all P1 module entries from the route catalogue', () => {
             : route.id === 'meter-service'
               ? [
                   'billing',
+                  'billing/periods/:periodId',
                   'billing/services',
                   'billing/services/:serviceId',
                   'billing/meters',

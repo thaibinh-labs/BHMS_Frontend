@@ -17,3 +17,6 @@ export const metersHref = (
 
 export const meterDetailHref = (propertyId: string, meterId: string) =>
   appHref('billingMeter', { meterId }, { propertyId });
+
+export const periodDetailHref = (propertyId: string, periodId: string) =>
+  appHref('billingPeriod', { periodId }, { propertyId });

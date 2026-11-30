@@ -152,13 +152,17 @@ is the whole dataset, so these filters run on the client honestly.
 | Tiêu thụ     | Live preview `new − previous` with the unit (kWh, m³)                                           |
 | Trạng thái   | **Đã ghi** (success), **Còn thiếu** (warning, only when `required`), **Không bắt buộc** (muted) |
 
-- Enter and ArrowDown move to the next input; the focused row stays visible above the sticky footer.
-- Client checks before save: whole number, not below the previous value. The error sits under the input.
+- Enter and ArrowDown move to the next input, ArrowUp to the previous; the focused row stays visible above
+  the sticky footer.
+- Client checks as the user types: whole number, not below the previous value. The error sits under the
+  input and a negative consumption turns red.
 - The sticky footer says "Đã nhập n chỉ số" with **Hủy thay đổi** and **Lưu chỉ số**. Save sends only the
-  edited rows in one request (max 500). Accepted rows turn **Đã ghi** after the sheet refreshes; rejected
-  rows keep the typed value with their reason, and one notification says "Đã lưu 18 chỉ số, 2 dòng lỗi".
+  valid typed rows in one request (max 500); a row that fails the client check stays typed and is not sent.
+  Accepted rows turn **Đã ghi** after the sheet refreshes; rejected rows keep the typed value with their
+  reason, and one status line says "Đã lưu 18 chỉ số, 2 dòng lỗi".
 - Leaving with unsaved values asks for confirmation (shared unsaved-changes guard).
-- Below 640 px each row becomes a card: Room and Meter on top, previous value, a large input, consumption.
+- Below 640 px the table scrolls sideways inside its labelled region. A card per row for phones is a later
+  refinement, once the sheet is used on site.
 
 | Rejection `reason`    | Text under the row                                         |
 | --------------------- | ---------------------------------------------------------- |
@@ -429,8 +433,8 @@ Each slice is one reviewable change with its own tests, in setup order:
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
 | F1    | Module available, path `/app/billing` (opens the services until F3 brings the periods); services list, create, detail, series and version dialogs | backend 5.2              |
 | F2    | View tabs; Meters list, create with consecutive entry, detail, edit, replace, status; Room detail Meters section                                  | backend 5.1              |
-| F3    | Periods list with current work card and first-run steps; open dialog; period frame and task model; reading sheet with batch save and correction   | backend 5.1              |
-| F4    | Phí và chốt kỳ tab: preview, blockers, usage dialogs, finalize Contract, finalize period                                                          | backend 5.3 with G1, G2  |
+| F3    | Periods list with current work card and first-run steps; open dialog; period frame; reading sheet with batch save and correction                  | backend 5.1              |
+| F4    | Period tabs and task model; Phí và chốt kỳ tab: preview, blockers, usage dialogs, finalize Contract, finalize period                              | backend 5.3 with G1, G2  |
 | F5    | Contract Dịch vụ tab; settlement card on ended Contracts; closure next-step message                                                               | backend 5.2, 5.3 with G2 |
 | F6    | Live run and evidence                                                                                                                             | all above                |
 

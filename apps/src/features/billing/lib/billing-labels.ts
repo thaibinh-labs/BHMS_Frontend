@@ -14,6 +14,7 @@ import type {
   ReadingContext,
   Utility,
 } from '../api/meter-contracts';
+import type { PeriodStatus, RejectionReason } from '../api/period-contracts';
 
 export const categoryLabel = (category: ServiceCategory, t: Translate) =>
   ({
@@ -128,3 +129,36 @@ export const readingContextLabel = (context: ReadingContext, t: Translate) =>
     replacement_out: t('billing:contextReplacementOut'),
     replacement_in: t('billing:contextReplacementIn'),
   })[context];
+
+export const periodStatusLabel = (status: PeriodStatus, t: Translate) =>
+  status === 'finalized'
+    ? t('billing:periodFinalized')
+    : t('billing:periodOpen');
+
+export const periodStatusTone = (status: PeriodStatus): StatusTone =>
+  status === 'finalized' ? 'secondary' : 'information';
+
+export const rejectionLabel = (reason: RejectionReason, t: Translate) =>
+  ({
+    meter_not_found: t('billing:rejectMeterNotFound'),
+    meter_not_active: t('billing:rejectMeterNotActive'),
+    repeated_in_request: t('billing:rejectRepeated'),
+    already_recorded: t('billing:rejectAlreadyRecorded'),
+    date_invalid: t('billing:rejectDateInvalid'),
+    value_invalid: t('billing:rejectValueInvalid'),
+  })[reason];
+
+/** The day after a `YYYY-MM-DD` date, without going through time zones. */
+export const nextDay = (date: string) => {
+  const [year, month, day] = date.split('-').map(Number);
+  const next = new Date(Date.UTC(year, month - 1, day + 1));
+
+  return next.toISOString().slice(0, 10);
+};
+
+/** The last day of the month a `YYYY-MM-DD` date is in. */
+export const monthEnd = (date: string) => {
+  const [year, month] = date.split('-').map(Number);
+
+  return new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+};

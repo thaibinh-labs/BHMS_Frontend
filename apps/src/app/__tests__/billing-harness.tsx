@@ -1,5 +1,6 @@
 // Shared setup for the billing page tests. Vitest loads modules per test file, so
 // importing this registers the hooks below for that file only.
+import { businessToday } from '@/lib/business-date';
 import { createHttpSessionPort } from '@/lib/session/http-session-port';
 import { tokenStore } from '@/lib/session/token-store';
 import {
@@ -9,9 +10,11 @@ import {
 } from '@/testing/mocks/access-fixtures';
 import {
   mockMeters,
+  mockPeriods,
   mockServices,
   resetBillingFixtures,
   type StoredMeter,
+  type StoredPeriod,
   type StoredService,
   type StoredVersion,
 } from '@/testing/mocks/billing-handlers';
@@ -148,4 +151,42 @@ export const seedMeter = (overrides: Partial<StoredMeter> = {}) => {
   mockMeters.push(meter);
 
   return meter;
+};
+
+const shiftMonth = (month: string, delta: number) => {
+  const [year, number] = month.split('-').map(Number);
+  const index = year! * 12 + number! - 1 + delta;
+
+  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
+};
+
+const lastDay = (month: string) => {
+  const [year, number] = month.split('-').map(Number);
+
+  return new Date(Date.UTC(year!, number!, 0)).toISOString().slice(0, 10);
+};
+
+export const thisMonth = () => businessToday().slice(0, 7);
+
+export const periodId = '93000000-0000-4000-8000-000000000001';
+
+/** An open period of a month relative to this one; last month's window is always open. */
+export const seedPeriod = (
+  offset = -1,
+  overrides: Partial<StoredPeriod> = {},
+) => {
+  const month = shiftMonth(thisMonth(), offset);
+  const period: StoredPeriod = {
+    id: periodId,
+    propertyId: P,
+    code: month,
+    startDate: `${month}-01`,
+    endDate: lastDay(month),
+    status: 'open',
+    version: 1,
+    ...overrides,
+  };
+  mockPeriods.push(period);
+
+  return period;
 };
