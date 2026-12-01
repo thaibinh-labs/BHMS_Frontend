@@ -26,6 +26,7 @@ const ContractDetailPage = () => {
             <ContractServicesTab
               propertyId={propertyId}
               contractId={contract.id}
+              startDate={contract.startDate}
               editable={
                 contract.status !== 'ended' && contract.status !== 'cancelled'
               }

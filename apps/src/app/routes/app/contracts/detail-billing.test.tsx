@@ -47,10 +47,40 @@ describe('billing on the Contract page', () => {
       choice: 'not_applicable',
       seriesId: null,
     });
-    await user.click(
-      screen.getByRole('button', { name: 'Lịch sử thay đổi (1)' }),
+    const history = within(
+      screen.getByRole('table', { name: 'Lịch sử thay đổi' }),
     );
-    expect(screen.getByText(/Phòng dùng điện riêng/)).toBeInTheDocument();
+    expect(history.getByText('Phòng dùng điện riêng')).toBeInTheDocument();
+    expect(history.getByText('Đang áp dụng')).toBeInTheDocument();
+  });
+
+  test('a change scheduled for a later month shows beside the service and in the history', async () => {
+    seed({ status: 'active' });
+    const electricity = seedElectricity();
+    mockAssignments.push({
+      id: crypto.randomUUID(),
+      contractId,
+      serviceId: electricity.id,
+      startMonth: '2099-01',
+      choice: 'not_applicable',
+      seriesId: null,
+      reason: 'Khách tự trả tiền điện',
+      createdAt: new Date().toISOString(),
+    });
+    await mount(detail('dich-vu'));
+
+    const table = within(
+      await screen.findByRole('table', { name: 'Dịch vụ của hợp đồng' }),
+    );
+    // Still charged now; the stop comes later.
+    expect(table.getByText('Giá chung')).toBeInTheDocument();
+    expect(
+      table.getByText('Từ 01/2099: Không tính dịch vụ này'),
+    ).toBeInTheDocument();
+    const history = within(
+      screen.getByRole('table', { name: 'Lịch sử thay đổi' }),
+    );
+    expect(history.getByText('Sắp áp dụng')).toBeInTheDocument();
   });
 
   test('settles an ended Contract from its overview', async () => {
