@@ -34,7 +34,6 @@
   "seriesName": "Price list name",
   "defaultSeriesName": "Standard price",
   "serviceNotCreated": "The service was not created",
-  "outcomeUnknownCheckAgain": "It is not known whether the service was created. Select Check again to resend this same request.",
   "checkAgain": "Check again",
   "name": "Name",
   "rename": "Rename",
@@ -132,7 +131,6 @@
   "initialReadingHint": "The number the meter shows when installed.",
   "saveAndAddAnother": "Save and add another",
   "metersAddedSoFar": "Added: {{codes}}",
-  "meterOutcomeUnknown": "It is not known whether the meter was added. Select Check again to resend this same request.",
   "meterNotAdded": "The meter was not added",
   "edit": "Edit",
   "editMeter": "Edit meter",
@@ -195,9 +193,8 @@
   "openFirstPeriod": "Open the first period",
   "openPeriodFromTo": "The new period runs from {{from}} to {{to}}.",
   "firstPeriodStart": "Billing starts on",
-  "firstPeriodHelp": "The first period may start mid-month; later periods follow month by month.",
+  "firstPeriodHelp": "Later periods start at the beginning of each next month.",
   "nextPeriodOpensOn": "Can be opened from {{date}}",
-  "periodOutcomeUnknown": "It is not known whether the period was opened. Select Check again to resend this same request.",
   "periodNotOpened": "The period was not opened",
   "noPeriodsYet": "No utility period yet",
   "noPeriodsYetHelp": "Prepare the steps below, then open the first period.",
@@ -353,5 +350,7 @@
   "setUp": "Set up",
   "setUpServiceOf": "Set up {{service}}",
   "viewServiceOf": "View {{service}}",
-  "rejectMeterNotInPeriod": "The meter was installed after this period ended."
+  "rejectMeterNotInPeriod": "The meter was installed after this period ended.",
+  "outcomeUnknownTitle": "Outcome unknown",
+  "outcomeUnknownHelp": "The network or server did not answer. Check again to resend the same request; nothing is created twice."
 }

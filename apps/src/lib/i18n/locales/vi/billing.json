@@ -34,7 +34,6 @@
   "seriesName": "Tên bảng giá",
   "defaultSeriesName": "Giá chung",
   "serviceNotCreated": "Chưa tạo được dịch vụ",
-  "outcomeUnknownCheckAgain": "Chưa rõ dịch vụ đã được tạo hay chưa. Bấm Kiểm tra lại để gửi lại đúng yêu cầu này.",
   "checkAgain": "Kiểm tra lại",
   "name": "Tên",
   "rename": "Đổi tên",
@@ -132,7 +131,6 @@
   "initialReadingHint": "Số đang hiện trên đồng hồ khi lắp.",
   "saveAndAddAnother": "Lưu và thêm tiếp",
   "metersAddedSoFar": "Đã thêm: {{codes}}",
-  "meterOutcomeUnknown": "Chưa rõ đồng hồ đã được thêm hay chưa. Bấm Kiểm tra lại để gửi lại đúng yêu cầu này.",
   "meterNotAdded": "Chưa thêm được đồng hồ",
   "edit": "Sửa",
   "editMeter": "Sửa đồng hồ",
@@ -195,9 +193,8 @@
   "openFirstPeriod": "Mở kỳ đầu tiên",
   "openPeriodFromTo": "Kỳ mới tính từ {{from}} đến {{to}}.",
   "firstPeriodStart": "Ngày bắt đầu tính tiền",
-  "firstPeriodHelp": "Kỳ đầu có thể bắt đầu giữa tháng; các kỳ sau đi theo từng tháng.",
+  "firstPeriodHelp": "Các kỳ sau tự bắt đầu từ đầu tháng kế tiếp.",
   "nextPeriodOpensOn": "Mở được từ {{date}}",
-  "periodOutcomeUnknown": "Chưa rõ kỳ đã được mở hay chưa. Bấm Kiểm tra lại để gửi lại đúng yêu cầu này.",
   "periodNotOpened": "Chưa mở được kỳ",
   "noPeriodsYet": "Chưa có kỳ chốt điện nước",
   "noPeriodsYetHelp": "Chuẩn bị các bước dưới đây rồi mở kỳ đầu tiên.",
@@ -348,5 +345,7 @@
   "setUp": "Thiết lập",
   "setUpServiceOf": "Thiết lập {{service}}",
   "viewServiceOf": "Xem {{service}}",
-  "rejectMeterNotInPeriod": "Đồng hồ được lắp sau khi kỳ này kết thúc."
+  "rejectMeterNotInPeriod": "Đồng hồ được lắp sau khi kỳ này kết thúc.",
+  "outcomeUnknownTitle": "Chưa rõ kết quả",
+  "outcomeUnknownHelp": "Mạng hoặc máy chủ không phản hồi. Bấm Kiểm tra lại để gửi lại đúng yêu cầu vừa rồi; hệ thống không tạo trùng."
 }

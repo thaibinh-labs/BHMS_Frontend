@@ -11,8 +11,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { businessToday } from '@/lib/business-date';
 import { formatRent } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
-import type { Translate } from '@/lib/i18n/resources';
-import { formatValidationIssue } from '@/lib/i18n/validation';
 
 import { servicesApi } from '../api/billing';
 import {
@@ -40,19 +38,12 @@ import {
   timingLabel,
 } from '../lib/billing-labels';
 
-import { Labelled, PriceFields, WriteProblem } from './billing-fields';
-
-/** The first message of each field. */
-const issues = <F extends string>(
-  error: { issues: Parameters<typeof formatValidationIssue>[0][] },
-  t: Translate,
-) => {
-  const next: Partial<Record<F, string>> = {};
-  for (const issue of error.issues)
-    next[issue.path?.[0] as F] ??= formatValidationIssue(issue, t);
-
-  return next;
-};
+import {
+  fieldIssues,
+  Labelled,
+  PriceFields,
+  WriteProblem,
+} from './billing-fields';
 
 /** Cancel, then the dialog's own submit. */
 const DialogButtons = ({
@@ -102,7 +93,7 @@ export const RenameDialog = ({
     const parsed = serviceRenameSchema.safeParse({ name, version });
 
     if (!parsed.success) {
-      setProblem(issues<'name'>(parsed.error, t).name);
+      setProblem(fieldIssues<'name'>(parsed.error, t).name);
 
       return;
     }
@@ -172,7 +163,7 @@ export const AddSeriesDialog = ({
     const parsed = seriesCreateSchema.safeParse({ name, timing });
 
     if (!parsed.success) {
-      setProblem(issues<'name'>(parsed.error, t).name);
+      setProblem(fieldIssues<'name'>(parsed.error, t).name);
 
       return;
     }
@@ -371,7 +362,7 @@ export const VersionDialog = ({
 
     if (!parsed.success || missingReason) {
       setErrors({
-        ...(parsed.success ? {} : issues<VersionField>(parsed.error, t)),
+        ...(parsed.success ? {} : fieldIssues<VersionField>(parsed.error, t)),
         ...(missingReason
           ? { reason: t('billing:reasonRequiredForAnApprovedPrice') }
           : {}),
@@ -628,7 +619,7 @@ export const CancelVersionDialog = ({
     });
 
     if (!parsed.success) {
-      setProblem(issues<'reason'>(parsed.error, t).reason);
+      setProblem(fieldIssues<'reason'>(parsed.error, t).reason);
 
       return;
     }

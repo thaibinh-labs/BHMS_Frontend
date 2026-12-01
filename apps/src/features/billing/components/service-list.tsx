@@ -169,77 +169,79 @@ const CreateServiceDialog = ({
         onSubmit={(event) => void submit(event)}
       >
         <FormDialogBody>
-          <div className="grid gap-form sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            <Labelled label={t('billing:serviceName')} error={problem('name')}>
-              <Input
-                maxLength={100}
-                className="min-h-11"
-                value={name}
-                aria-invalid={Boolean(problem('name')) || undefined}
-                onChange={(event) => setName(event.target.value)}
-              />
-            </Labelled>
-            <Labelled
-              label={t('billing:serviceCode')}
-              hint={t('billing:serviceCodeHint')}
-              error={
-                problem('code') ??
-                (command.error?.kind === 'duplicate-conflict'
-                  ? t('billing:serviceCodeTaken')
-                  : undefined)
-              }
-            >
-              <Input
-                maxLength={32}
-                className="min-h-11"
-                value={code}
-                aria-invalid={Boolean(problem('code')) || undefined}
-                onChange={(event) => setCode(event.target.value)}
-              />
-            </Labelled>
-          </div>
-          <SegmentedControl
-            legend={t('billing:chargeTiming')}
-            name="timing"
-            value={timing}
-            onChange={setTiming}
-            hint={timingHelp(timing, t)}
-            options={chargeTimingValues.map((value) => ({
-              value,
-              label: timingLabel(value, t),
-            }))}
-          />
-          <section
-            className="space-y-form border-t pt-form"
-            aria-labelledby="first-price"
-          >
-            <h3 id="first-price" className="text-body font-medium">
-              {t('billing:firstPrice')}
-            </h3>
-            <PriceFields
-              category={category}
-              methods={methods}
-              method={method}
-              onMethod={setPicked}
-              price={price}
-              onPrice={setPrice}
-              startMonth={startMonth}
-              onStartMonth={setStartMonth}
-              aroundMonth={today}
-              errors={{
-                method: problem('method'),
-                price: problem('price'),
-                startMonth: problem('startMonth'),
-              }}
+          {/* Locked while a resend of the same request is pending. */}
+          <fieldset disabled={command.locked} className="contents">
+            <div className="grid gap-form sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+              <Labelled
+                label={t('billing:serviceName')}
+                error={problem('name')}
+              >
+                <Input
+                  maxLength={100}
+                  className="min-h-11"
+                  value={name}
+                  aria-invalid={Boolean(problem('name')) || undefined}
+                  onChange={(event) => setName(event.target.value)}
+                />
+              </Labelled>
+              <Labelled
+                label={t('billing:serviceCode')}
+                hint={t('billing:serviceCodeHint')}
+                error={
+                  problem('code') ??
+                  (command.error?.kind === 'duplicate-conflict'
+                    ? t('billing:serviceCodeTaken')
+                    : undefined)
+                }
+              >
+                <Input
+                  maxLength={32}
+                  className="min-h-11"
+                  value={code}
+                  aria-invalid={Boolean(problem('code')) || undefined}
+                  onChange={(event) => setCode(event.target.value)}
+                />
+              </Labelled>
+            </div>
+            <SegmentedControl
+              legend={t('billing:chargeTiming')}
+              name="timing"
+              value={timing}
+              onChange={setTiming}
+              hint={timingHelp(timing, t)}
+              options={chargeTimingValues.map((value) => ({
+                value,
+                label: timingLabel(value, t),
+              }))}
             />
-          </section>
-          {command.locked && command.phase === 'uncertain' && (
-            <p role="status" className="text-metadata text-warning">
-              {t('billing:outcomeUnknownCheckAgain')}
-            </p>
-          )}
+            <section
+              className="space-y-form border-t pt-form"
+              aria-labelledby="first-price"
+            >
+              <h3 id="first-price" className="text-body font-medium">
+                {t('billing:firstPrice')}
+              </h3>
+              <PriceFields
+                category={category}
+                methods={methods}
+                method={method}
+                onMethod={setPicked}
+                price={price}
+                onPrice={setPrice}
+                startMonth={startMonth}
+                onStartMonth={setStartMonth}
+                aroundMonth={today}
+                errors={{
+                  method: problem('method'),
+                  price: problem('price'),
+                  startMonth: problem('startMonth'),
+                }}
+              />
+            </section>
+          </fieldset>
           <WriteProblem
             title={t('billing:serviceNotCreated')}
+            uncertain={command.phase === 'uncertain'}
             error={
               command.error?.kind === 'duplicate-conflict'
                 ? undefined

@@ -11,6 +11,8 @@ import {
 } from '@/components/ui/select';
 import type { ApiError } from '@/lib/api-error';
 import { useTranslate } from '@/lib/i18n/instance';
+import type { Translate } from '@/lib/i18n/resources';
+import { formatValidationIssue } from '@/lib/i18n/validation';
 
 import {
   priceOf,
@@ -220,17 +222,43 @@ export const MonthSelect = ({
   );
 };
 
-/** A failure the fields cannot show: a conflict, or a field the form does not have. */
+/** The first message of each field of a failed schema check. */
+export const fieldIssues = <F extends string>(
+  error: { issues: Parameters<typeof formatValidationIssue>[0][] },
+  t: Translate,
+) => {
+  const next: Partial<Record<F, string>> = {};
+  for (const issue of error.issues)
+    next[issue.path?.[0] as F] ??= formatValidationIssue(issue, t);
+
+  return next;
+};
+
+/**
+ * A failure the fields cannot show: a conflict, or a field the form does not have. When a
+ * create got no answer, it says so once instead, since the outcome is not known to be a failure.
+ */
 export const WriteProblem = ({
   title,
   error,
   fields,
+  uncertain = false,
 }: {
   title: string;
   error: ApiError | undefined;
   /** Server field names the form shows beside their control. */
   fields: readonly string[];
+  uncertain?: boolean;
 }) => {
+  const t = useTranslate();
+
+  if (uncertain)
+    return (
+      <Alert variant="warning">
+        <AlertTitle>{t('billing:outcomeUnknownTitle')}</AlertTitle>
+        <AlertDescription>{t('billing:outcomeUnknownHelp')}</AlertDescription>
+      </Alert>
+    );
   if (!error) return null;
   const elsewhere = Object.entries(error.fieldErrors)
     .filter(([name]) => !fields.includes(name))

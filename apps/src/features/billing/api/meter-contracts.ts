@@ -26,7 +26,7 @@ const optionalCode = (max: number) =>
   z.preprocess((value) => (blank(value) ? null : value), text(max).nullable());
 
 /** A day that has already come, in the business calendar. */
-const pastOrToday = z
+export const pastOrToday = z
   .string()
   .refine(isCalendarDate, validationIssue('billing:enterADate'))
   .refine(

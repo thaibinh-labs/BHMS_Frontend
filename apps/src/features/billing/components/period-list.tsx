@@ -23,7 +23,7 @@ import { useSession } from '@/lib/session/session-provider';
 
 import { metersApi, periodsApi, servicesApi } from '../api/billing';
 import { billingKeys } from '../api/billing-keys';
-import type { Period } from '../api/period-contracts';
+import { periodFirstOpenSchema, type Period } from '../api/period-contracts';
 import { useBillingCreateCommand } from '../hooks/use-billing-command';
 import {
   monthEnd,
@@ -39,7 +39,7 @@ import {
 } from '../lib/billing-links';
 import { useBillingFormat } from '../lib/use-billing-format';
 
-import { WriteProblem } from './billing-fields';
+import { WriteProblem, fieldIssues } from './billing-fields';
 import { BillingViewTabs } from './billing-view-tabs';
 
 const pageSize = 12;
@@ -72,9 +72,20 @@ const OpenPeriodDialog = ({
   const command = useBillingCreateCommand(propertyId);
   const today = businessToday();
   const [startDate, setStartDate] = React.useState(`${today.slice(0, 7)}-01`);
+  const [problem, setProblem] = React.useState<string>();
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    // The first period needs a day that has come; the later ones take no field.
+    const parsed = next
+      ? undefined
+      : periodFirstOpenSchema.safeParse({ startDate });
+    setProblem(
+      parsed?.success === false
+        ? fieldIssues<'startDate'>(parsed.error, t).startDate
+        : undefined,
+    );
+    if (parsed?.success === false) return;
     const outcome = command.locked
       ? await command.resend<Period>()
       : await command.create(() =>
@@ -101,36 +112,33 @@ const OpenPeriodDialog = ({
         onSubmit={(event) => void submit(event)}
       >
         <FormDialogBody>
-          {next ? (
-            <p className="text-body">
-              {t('billing:openPeriodFromTo', {
-                from: format.date(next.startDate),
-                to: format.date(next.endDate),
-              })}
-            </p>
-          ) : (
-            <>
-              <DatePicker
-                label={t('billing:firstPeriodStart')}
-                name="startDate"
-                value={startDate}
-                max={today}
-                timeZone="Asia/Ho_Chi_Minh"
-                error={command.error?.fieldErrors.StartDate?.[0]}
-                onValueChange={setStartDate}
-              />
-              <p className="text-metadata text-muted-foreground">
-                {t('billing:firstPeriodHelp')}
+          {/* Locked while a resend of the same request is pending. */}
+          <fieldset disabled={command.locked} className="contents">
+            {next ? (
+              <p className="text-body">
+                {t('billing:openPeriodFromTo', {
+                  from: format.date(next.startDate),
+                  to: format.date(next.endDate),
+                })}
               </p>
-            </>
-          )}
-          {command.phase === 'uncertain' && (
-            <p role="status" className="text-metadata text-warning">
-              {t('billing:periodOutcomeUnknown')}
-            </p>
-          )}
+            ) : (
+              <>
+                <DatePicker
+                  label={t('billing:firstPeriodStart')}
+                  name="startDate"
+                  value={startDate}
+                  max={today}
+                  timeZone="Asia/Ho_Chi_Minh"
+                  description={t('billing:firstPeriodHelp')}
+                  error={problem ?? command.error?.fieldErrors.StartDate?.[0]}
+                  onValueChange={setStartDate}
+                />
+              </>
+            )}
+          </fieldset>
           <WriteProblem
             title={t('billing:periodNotOpened')}
+            uncertain={command.phase === 'uncertain'}
             error={command.error}
             fields={['StartDate']}
           />

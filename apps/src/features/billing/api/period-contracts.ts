@@ -10,7 +10,7 @@ import { isCalendarDate } from '@/lib/business-date';
 import { validationIssue } from '@/lib/i18n/validation-issue';
 
 import { text } from './billing-contracts';
-import { readingInput, utilityValues } from './meter-contracts';
+import { pastOrToday, readingInput, utilityValues } from './meter-contracts';
 
 export const periodStatusValues = ['open', 'finalized'] as const;
 export type PeriodStatus = (typeof periodStatusValues)[number];
@@ -33,6 +33,9 @@ const calendarDate = z
 export const periodOpenSchema = z.object({
   startDate: calendarDate.optional(),
 });
+
+/** The first period starts on a chosen day that has already come. */
+export const periodFirstOpenSchema = z.object({ startDate: pastOrToday });
 
 export const readingsRecordSchema = z.object({
   readings: z

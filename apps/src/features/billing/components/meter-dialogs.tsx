@@ -11,8 +11,6 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Textarea } from '@/components/ui/textarea';
 import { businessToday } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
-import type { Translate } from '@/lib/i18n/resources';
-import { formatValidationIssue } from '@/lib/i18n/validation';
 import { useSession } from '@/lib/session/session-provider';
 
 import { metersApi } from '../api/billing';
@@ -38,20 +36,8 @@ import {
 } from '../lib/billing-labels';
 import { useBillingFormat } from '../lib/use-billing-format';
 
-import { Labelled, WriteProblem } from './billing-fields';
+import { fieldIssues, Labelled, WriteProblem } from './billing-fields';
 import { RoomSelect } from './room-select';
-
-/** The first message of each field. */
-const issues = <F extends string>(
-  error: { issues: Parameters<typeof formatValidationIssue>[0][] },
-  t: Translate,
-) => {
-  const next: Partial<Record<F, string>> = {};
-  for (const issue of error.issues)
-    next[issue.path?.[0] as F] ??= formatValidationIssue(issue, t);
-
-  return next;
-};
 
 /** A server field error by its PascalCase name. */
 const serverError = (
@@ -155,7 +141,7 @@ export const CreateMeterDialog = ({
 
     if (!parsed.success) {
       setErrors({
-        ...issues<CreateField>(parsed.error, t),
+        ...fieldIssues<CreateField>(parsed.error, t),
         // An empty choice is a missing Room, not a malformed id.
         ...(roomId ? {} : { roomId: t('billing:chooseARoom') }),
       });
@@ -212,109 +198,108 @@ export const CreateMeterDialog = ({
         }}
       >
         <FormDialogBody>
-          {added.length > 0 && (
-            <p role="status" className="text-metadata text-success">
-              {t('billing:metersAddedSoFar', { codes: added.join(', ') })}
-            </p>
-          )}
-          {room ? (
-            <p className="text-body">
-              {t('billing:roomIs', { room: room.code })}
-            </p>
-          ) : (
-            <RoomSelect
-              propertyId={propertyId}
-              label={t('billing:room')}
-              value={roomId}
-              error={field('roomId')}
-              onChange={pickRoom}
-            />
-          )}
-          <SegmentedControl
-            legend={t('billing:utility')}
-            name="utility"
-            value={utility}
-            onChange={(next) => choose(next)}
-            error={field('utility')}
-            options={utilityValues.map((candidate) => ({
-              value: candidate,
-              label: `${utilityLabel(candidate, t)} (${readingUnit(candidate)})`,
-              disabledReason: taken(candidate)
-                ? t('billing:roomAlreadyHasThisMeter')
-                : undefined,
-            }))}
-          />
-          <div className="grid gap-form sm:grid-cols-2">
-            <Labelled
-              label={t('billing:meterCode')}
-              hint={t('billing:meterCodeHint')}
-              error={
-                field('code') ??
-                (error?.kind === 'duplicate-conflict'
-                  ? t('billing:meterCodeOrSerialTaken')
-                  : undefined)
-              }
-            >
-              <Input
-                maxLength={32}
-                value={code}
-                aria-invalid={Boolean(field('code')) || undefined}
-                onChange={(event) => setCode(event.target.value)}
+          {/* Locked while a resend of the same request is pending. */}
+          <fieldset disabled={command.locked} className="contents">
+            {added.length > 0 && (
+              <p role="status" className="text-metadata text-success">
+                {t('billing:metersAddedSoFar', { codes: added.join(', ') })}
+              </p>
+            )}
+            {room ? (
+              <p className="text-body">
+                {t('billing:roomIs', { room: room.code })}
+              </p>
+            ) : (
+              <RoomSelect
+                propertyId={propertyId}
+                label={t('billing:room')}
+                value={roomId}
+                error={field('roomId')}
+                onChange={pickRoom}
               />
-            </Labelled>
-            <Labelled
-              label={t('billing:serialOptional')}
-              error={field('serial')}
-            >
-              <Input
-                maxLength={64}
-                value={serial}
-                onChange={(event) => setSerial(event.target.value)}
-              />
-            </Labelled>
-            <DatePicker
-              label={t('billing:installedOn')}
-              name="initialReadingDate"
-              value={date}
-              max={businessToday()}
-              timeZone="Asia/Ho_Chi_Minh"
-              error={field('initialReadingDate')}
-              onValueChange={setDate}
+            )}
+            <SegmentedControl
+              legend={t('billing:utility')}
+              name="utility"
+              value={utility}
+              onChange={(next) => choose(next)}
+              error={field('utility')}
+              options={utilityValues.map((candidate) => ({
+                value: candidate,
+                label: `${utilityLabel(candidate, t)} (${readingUnit(candidate)})`,
+                disabledReason: taken(candidate)
+                  ? t('billing:roomAlreadyHasThisMeter')
+                  : undefined,
+              }))}
             />
-            <Labelled
-              label={t('billing:initialReadingIn', {
-                unit: readingUnit(utility),
-              })}
-              hint={t('billing:initialReadingHint')}
-              error={field('initialReadingValue')}
-            >
-              <Input
-                ref={readingInput}
-                inputMode="numeric"
-                maxLength={18}
-                value={value}
-                aria-invalid={
-                  Boolean(field('initialReadingValue')) || undefined
+            <div className="grid gap-form sm:grid-cols-2">
+              <Labelled
+                label={t('billing:meterCode')}
+                hint={t('billing:meterCodeHint')}
+                error={
+                  field('code') ??
+                  (error?.kind === 'duplicate-conflict'
+                    ? t('billing:meterCodeOrSerialTaken')
+                    : undefined)
                 }
-                onChange={(event) => setValue(event.target.value)}
+              >
+                <Input
+                  maxLength={32}
+                  value={code}
+                  aria-invalid={Boolean(field('code')) || undefined}
+                  onChange={(event) => setCode(event.target.value)}
+                />
+              </Labelled>
+              <Labelled
+                label={t('billing:serialOptional')}
+                error={field('serial')}
+              >
+                <Input
+                  maxLength={64}
+                  value={serial}
+                  onChange={(event) => setSerial(event.target.value)}
+                />
+              </Labelled>
+              <DatePicker
+                label={t('billing:installedOn')}
+                name="initialReadingDate"
+                value={date}
+                max={businessToday()}
+                timeZone="Asia/Ho_Chi_Minh"
+                error={field('initialReadingDate')}
+                onValueChange={setDate}
+              />
+              <Labelled
+                label={t('billing:initialReadingIn', {
+                  unit: readingUnit(utility),
+                })}
+                hint={t('billing:initialReadingHint')}
+                error={field('initialReadingValue')}
+              >
+                <Input
+                  ref={readingInput}
+                  inputMode="numeric"
+                  maxLength={18}
+                  value={value}
+                  aria-invalid={
+                    Boolean(field('initialReadingValue')) || undefined
+                  }
+                  onChange={(event) => setValue(event.target.value)}
+                />
+              </Labelled>
+            </div>
+            <Labelled label={t('billing:noteOptional')} error={field('note')}>
+              <Textarea
+                maxLength={500}
+                rows={2}
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
               />
             </Labelled>
-          </div>
-          <Labelled label={t('billing:noteOptional')} error={field('note')}>
-            <Textarea
-              maxLength={500}
-              rows={2}
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-            />
-          </Labelled>
-          {command.phase === 'uncertain' && (
-            <p role="status" className="text-metadata text-warning">
-              {t('billing:meterOutcomeUnknown')}
-            </p>
-          )}
+          </fieldset>
           <WriteProblem
             title={t('billing:meterNotAdded')}
+            uncertain={command.phase === 'uncertain'}
             error={error?.kind === 'duplicate-conflict' ? undefined : error}
             fields={[
               'RoomId',
@@ -389,7 +374,7 @@ export const EditMeterDialog = ({
     const parsed = meterUpdateSchema.safeParse(input);
 
     if (!parsed.success) {
-      setErrors(issues(parsed.error, t));
+      setErrors(fieldIssues(parsed.error, t));
 
       return;
     }
@@ -542,7 +527,7 @@ export const ReplaceMeterDialog = ({
 
     if (!parsed.success || below) {
       setErrors({
-        ...(parsed.success ? {} : issues<ReplaceField>(parsed.error, t)),
+        ...(parsed.success ? {} : fieldIssues<ReplaceField>(parsed.error, t)),
         ...(below
           ? {
               finalReadingValue: t('billing:readingBelowLatest', {
@@ -742,7 +727,7 @@ export const MeterStatusDialog = ({
     const parsed = meterStatusSchema.safeParse(input);
 
     if (!parsed.success) {
-      setProblem(issues<'reason'>(parsed.error, t).reason);
+      setProblem(fieldIssues<'reason'>(parsed.error, t).reason);
 
       return;
     }
