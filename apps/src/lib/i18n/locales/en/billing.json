@@ -24,8 +24,6 @@
   "noPriceYet": "No price yet",
   "noPriceYetHelp": "Add a price so the Contracts on this price list are charged.",
   "priceSeriesCount": "Price lists",
-  "noServicesYet": "No services yet",
-  "noServicesYetHelp": "Add electricity, water and other services to charge them each month.",
   "addService": "Add service",
   "waitForTheList": "Loading the service list",
   "serviceName": "Service name",
@@ -33,7 +31,6 @@
   "serviceCodeHint": "Unique in the property; it cannot change after creation.",
   "serviceCodeTaken": "This code is taken, or the property already has a service of this type.",
   "serviceCodeIs": "Service code: {{code}}",
-  "propertyAlreadyHasThisService": "The property already has this service.",
   "seriesName": "Price list name",
   "defaultSeriesName": "Standard price",
   "serviceNotCreated": "The service was not created",
@@ -351,5 +348,9 @@
   "daysLeft_one": "{{count}} day left",
   "daysLeft_other": "{{count}} days left",
   "windowEnded": "ended",
-  "firstPrice": "Price"
+  "firstPrice": "Price",
+  "notSetUp": "Not set up",
+  "setUp": "Set up",
+  "setUpServiceOf": "Set up {{service}}",
+  "viewServiceOf": "View {{service}}"
 }

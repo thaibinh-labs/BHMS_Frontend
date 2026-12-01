@@ -6,11 +6,13 @@ import { useNavigate } from 'react-router';
 import {
   DataTable,
   StatusBadge,
+  TableActionButton,
+  TableDetailLink,
   TablePrimaryLink,
   type DataTableColumn,
 } from '@/components/data-display';
 import { PageContent, PageShell } from '@/components/layouts';
-import { EmptyState, QueryList } from '@/components/states';
+import { QueryList } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
@@ -26,7 +28,6 @@ import { servicesApi } from '../api/billing';
 import {
   chargeTimingValues,
   methodsFor,
-  serviceCategoryValues,
   serviceCreateSchema,
   type CalculationMethod,
   type ChargeTiming,
@@ -48,7 +49,10 @@ import { Labelled, PriceFields, WriteProblem } from './billing-fields';
 import { BillingViewTabs } from './billing-view-tabs';
 import { ServicePrice } from './service-price';
 
-/** Electricity and water are one per Property, so their usual name and code come first. */
+/** Electricity and water are one per Property (DEC-091), so each has its own row. */
+const utilities = ['electricity', 'water'] as const;
+
+/** The usual code of a utility, offered when it is set up. */
 const suggested: Partial<Record<ServiceCategory, { code: string }>> = {
   electricity: { code: 'DIEN' },
   water: { code: 'NUOC' },
@@ -65,32 +69,32 @@ const serverFields: Record<string, Field> = {
 };
 
 /**
- * A new service with the price it charges from a month on, saved together so the service can
- * be charged at once. Its default price list takes the usual name; another list is added on
- * the detail only when some Contracts pay differently.
+ * A service with the price it charges from a month on, saved together so the service can be
+ * charged at once: a utility set up from its row, or another service. Its default price list
+ * takes the usual name; another list is added on the detail only when some Contracts pay
+ * differently.
  */
 const CreateServiceDialog = ({
   propertyId,
-  services,
+  category,
   close,
 }: {
   propertyId: string;
-  services: readonly Service[];
+  category: ServiceCategory;
   close: () => void;
 }) => {
   const t = useTranslate();
   const navigate = useNavigate();
   const command = useBillingCreateCommand(propertyId);
   const today = monthOf(businessToday());
-  const taken = (category: ServiceCategory) =>
-    category !== 'other' &&
-    services.some((service) => service.category === category);
-  const first = serviceCategoryValues.find((value) => !taken(value)) ?? 'other';
-  const [category, setCategory] = React.useState<ServiceCategory>(first);
   const [name, setName] = React.useState(
-    first === 'other' ? '' : categoryLabel(first, t),
+    category === 'other' ? '' : categoryLabel(category, t),
   );
-  const [code, setCode] = React.useState(suggested[first]?.code ?? '');
+  const [code, setCode] = React.useState(suggested[category]?.code ?? '');
+  const title =
+    category === 'other'
+      ? t('billing:addService')
+      : t('billing:setUpServiceOf', { service: categoryLabel(category, t) });
   const [timing, setTiming] = React.useState<ChargeTiming>('arrears');
   const [picked, setPicked] = React.useState<CalculationMethod>();
   const [price, setPrice] = React.useState('');
@@ -104,15 +108,6 @@ const CreateServiceDialog = ({
     (method) => method !== 'not_applicable',
   );
   const method = picked && methods.includes(picked) ? picked : methods[0];
-
-  const pick = (next: ServiceCategory) => {
-    setCategory(next);
-    // Fill only what the user has not typed, so a choice never erases their words.
-    if (!name || name === categoryLabel(category, t))
-      setName(next === 'other' ? '' : categoryLabel(next, t));
-    if (!code || code === suggested[category]?.code)
-      setCode(suggested[next]?.code ?? '');
-  };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -167,31 +162,13 @@ const CreateServiceDialog = ({
   const problem = (field: Field) => errors[field] ?? server(field);
 
   return (
-    <FormDialog
-      title={t('billing:addService')}
-      busy={command.busy}
-      close={close}
-      size="lg"
-    >
+    <FormDialog title={title} busy={command.busy} close={close} size="lg">
       <form
         noValidate
         className="flex min-h-0 flex-1 flex-col"
         onSubmit={(event) => void submit(event)}
       >
         <FormDialogBody>
-          <SegmentedControl
-            legend={t('billing:serviceCategory')}
-            name="category"
-            value={category}
-            onChange={pick}
-            options={serviceCategoryValues.map((value) => ({
-              value,
-              label: categoryLabel(value, t),
-              disabledReason: taken(value)
-                ? t('billing:propertyAlreadyHasThisService')
-                : undefined,
-            }))}
-          />
           <div className="grid gap-form sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <Labelled label={t('billing:serviceName')} error={problem('name')}>
               <Input
@@ -285,9 +262,7 @@ const CreateServiceDialog = ({
             isLoading={command.busy}
             disabled={command.busy || command.forbidden}
           >
-            {command.phase === 'uncertain'
-              ? t('billing:checkAgain')
-              : t('billing:addService')}
+            {command.phase === 'uncertain' ? t('billing:checkAgain') : title}
           </Button>
         </FormDialogFooter>
       </form>
@@ -295,15 +270,29 @@ const CreateServiceDialog = ({
   );
 };
 
+/** One table row: a service, or a utility the Property has not set up yet. */
+type Row = { category: ServiceCategory; service: Service | undefined };
+
+/** Electricity and water first, set up or not, then every other service as listed. */
+const rowsOf = (services: readonly Service[]): Row[] => [
+  ...utilities.map((category) => ({
+    category,
+    service: services.find((service) => service.category === category),
+  })),
+  ...services
+    .filter((service) => service.category === 'other')
+    .map((service) => ({ category: service.category, service })),
+];
+
 /**
- * The services of one Property with the price each charges this month. Few rows, so no
- * filter. Creating a service creates its default price series with its first price.
+ * The services of one Property with the price each charges this month. Electricity and water
+ * always have a row, so a missing one is set up from where it shows. Few rows, so no filter.
  */
 export const ServiceList = ({ propertyId }: { propertyId: string }) => {
   const t = useTranslate();
   const { actor } = useSession();
   const { can } = usePropertyContext();
-  const [creating, setCreating] = React.useState(false);
+  const [creating, setCreating] = React.useState<ServiceCategory>();
   const canManage = can('billing.manage');
   const month = monthOf(businessToday());
 
@@ -312,39 +301,51 @@ export const ServiceList = ({ propertyId }: { propertyId: string }) => {
     queryFn: ({ signal }) => servicesApi.list(propertyId, signal),
     enabled: can('billing.read'),
   });
+  const none = <span className="text-muted-foreground">—</span>;
+  const defaultSeries = (service: Service) =>
+    service.series.find((item) => item.isDefault);
 
-  const columns: DataTableColumn<Service>[] = [
+  const columns: DataTableColumn<Row>[] = [
     {
       id: 'name',
       header: t('billing:service'),
-      cell: (service) => (
-        <div className="min-w-0">
-          <TablePrimaryLink href={serviceDetailHref(propertyId, service.id)}>
-            <span className="break-words font-medium">{service.name}</span>
-          </TablePrimaryLink>
-          <p className="text-metadata text-muted-foreground">{service.code}</p>
-        </div>
-      ),
+      cell: ({ category, service }) =>
+        service ? (
+          <div className="min-w-0">
+            <TablePrimaryLink href={serviceDetailHref(propertyId, service.id)}>
+              <span className="break-words font-medium">{service.name}</span>
+            </TablePrimaryLink>
+            <p className="text-metadata text-muted-foreground">
+              {service.code}
+            </p>
+          </div>
+        ) : (
+          <span className="break-words font-medium text-muted-foreground">
+            {categoryLabel(category, t)}
+          </span>
+        ),
     },
     {
       id: 'category',
       header: t('billing:serviceCategory'),
-      cell: (service) => categoryLabel(service.category, t),
+      cell: ({ category }) => categoryLabel(category, t),
     },
     {
       id: 'timing',
       header: t('billing:chargeTiming'),
-      cell: (service) => {
-        const series = service.series.find((item) => item.isDefault);
+      cell: ({ service }) => {
+        const series = service && defaultSeries(service);
 
-        return series ? timingLabel(series.timing, t) : '—';
+        return series ? timingLabel(series.timing, t) : none;
       },
     },
     {
       id: 'price',
       header: t('billing:currentPrice'),
-      cell: (service) => {
-        const series = service.series.find((item) => item.isDefault);
+      cell: ({ service }) => {
+        if (!service)
+          return <StatusBadge label={t('billing:notSetUp')} tone="warning" />;
+        const series = defaultSeries(service);
         const version = series && versionInEffect(series, month);
 
         return version ? (
@@ -357,9 +358,12 @@ export const ServiceList = ({ propertyId }: { propertyId: string }) => {
     {
       id: 'series',
       header: t('billing:priceSeriesCount'),
-      cell: (service) => (
-        <span className="tabular-nums">{service.series.length}</span>
-      ),
+      cell: ({ service }) =>
+        service ? (
+          <span className="tabular-nums">{service.series.length}</span>
+        ) : (
+          none
+        ),
     },
   ];
 
@@ -383,7 +387,7 @@ export const ServiceList = ({ propertyId }: { propertyId: string }) => {
                 disabledReason: query.data
                   ? undefined
                   : t('billing:waitForTheList'),
-                onSelect: () => setCreating(true),
+                onSelect: () => setCreating('other'),
               },
             ]
           : []
@@ -391,38 +395,43 @@ export const ServiceList = ({ propertyId }: { propertyId: string }) => {
     >
       <BillingViewTabs propertyId={propertyId} view="services" />
       <PageContent>
-        <QueryList
-          query={query}
-          items={(data) => data}
-          empty={
-            <EmptyState
-              title={t('billing:noServicesYet')}
-              description={t('billing:noServicesYetHelp')}
-              action={
-                canManage ? (
-                  <Button onClick={() => setCreating(true)}>
-                    {t('billing:addService')}
-                  </Button>
-                ) : undefined
-              }
-            />
-          }
-        >
-          {(items) => (
+        {/* The utility rows are always there, so the list is never empty. */}
+        <QueryList query={query} items={rowsOf} empty={null}>
+          {(rows) => (
             <DataTable
               label={t('billing:serviceList')}
-              data={items}
+              data={rows}
               columns={columns}
-              getRowId={(service) => service.id}
+              getRowId={(row) => row.service?.id ?? row.category}
+              rowActions={({ category, service }) => {
+                const name = service?.name ?? categoryLabel(category, t);
+
+                if (service)
+                  return (
+                    <TableDetailLink
+                      to={serviceDetailHref(propertyId, service.id)}
+                      label={t('billing:viewServiceOf', { service: name })}
+                    />
+                  );
+
+                return canManage ? (
+                  <TableActionButton
+                    icon={Plus}
+                    label={t('billing:setUpServiceOf', { service: name })}
+                    tooltip={t('billing:setUp')}
+                    onClick={() => setCreating(category)}
+                  />
+                ) : null;
+              }}
             />
           )}
         </QueryList>
       </PageContent>
-      {creating && query.data && (
+      {creating && (
         <CreateServiceDialog
           propertyId={propertyId}
-          services={query.data}
-          close={() => setCreating(false)}
+          category={creating}
+          close={() => setCreating(undefined)}
         />
       )}
     </PageShell>

@@ -24,8 +24,6 @@
   "noPriceYet": "Chưa có giá",
   "noPriceYetHelp": "Thêm giá để các hợp đồng dùng bảng giá này được tính tiền.",
   "priceSeriesCount": "Số bảng giá",
-  "noServicesYet": "Chưa có dịch vụ",
-  "noServicesYetHelp": "Thêm điện, nước và các dịch vụ khác để tính tiền hằng tháng.",
   "addService": "Thêm dịch vụ",
   "waitForTheList": "Đang tải danh sách dịch vụ",
   "serviceName": "Tên dịch vụ",
@@ -33,7 +31,6 @@
   "serviceCodeHint": "Không trùng trong khu trọ, không đổi được sau khi tạo.",
   "serviceCodeTaken": "Mã này đã có, hoặc khu trọ đã có dịch vụ loại này.",
   "serviceCodeIs": "Mã dịch vụ: {{code}}",
-  "propertyAlreadyHasThisService": "Khu trọ đã có dịch vụ này.",
   "seriesName": "Tên bảng giá",
   "defaultSeriesName": "Giá chung",
   "serviceNotCreated": "Chưa tạo được dịch vụ",
@@ -346,5 +343,9 @@
   "daysLeft": "còn {{count}} ngày",
   "daysLeft_other": "còn {{count}} ngày",
   "windowEnded": "đã kết thúc",
-  "firstPrice": "Giá áp dụng"
+  "firstPrice": "Giá áp dụng",
+  "notSetUp": "Chưa thiết lập",
+  "setUp": "Thiết lập",
+  "setUpServiceOf": "Thiết lập {{service}}",
+  "viewServiceOf": "Xem {{service}}"
 }
