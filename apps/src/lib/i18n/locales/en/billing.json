@@ -344,5 +344,6 @@
   "chargesSoFar": "Charges so far, from the saved figures",
   "chargesFinal": "Finalized charges",
   "total": "Total",
-  "saveAndNext": "Save and next"
+  "saveAndNext": "Save and next",
+  "formula": "Formula"
 }

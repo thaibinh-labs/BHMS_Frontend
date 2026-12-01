@@ -20,7 +20,13 @@ export type QuantityRow = {
  */
 export type MeterFigure =
   | { kind: 'reading'; utility: Utility; row: SheetRow }
-  | { kind: 'closed'; utility: Utility; value: string; units: string }
+  | {
+      kind: 'closed';
+      utility: Utility;
+      from: string;
+      value: string;
+      units: string;
+    }
   | { kind: 'no_meter'; utility: Utility };
 
 /**
@@ -112,6 +118,7 @@ export const figureRows = (
       meters.push({
         kind: 'closed',
         utility,
+        from: line.segments[0]!.fromValue,
         value: last.toValue,
         units: String(
           line.segments.reduce(

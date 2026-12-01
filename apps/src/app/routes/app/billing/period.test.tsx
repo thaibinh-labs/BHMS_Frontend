@@ -106,7 +106,7 @@ describe('the month by contract', () => {
 
     const dialog = within(await openRoom(user));
     await user.type(dialog.getByLabelText('Chỉ số mới Điện'), '145');
-    expect(dialog.getByText('+45 kWh')).toBeInTheDocument();
+    expect(dialog.getByText('45 kWh')).toBeInTheDocument();
     await user.type(dialog.getByLabelText('Chỉ số mới Nước'), '18');
     await user.type(
       dialog.getByLabelText('Số lượng Giặt · HD-TRO01-0001'),

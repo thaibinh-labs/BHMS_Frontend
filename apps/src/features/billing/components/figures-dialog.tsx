@@ -7,6 +7,15 @@ import { DatePicker } from '@/components/ui/date-time-picker';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import { Input } from '@/components/ui/input';
+import {
+  TableBody,
+  TableCell,
+  TableElement,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { isApiError, type ApiError } from '@/lib/api-error';
 import { businessToday } from '@/lib/business-date';
 import { formatRent } from '@/lib/i18n/format';
@@ -48,9 +57,6 @@ const defaultDate = (period: Period, today: string) =>
 /** The message a failed write leaves on its field. */
 const problemOf = (error: ApiError, field: string) =>
   error.fieldErrors[field]?.[0] ?? error.detail ?? error.title;
-
-const figureRowClass =
-  'grid grid-cols-[minmax(0,1fr)_8rem_6rem] items-center gap-x-form gap-y-1 p-3';
 
 /**
  * Everything one row of the month needs, in one place: the Meter readings with a shared date,
@@ -143,6 +149,7 @@ export const FiguresDialog = ({
   const editable =
     (metersOpen && sheetRows.length > 0) ||
     (quantityOpen && row.quantities.length > 0);
+  const charged = contract !== undefined && contract.charges.length > 0;
   const canFinalize =
     open && contract && !contract.finalized && contract.actualEndDate !== null;
 
@@ -264,107 +271,119 @@ export const FiguresDialog = ({
     else close();
   };
 
-  /** One Meter line: the reading entered here, the reading a move-out closed on, or none yet. */
-  const meterLine = (figure: MeterFigure) => {
+  /** A whole-number field with its error under it, for a reading or a quantity. */
+  const numberField = (
+    key: string,
+    label: string,
+    value: string,
+    change: (value: string) => void,
+    problem: string | undefined,
+  ) => (
+    <>
+      <Input
+        aria-label={label}
+        aria-invalid={Boolean(problem) || undefined}
+        aria-describedby={problem ? `${key}-error` : undefined}
+        inputMode="numeric"
+        maxLength={18}
+        className="ml-auto w-32 text-right tabular-nums"
+        value={value}
+        onChange={(event) => change(event.target.value)}
+      />
+      {problem && (
+        <p
+          id={`${key}-error`}
+          className="mt-1 text-right text-metadata text-destructive"
+        >
+          {problem}
+        </p>
+      )}
+    </>
+  );
+
+  /**
+   * One Meter row: the previous reading for reference, the new one, and what was used between.
+   * A Contract that moved out shows the readings its charge was computed from.
+   */
+  const meterRow = (figure: MeterFigure) => {
     const unit = readingUnit(figure.utility);
     const name = utilityLabel(figure.utility, t);
 
     if (figure.kind === 'no_meter')
       return (
-        <li key={`no-meter:${figure.utility}`} className={figureRowClass}>
-          <div className="min-w-0">
-            <p className="font-medium">{name}</p>
-            <p className="text-metadata text-muted-foreground">
+        <TableRow key={`no-meter:${figure.utility}`}>
+          <TableCell className="font-medium">{name}</TableCell>
+          <TableCell colSpan={3} className="text-right">
+            <span className="mr-form text-muted-foreground">
               {t('billing:noMetersYet')}
-            </p>
-          </div>
-          <span className="col-span-2 text-right">
+            </span>
             {canWrite && (
               <Button type="button" variant="outline" onClick={addMeter}>
                 {t('billing:addMeter')}
               </Button>
             )}
-          </span>
-        </li>
+          </TableCell>
+        </TableRow>
       );
 
-    if (figure.kind === 'closed')
-      return (
-        <li key={`closed:${figure.utility}`} className={figureRowClass}>
-          <div className="min-w-0">
-            <p className="font-medium">{name}</p>
-            <p className="text-metadata text-muted-foreground">
-              {t('billing:closedOnMoveOut')}
-            </p>
-          </div>
-          <span className="text-right tabular-nums">
-            {format.reading(figure.value)}
-          </span>
-          <span className="text-right tabular-nums text-muted-foreground">
-            +{format.reading(figure.units)} {unit}
-          </span>
-        </li>
-      );
-
-    const item = figure.row;
-    const problem = errors[item.meterId] ?? readingProblem(item);
-    const used = consumption(item);
-    const errorId = `${item.meterId}-error`;
+    const [previous, previousDate, current, used] =
+      figure.kind === 'closed'
+        ? [figure.from, null, figure.value, figure.units]
+        : [
+            figure.row.previousValue,
+            figure.row.previousReadingDate,
+            figure.row.value,
+            consumption(figure.row),
+          ];
 
     return (
-      <li key={item.meterId} className={figureRowClass}>
-        <div className="min-w-0">
-          <p className="font-medium">
-            {name} · {item.meterCode}
-          </p>
+      <TableRow
+        key={
+          figure.kind === 'closed'
+            ? `closed:${figure.utility}`
+            : figure.row.meterId
+        }
+      >
+        <TableCell>
+          <p className="font-medium">{name}</p>
           <p className="text-metadata text-muted-foreground">
-            {item.previousValue === null
-              ? t('billing:noPreviousReading')
-              : t('billing:previousReadingOn', {
-                  value: format.reading(item.previousValue),
-                  unit,
-                  date: item.previousReadingDate
-                    ? format.date(item.previousReadingDate)
-                    : '—',
-                })}
+            {figure.kind === 'closed'
+              ? t('billing:closedOnMoveOut')
+              : figure.row.meterCode}
           </p>
-        </div>
-        {metersOpen ? (
-          <Input
-            aria-label={t('billing:newReadingOf', { utility: name })}
-            aria-invalid={Boolean(problem) || undefined}
-            aria-describedby={problem ? errorId : undefined}
-            inputMode="numeric"
-            maxLength={18}
-            className="text-right tabular-nums"
-            value={readings[item.meterId] ?? ''}
-            onChange={(event) => {
-              const value = event.target.value;
-              setReadings((current) => ({
-                ...current,
-                [item.meterId]: value,
-              }));
-            }}
-          />
-        ) : (
-          <span className="text-right tabular-nums">
-            {item.value === null ? '—' : format.reading(item.value)}
-          </span>
-        )}
-        <span
+        </TableCell>
+        <TableCell className="text-right tabular-nums text-muted-foreground">
+          {previous === null ? '—' : format.reading(previous)}
+          {previousDate && (
+            <p className="text-metadata">{format.date(previousDate)}</p>
+          )}
+        </TableCell>
+        <TableCell className="text-right tabular-nums">
+          {figure.kind === 'reading' && metersOpen
+            ? numberField(
+                figure.row.meterId,
+                t('billing:newReadingOf', { utility: name }),
+                readings[figure.row.meterId] ?? '',
+                (value) =>
+                  setReadings((current) => ({
+                    ...current,
+                    [figure.row.meterId]: value,
+                  })),
+                errors[figure.row.meterId] ?? readingProblem(figure.row),
+              )
+            : current === null
+              ? '—'
+              : format.reading(current)}
+        </TableCell>
+        <TableCell
           className={cn(
-            'text-right tabular-nums text-muted-foreground',
+            'whitespace-nowrap text-right tabular-nums',
             used?.startsWith('-') && 'text-destructive',
           )}
         >
-          {used === null ? '—' : `+${format.reading(used)} ${unit}`}
-        </span>
-        {problem && (
-          <p id={errorId} className="col-span-3 text-metadata text-destructive">
-            {problem}
-          </p>
-        )}
-      </li>
+          {used === null ? '—' : `${format.reading(used)} ${unit}`}
+        </TableCell>
+      </TableRow>
     );
   };
 
@@ -410,7 +429,7 @@ export const FiguresDialog = ({
       title={t('billing:roomFiguresTitle', { room: rowLabel(row) })}
       busy={busy}
       close={close}
-      size="lg"
+      size={charged ? 'xl' : 'lg'}
     >
       <form
         noValidate
@@ -421,28 +440,30 @@ export const FiguresDialog = ({
         }}
       >
         <FormDialogBody>
-          {metersOpen && sheetRows.length > 0 && (
-            <div className="sm:w-56">
-              <DatePicker
-                label={t('billing:readingDate')}
-                name="readingDate"
-                value={date}
-                max={
-                  today < period.readingWindowEnd
-                    ? today
-                    : period.readingWindowEnd
-                }
-                timeZone="Asia/Ho_Chi_Minh"
-                error={errors.date}
-                onValueChange={setDate}
-              />
-            </div>
-          )}
-          {row.meters.length > 0 && (
-            <section className="space-y-form" aria-labelledby="row-meters">
-              <h3 id="row-meters" className="text-body font-medium">
-                {t('billing:meters')}
-              </h3>
+          <div
+            className={cn(
+              'grid min-w-0 gap-section',
+              charged && 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]',
+            )}
+          >
+            <div className="min-w-0 space-y-form">
+              {metersOpen && sheetRows.length > 0 && (
+                <div className="sm:w-56">
+                  <DatePicker
+                    label={t('billing:readingDate')}
+                    name="readingDate"
+                    value={date}
+                    max={
+                      today < period.readingWindowEnd
+                        ? today
+                        : period.readingWindowEnd
+                    }
+                    timeZone="Asia/Ho_Chi_Minh"
+                    error={errors.date}
+                    onValueChange={setDate}
+                  />
+                </div>
+              )}
               {open && !metersOpen && sheetRows.length > 0 && (
                 <Alert>
                   <AlertDescription>
@@ -452,120 +473,140 @@ export const FiguresDialog = ({
                   </AlertDescription>
                 </Alert>
               )}
-              <ul className="divide-y rounded-card border">
-                {row.meters.map(meterLine)}
-              </ul>
-            </section>
-          )}
-          {row.quantities.length > 0 && (
-            <section className="space-y-form" aria-labelledby="row-quantities">
-              <h3 id="row-quantities" className="text-body font-medium">
-                {t('billing:serviceQuantities')}
-              </h3>
-              <ul className="divide-y rounded-card border">
-                {row.quantities.map((item) => {
-                  const name = nameOf(item.line);
-                  const problem = errors[item.key];
-                  const errorId = `${item.key}-error`;
+              {row.meters.length > 0 && (
+                <TableElement
+                  aria-label={t('billing:meters')}
+                  className="min-w-[30rem]"
+                >
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t('billing:meters')}</TableHead>
+                      <TableHead className="text-right">
+                        {t('billing:previousReading')}
+                      </TableHead>
+                      <TableHead className="text-right">
+                        {t('billing:newReading')}
+                      </TableHead>
+                      <TableHead className="text-right">
+                        {t('billing:consumption')}
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>{row.meters.map(meterRow)}</TableBody>
+                </TableElement>
+              )}
+              {row.quantities.length > 0 && (
+                <TableElement
+                  aria-label={t('billing:serviceQuantities')}
+                  className="min-w-0"
+                >
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t('billing:service')}</TableHead>
+                      <TableHead className="text-right">
+                        {t('billing:quantity')}
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {row.quantities.map((item) => {
+                      const name = nameOf(item.line);
 
-                  return (
-                    <li key={item.key} className={figureRowClass}>
-                      <div className="min-w-0">
-                        <p className="font-medium">{name}</p>
-                        {item.line.unitPrice !== null && (
-                          <p className="text-metadata text-muted-foreground">
-                            {formatRent(item.line.unitPrice, language)}
-                          </p>
-                        )}
-                      </div>
-                      {quantityOpen ? (
-                        <Input
-                          aria-label={t('billing:quantityOfService', {
-                            service: name,
-                            contract: item.contract.contractCode,
-                          })}
-                          aria-invalid={Boolean(problem) || undefined}
-                          aria-describedby={problem ? errorId : undefined}
-                          inputMode="numeric"
-                          maxLength={18}
-                          className="text-right tabular-nums"
-                          value={quantities[item.key] ?? ''}
-                          onChange={(event) => {
-                            const value = event.target.value;
-                            setQuantities((current) => ({
-                              ...current,
-                              [item.key]: value,
-                            }));
-                          }}
-                        />
-                      ) : (
-                        <span className="text-right tabular-nums">
-                          {item.usage
-                            ? format.reading(item.usage.quantity)
-                            : '—'}
-                        </span>
-                      )}
-                      <span />
-                      {problem && (
-                        <p
-                          id={errorId}
-                          className="col-span-3 text-metadata text-destructive"
-                        >
-                          {problem}
-                        </p>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
-          {contract && contract.charges.length > 0 && (
-            <section className="space-y-form" aria-labelledby="row-charges">
-              <h3 id="row-charges" className="text-body font-medium">
-                {contract.finalized
-                  ? t('billing:chargesFinal')
-                  : t('billing:chargesSoFar')}
-              </h3>
-              <ul className="divide-y rounded-card border">
-                {contract.charges.map((line) => (
-                  <li
-                    key={line.serviceId}
-                    className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-form gap-y-1 p-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-medium">{nameOf(line)}</p>
-                      <p className="text-metadata tabular-nums text-muted-foreground">
-                        {reached(line)}
-                      </p>
-                    </div>
-                    <span className="tabular-nums">
-                      {formatRent(line.amount, language)}
-                    </span>
-                  </li>
-                ))}
-                <li className="flex justify-between gap-form p-3 font-medium">
-                  <span>{t('billing:total')}</span>
-                  <span className="tabular-nums">
-                    {formatRent(contract.total, language)}
-                  </span>
-                </li>
-              </ul>
-            </section>
-          )}
-          {corrections > 0 && (
-            <Labelled
-              label={t('billing:correctionReason')}
-              hint={t('billing:correctionReasonHint', { count: corrections })}
-              error={errors.reason}
-            >
-              <Input
-                maxLength={500}
-                value={reason}
-                onChange={(event) => setReason(event.target.value)}
-              />
-            </Labelled>
-          )}
+                      return (
+                        <TableRow key={item.key}>
+                          <TableCell className="font-medium">{name}</TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {quantityOpen
+                              ? numberField(
+                                  item.key,
+                                  t('billing:quantityOfService', {
+                                    service: name,
+                                    contract: item.contract.contractCode,
+                                  }),
+                                  quantities[item.key] ?? '',
+                                  (value) =>
+                                    setQuantities((current) => ({
+                                      ...current,
+                                      [item.key]: value,
+                                    })),
+                                  errors[item.key],
+                                )
+                              : item.usage
+                                ? format.reading(item.usage.quantity)
+                                : '—'}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </TableElement>
+              )}
+              {corrections > 0 && (
+                <Labelled
+                  label={t('billing:correctionReason')}
+                  hint={t('billing:correctionReasonHint', {
+                    count: corrections,
+                  })}
+                  error={errors.reason}
+                >
+                  <Input
+                    maxLength={500}
+                    value={reason}
+                    onChange={(event) => setReason(event.target.value)}
+                  />
+                </Labelled>
+              )}
+            </div>
+            {charged && (
+              <section
+                className="min-w-0 space-y-form"
+                aria-labelledby="row-charges"
+              >
+                <h3 id="row-charges" className="text-body font-medium">
+                  {contract.finalized
+                    ? t('billing:chargesFinal')
+                    : t('billing:chargesSoFar')}
+                </h3>
+                <TableElement
+                  aria-label={t('billing:chargesSoFar')}
+                  className="min-w-0"
+                >
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t('billing:service')}</TableHead>
+                      <TableHead>{t('billing:formula')}</TableHead>
+                      <TableHead className="text-right">
+                        {t('billing:amount')}
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {contract.charges.map((line) => (
+                      <TableRow key={line.serviceId}>
+                        <TableCell className="font-medium">
+                          {nameOf(line)}
+                        </TableCell>
+                        <TableCell className="tabular-nums text-muted-foreground">
+                          {reached(line)}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap text-right tabular-nums">
+                          {formatRent(line.amount, language)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                  <TableFooter>
+                    <TableRow>
+                      <TableCell colSpan={2}>{t('billing:total')}</TableCell>
+                      <TableCell className="whitespace-nowrap text-right tabular-nums">
+                        {formatRent(contract.total, language)}
+                      </TableCell>
+                    </TableRow>
+                  </TableFooter>
+                </TableElement>
+              </section>
+            )}
+          </div>
           {/* A Meter that stopped meanwhile leaves the reloaded row, so its reason shows here. */}
           {Object.entries(errors)
             .filter(([key]) => !shownKeys.has(key))
