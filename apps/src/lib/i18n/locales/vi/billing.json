@@ -347,5 +347,6 @@
   "notSetUp": "Chưa thiết lập",
   "setUp": "Thiết lập",
   "setUpServiceOf": "Thiết lập {{service}}",
-  "viewServiceOf": "Xem {{service}}"
+  "viewServiceOf": "Xem {{service}}",
+  "rejectMeterNotInPeriod": "Đồng hồ được lắp sau khi kỳ này kết thúc."
 }

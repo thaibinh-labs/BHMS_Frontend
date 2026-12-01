@@ -142,6 +142,7 @@ export const rejectionLabel = (reason: RejectionReason, t: Translate) =>
   ({
     meter_not_found: t('billing:rejectMeterNotFound'),
     meter_not_active: t('billing:rejectMeterNotActive'),
+    meter_not_in_period: t('billing:rejectMeterNotInPeriod'),
     repeated_in_request: t('billing:rejectRepeated'),
     already_recorded: t('billing:rejectAlreadyRecorded'),
     date_invalid: t('billing:rejectDateInvalid'),

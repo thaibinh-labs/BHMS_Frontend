@@ -352,5 +352,6 @@
   "notSetUp": "Not set up",
   "setUp": "Set up",
   "setUpServiceOf": "Set up {{service}}",
-  "viewServiceOf": "View {{service}}"
+  "viewServiceOf": "View {{service}}",
+  "rejectMeterNotInPeriod": "The meter was installed after this period ended."
 }

@@ -18,6 +18,7 @@ export type PeriodStatus = (typeof periodStatusValues)[number];
 export const rejectionReasonValues = [
   'meter_not_found',
   'meter_not_active',
+  'meter_not_in_period',
   'repeated_in_request',
   'already_recorded',
   'date_invalid',
