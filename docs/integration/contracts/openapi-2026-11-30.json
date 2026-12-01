@@ -8960,7 +8960,51 @@
           },
           "timing": {
             "type": "string"
+          },
+          "initialPrice": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InitialPriceRequest"
+              }
+            ]
           }
+        },
+        "additionalProperties": false
+      },
+      "InitialPriceRequest": {
+        "required": [
+          "startMonth",
+          "method"
+        ],
+        "type": "object",
+        "properties": {
+          "startMonth": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "unitPrice": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "null",
+                "integer",
+                "string"
+              ],
+              "format": "int64"
+            },
+          "fixedAmount": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "null",
+                "integer",
+                "string"
+              ],
+              "format": "int64"
+            }
         },
         "additionalProperties": false
       },
