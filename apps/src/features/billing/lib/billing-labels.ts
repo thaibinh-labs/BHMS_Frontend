@@ -29,50 +29,6 @@ export const timingLabel = (timing: ChargeTiming, t: Translate) =>
 export const timingHelp = (timing: ChargeTiming, t: Translate) =>
   timing === 'prepaid' ? t('billing:prepaidHelp') : t('billing:arrearsHelp');
 
-/**
- * Where a charge is worked out and billed: prepaid amounts go on that month's invoice with
- * the rent (DEC-089); arrears are settled in the period, where readings and quantities are
- * typed, and billed the month after. Also the order the service list groups by.
- */
-export const chargeFlow = (
-  timing: ChargeTiming,
-  method: CalculationMethod | undefined,
-) =>
-  !method
-    ? undefined
-    : method === 'not_applicable'
-      ? 'none'
-      : method === 'included'
-        ? 'included'
-        : timing === 'prepaid'
-          ? 'invoice'
-          : method === 'metered_room'
-            ? 'readings'
-            : method === 'quantity'
-              ? 'quantity'
-              : 'period';
-
-export type ChargeFlow = NonNullable<ReturnType<typeof chargeFlow>>;
-
-export const chargeFlowValues: readonly ChargeFlow[] = [
-  'readings',
-  'quantity',
-  'period',
-  'invoice',
-  'included',
-  'none',
-];
-
-export const chargeFlowLabel = (flow: ChargeFlow, t: Translate) =>
-  ({
-    readings: t('billing:flowReadings'),
-    quantity: t('billing:flowQuantity'),
-    period: t('billing:flowPeriod'),
-    invoice: t('billing:flowInvoice'),
-    included: t('billing:flowIncluded'),
-    none: t('billing:flowNone'),
-  })[flow];
-
 export const methodLabel = (method: CalculationMethod, t: Translate) =>
   ({
     metered_room: t('billing:methodMeteredRoom'),

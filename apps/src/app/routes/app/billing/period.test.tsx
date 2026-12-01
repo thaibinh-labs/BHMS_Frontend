@@ -2,20 +2,36 @@ import { within } from '@testing-library/react';
 
 import {
   P,
+  chargeLine,
   mount,
   periodId,
+  seedCharges,
+  seedElectricity,
   seedMeter,
   seedPeriod,
   seedRoom,
 } from '@/app/__tests__/billing-harness';
-import { mockMeters } from '@/testing/mocks/billing-handlers';
+import {
+  mockCharges,
+  mockMeters,
+  mockServices,
+} from '@/testing/mocks/billing-handlers';
 import { screen } from '@/testing/test-utils';
 
 const detail = `/app/billing/periods/${periodId}?propertyId=${P}`;
 const water = '91000000-0000-4000-8000-000000000002';
+const laundry = '90000000-0000-4000-8000-000000000002';
 
-/** Room 101 with an electricity Meter at 100 and a water Meter at 10. */
+/** Room 101 with an electricity Meter at 100, a water Meter at 10 and laundry by quantity. */
 const arrange = () => {
+  seedElectricity();
+  mockServices.push({
+    ...mockServices[0]!,
+    id: laundry,
+    code: 'GIAT',
+    name: 'Giặt',
+    category: 'other',
+  });
   seedRoom();
   seedMeter();
   seedMeter({
@@ -33,59 +49,117 @@ const arrange = () => {
       },
     ],
   });
-
-  return seedPeriod(-1);
-};
-
-const input = (utility: 'Điện' | 'Nước') =>
-  screen.getByRole('textbox', { name: `Chỉ số mới, phòng 101, ${utility}` });
-
-describe('reading sheet', () => {
-  test('shows consumption as it is typed and checks the reading locally first', async () => {
-    arrange();
-    const { user } = await mount(detail);
-
-    await screen.findByRole('region', { name: 'Bảng ghi chỉ số' });
-    await user.type(input('Điện'), '145');
-    expect(screen.getByText('45 kWh')).toBeInTheDocument();
-
-    // Enter moves on to the next Meter, as on a paper list.
-    await user.keyboard('{Enter}');
-    expect(input('Nước')).toHaveFocus();
-    await user.keyboard('8');
-    await user.click(screen.getByRole('button', { name: 'Lưu chỉ số' }));
-
-    expect(
-      await screen.findByText('Chỉ số không được nhỏ hơn chỉ số trước (10).'),
-    ).toBeInTheDocument();
-    // The valid row is saved; the one below its previous reading stays typed with its reason.
-    expect(input('Nước')).toHaveValue('8');
-    expect(mockMeters[0]!.readings.at(-1)).toMatchObject({ value: 145 });
-    expect(mockMeters[1]!.readings).toHaveLength(1);
+  const period = seedPeriod(-1);
+  seedCharges({
+    charges: [
+      chargeLine(),
+      chargeLine({
+        serviceId: laundry,
+        serviceCode: 'GIAT',
+        method: 'quantity',
+        quantity: 0,
+        unitPrice: 20000,
+        amount: 0,
+      }),
+    ],
   });
 
-  test('saves the valid rows and reports the rejected ones', async () => {
+  return period;
+};
+
+const openRoom = async (user: Awaited<ReturnType<typeof mount>>['user']) => {
+  await user.click(
+    await screen.findByRole('button', { name: 'Nhập số liệu phòng 101' }),
+  );
+
+  return screen.findByRole('dialog');
+};
+
+describe('monthly figures', () => {
+  test('shows every figure of a Room in one row', async () => {
+    arrange();
+    await mount(detail);
+
+    const table = within(
+      await screen.findByRole('table', { name: 'Số liệu tháng theo phòng' }),
+    );
+    expect(
+      await table.findByRole('columnheader', { name: 'Giặt' }),
+    ).toBeVisible();
+    const [, row] = table.getAllByRole('row');
+    expect(row).toHaveTextContent('101');
+    expect(within(row!).getAllByText('Còn thiếu')).toHaveLength(2);
+    expect(within(row!).getByText('Chưa nhập')).toBeInTheDocument();
+    expect(within(row!).getByText('Thiếu 3')).toBeInTheDocument();
+    expect(
+      screen.getByText('Còn thiếu 2 chỉ số, 1 số lượng'),
+    ).toBeInTheDocument();
+  });
+
+  test("enters a Room's readings and quantity in its dialog", async () => {
     arrange();
     const { user } = await mount(detail);
 
-    await screen.findByRole('region', { name: 'Bảng ghi chỉ số' });
-    await user.type(input('Điện'), '145');
-    await user.type(input('Nước'), '18');
-    // The water Meter stops while the sheet is open.
-    mockMeters[1]!.status = 'inactive';
-    await user.click(screen.getByRole('button', { name: 'Lưu chỉ số' }));
+    const dialog = within(await openRoom(user));
+    await user.type(dialog.getByLabelText('Chỉ số mới Điện'), '145');
+    expect(dialog.getByText('+45 kWh')).toBeInTheDocument();
+    await user.type(dialog.getByLabelText('Chỉ số mới Nước'), '18');
+    await user.type(
+      dialog.getByLabelText('Số lượng Giặt · HD-TRO01-0001'),
+      '3',
+    );
+    await user.click(dialog.getByRole('button', { name: 'Lưu' }));
 
-    expect(
-      await screen.findByText('Đã lưu 1 chỉ số, 1 dòng lỗi.'),
-    ).toBeInTheDocument();
+    const table = within(
+      await screen.findByRole('table', { name: 'Số liệu tháng theo phòng' }),
+    );
+    expect(await table.findByText('Đủ')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(mockMeters[0]!.readings.at(-1)).toMatchObject({
       context: 'periodic',
       value: 145,
       billingPeriodId: periodId,
     });
+    expect(mockMeters[1]!.readings.at(-1)).toMatchObject({ value: 18 });
+    expect(mockCharges[periodId]![0]!.usages).toEqual([
+      expect.objectContaining({ serviceId: laundry, quantity: 3 }),
+    ]);
   });
 
-  test('corrects a recorded reading with a reason', async () => {
+  test('flags a reading below the previous one as it is typed and saves nothing', async () => {
+    arrange();
+    const { user } = await mount(detail);
+
+    const dialog = within(await openRoom(user));
+    await user.type(dialog.getByLabelText('Chỉ số mới Nước'), '8');
+    expect(
+      dialog.getByText('Chỉ số không được nhỏ hơn chỉ số trước (10).'),
+    ).toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: 'Lưu' }));
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(mockMeters[1]!.readings).toHaveLength(1);
+  });
+
+  test('keeps a rejected reading in the dialog while the rest is saved', async () => {
+    arrange();
+    const { user } = await mount(detail);
+
+    const dialog = within(await openRoom(user));
+    await user.type(dialog.getByLabelText('Chỉ số mới Điện'), '145');
+    await user.type(dialog.getByLabelText('Chỉ số mới Nước'), '18');
+    // The water Meter stops while the dialog is open.
+    mockMeters[1]!.status = 'inactive';
+    await user.click(dialog.getByRole('button', { name: 'Lưu' }));
+
+    expect(
+      await dialog.findByText('Đồng hồ đã ngừng hoặc đã được thay.'),
+    ).toBeInTheDocument();
+    expect(mockMeters[0]!.readings.at(-1)).toMatchObject({ value: 145 });
+    expect(mockMeters[1]!.readings).toHaveLength(1);
+  });
+
+  test('corrects a recorded reading with one reason', async () => {
     const period = arrange();
     mockMeters[0]!.readings.push({
       id: '92000000-0000-4000-8000-000000000021',
@@ -98,17 +172,17 @@ describe('reading sheet', () => {
     });
     const { user } = await mount(detail);
 
-    await user.click(
-      await screen.findByRole('button', { name: 'Sửa chỉ số 101-D' }),
-    );
-    const dialog = within(await screen.findByRole('dialog'));
-    const value = dialog.getByLabelText(/^Chỉ số mới/);
+    const dialog = within(await openRoom(user));
+    const value = dialog.getByLabelText('Chỉ số mới Điện');
+    expect(value).toHaveValue('150');
     await user.clear(value);
     await user.type(value, '140');
-    await user.type(dialog.getByLabelText('Lý do'), 'Đọc nhầm số');
-    await user.click(dialog.getByRole('button', { name: 'Sửa chỉ số' }));
+    await user.click(dialog.getByRole('button', { name: 'Lưu' }));
+    expect(dialog.getByText('Nhập lý do sửa.')).toBeInTheDocument();
+    await user.type(dialog.getByLabelText(/^Lý do sửa/), 'Đọc nhầm số');
+    await user.click(dialog.getByRole('button', { name: 'Lưu' }));
 
-    await screen.findByText('140 kWh');
+    await screen.findByText(/^140 kWh/);
     const readings = mockMeters[0]!.readings;
     expect(readings.find((reading) => reading.value === 150)?.status).toBe(
       'superseded',
@@ -119,16 +193,39 @@ describe('reading sheet', () => {
     });
   });
 
-  test('a Cashier reads the sheet without typing', async () => {
+  test('saves a Room and moves on to the next one still missing a figure', async () => {
     arrange();
-    await mount(detail, 'cashier');
+    seedRoom('102', '50000000-0000-4000-8000-000000000002');
+    seedMeter({
+      id: '91000000-0000-4000-8000-000000000003',
+      roomId: '50000000-0000-4000-8000-000000000002',
+      code: '102-D',
+    });
+    const { user } = await mount(detail);
 
-    await screen.findByRole('region', { name: 'Bảng ghi chỉ số' });
+    const dialog = within(await openRoom(user));
+    await user.type(dialog.getByLabelText('Chỉ số mới Điện'), '145');
+    await user.click(
+      dialog.getByRole('button', { name: 'Lưu và sang phòng tiếp' }),
+    );
+
     expect(
-      screen.queryByRole('textbox', { name: /^Chỉ số mới/ }),
-    ).not.toBeInTheDocument();
+      await screen.findByRole('dialog', { name: 'Số liệu phòng 102' }),
+    ).toBeInTheDocument();
+    expect(mockMeters[0]!.readings.at(-1)).toMatchObject({ value: 145 });
+  });
+
+  test('a Cashier views the figures without changing them', async () => {
+    arrange();
+    const { user } = await mount(detail, 'cashier');
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Xem số liệu phòng 101' }),
+    );
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.queryByRole('textbox')).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Lưu chỉ số' }),
+      dialog.queryByRole('button', { name: 'Lưu' }),
     ).not.toBeInTheDocument();
   });
 });

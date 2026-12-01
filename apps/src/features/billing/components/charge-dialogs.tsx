@@ -5,172 +5,17 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
-import { Input } from '@/components/ui/input';
 import { formatRent } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
-import { formatValidationIssue } from '@/lib/i18n/validation';
 
 import { chargesApi } from '../api/billing';
-import {
-  usageCorrectSchema,
-  usageRecordSchema,
-  type ChargeLine,
-  type ContractCharges,
-  type PeriodCharges,
-} from '../api/charge-contracts';
+import type { ContractCharges, PeriodCharges } from '../api/charge-contracts';
 import type { Period } from '../api/period-contracts';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
 import { monthLabel } from '../lib/billing-labels';
-import { missingQuantities } from '../lib/quantity-rows';
+import { missingQuantities } from '../lib/month-figures';
 
-import { Labelled, WriteProblem } from './billing-fields';
-
-/**
- * The quantity of a `quantity` service for one Contract, such as loads of laundry. A
- * recorded quantity is corrected with a reason; the old one stays.
- */
-export const UsageDialog = ({
-  propertyId,
-  period,
-  contract,
-  line,
-  serviceName,
-  close,
-}: {
-  propertyId: string;
-  period: Period;
-  contract: ContractCharges;
-  line: ChargeLine;
-  serviceName: string;
-  close: () => void;
-}) => {
-  const t = useTranslate();
-  const language = useLanguage();
-  const command = useBillingWriteCommand(propertyId);
-  const usage = contract.usages.find(
-    (item) => item.serviceId === line.serviceId,
-  );
-  const [quantity, setQuantity] = React.useState(usage?.quantity ?? '');
-  const [reason, setReason] = React.useState('');
-  const [errors, setErrors] = React.useState<
-    Partial<Record<'quantity' | 'reason', string>>
-  >({});
-
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    const parsed = usage
-      ? usageCorrectSchema.safeParse({ quantity, reason })
-      : usageRecordSchema.safeParse({
-          contractId: contract.contractId,
-          serviceId: line.serviceId,
-          quantity,
-        });
-
-    if (!parsed.success) {
-      const next: Partial<Record<'quantity' | 'reason', string>> = {};
-      for (const issue of parsed.error.issues)
-        next[issue.path?.[0] as 'quantity' | 'reason'] ??=
-          formatValidationIssue(issue, t);
-      setErrors(next);
-
-      return;
-    }
-
-    setErrors({});
-    const outcome = await command.exec(() =>
-      usage
-        ? chargesApi.correctUsage(propertyId, period.id, usage.id, {
-            quantity,
-            reason,
-          })
-        : chargesApi.recordUsage(propertyId, period.id, {
-            contractId: contract.contractId,
-            serviceId: line.serviceId,
-            quantity,
-          }),
-    );
-    if (outcome?.result) close();
-  };
-
-  const typed = /^\d+$/.test(quantity.trim()) ? BigInt(quantity.trim()) : null;
-  const price = line.unitPrice ? BigInt(line.unitPrice) : null;
-
-  return (
-    <FormDialog
-      title={usage ? t('billing:correctQuantity') : t('billing:enterQuantity')}
-      description={t('billing:quantityOf', {
-        service: serviceName,
-        contract: contract.contractCode,
-        room: contract.roomCode,
-        month: monthLabel(period.code),
-      })}
-      busy={command.busy}
-      close={close}
-      size="sm"
-    >
-      <form
-        noValidate
-        className="flex min-h-0 flex-1 flex-col"
-        onSubmit={(event) => void submit(event)}
-      >
-        <FormDialogBody>
-          <Labelled
-            label={t('billing:quantity')}
-            hint={
-              typed !== null && price !== null
-                ? t('billing:quantityTimesPrice', {
-                    amount: formatRent(String(typed * price), language),
-                  })
-                : undefined
-            }
-            error={errors.quantity ?? command.error?.fieldErrors.Quantity?.[0]}
-          >
-            <Input
-              inputMode="numeric"
-              maxLength={18}
-              value={quantity}
-              onChange={(event) => setQuantity(event.target.value)}
-            />
-          </Labelled>
-          {usage && (
-            <Labelled
-              label={t('billing:reason')}
-              error={errors.reason ?? command.error?.fieldErrors.Reason?.[0]}
-            >
-              <Input
-                maxLength={500}
-                value={reason}
-                onChange={(event) => setReason(event.target.value)}
-              />
-            </Labelled>
-          )}
-          <WriteProblem
-            title={t('billing:quantityNotSaved')}
-            error={command.error}
-            fields={['Quantity', 'Reason']}
-          />
-        </FormDialogBody>
-        <FormDialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={command.busy}
-            onClick={close}
-          >
-            {t('common:cancel')}
-          </Button>
-          <Button
-            type="submit"
-            isLoading={command.busy}
-            disabled={command.busy || command.forbidden}
-          >
-            {t('common:save')}
-          </Button>
-        </FormDialogFooter>
-      </form>
-    </FormDialog>
-  );
-};
+import { WriteProblem } from './billing-fields';
 
 /** Stores one ended Contract's charges now, so its settlement can be invoiced at once. */
 export const FinalizeContractDialog = ({

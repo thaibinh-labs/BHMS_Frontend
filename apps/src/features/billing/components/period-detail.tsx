@@ -22,19 +22,19 @@ import {
   periodStatusTone,
 } from '../lib/billing-labels';
 import { billingHref } from '../lib/billing-links';
-import { missingQuantities } from '../lib/quantity-rows';
+import { missingQuantities, roomFigures } from '../lib/month-figures';
 import { useBillingFormat } from '../lib/use-billing-format';
 
 import { FinalizePeriodDialog } from './charge-dialogs';
 import { ChargesTab } from './charges-tab';
-import { QuantitySheet } from './quantity-sheet';
-import { ReadingSheet } from './reading-sheet';
+import { MonthFigures } from './month-figures';
+import { RoomFiguresDialog } from './room-figures-dialog';
 
 type Tab = 'chi-so' | 'phi';
 
 /**
- * One billing period in two working steps: the month's figures (meter readings and service
- * quantities), then the charges and their finalization. The open tasks and the finalize reason come from the same reads, so the tab
+ * One billing period in two working steps: the month's figures room by room (meter readings
+ * and service quantities), then the charges and their finalization. The open tasks and the finalize reason come from the same reads, so the tab
  * numbers and the disabled action never disagree. The server still decides.
  */
 export const PeriodDetail = ({
@@ -52,7 +52,7 @@ export const PeriodDetail = ({
   const [finalizing, setFinalizing] = React.useState(false);
   const canManage = can('billing.manage');
   const tab: Tab = params.get('tab') === 'phi' ? 'phi' : 'chi-so';
-  const room = params.get('room') ?? '';
+  const [roomId, setRoomId] = React.useState<string>();
 
   const sheet = useQuery({
     queryKey: billingKeys.sheet(actor, propertyId, periodId),
@@ -107,19 +107,25 @@ export const PeriodDetail = ({
                 })
               : undefined;
 
-  const select = (next: string, roomCode?: string) =>
+  const select = (next: string) =>
     setParams(
       (current) => {
         const copy = new URLSearchParams(current);
         if (next === 'chi-so') copy.delete('tab');
         else copy.set('tab', next);
-        if (roomCode) copy.set('room', roomCode);
-        else copy.delete('room');
 
         return copy;
       },
       { replace: true },
     );
+
+  const rooms = sheet.data ? roomFigures(sheet.data, charges.data) : [];
+  const roomIndex = rooms.findIndex((room) => room.roomId === roomId);
+  // The next Room after this one that still misses a figure, for "save and next".
+  const nextRoom = [
+    ...rooms.slice(roomIndex + 1),
+    ...rooms.slice(0, roomIndex),
+  ].find((room) => room.missingReadings + room.missingQuantities > 0);
 
   const count = (value: number) =>
     value > 0 ? (
@@ -202,26 +208,14 @@ export const PeriodDetail = ({
                 {count(otherBlockers)}
               </TabsTrigger>
             </TabsList>
-            <TabsContent value="chi-so" className="space-y-section">
-              <h2 className="text-section-title">
-                {t('billing:meterReadings')}
-              </h2>
-              <ReadingSheet
-                key={`${period.version}:${room}`}
+            <TabsContent value="chi-so">
+              <MonthFigures
                 propertyId={propertyId}
-                sheet={sheet.data}
+                period={period}
+                rooms={rooms}
                 canWrite={canManage}
-                initialRoom={room}
+                openRoom={setRoomId}
               />
-              {charges.data && (
-                <QuantitySheet
-                  key={period.version}
-                  propertyId={propertyId}
-                  period={period}
-                  charges={charges.data}
-                  canWrite={canManage}
-                />
-              )}
             </TabsContent>
             <TabsContent value="phi">
               <QueryState
@@ -235,12 +229,23 @@ export const PeriodDetail = ({
                   period={period}
                   charges={charges.data}
                   canManage={canManage}
-                  openReadings={(roomCode) => select('chi-so', roomCode)}
+                  openRoom={setRoomId}
                 />
               )}
             </TabsContent>
           </Tabs>
         </div>
+      )}
+      {period && roomIndex >= 0 && (
+        <RoomFiguresDialog
+          key={roomId}
+          propertyId={propertyId}
+          period={period}
+          room={rooms[roomIndex]!}
+          canWrite={canManage}
+          next={nextRoom ? () => setRoomId(nextRoom.roomId) : undefined}
+          close={() => setRoomId(undefined)}
+        />
       )}
       {finalizing && period && charges.data && (
         <FinalizePeriodDialog

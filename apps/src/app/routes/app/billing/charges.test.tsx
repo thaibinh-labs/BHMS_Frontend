@@ -75,14 +75,11 @@ describe('charges and finalization', () => {
       screen.getByRole('button', { name: 'Chốt kỳ' }),
     ).toHaveAccessibleDescription('Còn thiếu 1 chỉ số');
 
-    // The way out opens the reading sheet on that Room.
-    await user.click(blockers.getByRole('button', { name: 'Ghi chỉ số' }));
-    expect(router.state.location.search).toContain('room=101');
-    expect(
-      await screen.findByRole('textbox', {
-        name: 'Chỉ số mới, phòng 101, Điện',
-      }),
-    ).toBeInTheDocument();
+    // The way out opens that Room's figures over the charges.
+    await user.click(blockers.getByRole('button', { name: 'Nhập số liệu' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByLabelText('Chỉ số mới Điện')).toBeInTheDocument();
+    expect(router.state.location.search).toContain('tab=phi');
   });
 
   test('enters a quantity, then corrects it with a reason', async () => {
@@ -95,18 +92,18 @@ describe('charges and finalization', () => {
     await user.click(
       screen.getByRole('button', { name: 'Nhập số lượng Giặt' }),
     );
+    const quantity = 'Số lượng Giặt · HD-TRO01-0001';
     let dialog = within(await screen.findByRole('dialog'));
-    await user.type(dialog.getByLabelText('Số lượng'), '3');
-    expect(dialog.getByText(/Thành tiền: 60\.000/)).toBeInTheDocument();
+    await user.type(dialog.getByLabelText(quantity), '3');
     await user.click(dialog.getByRole('button', { name: 'Lưu' }));
 
     await user.click(
       await screen.findByRole('button', { name: 'Sửa số lượng Giặt' }),
     );
     dialog = within(await screen.findByRole('dialog'));
-    await user.clear(dialog.getByLabelText('Số lượng'));
-    await user.type(dialog.getByLabelText('Số lượng'), '2');
-    await user.type(dialog.getByLabelText('Lý do'), 'Ghi nhầm');
+    await user.clear(dialog.getByLabelText(quantity));
+    await user.type(dialog.getByLabelText(quantity), '2');
+    await user.type(dialog.getByLabelText(/^Lý do sửa/), 'Ghi nhầm');
     await user.click(dialog.getByRole('button', { name: 'Lưu' }));
 
     await screen.findByText(/^40\.000/);
@@ -170,33 +167,7 @@ describe('charges and finalization', () => {
   });
 });
 
-describe('the month figures', () => {
-  test('enters the service quantities beside the meter readings', async () => {
-    arrangeLaundry();
-    const { user } = await mount(
-      `/app/billing/periods/${periodId}?propertyId=${P}`,
-    );
-
-    const sheet = within(
-      await screen.findByRole('region', { name: 'Số lượng dịch vụ' }),
-    );
-    expect(
-      screen.getByRole('tab', { name: /Nhập số liệu tháng/ }),
-    ).toBeVisible();
-    await user.type(
-      await sheet.findByRole('textbox', { name: 'Số lượng Giặt phòng 101' }),
-      '3',
-    );
-    expect(sheet.getByText(/^60\.000/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Lưu số lượng' }));
-
-    expect(await screen.findByText('Đã lưu 1 số lượng.')).toBeInTheDocument();
-    expect(await sheet.findByText('Đã ghi')).toBeInTheDocument();
-    expect(mockCharges[periodId]![0]!.usages).toEqual([
-      expect.objectContaining({ serviceId: laundry, quantity: 3 }),
-    ]);
-  });
-
+describe('before finalizing', () => {
   test('warns before finalizing a Contract with no charge or a quantity left empty', async () => {
     arrangeLaundry();
     seedCharges({

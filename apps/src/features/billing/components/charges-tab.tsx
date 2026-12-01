@@ -24,11 +24,10 @@ import { methodLabel, readingUnit } from '../lib/billing-labels';
 import { serviceDetailHref } from '../lib/billing-links';
 import { useBillingFormat } from '../lib/use-billing-format';
 
-import { FinalizeContractDialog, UsageDialog } from './charge-dialogs';
+import { FinalizeContractDialog } from './charge-dialogs';
 import { CreateMeterDialog } from './meter-dialogs';
 
 type Dialog =
-  | { kind: 'usage'; contract: ContractCharges; line: ChargeLine }
   | { kind: 'finalize'; contract: ContractCharges }
   | { kind: 'meter'; contract: ContractCharges };
 
@@ -102,14 +101,14 @@ export const ChargesTab = ({
   period,
   charges,
   canManage,
-  openReadings,
+  openRoom,
 }: {
   propertyId: string;
   period: Period;
   charges: PeriodCharges;
   canManage: boolean;
-  /** Switches to the reading sheet filtered to one Room. */
-  openReadings: (roomCode: string) => void;
+  /** Opens the dialog where a Room's readings and quantities are entered. */
+  openRoom: (roomId: string) => void;
 }) => {
   const t = useTranslate();
   const language = useLanguage();
@@ -184,9 +183,9 @@ export const ChargesTab = ({
                     {blocker.code === 'missing_reading' ? (
                       <Button
                         variant="outline"
-                        onClick={() => openReadings(contract.roomCode)}
+                        onClick={() => openRoom(contract.roomId)}
                       >
-                        {t('billing:recordReadings')}
+                        {t('billing:enterFigures')}
                       </Button>
                     ) : blocker.code === 'no_meter' ? (
                       canManage && (
@@ -354,11 +353,7 @@ export const ChargesTab = ({
                                         variant="link"
                                         className="h-auto p-0"
                                         onClick={() =>
-                                          setDialog({
-                                            kind: 'usage',
-                                            contract,
-                                            line,
-                                          })
+                                          openRoom(contract.roomId)
                                         }
                                       >
                                         {usage
@@ -403,18 +398,6 @@ export const ChargesTab = ({
         </ul>
       )}
 
-      {dialog?.kind === 'usage' && (
-        <UsageDialog
-          propertyId={propertyId}
-          period={period}
-          contract={dialog.contract}
-          line={dialog.line}
-          serviceName={
-            serviceOf(dialog.line.serviceId)?.name ?? dialog.line.serviceCode
-          }
-          close={() => setDialog(undefined)}
-        />
-      )}
       {dialog?.kind === 'finalize' && (
         <FinalizeContractDialog
           propertyId={propertyId}
