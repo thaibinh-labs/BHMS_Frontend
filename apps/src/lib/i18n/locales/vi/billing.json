@@ -341,7 +341,10 @@
   "chargesStale": "Chưa cập nhật",
   "readingsLeft": "Chỉ số còn thiếu",
   "contractsFinalized": "Hợp đồng đã chốt",
-  "windowNotOpen": "Chưa mở",
-  "windowOpen": "Đang ghi",
-  "windowClosed": "Đã đóng"
+  "periodDates": "Thời gian",
+  "readingDays": "Ghi chỉ số",
+  "windowOpensOn": "mở từ {{date}}",
+  "daysLeft": "còn {{count}} ngày",
+  "daysLeft_other": "còn {{count}} ngày",
+  "windowEnded": "đã kết thúc"
 }

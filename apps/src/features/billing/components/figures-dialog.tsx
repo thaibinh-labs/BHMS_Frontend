@@ -515,9 +515,11 @@ export const FiguresDialog = ({
                   {t('billing:monthFigures')}
                 </h3>
                 <p className="text-metadata text-muted-foreground">
-                  {t('billing:readingWindow')}{' '}
-                  {format.date(period.readingWindowStart)} –{' '}
-                  {format.date(period.readingWindowEnd)}
+                  {t('billing:readingDays')}{' '}
+                  {format.range(
+                    period.readingWindowStart,
+                    period.readingWindowEnd,
+                  )}
                 </p>
               </div>
               {metersOpen && sheetRows.length > 0 && (

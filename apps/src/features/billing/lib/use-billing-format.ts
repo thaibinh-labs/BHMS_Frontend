@@ -15,6 +15,15 @@ export const useBillingFormat = () => {
         dateStyle: 'medium',
         timeZone: 'UTC',
       }),
+    /** Two calendar days as one range, with the shared month and year written once. */
+    range: (from: string, to: string) =>
+      new Intl.DateTimeFormat(locales[language], {
+        dateStyle: 'medium',
+        timeZone: 'UTC',
+      }).formatRange(
+        new Date(`${from}T00:00:00Z`),
+        new Date(`${to}T00:00:00Z`),
+      ),
     instant: (value: string) =>
       formatDateTime(value, language, {
         dateStyle: 'medium',

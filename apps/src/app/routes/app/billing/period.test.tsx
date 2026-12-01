@@ -101,6 +101,15 @@ describe('the month by contract', () => {
     ).toHaveTextContent('2');
   });
 
+  test('tells the reading window with the days left, not the whole-month dates', async () => {
+    arrange();
+    await mount(detail);
+
+    expect(await screen.findByText('Ghi chỉ số')).toBeInTheDocument();
+    expect(screen.getByText(/còn \d+ ngày/)).toBeInTheDocument();
+    expect(screen.queryByText('Thời gian')).not.toBeInTheDocument();
+  });
+
   test("enters a Room's readings and quantity in its dialog", async () => {
     arrange();
     const { user } = await mount(detail);

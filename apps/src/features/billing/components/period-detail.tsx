@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Lock } from 'lucide-react';
+import { CalendarDays, Lock, PencilLine } from 'lucide-react';
 import * as React from 'react';
 
 import { StatusBadge, SummaryCard } from '@/components/data-display';
@@ -15,6 +15,8 @@ import { chargesApi, periodsApi, servicesApi } from '../api/billing';
 import { billingKeys } from '../api/billing-keys';
 import type { ContractCharges } from '../api/charge-contracts';
 import {
+  daysBetween,
+  monthEnd,
   monthLabel,
   nextDay,
   periodStatusLabel,
@@ -126,12 +128,26 @@ export const PeriodDetail = ({
   ].find((item) => item.left > 0);
   const close = () => setDialog(undefined);
   const today = businessToday();
-  const readingWindow =
-    today < (period?.readingWindowStart ?? '')
-      ? { label: t('billing:windowNotOpen'), tone: 'secondary' as const }
-      : today <= (period?.readingWindowEnd ?? '')
-        ? { label: t('billing:windowOpen'), tone: 'success' as const }
-        : { label: t('billing:windowClosed'), tone: 'secondary' as const };
+  // The reading window in plain words: when it opens, the days left counting today, or that it ended.
+  const daysLeft = period ? daysBetween(today, period.readingWindowEnd) + 1 : 0;
+  const windowNote = !period
+    ? undefined
+    : today < period.readingWindowStart
+      ? t('billing:windowOpensOn', {
+          date: format.date(period.readingWindowStart),
+        })
+      : daysLeft > 0
+        ? t('billing:daysLeft', { count: daysLeft })
+        : t('billing:windowEnded');
+  const lastDay =
+    period !== undefined &&
+    today >= period.readingWindowStart &&
+    daysLeft === 1;
+  // A whole-month period is already named by its title, so only a partial one shows its dates.
+  const partialMonth =
+    period !== undefined &&
+    (!period.startDate.endsWith('-01') ||
+      period.endDate !== monthEnd(period.startDate));
   const figure = 'text-page-title tabular-nums';
 
   return (
@@ -177,23 +193,47 @@ export const PeriodDetail = ({
       />
       {sheet.data && period && (
         <div className="space-y-section">
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-muted-foreground">
-            <span>
-              {format.date(period.startDate)} – {format.date(period.endDate)}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>
-              {t('billing:readingWindow')}{' '}
-              {format.date(period.readingWindowStart)} –{' '}
-              {format.date(period.readingWindowEnd)}
-            </span>
-            {period.status === 'open' && (
-              <StatusBadge
-                label={readingWindow.label}
-                tone={readingWindow.tone}
-              />
+          <dl className="flex flex-wrap gap-x-section gap-y-2 text-body">
+            {partialMonth && (
+              <div className="flex items-center gap-2">
+                <CalendarDays
+                  aria-hidden="true"
+                  className="size-4 text-muted-foreground"
+                />
+                <dt className="text-muted-foreground">
+                  {t('billing:periodDates')}
+                </dt>
+                <dd>{format.range(period.startDate, period.endDate)}</dd>
+              </div>
             )}
-          </p>
+            <div className="flex items-center gap-2">
+              <PencilLine
+                aria-hidden="true"
+                className="size-4 text-muted-foreground"
+              />
+              <dt className="text-muted-foreground">
+                {t('billing:readingDays')}
+              </dt>
+              <dd>
+                {format.range(
+                  period.readingWindowStart,
+                  period.readingWindowEnd,
+                )}
+                {period.status === 'open' && windowNote && (
+                  <span
+                    className={
+                      lastDay
+                        ? 'font-medium text-warning'
+                        : 'text-muted-foreground'
+                    }
+                  >
+                    {' · '}
+                    {windowNote}
+                  </span>
+                )}
+              </dd>
+            </div>
+          </dl>
           {charges.data && (
             <div className="grid gap-form sm:grid-cols-3">
               <SummaryCard title={t('billing:totalCharges')}>

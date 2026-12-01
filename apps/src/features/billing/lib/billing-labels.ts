@@ -156,6 +156,11 @@ export const nextDay = (date: string) => {
   return next.toISOString().slice(0, 10);
 };
 
+/** Whole days from one `YYYY-MM-DD` date to another; negative when `to` comes first. */
+export const daysBetween = (from: string, to: string) =>
+  (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
+  86_400_000;
+
 /** The last day of the month a `YYYY-MM-DD` date is in. */
 export const monthEnd = (date: string) => {
   const [year, month] = date.split('-').map(Number);

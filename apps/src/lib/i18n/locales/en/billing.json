@@ -346,7 +346,10 @@
   "chargesStale": "Not updated yet",
   "readingsLeft": "Readings missing",
   "contractsFinalized": "Contracts finalized",
-  "windowNotOpen": "Not open",
-  "windowOpen": "Open for readings",
-  "windowClosed": "Closed"
+  "periodDates": "Dates",
+  "readingDays": "Readings",
+  "windowOpensOn": "opens {{date}}",
+  "daysLeft_one": "{{count}} day left",
+  "daysLeft_other": "{{count}} days left",
+  "windowEnded": "ended"
 }
