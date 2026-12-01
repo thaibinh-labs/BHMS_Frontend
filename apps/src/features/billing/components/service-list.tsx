@@ -224,7 +224,6 @@ const CreateServiceDialog = ({
           <SegmentedControl
             legend={t('billing:chargeTiming')}
             name="timing"
-            className="sm:max-w-sm"
             value={timing}
             onChange={setTiming}
             hint={timingHelp(timing, t)}

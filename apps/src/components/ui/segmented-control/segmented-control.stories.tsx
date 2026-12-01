@@ -24,7 +24,7 @@ const Example = () => {
       hint={
         value === 'arrears'
           ? 'Chốt ở kỳ điện nước cuối tháng, thu trên hóa đơn tháng sau.'
-          : 'Thu trên hóa đơn tháng đó cùng tiền phòng.'
+          : 'Thu trên hóa đơn đầu tháng, cùng tiền phòng.'
       }
       options={[
         { value: 'arrears', label: 'Thu sau' },
