@@ -278,6 +278,7 @@ export const FiguresDialog = ({
     value: string,
     change: (value: string) => void,
     problem: string | undefined,
+    placeholder?: string,
   ) => (
     <>
       <Input
@@ -285,6 +286,7 @@ export const FiguresDialog = ({
         aria-invalid={Boolean(problem) || undefined}
         aria-describedby={problem ? `${key}-error` : undefined}
         inputMode="numeric"
+        placeholder={placeholder}
         maxLength={18}
         className="ml-auto h-9 w-28 text-right tabular-nums"
         value={value}
@@ -451,13 +453,15 @@ export const FiguresDialog = ({
                     [item.key]: value,
                   })),
                 errors[item.key],
+                // Left empty, a quantity is charged as zero.
+                '0',
               )
             : item.usage
               ? format.reading(item.usage.quantity)
               : '—'}
         </TableCell>
         <TableCell className="text-right tabular-nums">
-          {whole(typed) ? format.reading(typed) : '—'}
+          {whole(typed) ? format.reading(typed) : '0'}
         </TableCell>
       </TableRow>
     );

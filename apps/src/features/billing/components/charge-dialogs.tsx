@@ -13,7 +13,6 @@ import type { ContractCharges, PeriodCharges } from '../api/charge-contracts';
 import type { Period } from '../api/period-contracts';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
 import { monthLabel } from '../lib/billing-labels';
-import { missingQuantities } from '../lib/month-figures';
 
 import { WriteProblem } from './billing-fields';
 
@@ -123,9 +122,8 @@ export const FinalizePeriodDialog = ({
   const language = useLanguage();
   const command = useBillingWriteCommand(propertyId);
   const remaining = charges.contracts.filter((contract) => !contract.finalized);
-  // Neither stops the server; both are easy to miss and cannot be fixed after finalizing.
+  // The server does not stop this, and it cannot be fixed after finalizing.
   const empty = remaining.filter((contract) => contract.charges.length === 0);
-  const unentered = missingQuantities(charges);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -152,26 +150,17 @@ export const FinalizePeriodDialog = ({
         onSubmit={(event) => void submit(event)}
       >
         <FormDialogBody>
-          {(empty.length > 0 || unentered > 0) && (
+          {empty.length > 0 && (
             <Alert variant="warning">
               <AlertTitle>{t('billing:checkBeforeFinalizing')}</AlertTitle>
               <AlertDescription>
-                {empty.length > 0 && (
-                  <p>
-                    {t('billing:finalizeNoCharges', {
-                      rooms: empty
-                        .map((contract) => contract.roomCode)
-                        .join(', '),
-                    })}
-                  </p>
-                )}
-                {unentered > 0 && (
-                  <p>
-                    {t('billing:finalizeMissingQuantities', {
-                      count: unentered,
-                    })}
-                  </p>
-                )}
+                <p>
+                  {t('billing:finalizeNoCharges', {
+                    rooms: empty
+                      .map((contract) => contract.roomCode)
+                      .join(', '),
+                  })}
+                </p>
               </AlertDescription>
             </Alert>
           )}

@@ -93,11 +93,12 @@ describe('the month by contract', () => {
     const [, row] = table.getAllByRole('row');
     expect(row).toHaveTextContent('101');
     expect(within(row!).getAllByText('Còn thiếu')).toHaveLength(2);
-    expect(within(row!).getByText('Chưa nhập')).toBeInTheDocument();
-    expect(within(row!).getByText('Thiếu 3')).toBeInTheDocument();
+    // An empty quantity is charged as zero, so it shows 0 and is not counted as missing.
+    expect(within(row!).getByText('0')).toBeInTheDocument();
+    expect(within(row!).getByText('Thiếu 2')).toBeInTheDocument();
     expect(
-      screen.getByText('Còn thiếu 2 chỉ số, 1 số lượng'),
-    ).toBeInTheDocument();
+      screen.getByRole('group', { name: 'Chỉ số còn thiếu' }),
+    ).toHaveTextContent('2');
   });
 
   test("enters a Room's readings and quantity in its dialog", async () => {

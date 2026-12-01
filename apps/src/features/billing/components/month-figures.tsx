@@ -5,14 +5,13 @@ import { Link } from 'react-router';
 
 import {
   DataTable,
+  SearchField,
   StatusBadge,
   TableActionButton,
   type DataTableColumn,
 } from '@/components/data-display';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { businessToday } from '@/lib/business-date';
 import { formatRent } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
@@ -67,11 +66,6 @@ export const MonthFigures = ({
     (row) =>
       (!missingOnly || row.left > 0) &&
       (!term || rowLabel(row).toLowerCase().includes(term)),
-  );
-  const readingsLeft = rows.reduce((sum, row) => sum + row.missingReadings, 0);
-  const quantitiesLeft = rows.reduce(
-    (sum, row) => sum + row.missingQuantities,
-    0,
   );
   // A missing price stops every Contract using it, so it is told once per service.
   const unpriced = new Map(
@@ -155,17 +149,14 @@ export const MonthFigures = ({
             (item) => item.line.serviceId === serviceId,
           );
           if (!quantity) return muted;
-          if (quantity.usage)
-            return (
-              <span className="tabular-nums">
-                {format.reading(quantity.usage.quantity)}
-              </span>
-            );
 
-          return row.finalized ? (
-            muted
+          // An empty quantity is charged as zero, so it reads as one.
+          return quantity.usage ? (
+            <span className="tabular-nums">
+              {format.reading(quantity.usage.quantity)}
+            </span>
           ) : (
-            <StatusBadge label={t('billing:notEntered')} tone="warning" />
+            <span className="tabular-nums text-muted-foreground">0</span>
           );
         },
       }),
@@ -221,25 +212,13 @@ export const MonthFigures = ({
           </AlertDescription>
         </Alert>
       )}
-      {period.status === 'open' &&
-        businessToday() < period.readingWindowStart && (
-          <Alert>
-            <AlertDescription>
-              {t('billing:readingWindowOpensOn', {
-                date: format.date(period.readingWindowStart),
-              })}
-            </AlertDescription>
-          </Alert>
-        )}
-      <div className="grid min-w-0 items-end gap-form sm:grid-cols-2 lg:grid-cols-4">
-        <label className="grid min-w-0 gap-2 text-body font-medium">
-          {t('billing:rowFilter')}
-          <Input
-            className="min-h-11"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </label>
+      <div className="flex min-w-0 flex-wrap items-end gap-form">
+        <SearchField
+          id="figure-search"
+          label={t('billing:rowFilter')}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
         <label className="flex min-h-11 items-center gap-2 text-body">
           <Checkbox
             checked={missingOnly}
@@ -247,17 +226,6 @@ export const MonthFigures = ({
           />
           {t('billing:missingOnly')}
         </label>
-        <p
-          className="text-body text-muted-foreground lg:col-span-2 lg:text-right"
-          aria-live="polite"
-        >
-          {readingsLeft + quantitiesLeft > 0
-            ? t('billing:figuresLeft', {
-                readings: readingsLeft,
-                quantities: quantitiesLeft,
-              })
-            : t('billing:noFiguresLeft')}
-        </p>
       </div>
       {rows.length === 0 ? (
         <p className="text-body text-muted-foreground">

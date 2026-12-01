@@ -269,7 +269,6 @@
   "quantityOf": "{{service}} · {{contract}} · phòng {{room}} · kỳ {{month}}",
   "quantityTimesPrice": "Thành tiền: {{amount}}",
   "totalCharges": "Tổng phí thu sau",
-  "periodScope": "Kỳ chỉ gồm điện, nước và các phí thu sau. Tiền phòng và phí thu trước được tính trên hóa đơn tháng, không nằm ở đây.",
   "blockerCount": "Còn {{count}} lỗi",
   "blockerCount_other": "Còn {{count}} lỗi",
   "finalizeContractTitle": "Chốt riêng phí hợp đồng",
@@ -302,9 +301,6 @@
   "followDefault": "Theo bảng giá mặc định ({{series}})",
   "serviceQuantities": "Số lượng dịch vụ",
   "enterAWholeQuantity": "Nhập số lượng là số nguyên không âm.",
-  "notEntered": "Chưa nhập",
-  "finalizeMissingQuantities": "{{count}} dòng số lượng chưa nhập sẽ được tính 0 ₫.",
-  "finalizeMissingQuantities_other": "{{count}} dòng số lượng chưa nhập sẽ được tính 0 ₫.",
   "finalizeNoCharges": "Không có khoản phí thu sau nào cho: {{rooms}}. Kiểm tra dịch vụ và giá trước khi chốt.",
   "checkBeforeFinalizing": "Kiểm tra trước khi chốt",
   "monthFiguresTable": "Số liệu và phí theo hợp đồng",
@@ -313,8 +309,6 @@
   "enterFiguresOf": "Nhập số liệu phòng {{room}}",
   "viewFigures": "Xem số liệu",
   "viewFiguresOf": "Xem số liệu phòng {{room}}",
-  "figuresLeft": "Còn thiếu {{readings}} chỉ số, {{quantities}} số lượng",
-  "noFiguresLeft": "Đã đủ số liệu",
   "noRoomFigures": "Kỳ này không có hợp đồng hay phòng nào cần nhập số liệu.",
   "missingItems": "Thiếu {{count}}",
   "missingItems_other": "Thiếu {{count}}",
@@ -344,5 +338,10 @@
   "used": "Dùng",
   "byQuantity": "Theo số lượng",
   "fromSavedFigures": "Theo số đã lưu",
-  "chargesStale": "Chưa cập nhật"
+  "chargesStale": "Chưa cập nhật",
+  "readingsLeft": "Chỉ số còn thiếu",
+  "contractsFinalized": "Hợp đồng đã chốt",
+  "windowNotOpen": "Chưa mở",
+  "windowOpen": "Đang ghi",
+  "windowClosed": "Đã đóng"
 }

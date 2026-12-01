@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Lock } from 'lucide-react';
 import * as React from 'react';
 
-import { StatusBadge } from '@/components/data-display';
+import { StatusBadge, SummaryCard } from '@/components/data-display';
 import { PageShell, backToListAction } from '@/components/layouts';
 import { QueryState } from '@/components/states';
 import { businessToday } from '@/lib/business-date';
@@ -123,8 +123,16 @@ export const PeriodDetail = ({
   const nextRow = [
     ...rows.slice(rowIndex + 1),
     ...rows.slice(0, rowIndex),
-  ].find((item) => item.missingReadings + item.missingQuantities > 0);
+  ].find((item) => item.left > 0);
   const close = () => setDialog(undefined);
+  const today = businessToday();
+  const readingWindow =
+    today < (period?.readingWindowStart ?? '')
+      ? { label: t('billing:windowNotOpen'), tone: 'secondary' as const }
+      : today <= (period?.readingWindowEnd ?? '')
+        ? { label: t('billing:windowOpen'), tone: 'success' as const }
+        : { label: t('billing:windowClosed'), tone: 'secondary' as const };
+  const figure = 'text-page-title tabular-nums';
 
   return (
     <PageShell
@@ -169,41 +177,51 @@ export const PeriodDetail = ({
       />
       {sheet.data && period && (
         <div className="space-y-section">
-          <div className="space-y-2">
-            <dl className="flex flex-wrap gap-x-section gap-y-2 text-body">
-              <div>
-                <dt className="text-metadata text-muted-foreground">
-                  {t('billing:dates')}
-                </dt>
-                <dd>
-                  {format.date(period.startDate)} –{' '}
-                  {format.date(period.endDate)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-metadata text-muted-foreground">
-                  {t('billing:readingWindow')}
-                </dt>
-                <dd>
-                  {format.date(period.readingWindowStart)} –{' '}
-                  {format.date(period.readingWindowEnd)}
-                </dd>
-              </div>
-              {charges.data && (
-                <div>
-                  <dt className="text-metadata text-muted-foreground">
-                    {t('billing:totalCharges')}
-                  </dt>
-                  <dd className="font-medium tabular-nums">
-                    {formatRent(charges.data.total, language)}
-                  </dd>
-                </div>
-              )}
-            </dl>
-            <p className="text-metadata text-muted-foreground">
-              {t('billing:periodScope')}
-            </p>
-          </div>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-muted-foreground">
+            <span>
+              {format.date(period.startDate)} – {format.date(period.endDate)}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              {t('billing:readingWindow')}{' '}
+              {format.date(period.readingWindowStart)} –{' '}
+              {format.date(period.readingWindowEnd)}
+            </span>
+            {period.status === 'open' && (
+              <StatusBadge
+                label={readingWindow.label}
+                tone={readingWindow.tone}
+              />
+            )}
+          </p>
+          {charges.data && (
+            <div className="grid gap-form sm:grid-cols-3">
+              <SummaryCard title={t('billing:totalCharges')}>
+                <p className={figure}>
+                  {formatRent(charges.data.total, language)}
+                </p>
+              </SummaryCard>
+              <SummaryCard
+                title={t('billing:readingsLeft')}
+                tone={missing > 0 ? 'warning' : 'success'}
+              >
+                <p className={figure}>{missing}</p>
+              </SummaryCard>
+              <SummaryCard title={t('billing:contractsFinalized')}>
+                <p className={figure}>
+                  {
+                    charges.data.contracts.filter(
+                      (contract) => contract.finalized,
+                    ).length
+                  }
+                  <span className="text-body text-muted-foreground">
+                    {' / '}
+                    {charges.data.contracts.length}
+                  </span>
+                </p>
+              </SummaryCard>
+            </div>
+          )}
           <QueryState
             pending={charges.isPending}
             error={charges.error}

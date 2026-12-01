@@ -7,3 +7,4 @@ export * from './status-badge';
 export * from './table-detail-link';
 export * from './table-primary-link';
 export * from './table-action-button';
+export * from './summary-card';

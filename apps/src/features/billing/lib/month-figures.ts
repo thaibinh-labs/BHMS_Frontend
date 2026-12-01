@@ -41,8 +41,7 @@ export type FigureRow = {
   meters: MeterFigure[];
   quantities: QuantityRow[];
   missingReadings: number;
-  missingQuantities: number;
-  /** Everything left before the row can be finalized or is complete. */
+  /** What still stops the row from being finalized: missing readings and other blockers. */
   left: number;
   finalized: boolean;
 };
@@ -57,12 +56,6 @@ const quantityRows = (contract: ContractCharges): QuantityRow[] =>
       line,
       usage: contract.usages.find((item) => item.serviceId === line.serviceId),
     }));
-
-/** Quantities not entered yet on Contracts still open; the server charges them as zero. */
-export const missingQuantities = (charges: PeriodCharges) =>
-  charges.contracts
-    .flatMap(quantityRows)
-    .filter((row) => !row.usage && !row.contract.finalized).length;
 
 /** The same rule the server uses for who owes the period-end reading. */
 const endedInPeriod = (contract: ContractCharges, endDate: string) =>
@@ -137,9 +130,6 @@ export const figureRows = (
 
     const quantities = quantityRows(contract);
     const missingReadings = missingOf(own);
-    const unentered = contract.finalized
-      ? 0
-      : quantities.filter((row) => !row.usage).length;
     // A missing reading is counted from the sheet, so its blocker is not counted twice.
     const otherBlockers = contract.blockers.filter(
       (blocker) => blocker.code !== 'missing_reading',
@@ -153,8 +143,7 @@ export const figureRows = (
       meters: meters.sort(byUtility),
       quantities,
       missingReadings,
-      missingQuantities: unentered,
-      left: missingReadings + unentered + otherBlockers,
+      left: missingReadings + otherBlockers,
       finalized: contract.finalized,
     };
   });
@@ -175,7 +164,6 @@ export const figureRows = (
       meters: readingsOf(own).sort(byUtility),
       quantities: [],
       missingReadings,
-      missingQuantities: 0,
       left: missingReadings,
       finalized: false,
     });
