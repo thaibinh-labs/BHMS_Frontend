@@ -69,19 +69,23 @@ const arrange = () => {
 
 const openRoom = async (user: Awaited<ReturnType<typeof mount>>['user']) => {
   await user.click(
-    await screen.findByRole('button', { name: 'Nhập số liệu phòng 101' }),
+    await screen.findByRole('button', {
+      name: 'Nhập số liệu phòng 101 · HD-TRO01-0001',
+    }),
   );
 
   return screen.findByRole('dialog');
 };
 
-describe('monthly figures', () => {
-  test('shows every figure of a Room in one row', async () => {
+describe('the month by contract', () => {
+  test('shows every figure of a Contract in one row', async () => {
     arrange();
     await mount(detail);
 
     const table = within(
-      await screen.findByRole('table', { name: 'Số liệu tháng theo phòng' }),
+      await screen.findByRole('table', {
+        name: 'Số liệu và phí theo hợp đồng',
+      }),
     );
     expect(
       await table.findByRole('columnheader', { name: 'Giặt' }),
@@ -111,7 +115,9 @@ describe('monthly figures', () => {
     await user.click(dialog.getByRole('button', { name: 'Lưu' }));
 
     const table = within(
-      await screen.findByRole('table', { name: 'Số liệu tháng theo phòng' }),
+      await screen.findByRole('table', {
+        name: 'Số liệu và phí theo hợp đồng',
+      }),
     );
     expect(await table.findByText('Đủ')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -193,7 +199,7 @@ describe('monthly figures', () => {
     });
   });
 
-  test('saves a Room and moves on to the next one still missing a figure', async () => {
+  test('saves a row and moves on to the next one still missing a figure', async () => {
     arrange();
     seedRoom('102', '50000000-0000-4000-8000-000000000002');
     seedMeter({
@@ -205,9 +211,7 @@ describe('monthly figures', () => {
 
     const dialog = within(await openRoom(user));
     await user.type(dialog.getByLabelText('Chỉ số mới Điện'), '145');
-    await user.click(
-      dialog.getByRole('button', { name: 'Lưu và sang phòng tiếp' }),
-    );
+    await user.click(dialog.getByRole('button', { name: 'Lưu và sang tiếp' }));
 
     expect(
       await screen.findByRole('dialog', { name: 'Số liệu phòng 102' }),
@@ -220,7 +224,9 @@ describe('monthly figures', () => {
     const { user } = await mount(detail, 'cashier');
 
     await user.click(
-      await screen.findByRole('button', { name: 'Xem số liệu phòng 101' }),
+      await screen.findByRole('button', {
+        name: 'Xem số liệu phòng 101 · HD-TRO01-0001',
+      }),
     );
     const dialog = within(await screen.findByRole('dialog'));
     expect(dialog.queryByRole('textbox')).not.toBeInTheDocument();

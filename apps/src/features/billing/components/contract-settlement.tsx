@@ -148,7 +148,7 @@ export const ContractSettlement = ({
               </ul>
               <Link
                 className="text-metadata text-primary underline-offset-4 hover:underline"
-                to={`${periodDetailHref(propertyId, period.id)}&tab=phi`}
+                to={periodDetailHref(propertyId, period.id)}
               >
                 {t('billing:openPeriodCharges', {
                   month: monthLabel(period.code),

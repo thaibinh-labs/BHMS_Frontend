@@ -4,6 +4,7 @@ import {
   P,
   chargeLine,
   contractId,
+  meterId,
   mount,
   periodId,
   seedCharges,
@@ -19,8 +20,9 @@ import {
 } from '@/testing/mocks/billing-handlers';
 import { screen } from '@/testing/test-utils';
 
-const charges = `/app/billing/periods/${periodId}?propertyId=${P}&tab=phi`;
+const detail = `/app/billing/periods/${periodId}?propertyId=${P}`;
 const laundry = '90000000-0000-4000-8000-000000000002';
+const row = 'HD-TRO01-0001';
 
 /** Laundry by quantity, beside electricity, on one Contract of Room 101. */
 const arrangeLaundry = () => {
@@ -44,19 +46,59 @@ const arrangeLaundry = () => {
         quantity: 0,
         unitPrice: 20000,
         amount: 0,
-        explanation: '0 × 20.000 đ',
       }),
     ],
   });
 };
 
+const table = async () =>
+  within(
+    await screen.findByRole('table', { name: 'Số liệu và phí theo hợp đồng' }),
+  );
+
+const openRow = async (
+  user: Awaited<ReturnType<typeof mount>>['user'],
+  label: string,
+  verb = 'Nhập',
+) => {
+  await user.click(
+    await screen.findByRole('button', {
+      name: `${verb} số liệu phòng ${label}`,
+    }),
+  );
+
+  return screen.findByRole('dialog');
+};
+
 describe('charges and finalization', () => {
-  test('lists what blocks the period and keeps it from being finalized', async () => {
+  test('a Room with two Contracts shows each on its own row, the reading on the one at the end', async () => {
+    const period = seedPeriod(-1);
     seedElectricity();
     seedRoom();
     seedMeter();
-    seedPeriod(-1);
+    const movedOut = `${period.code}-15`;
     seedCharges({
+      actualEndDate: movedOut,
+      charges: [
+        chargeLine({
+          quantity: 40,
+          amount: 140000,
+          segments: [
+            {
+              meterId,
+              fromReadingId: '92000000-0000-4000-8000-000000000001',
+              toReadingId: '92000000-0000-4000-8000-000000000031',
+              fromValue: 100,
+              toValue: 140,
+              units: 40,
+            },
+          ],
+        }),
+      ],
+    });
+    seedCharges({
+      contractId: '70000000-0000-4000-8000-000000000002',
+      contractCode: 'HD-TRO01-0002',
       blockers: [
         {
           serviceId: mockServices[0]!.id,
@@ -65,67 +107,113 @@ describe('charges and finalization', () => {
         },
       ],
     });
-    const { user, router } = await mount(charges);
+    const { user } = await mount(detail);
 
-    const blockers = within(
-      await screen.findByRole('list', { name: 'Cần xử lý trước khi chốt' }),
-    );
-    expect(blockers.getByText(/thiếu chỉ số cuối kỳ/)).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Chốt kỳ' }),
-    ).toHaveAccessibleDescription('Còn thiếu 1 chỉ số');
+    const rows = (await table()).getAllByRole('row');
+    expect(rows).toHaveLength(3);
+    expect(rows[1]).toHaveTextContent(`101 · ${row}`);
+    expect(rows[1]).toHaveTextContent('140 kWh (+40)');
+    expect(rows[2]).toHaveTextContent('101 · HD-TRO01-0002');
+    expect(within(rows[2]!).getByText('Còn thiếu')).toBeInTheDocument();
 
-    // The way out opens that Room's figures over the charges.
-    await user.click(blockers.getByRole('button', { name: 'Nhập số liệu' }));
-    const dialog = within(await screen.findByRole('dialog'));
+    let dialog = within(await openRow(user, `101 · ${row}`));
+    expect(dialog.getByText('Chỉ số trả phòng')).toBeInTheDocument();
+    expect(dialog.queryByLabelText('Chỉ số mới Điện')).not.toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: 'Đóng' }));
+
+    dialog = within(await openRow(user, '101 · HD-TRO01-0002'));
     expect(dialog.getByLabelText('Chỉ số mới Điện')).toBeInTheDocument();
-    expect(router.state.location.search).toContain('tab=phi');
   });
 
-  test('enters a quantity, then corrects it with a reason', async () => {
-    arrangeLaundry();
-    const { user } = await mount(charges);
+  test('tells a missing price once and blocks finalizing', async () => {
+    seedElectricity();
+    seedPeriod(-1);
+    const blocker = {
+      serviceId: mockServices[0]!.id,
+      serviceCode: 'DIEN',
+      code: 'no_version',
+    };
+    seedCharges({ blockers: [blocker] });
+    seedCharges({
+      contractId: '70000000-0000-4000-8000-000000000002',
+      contractCode: 'HD-TRO01-0002',
+      roomCode: '102',
+      blockers: [blocker],
+    });
+    await mount(detail);
 
-    await user.click(
-      await screen.findByRole('button', { name: 'Xem phí của HD-TRO01-0001' }),
-    );
-    await user.click(
-      screen.getByRole('button', { name: 'Nhập số lượng Giặt' }),
-    );
-    const quantity = 'Số lượng Giặt · HD-TRO01-0001';
-    let dialog = within(await screen.findByRole('dialog'));
-    await user.type(dialog.getByLabelText(quantity), '3');
-    await user.click(dialog.getByRole('button', { name: 'Lưu' }));
+    expect(
+      await screen.findByText(/Chưa có giá áp dụng cho tháng này/),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Điện' })).toHaveLength(1);
+    expect(
+      screen.getByRole('button', { name: 'Chốt kỳ' }),
+    ).toHaveAccessibleDescription('Còn 2 lỗi');
+  });
 
-    await user.click(
-      await screen.findByRole('button', { name: 'Sửa số lượng Giặt' }),
-    );
-    dialog = within(await screen.findByRole('dialog'));
-    await user.clear(dialog.getByLabelText(quantity));
-    await user.type(dialog.getByLabelText(quantity), '2');
+  test('a Room without a Meter offers to add one', async () => {
+    seedElectricity();
+    seedPeriod(-1);
+    seedCharges({
+      charges: [],
+      blockers: [
+        {
+          serviceId: mockServices[0]!.id,
+          serviceCode: 'DIEN',
+          code: 'no_meter',
+        },
+      ],
+    });
+    const { user } = await mount(detail);
+
+    expect(await screen.findByText('Chưa có đồng hồ')).toBeInTheDocument();
+    const dialog = within(await openRow(user, `101 · ${row}`));
+    await user.click(dialog.getByRole('button', { name: 'Thêm đồng hồ' }));
+    expect(
+      await screen.findByRole('dialog', { name: /đồng hồ/i }),
+    ).toBeInTheDocument();
+  });
+
+  test('corrects an entered quantity with a reason and shows the new charge', async () => {
+    const contract = arrangeLaundry();
+    contract.usages.push({
+      id: '94000000-0000-4000-8000-000000000001',
+      serviceId: laundry,
+      quantity: 3,
+    });
+    const { user } = await mount(detail);
+
+    const dialog = within(await openRow(user, `101 · ${row}`));
+    expect(dialog.getByText('Phí tạm tính theo số đã lưu')).toBeInTheDocument();
+    const quantity = dialog.getByLabelText(`Số lượng Giặt · ${row}`);
+    await user.clear(quantity);
+    await user.type(quantity, '2');
     await user.type(dialog.getByLabelText(/^Lý do sửa/), 'Ghi nhầm');
     await user.click(dialog.getByRole('button', { name: 'Lưu' }));
 
-    await screen.findByText(/^40\.000/);
+    expect(await (await table()).findByText('2')).toBeInTheDocument();
     expect(mockCharges[periodId]![0]!.usages).toEqual([
       expect.objectContaining({ serviceId: laundry, quantity: 2 }),
     ]);
   });
 
-  test('finalizes an ended Contract on its own', async () => {
+  test('finalizes an ended Contract on its own from its row', async () => {
     seedElectricity();
     seedPeriod(-1);
     seedCharges({ actualEndDate: '2026-01-10' });
-    const { user } = await mount(charges);
+    const { user } = await mount(detail);
 
-    await user.click(await screen.findByRole('button', { name: 'Chốt riêng' }));
-    const dialog = within(await screen.findByRole('dialog'));
-    expect(
-      dialog.getByText('Khi chốt kỳ, hợp đồng này không bị tính lại.'),
-    ).toBeInTheDocument();
+    const dialog = within(await openRow(user, `101 · ${row}`));
     await user.click(dialog.getByRole('button', { name: 'Chốt riêng' }));
+    const confirm = within(
+      await screen.findByRole('dialog', { name: /Chốt riêng/ }),
+    );
+    expect(
+      confirm.getByText('Khi chốt kỳ, hợp đồng này không bị tính lại.'),
+    ).toBeInTheDocument();
+    await user.click(confirm.getByRole('button', { name: 'Chốt riêng' }));
 
-    expect(await screen.findAllByText('Đã chốt')).not.toHaveLength(0);
+    expect(await (await table()).findByText('Đã chốt')).toBeInTheDocument();
     expect(mockCharges[periodId]![0]!.finalized).toBe(true);
     expect(mockPeriods[0]!.status).toBe('open');
   });
@@ -134,7 +222,7 @@ describe('charges and finalization', () => {
     seedElectricity();
     seedPeriod(-1);
     seedCharges();
-    const { user } = await mount(charges);
+    const { user } = await mount(detail);
 
     await user.click(await screen.findByRole('button', { name: 'Chốt kỳ' }));
     const dialog = within(await screen.findByRole('dialog'));
@@ -143,7 +231,7 @@ describe('charges and finalization', () => {
     ).toBeInTheDocument();
     await user.click(dialog.getByRole('button', { name: 'Chốt kỳ' }));
 
-    expect(await screen.findAllByText('Đã chốt')).not.toHaveLength(0);
+    expect(await (await table()).findByText('Đã chốt')).toBeInTheDocument();
     expect(mockPeriods[0]).toMatchObject({ status: 'finalized' });
     expect(
       screen.queryByRole('button', { name: 'Chốt kỳ' }),
@@ -153,13 +241,13 @@ describe('charges and finalization', () => {
 
   test('a Cashier reads the charges without changing them', async () => {
     arrangeLaundry();
-    const { user } = await mount(charges, 'cashier');
+    const { user } = await mount(detail, 'cashier');
 
-    await user.click(
-      await screen.findByRole('button', { name: 'Xem phí của HD-TRO01-0001' }),
-    );
+    const dialog = within(await openRow(user, `101 · ${row}`, 'Xem'));
+    expect(dialog.getByText('Phí tạm tính theo số đã lưu')).toBeInTheDocument();
+    expect(dialog.queryByRole('textbox')).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Nhập số lượng Giặt' }),
+      dialog.queryByRole('button', { name: 'Chốt riêng' }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Chốt kỳ' }),
@@ -176,7 +264,7 @@ describe('before finalizing', () => {
       roomCode: '102',
       charges: [],
     });
-    const { user } = await mount(charges);
+    const { user } = await mount(detail);
 
     await user.click(await screen.findByRole('button', { name: 'Chốt kỳ' }));
     const dialog = within(await screen.findByRole('dialog'));
