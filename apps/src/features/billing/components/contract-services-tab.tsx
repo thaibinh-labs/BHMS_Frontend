@@ -29,7 +29,13 @@ import {
   type ResolvedService,
 } from '../api/contract-service-contracts';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
-import { monthLabel, monthOf, timingLabel } from '../lib/billing-labels';
+import {
+  chargeFlow,
+  chargeFlowLabel,
+  monthLabel,
+  monthOf,
+  timingLabel,
+} from '../lib/billing-labels';
 import { useBillingFormat } from '../lib/use-billing-format';
 
 import {
@@ -281,10 +287,25 @@ export const ContractServicesTab = ({
         ),
     },
     {
-      id: 'timing',
-      header: t('billing:chargeTiming'),
-      cell: (service) =>
-        service.timing ? timingLabel(service.timing, t) : '—',
+      id: 'flow',
+      header: t('billing:chargedWhere'),
+      cell: (service) => {
+        const flow =
+          service.applies && service.timing
+            ? chargeFlow(service.timing, service.version?.method)
+            : undefined;
+
+        return service.timing ? (
+          <div className="min-w-0">
+            <span>{flow ? chargeFlowLabel(flow, t) : '—'}</span>
+            <p className="text-metadata text-muted-foreground">
+              {timingLabel(service.timing, t)}
+            </p>
+          </div>
+        ) : (
+          '—'
+        );
+      },
     },
     {
       id: 'price',

@@ -1,6 +1,7 @@
 import * as React from 'react';
 
 import { ImpactNote } from '@/components/data-display';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
@@ -20,6 +21,7 @@ import {
 import type { Period } from '../api/period-contracts';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
 import { monthLabel } from '../lib/billing-labels';
+import { missingQuantities } from '../lib/quantity-rows';
 
 import { Labelled, WriteProblem } from './billing-fields';
 
@@ -276,6 +278,9 @@ export const FinalizePeriodDialog = ({
   const language = useLanguage();
   const command = useBillingWriteCommand(propertyId);
   const remaining = charges.contracts.filter((contract) => !contract.finalized);
+  // Neither stops the server; both are easy to miss and cannot be fixed after finalizing.
+  const empty = remaining.filter((contract) => contract.charges.length === 0);
+  const unentered = missingQuantities(charges);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -302,6 +307,29 @@ export const FinalizePeriodDialog = ({
         onSubmit={(event) => void submit(event)}
       >
         <FormDialogBody>
+          {(empty.length > 0 || unentered > 0) && (
+            <Alert variant="warning">
+              <AlertTitle>{t('billing:checkBeforeFinalizing')}</AlertTitle>
+              <AlertDescription>
+                {empty.length > 0 && (
+                  <p>
+                    {t('billing:finalizeNoCharges', {
+                      rooms: empty
+                        .map((contract) => contract.roomCode)
+                        .join(', '),
+                    })}
+                  </p>
+                )}
+                {unentered > 0 && (
+                  <p>
+                    {t('billing:finalizeMissingQuantities', {
+                      count: unentered,
+                    })}
+                  </p>
+                )}
+              </AlertDescription>
+            </Alert>
+          )}
           <ImpactNote
             changes={[
               {

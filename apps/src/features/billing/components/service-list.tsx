@@ -34,6 +34,9 @@ import { billingKeys } from '../api/billing-keys';
 import { useBillingCreateCommand } from '../hooks/use-billing-command';
 import {
   categoryLabel,
+  chargeFlow,
+  chargeFlowLabel,
+  chargeFlowValues,
   monthOf,
   timingHelp,
   timingLabel,
@@ -266,6 +269,25 @@ export const ServiceList = ({ propertyId }: { propertyId: string }) => {
   const canManage = can('billing.manage');
   const month = monthOf(businessToday());
 
+  const priceOf = (service: Service) => {
+    const series = service.series.find((item) => item.isDefault);
+
+    return { series, version: series && versionInEffect(series, month) };
+  };
+
+  const flowOf = (service: Service) => {
+    const { series, version } = priceOf(service);
+
+    return series && chargeFlow(series.timing, version?.method);
+  };
+
+  // Grouped by where the charge goes, so the month's inputs come first; no price goes last.
+  const rank = (service: Service) => {
+    const flow = flowOf(service);
+
+    return flow ? chargeFlowValues.indexOf(flow) : chargeFlowValues.length;
+  };
+
   const query = useQuery({
     queryKey: billingKeys.services(actor, propertyId),
     queryFn: ({ signal }) => servicesApi.list(propertyId, signal),
@@ -291,20 +313,29 @@ export const ServiceList = ({ propertyId }: { propertyId: string }) => {
       cell: (service) => categoryLabel(service.category, t),
     },
     {
-      id: 'timing',
-      header: t('billing:chargeTiming'),
+      id: 'flow',
+      header: t('billing:chargedWhere'),
       cell: (service) => {
-        const series = service.series.find((item) => item.isDefault);
+        const { series } = priceOf(service);
+        const flow = flowOf(service);
 
-        return series ? timingLabel(series.timing, t) : '—';
+        return series ? (
+          <div className="min-w-0">
+            <span>{flow ? chargeFlowLabel(flow, t) : '—'}</span>
+            <p className="text-metadata text-muted-foreground">
+              {timingLabel(series.timing, t)}
+            </p>
+          </div>
+        ) : (
+          '—'
+        );
       },
     },
     {
       id: 'price',
       header: t('billing:currentPrice'),
       cell: (service) => {
-        const series = service.series.find((item) => item.isDefault);
-        const version = series && versionInEffect(series, month);
+        const { version } = priceOf(service);
 
         return version ? (
           <ServicePrice version={version} category={service.category} />
@@ -352,7 +383,7 @@ export const ServiceList = ({ propertyId }: { propertyId: string }) => {
       <PageContent>
         <QueryList
           query={query}
-          items={(data) => data}
+          items={(data) => [...data].sort((a, b) => rank(a) - rank(b))}
           empty={
             <EmptyState
               title={t('billing:noServicesYet')}

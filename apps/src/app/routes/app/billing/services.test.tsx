@@ -74,3 +74,47 @@ describe('services list', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe('where each service is charged', () => {
+  test('groups the month inputs first and says where each charge goes', async () => {
+    seedElectricity([{ startMonth: '2026-01' }]);
+    const electricity = mockServices[0]!;
+    const series = electricity.series[0]!;
+    // Listed first by the server, shown after the metered service.
+    mockServices.unshift({
+      ...electricity,
+      id: '90000000-0000-4000-8000-000000000003',
+      code: 'RAC',
+      name: 'Rác',
+      category: 'other',
+      series: [
+        {
+          ...series,
+          id: '90000000-0000-4000-8000-000000000013',
+          timing: 'prepaid',
+          versions: [
+            {
+              ...series.versions[0]!,
+              id: '90000000-0000-4000-8000-000000000023',
+              method: 'fixed_per_room',
+              unitPrice: null,
+              fixedAmount: 50000,
+            },
+          ],
+        },
+      ],
+    });
+    await mount();
+
+    const table = within(
+      await screen.findByRole('table', { name: 'Danh sách dịch vụ' }),
+    );
+    const [, first, second] = table.getAllByRole('row');
+    expect(first).toHaveTextContent('Điện');
+    expect(first).toHaveTextContent(
+      'Ghi chỉ số ở kỳ chốt, vào hóa đơn tháng sau',
+    );
+    expect(second).toHaveTextContent('Rác');
+    expect(second).toHaveTextContent('Hóa đơn tháng đó, cùng tiền phòng');
+  });
+});

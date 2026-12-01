@@ -169,3 +169,52 @@ describe('charges and finalization', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe('the month figures', () => {
+  test('enters the service quantities beside the meter readings', async () => {
+    arrangeLaundry();
+    const { user } = await mount(
+      `/app/billing/periods/${periodId}?propertyId=${P}`,
+    );
+
+    const sheet = within(
+      await screen.findByRole('region', { name: 'Số lượng dịch vụ' }),
+    );
+    expect(
+      screen.getByRole('tab', { name: /Nhập số liệu tháng/ }),
+    ).toBeVisible();
+    await user.type(
+      await sheet.findByRole('textbox', { name: 'Số lượng Giặt phòng 101' }),
+      '3',
+    );
+    expect(sheet.getByText(/^60\.000/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Lưu số lượng' }));
+
+    expect(await screen.findByText('Đã lưu 1 số lượng.')).toBeInTheDocument();
+    expect(await sheet.findByText('Đã ghi')).toBeInTheDocument();
+    expect(mockCharges[periodId]![0]!.usages).toEqual([
+      expect.objectContaining({ serviceId: laundry, quantity: 3 }),
+    ]);
+  });
+
+  test('warns before finalizing a Contract with no charge or a quantity left empty', async () => {
+    arrangeLaundry();
+    seedCharges({
+      contractId: '70000000-0000-4000-8000-000000000002',
+      contractCode: 'HD-TRO01-0002',
+      roomCode: '102',
+      charges: [],
+    });
+    const { user } = await mount(charges);
+
+    await user.click(await screen.findByRole('button', { name: 'Chốt kỳ' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByText('Kiểm tra trước khi chốt')).toBeInTheDocument();
+    expect(
+      dialog.getByText(/Không có khoản phí thu sau nào cho: 102\./),
+    ).toBeInTheDocument();
+    expect(
+      dialog.getByText('1 dòng số lượng chưa nhập sẽ được tính 0 ₫.'),
+    ).toBeInTheDocument();
+  });
+});

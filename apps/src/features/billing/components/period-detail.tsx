@@ -22,17 +22,19 @@ import {
   periodStatusTone,
 } from '../lib/billing-labels';
 import { billingHref } from '../lib/billing-links';
+import { missingQuantities } from '../lib/quantity-rows';
 import { useBillingFormat } from '../lib/use-billing-format';
 
 import { FinalizePeriodDialog } from './charge-dialogs';
 import { ChargesTab } from './charges-tab';
+import { QuantitySheet } from './quantity-sheet';
 import { ReadingSheet } from './reading-sheet';
 
 type Tab = 'chi-so' | 'phi';
 
 /**
- * One billing period in two working steps: the reading sheet, then the charges and their
- * finalization. The open tasks and the finalize reason come from the same reads, so the tab
+ * One billing period in two working steps: the month's figures (meter readings and service
+ * quantities), then the charges and their finalization. The open tasks and the finalize reason come from the same reads, so the tab
  * numbers and the disabled action never disagree. The server still decides.
  */
 export const PeriodDetail = ({
@@ -73,6 +75,7 @@ export const PeriodDetail = ({
     ? t('billing:periodOf', { month: monthLabel(period.code) })
     : t('billing:periodDetails');
   const missing = sheet.data?.missingCount ?? 0;
+  const quantitiesLeft = charges.data ? missingQuantities(charges.data) : 0;
   // Missing readings are counted on their own tab, so the charges tab counts the rest.
   const otherBlockers =
     charges.data?.contracts
@@ -191,15 +194,18 @@ export const PeriodDetail = ({
           <Tabs value={tab} onValueChange={(next) => select(next)}>
             <TabsList aria-label={t('billing:periodSections')}>
               <TabsTrigger value="chi-so" className="gap-2">
-                {t('billing:recordReadings')}
-                {count(missing)}
+                {t('billing:monthlyInput')}
+                {count(missing + quantitiesLeft)}
               </TabsTrigger>
               <TabsTrigger value="phi" className="gap-2">
                 {t('billing:chargesAndFinalize')}
                 {count(otherBlockers)}
               </TabsTrigger>
             </TabsList>
-            <TabsContent value="chi-so">
+            <TabsContent value="chi-so" className="space-y-section">
+              <h2 className="text-section-title">
+                {t('billing:meterReadings')}
+              </h2>
               <ReadingSheet
                 key={`${period.version}:${room}`}
                 propertyId={propertyId}
@@ -207,6 +213,15 @@ export const PeriodDetail = ({
                 canWrite={canManage}
                 initialRoom={room}
               />
+              {charges.data && (
+                <QuantitySheet
+                  key={period.version}
+                  propertyId={propertyId}
+                  period={period}
+                  charges={charges.data}
+                  canWrite={canManage}
+                />
+              )}
             </TabsContent>
             <TabsContent value="phi">
               <QueryState
