@@ -33,9 +33,9 @@ import { monthLabel, monthOf, timingLabel } from '../lib/billing-labels';
 import { useBillingFormat } from '../lib/use-billing-format';
 
 import {
+  ChoiceSelect,
   Labelled,
   MonthSelect,
-  OptionCards,
   WriteProblem,
 } from './billing-fields';
 import { ServicePrice } from './service-price';
@@ -140,10 +140,8 @@ const ChangeDialog = ({
               errors.startMonth ?? command.error?.fieldErrors.StartMonth?.[0]
             }
           />
-          <OptionCards
-            legend={t('billing:chargeWith')}
-            name="choice"
-            columns={1}
+          <ChoiceSelect
+            label={t('billing:chargeWith')}
             value={choice}
             onChange={setChoice}
             error={errors.choice}

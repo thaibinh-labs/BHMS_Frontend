@@ -35,7 +35,6 @@
   "serviceCodeIs": "Service code: {{code}}",
   "propertyAlreadyHasThisService": "The property already has this service.",
   "seriesName": "Price list name",
-  "seriesNameHint": "The default price list for every Contract; you can add others later.",
   "defaultSeriesName": "Standard price",
   "serviceNotCreated": "The service was not created",
   "outcomeUnknownCheckAgain": "It is not known whether the service was created. Select Check again to resend this same request.",
@@ -351,5 +350,6 @@
   "windowOpensOn": "opens {{date}}",
   "daysLeft_one": "{{count}} day left",
   "daysLeft_other": "{{count}} days left",
-  "windowEnded": "ended"
+  "windowEnded": "ended",
+  "firstPrice": "Price"
 }

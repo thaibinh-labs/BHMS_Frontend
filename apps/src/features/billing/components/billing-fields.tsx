@@ -1,6 +1,7 @@
 import * as React from 'react';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -9,9 +10,19 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import type { ApiError } from '@/lib/api-error';
-import { cn } from '@/utils/cn';
+import { useTranslate } from '@/lib/i18n/instance';
 
-import { monthLabel } from '../lib/billing-labels';
+import {
+  priceOf,
+  type CalculationMethod,
+  type ServiceCategory,
+} from '../api/billing-contracts';
+import {
+  methodHelp,
+  methodLabel,
+  monthLabel,
+  priceUnit,
+} from '../lib/billing-labels';
 
 /** A visible label above its control, with the error under it. */
 export const Labelled = ({
@@ -42,78 +53,124 @@ export const Labelled = ({
   </div>
 );
 
-export type OptionCard<V extends string> = {
+export type Choice<V extends string> = {
   value: V;
   label: string;
   help?: string;
-  disabledReason?: string;
 };
 
-/** Choices with one line of help each, as cards the user reads before picking. */
-export const OptionCards = <V extends string>({
-  legend,
-  name,
+/**
+ * Many choices, or choices that need a line of help, as one select. The help of the picked
+ * choice shows under it, so the form keeps one field per row.
+ */
+export const ChoiceSelect = <V extends string>({
+  label,
   value,
   options,
   onChange,
   error,
-  columns = 2,
 }: {
-  legend: string;
-  name: string;
+  label: string;
   value: V | undefined;
-  options: readonly OptionCard<V>[];
+  options: readonly Choice<V>[];
   onChange: (value: V) => void;
   error?: string;
-  columns?: 1 | 2 | 3;
 }) => (
-  <fieldset className="space-y-2">
-    <legend className="text-body font-medium">{legend}</legend>
-    <div
-      className={cn(
-        'grid gap-form',
-        columns === 2 && 'sm:grid-cols-2',
-        columns === 3 && 'sm:grid-cols-3',
-      )}
-    >
-      {options.map((option) => (
-        <label
-          key={option.value}
-          className={cn(
-            'flex min-w-0 items-start gap-2 rounded-card border p-3',
-            option.disabledReason
-              ? 'cursor-not-allowed opacity-60'
-              : 'cursor-pointer',
-            value === option.value && 'border-primary bg-accent',
-          )}
-        >
-          <input
-            type="radio"
-            className="mt-1 size-4 accent-primary"
-            name={name}
-            value={option.value}
-            checked={value === option.value}
-            disabled={Boolean(option.disabledReason)}
-            onChange={() => onChange(option.value)}
-          />
-          <span className="min-w-0">
-            <span className="block text-body font-medium">{option.label}</span>
-            {(option.disabledReason ?? option.help) && (
-              <span className="block text-metadata text-muted-foreground">
-                {option.disabledReason ?? option.help}
-              </span>
-            )}
-          </span>
-        </label>
-      ))}
-    </div>
-    {error && (
-      <p role="alert" className="text-metadata text-destructive">
-        {error}
-      </p>
-    )}
-  </fieldset>
+  <Labelled
+    label={label}
+    error={error}
+    hint={options.find((option) => option.value === value)?.help}
+  >
+    <Select value={value} onValueChange={(next) => onChange(next as V)}>
+      <SelectTrigger aria-label={label} className="min-h-11">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  </Labelled>
 );
+
+/**
+ * A price on one row: how it is computed, the amount the method takes, and the month it starts.
+ * Used where a price is first set, so adding a service and adding a price read the same.
+ */
+export const PriceFields = ({
+  category,
+  methods,
+  method,
+  onMethod,
+  price,
+  onPrice,
+  startMonth,
+  onStartMonth,
+  aroundMonth,
+  errors,
+}: {
+  category: ServiceCategory;
+  methods: readonly CalculationMethod[];
+  method: CalculationMethod;
+  onMethod: (method: CalculationMethod) => void;
+  price: string;
+  onPrice: (price: string) => void;
+  startMonth: string;
+  onStartMonth: (month: string) => void;
+  aroundMonth: string;
+  errors: { method?: string; price?: string; startMonth?: string };
+}) => {
+  const t = useTranslate();
+  const taken = priceOf(method);
+  const unit = priceUnit(method, category, t);
+
+  return (
+    <div className="grid gap-form sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      <ChoiceSelect
+        label={t('billing:calculationMethod')}
+        value={method}
+        onChange={onMethod}
+        error={errors.method}
+        options={methods.map((value) => ({
+          value,
+          label: methodLabel(value, t),
+          help: methodHelp(value, t),
+        }))}
+      />
+      {taken ? (
+        <Labelled
+          label={
+            taken === 'unitPrice'
+              ? t('billing:unitPriceIn', { unit })
+              : t('billing:amountIn', { unit })
+          }
+          error={errors.price}
+        >
+          <Input
+            inputMode="numeric"
+            maxLength={20}
+            className="min-h-11"
+            value={price}
+            aria-invalid={Boolean(errors.price) || undefined}
+            onChange={(event) => onPrice(event.target.value)}
+          />
+        </Labelled>
+      ) : (
+        <span aria-hidden="true" />
+      )}
+      <MonthSelect
+        label={t('billing:fromMonth')}
+        value={startMonth}
+        around={aroundMonth}
+        onChange={onStartMonth}
+        error={errors.startMonth}
+      />
+    </div>
+  );
+};
 
 const shiftMonth = (month: string, delta: number) => {
   const [year, number] = month.split('-').map(Number);

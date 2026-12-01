@@ -7,6 +7,7 @@ import { DatePicker } from '@/components/ui/date-time-picker';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import { Input } from '@/components/ui/input';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Textarea } from '@/components/ui/textarea';
 import { businessToday } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
@@ -37,7 +38,7 @@ import {
 } from '../lib/billing-labels';
 import { useBillingFormat } from '../lib/use-billing-format';
 
-import { Labelled, OptionCards, WriteProblem } from './billing-fields';
+import { Labelled, WriteProblem } from './billing-fields';
 import { RoomSelect } from './room-select';
 
 /** The first message of each field. */
@@ -229,7 +230,7 @@ export const CreateMeterDialog = ({
               onChange={pickRoom}
             />
           )}
-          <OptionCards
+          <SegmentedControl
             legend={t('billing:utility')}
             name="utility"
             value={utility}

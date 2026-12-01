@@ -116,14 +116,6 @@ const priceInput = z.preprocess(
     ),
 );
 
-export const serviceCreateSchema = z.object({
-  code: text(32),
-  name: text(100),
-  category: z.enum(serviceCategoryValues),
-  seriesName: text(100),
-  timing: z.enum(chargeTimingValues),
-});
-
 export const serviceRenameSchema = z.object({
   name: text(100),
   version: versionSchema,
@@ -179,6 +171,23 @@ const withPrice = <T extends z.ZodRawShape>(schema: z.ZodObject<T>) =>
   );
 
 export const versionCreateSchema = withPrice(z.object(versionFields));
+
+/** A service, with its first price already applying when one is given. */
+export const serviceCreateSchema = z.object({
+  code: text(32),
+  name: text(100),
+  category: z.enum(serviceCategoryValues),
+  seriesName: text(100),
+  timing: z.enum(chargeTimingValues),
+  initialPrice: withPrice(
+    z.object({
+      startMonth: monthSchema,
+      method: z.enum(calculationMethodValues),
+      unitPrice: price,
+      fixedAmount: price,
+    }),
+  ).optional(),
+});
 
 export const versionUpdateSchema = withPrice(
   z.object({

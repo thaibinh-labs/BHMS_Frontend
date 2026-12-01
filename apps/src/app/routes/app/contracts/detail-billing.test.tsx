@@ -34,8 +34,9 @@ describe('billing on the Contract page', () => {
       table.getByRole('button', { name: 'Đổi giá áp dụng cho Điện' }),
     );
     const dialog = within(await screen.findByRole('dialog'));
+    await user.click(dialog.getByRole('combobox', { name: 'Tính theo' }));
     await user.click(
-      dialog.getByRole('radio', { name: /^Không tính dịch vụ này/ }),
+      await screen.findByRole('option', { name: 'Không tính dịch vụ này' }),
     );
     await user.type(dialog.getByLabelText('Lý do'), 'Phòng dùng điện riêng');
     await user.click(dialog.getByRole('button', { name: 'Lưu' }));

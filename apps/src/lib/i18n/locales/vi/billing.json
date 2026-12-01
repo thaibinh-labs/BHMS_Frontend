@@ -35,7 +35,6 @@
   "serviceCodeIs": "Mã dịch vụ: {{code}}",
   "propertyAlreadyHasThisService": "Khu trọ đã có dịch vụ này.",
   "seriesName": "Tên bảng giá",
-  "seriesNameHint": "Bảng giá mặc định cho mọi hợp đồng; có thể thêm bảng giá khác sau.",
   "defaultSeriesName": "Giá chung",
   "serviceNotCreated": "Chưa tạo được dịch vụ",
   "outcomeUnknownCheckAgain": "Chưa rõ dịch vụ đã được tạo hay chưa. Bấm Kiểm tra lại để gửi lại đúng yêu cầu này.",
@@ -346,5 +345,6 @@
   "windowOpensOn": "mở từ {{date}}",
   "daysLeft": "còn {{count}} ngày",
   "daysLeft_other": "còn {{count}} ngày",
-  "windowEnded": "đã kết thúc"
+  "windowEnded": "đã kết thúc",
+  "firstPrice": "Giá áp dụng"
 }

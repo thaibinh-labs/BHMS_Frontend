@@ -12,6 +12,15 @@ import { screen } from '@/testing/test-utils';
 
 const detail = `/app/billing/services/${serviceId}?propertyId=${P}`;
 const thisMonth = businessToday().slice(0, 7);
+
+type User = Awaited<ReturnType<typeof mount>>['user'];
+
+/** Opens a select and picks one of its options. */
+const choose = async (user: User, select: HTMLElement, name: string) => {
+  await user.click(select);
+  await user.click(await screen.findByRole('option', { name }));
+};
+
 const [year, month] = thisMonth.split('-');
 
 describe('service detail', () => {
@@ -25,8 +34,8 @@ describe('service detail', () => {
     const dialog = within(await screen.findByRole('dialog'));
     // Metered prices are quoted per kWh for electricity.
     expect(
-      dialog.getByRole('radio', { name: /^Theo chỉ số đồng hồ/ }),
-    ).toBeChecked();
+      dialog.getByRole('combobox', { name: 'Cách tính' }),
+    ).toHaveTextContent('Theo chỉ số đồng hồ');
     await user.type(dialog.getByLabelText(/Đơn giá/), '3.800');
     expect(
       dialog.getByText(/Từ tháng .* tính 3\.800/, { exact: false }),
@@ -54,8 +63,10 @@ describe('service detail', () => {
       (await screen.findAllByRole('button', { name: 'Thêm giá' }))[0]!,
     );
     const dialog = within(await screen.findByRole('dialog'));
-    await user.click(
-      dialog.getByRole('radio', { name: /^Cố định theo phòng/ }),
+    await choose(
+      user,
+      dialog.getByRole('combobox', { name: 'Cách tính' }),
+      'Cố định theo phòng',
     );
     await user.click(dialog.getByRole('button', { name: 'Lưu nháp' }));
     expect(
@@ -63,7 +74,11 @@ describe('service detail', () => {
     ).toBeInTheDocument();
 
     // Included needs no price at all.
-    await user.click(dialog.getByRole('radio', { name: /^Đã bao gồm/ }));
+    await choose(
+      user,
+      dialog.getByRole('combobox', { name: 'Cách tính' }),
+      'Đã bao gồm',
+    );
     expect(dialog.queryByLabelText(/Số tiền/)).not.toBeInTheDocument();
   });
 
@@ -97,12 +112,13 @@ describe('service detail', () => {
       (await screen.findAllByRole('button', { name: 'Thêm giá' }))[0]!,
     );
     const dialog = within(await screen.findByRole('dialog'));
+    const method = dialog.getByRole('combobox', { name: 'Cách tính' });
+    expect(method).toHaveTextContent('Cố định theo phòng');
+    await user.click(method);
+    await screen.findByRole('option', { name: 'Cố định theo phòng' });
     expect(
-      dialog.queryByRole('radio', { name: /^Theo chỉ số đồng hồ/ }),
+      screen.queryByRole('option', { name: 'Theo chỉ số đồng hồ' }),
     ).not.toBeInTheDocument();
-    expect(
-      dialog.getByRole('radio', { name: /^Cố định theo phòng/ }),
-    ).toBeChecked();
   });
 
   test('cancels an approved price with a reason', async () => {

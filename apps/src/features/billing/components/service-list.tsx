@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import { Input } from '@/components/ui/input';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { businessToday } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
 import { formatValidationIssue } from '@/lib/i18n/validation';
@@ -24,8 +25,10 @@ import { useSession } from '@/lib/session/session-provider';
 import { servicesApi } from '../api/billing';
 import {
   chargeTimingValues,
+  methodsFor,
   serviceCategoryValues,
   serviceCreateSchema,
+  type CalculationMethod,
   type ChargeTiming,
   type Service,
   type ServiceCategory,
@@ -41,7 +44,7 @@ import {
 } from '../lib/billing-labels';
 import { serviceDetailHref } from '../lib/billing-links';
 
-import { Labelled, OptionCards, WriteProblem } from './billing-fields';
+import { Labelled, PriceFields, WriteProblem } from './billing-fields';
 import { BillingViewTabs } from './billing-view-tabs';
 import { ServicePrice } from './service-price';
 
@@ -51,13 +54,21 @@ const suggested: Partial<Record<ServiceCategory, { code: string }>> = {
   water: { code: 'NUOC' },
 };
 
-type Field = 'code' | 'name' | 'seriesName';
+type Field = 'code' | 'name' | 'method' | 'price' | 'startMonth';
 const serverFields: Record<string, Field> = {
   Code: 'code',
   Name: 'name',
-  SeriesName: 'seriesName',
+  Method: 'method',
+  'InitialPrice.Method': 'method',
+  'InitialPrice.UnitPrice': 'price',
+  'InitialPrice.StartMonth': 'startMonth',
 };
 
+/**
+ * A new service with the price it charges from a month on, saved together so the service can
+ * be charged at once. Its default price list takes the usual name; another list is added on
+ * the detail only when some Contracts pay differently.
+ */
 const CreateServiceDialog = ({
   propertyId,
   services,
@@ -70,6 +81,7 @@ const CreateServiceDialog = ({
   const t = useTranslate();
   const navigate = useNavigate();
   const command = useBillingCreateCommand(propertyId);
+  const today = monthOf(businessToday());
   const taken = (category: ServiceCategory) =>
     category !== 'other' &&
     services.some((service) => service.category === category);
@@ -80,12 +92,18 @@ const CreateServiceDialog = ({
   );
   const [code, setCode] = React.useState(suggested[first]?.code ?? '');
   const [timing, setTiming] = React.useState<ChargeTiming>('arrears');
-  const [seriesName, setSeriesName] = React.useState(
-    t('billing:defaultSeriesName'),
-  );
+  const [picked, setPicked] = React.useState<CalculationMethod>();
+  const [price, setPrice] = React.useState('');
+  const [startMonth, setStartMonth] = React.useState(today);
   const [errors, setErrors] = React.useState<Partial<Record<Field, string>>>(
     {},
   );
+
+  // A first price that stops the service makes no sense, so that method is not offered.
+  const methods = methodsFor(category, timing).filter(
+    (method) => method !== 'not_applicable',
+  );
+  const method = picked && methods.includes(picked) ? picked : methods[0];
 
   const pick = (next: ServiceCategory) => {
     setCategory(next);
@@ -96,8 +114,44 @@ const CreateServiceDialog = ({
       setCode(suggested[next]?.code ?? '');
   };
 
-  const send = async () => {
-    const input = { code, name, category, seriesName, timing };
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const input = {
+      code,
+      name,
+      category,
+      seriesName: t('billing:defaultSeriesName'),
+      timing,
+      initialPrice: {
+        startMonth,
+        method,
+        unitPrice: price,
+        fixedAmount: price,
+      },
+    };
+    const parsed = serviceCreateSchema.safeParse(input);
+
+    if (!parsed.success) {
+      const next: Partial<Record<Field, string>> = {};
+
+      for (const issue of parsed.error.issues) {
+        const [head, nested] = issue.path;
+        const field = (
+          head === 'initialPrice'
+            ? nested === 'unitPrice' || nested === 'fixedAmount'
+              ? 'price'
+              : nested
+            : head
+        ) as Field;
+        next[field] ??= formatValidationIssue(issue, t);
+      }
+
+      setErrors(next);
+
+      return;
+    }
+
+    setErrors({});
     const outcome = command.locked
       ? await command.resend<{ serviceId: string }>()
       : await command.create(() => servicesApi.create(propertyId, input));
@@ -105,51 +159,29 @@ const CreateServiceDialog = ({
       navigate(serviceDetailHref(propertyId, outcome.result.serviceId));
   };
 
-  const submit = (event: React.FormEvent) => {
-    event.preventDefault();
-    const parsed = serviceCreateSchema.safeParse({
-      code,
-      name,
-      category,
-      seriesName,
-      timing,
-    });
-
-    if (!parsed.success) {
-      const next: Partial<Record<Field, string>> = {};
-      for (const issue of parsed.error.issues)
-        next[issue.path[0] as Field] ??= formatValidationIssue(issue, t);
-      setErrors(next);
-
-      return;
-    }
-
-    setErrors({});
-    void send();
-  };
-
   const server = (field: Field) =>
     Object.entries(serverFields)
       .filter(([, value]) => value === field)
       .map(([key]) => command.error?.fieldErrors[key]?.[0])
       .find(Boolean);
+  const problem = (field: Field) => errors[field] ?? server(field);
 
   return (
     <FormDialog
       title={t('billing:addService')}
       busy={command.busy}
       close={close}
+      size="lg"
     >
       <form
         noValidate
         className="flex min-h-0 flex-1 flex-col"
-        onSubmit={submit}
+        onSubmit={(event) => void submit(event)}
       >
         <FormDialogBody>
-          <OptionCards
+          <SegmentedControl
             legend={t('billing:serviceCategory')}
             name="category"
-            columns={3}
             value={category}
             onChange={pick}
             options={serviceCategoryValues.map((value) => ({
@@ -160,15 +192,13 @@ const CreateServiceDialog = ({
                 : undefined,
             }))}
           />
-          <div className="grid gap-form sm:grid-cols-2">
-            <Labelled
-              label={t('billing:serviceName')}
-              error={errors.name ?? server('name')}
-            >
+          <div className="grid gap-form sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <Labelled label={t('billing:serviceName')} error={problem('name')}>
               <Input
                 maxLength={100}
+                className="min-h-11"
                 value={name}
-                aria-invalid={Boolean(errors.name) || undefined}
+                aria-invalid={Boolean(problem('name')) || undefined}
                 onChange={(event) => setName(event.target.value)}
               />
             </Labelled>
@@ -176,8 +206,7 @@ const CreateServiceDialog = ({
               label={t('billing:serviceCode')}
               hint={t('billing:serviceCodeHint')}
               error={
-                errors.code ??
-                server('code') ??
+                problem('code') ??
                 (command.error?.kind === 'duplicate-conflict'
                   ? t('billing:serviceCodeTaken')
                   : undefined)
@@ -185,35 +214,49 @@ const CreateServiceDialog = ({
             >
               <Input
                 maxLength={32}
+                className="min-h-11"
                 value={code}
-                aria-invalid={Boolean(errors.code) || undefined}
+                aria-invalid={Boolean(problem('code')) || undefined}
                 onChange={(event) => setCode(event.target.value)}
               />
             </Labelled>
           </div>
-          <OptionCards
+          <SegmentedControl
             legend={t('billing:chargeTiming')}
             name="timing"
+            className="sm:max-w-sm"
             value={timing}
             onChange={setTiming}
+            hint={timingHelp(timing, t)}
             options={chargeTimingValues.map((value) => ({
               value,
               label: timingLabel(value, t),
-              help: timingHelp(value, t),
             }))}
           />
-          <Labelled
-            label={t('billing:seriesName')}
-            hint={t('billing:seriesNameHint')}
-            error={errors.seriesName ?? server('seriesName')}
+          <section
+            className="space-y-form border-t pt-form"
+            aria-labelledby="first-price"
           >
-            <Input
-              maxLength={100}
-              value={seriesName}
-              aria-invalid={Boolean(errors.seriesName) || undefined}
-              onChange={(event) => setSeriesName(event.target.value)}
+            <h3 id="first-price" className="text-body font-medium">
+              {t('billing:firstPrice')}
+            </h3>
+            <PriceFields
+              category={category}
+              methods={methods}
+              method={method}
+              onMethod={setPicked}
+              price={price}
+              onPrice={setPrice}
+              startMonth={startMonth}
+              onStartMonth={setStartMonth}
+              aroundMonth={today}
+              errors={{
+                method: problem('method'),
+                price: problem('price'),
+                startMonth: problem('startMonth'),
+              }}
             />
-          </Labelled>
+          </section>
           {command.locked && command.phase === 'uncertain' && (
             <p role="status" className="text-metadata text-warning">
               {t('billing:outcomeUnknownCheckAgain')}
@@ -255,8 +298,7 @@ const CreateServiceDialog = ({
 
 /**
  * The services of one Property with the price each charges this month. Few rows, so no
- * filter. Creating a service creates its default price series; its first price is added
- * on the detail.
+ * filter. Creating a service creates its default price series with its first price.
  */
 export const ServiceList = ({ propertyId }: { propertyId: string }) => {
   const t = useTranslate();

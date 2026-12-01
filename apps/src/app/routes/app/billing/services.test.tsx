@@ -9,7 +9,7 @@ import { mockServices } from '@/testing/mocks/billing-handlers';
 import { screen } from '@/testing/test-utils';
 
 describe('services list', () => {
-  test('adds electricity with its usual name and code and opens it without a price', async () => {
+  test('adds electricity with its usual name, code and first price, already applying', async () => {
     const { user, router } = await mount();
 
     await screen.findByText('Chưa có dịch vụ');
@@ -19,14 +19,23 @@ describe('services list', () => {
     const dialog = within(await screen.findByRole('dialog'));
     expect(dialog.getByLabelText('Tên dịch vụ')).toHaveValue('Điện');
     expect(dialog.getByLabelText(/Mã dịch vụ/)).toHaveValue('DIEN');
-
+    // The price is part of the service, so it cannot be left out.
+    await user.click(dialog.getByRole('button', { name: 'Thêm dịch vụ' }));
+    expect(
+      await dialog.findByText('Nhập số tiền là số nguyên, đơn vị đồng.'),
+    ).toBeInTheDocument();
+    await user.type(dialog.getByLabelText(/Đơn giá/), '3.500');
     await user.click(dialog.getByRole('button', { name: 'Thêm dịch vụ' }));
 
     expect(await screen.findByRole('heading', { name: 'Điện' })).toBeVisible();
     expect(router.state.location.pathname).toBe(
       `/app/billing/services/${mockServices[0]!.id}`,
     );
-    expect(screen.getByText('Chưa có giá')).toBeInTheDocument();
+    expect(mockServices[0]!.series[0]!.versions[0]).toMatchObject({
+      method: 'metered_room',
+      unitPrice: 3500,
+      status: 'active',
+    });
   });
 
   test('locks a utility the Property already has', async () => {

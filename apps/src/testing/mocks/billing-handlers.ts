@@ -1267,6 +1267,27 @@ export const createBillingHandlers = (
             },
           ],
         };
+        const series = service.series[0]!;
+        const first = input.initialPrice;
+
+        if (first) {
+          if (first.method === 'not_applicable')
+            return fail(400, 'validation_failed', {
+              Method: ['Method does not fit.'],
+            });
+          checkPrice(service, series, first);
+          series.versions.push({
+            id: crypto.randomUUID(),
+            startMonth: first.startMonth,
+            method: first.method,
+            unitPrice: first.unitPrice,
+            fixedAmount: first.fixedAmount,
+            note: null,
+            status: 'active',
+            version: 1,
+          });
+        }
+
         mockServices.push(service);
         const response = changed(service.id, service.id, service.version);
         receipts.set(key, { body: text, response });

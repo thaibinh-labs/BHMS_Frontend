@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import { Input } from '@/components/ui/input';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Textarea } from '@/components/ui/textarea';
 import { businessToday } from '@/lib/business-date';
 import { formatRent } from '@/lib/i18n/format';
@@ -31,7 +32,6 @@ import {
 } from '../api/billing-contracts';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
 import {
-  methodHelp,
   methodLabel,
   monthLabel,
   monthOf,
@@ -40,12 +40,7 @@ import {
   timingLabel,
 } from '../lib/billing-labels';
 
-import {
-  Labelled,
-  MonthSelect,
-  OptionCards,
-  WriteProblem,
-} from './billing-fields';
+import { Labelled, PriceFields, WriteProblem } from './billing-fields';
 
 /** The first message of each field. */
 const issues = <F extends string>(
@@ -213,15 +208,15 @@ export const AddSeriesDialog = ({
               onChange={(event) => setName(event.target.value)}
             />
           </Labelled>
-          <OptionCards
+          <SegmentedControl
             legend={t('billing:chargeTiming')}
             name="timing"
             value={timing}
             onChange={setTiming}
+            hint={timingHelp(timing, t)}
             options={chargeTimingValues.map((value) => ({
               value,
               label: timingLabel(value, t),
-              help: timingHelp(value, t),
             }))}
           />
           <WriteProblem
@@ -445,47 +440,22 @@ export const VersionDialog = ({
             </Alert>
           ) : (
             <>
-              <MonthSelect
-                label={t('billing:fromMonth')}
-                value={startMonth}
-                around={today}
-                onChange={setStartMonth}
-                error={errors.startMonth ?? server('startMonth')}
+              <PriceFields
+                category={service.category}
+                methods={methods}
+                method={method}
+                onMethod={setMethod}
+                price={price}
+                onPrice={setPrice}
+                startMonth={startMonth}
+                onStartMonth={setStartMonth}
+                aroundMonth={today}
+                errors={{
+                  method: errors.method ?? server('method'),
+                  price: taken ? errors[taken] ?? server(taken) : undefined,
+                  startMonth: errors.startMonth ?? server('startMonth'),
+                }}
               />
-              <OptionCards
-                legend={t('billing:calculationMethod')}
-                name="method"
-                value={method}
-                onChange={setMethod}
-                error={errors.method ?? server('method')}
-                options={methods.map((value) => ({
-                  value,
-                  label: methodLabel(value, t),
-                  help: methodHelp(value, t),
-                }))}
-              />
-              {taken && (
-                <Labelled
-                  label={
-                    taken === 'unitPrice'
-                      ? t('billing:unitPriceIn', {
-                          unit: priceUnit(method, service.category, t),
-                        })
-                      : t('billing:amountIn', {
-                          unit: priceUnit(method, service.category, t),
-                        })
-                  }
-                  error={errors[taken] ?? server(taken)}
-                >
-                  <Input
-                    inputMode="numeric"
-                    maxLength={20}
-                    value={price}
-                    aria-invalid={Boolean(errors[taken]) || undefined}
-                    onChange={(event) => setPrice(event.target.value)}
-                  />
-                </Labelled>
-              )}
               <Labelled
                 label={t('billing:noteOptional')}
                 error={errors.note ?? server('note')}
