@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import * as React from 'react';
 
+import { StatusBadge } from '@/components/data-display';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-time-picker';
@@ -11,7 +12,6 @@ import {
   TableBody,
   TableCell,
   TableElement,
-  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
@@ -286,7 +286,7 @@ export const FiguresDialog = ({
         aria-describedby={problem ? `${key}-error` : undefined}
         inputMode="numeric"
         maxLength={18}
-        className="ml-auto w-32 text-right tabular-nums"
+        className="ml-auto h-9 w-28 text-right tabular-nums"
         value={value}
         onChange={(event) => change(event.target.value)}
       />
@@ -416,6 +416,64 @@ export const FiguresDialog = ({
     }
   };
 
+  const groupRow = (label: string) => (
+    <TableRow key={label}>
+      <TableCell
+        colSpan={4}
+        className="h-auto bg-muted/50 py-1 text-metadata text-muted-foreground"
+      >
+        {label}
+      </TableCell>
+    </TableRow>
+  );
+
+  /** One quantity row, in the same columns as the Meters so every field lines up. */
+  const quantityRow = (item: QuantityRow) => {
+    const name = nameOf(item.line);
+    const typed = typedQuantity(item);
+
+    return (
+      <TableRow key={item.key}>
+        <TableCell className="font-medium">{name}</TableCell>
+        <TableCell className="text-right text-muted-foreground">—</TableCell>
+        <TableCell className="text-right tabular-nums">
+          {quantityOpen
+            ? numberField(
+                item.key,
+                t('billing:quantityOfService', {
+                  service: name,
+                  contract: item.contract.contractCode,
+                }),
+                quantities[item.key] ?? '',
+                (value) =>
+                  setQuantities((current) => ({
+                    ...current,
+                    [item.key]: value,
+                  })),
+                errors[item.key],
+              )
+            : item.usage
+              ? format.reading(item.usage.quantity)
+              : '—'}
+        </TableCell>
+        <TableCell className="text-right tabular-nums">
+          {whole(typed) ? format.reading(typed) : '—'}
+        </TableCell>
+      </TableRow>
+    );
+  };
+
+  // The charges in the order the figures are entered: electricity, water, then the rest.
+  const rank = (line: ChargeLine) => {
+    const category = serviceOf(line.serviceId)?.category;
+
+    return category === 'electricity' ? 0 : category === 'water' ? 1 : 2;
+  };
+
+  const charges = [...(contract?.charges ?? [])].sort(
+    (a, b) => rank(a) - rank(b),
+  );
+
   const shownKeys = new Set([
     ...sheetRows.map((item) => item.meterId),
     ...row.quantities.map((item) => item.key),
@@ -440,15 +498,26 @@ export const FiguresDialog = ({
         }}
       >
         <FormDialogBody>
+          {/* One grid with a header row, so both columns' headers share a height and their bodies start level. */}
           <div
             className={cn(
-              'grid min-w-0 gap-section',
+              'grid min-w-0 gap-x-section',
               charged && 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]',
             )}
           >
-            <div className="min-w-0 space-y-form">
+            <div className="flex min-w-0 flex-wrap items-start justify-between gap-form pb-form pt-3 lg:col-start-1 lg:row-start-1">
+              <div>
+                <h3 className="text-body font-medium">
+                  {t('billing:monthFigures')}
+                </h3>
+                <p className="text-metadata text-muted-foreground">
+                  {t('billing:readingWindow')}{' '}
+                  {format.date(period.readingWindowStart)} –{' '}
+                  {format.date(period.readingWindowEnd)}
+                </p>
+              </div>
               {metersOpen && sheetRows.length > 0 && (
-                <div className="sm:w-56">
+                <div className="w-48">
                   <DatePicker
                     label={t('billing:readingDate')}
                     name="readingDate"
@@ -464,6 +533,8 @@ export const FiguresDialog = ({
                   />
                 </div>
               )}
+            </div>
+            <div className="min-w-0 space-y-form lg:col-start-1 lg:row-start-2">
               {open && !metersOpen && sheetRows.length > 0 && (
                 <Alert>
                   <AlertDescription>
@@ -473,71 +544,31 @@ export const FiguresDialog = ({
                   </AlertDescription>
                 </Alert>
               )}
-              {row.meters.length > 0 && (
+              {(row.meters.length > 0 || row.quantities.length > 0) && (
                 <TableElement
-                  aria-label={t('billing:meters')}
+                  aria-label={t('billing:monthFigures')}
                   className="min-w-[30rem]"
                 >
                   <TableHeader>
                     <TableRow>
-                      <TableHead>{t('billing:meters')}</TableHead>
+                      <TableHead>{t('billing:figureItem')}</TableHead>
                       <TableHead className="text-right">
-                        {t('billing:previousReading')}
+                        {t('billing:before')}
                       </TableHead>
                       <TableHead className="text-right">
-                        {t('billing:newReading')}
+                        {t('billing:newOrQuantity')}
                       </TableHead>
                       <TableHead className="text-right">
-                        {t('billing:consumption')}
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>{row.meters.map(meterRow)}</TableBody>
-                </TableElement>
-              )}
-              {row.quantities.length > 0 && (
-                <TableElement
-                  aria-label={t('billing:serviceQuantities')}
-                  className="min-w-0"
-                >
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('billing:service')}</TableHead>
-                      <TableHead className="text-right">
-                        {t('billing:quantity')}
+                        {t('billing:used')}
                       </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {row.quantities.map((item) => {
-                      const name = nameOf(item.line);
-
-                      return (
-                        <TableRow key={item.key}>
-                          <TableCell className="font-medium">{name}</TableCell>
-                          <TableCell className="text-right tabular-nums">
-                            {quantityOpen
-                              ? numberField(
-                                  item.key,
-                                  t('billing:quantityOfService', {
-                                    service: name,
-                                    contract: item.contract.contractCode,
-                                  }),
-                                  quantities[item.key] ?? '',
-                                  (value) =>
-                                    setQuantities((current) => ({
-                                      ...current,
-                                      [item.key]: value,
-                                    })),
-                                  errors[item.key],
-                                )
-                              : item.usage
-                                ? format.reading(item.usage.quantity)
-                                : '—'}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
+                    {row.meters.length > 0 && groupRow(t('billing:meters'))}
+                    {row.meters.map(meterRow)}
+                    {row.quantities.length > 0 &&
+                      groupRow(t('billing:byQuantity'))}
+                    {row.quantities.map(quantityRow)}
                   </TableBody>
                 </TableElement>
               )}
@@ -558,53 +589,67 @@ export const FiguresDialog = ({
               )}
             </div>
             {charged && (
-              <section
-                className="min-w-0 space-y-form"
-                aria-labelledby="row-charges"
-              >
-                <h3 id="row-charges" className="text-body font-medium">
-                  {contract.finalized
-                    ? t('billing:chargesFinal')
-                    : t('billing:chargesSoFar')}
-                </h3>
-                <TableElement
-                  aria-label={t('billing:chargesSoFar')}
-                  className="min-w-0"
-                >
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('billing:service')}</TableHead>
-                      <TableHead>{t('billing:formula')}</TableHead>
-                      <TableHead className="text-right">
-                        {t('billing:amount')}
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {contract.charges.map((line) => (
-                      <TableRow key={line.serviceId}>
-                        <TableCell className="font-medium">
-                          {nameOf(line)}
-                        </TableCell>
-                        <TableCell className="tabular-nums text-muted-foreground">
-                          {reached(line)}
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap text-right tabular-nums">
-                          {formatRent(line.amount, language)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                  <TableFooter>
-                    <TableRow>
-                      <TableCell colSpan={2}>{t('billing:total')}</TableCell>
-                      <TableCell className="whitespace-nowrap text-right tabular-nums">
-                        {formatRent(contract.total, language)}
-                      </TableCell>
-                    </TableRow>
-                  </TableFooter>
-                </TableElement>
-              </section>
+              <>
+                <div className="mt-section flex items-start justify-between gap-form rounded-t-card border-x border-t bg-muted/40 px-4 pb-form pt-3 lg:col-start-2 lg:row-start-1 lg:mt-0">
+                  <div>
+                    <h3 id="row-charges" className="text-body font-medium">
+                      {contract.finalized
+                        ? t('billing:chargesFinal')
+                        : t('billing:chargesSoFar')}
+                    </h3>
+                    {!contract.finalized && (
+                      <p className="text-metadata text-muted-foreground">
+                        {t('billing:fromSavedFigures')}
+                      </p>
+                    )}
+                  </div>
+                  {changes > 0 && (
+                    <StatusBadge
+                      label={t('billing:chargesStale')}
+                      tone="warning"
+                    />
+                  )}
+                </div>
+                <div className="min-w-0 rounded-b-card border-x border-b bg-muted/40 px-4 pb-4 lg:col-start-2 lg:row-start-2">
+                  <table
+                    className="w-full text-body"
+                    aria-labelledby="row-charges"
+                  >
+                    <thead className="sr-only">
+                      <tr>
+                        <th scope="col">{t('billing:service')}</th>
+                        <th scope="col">{t('billing:formula')}</th>
+                        <th scope="col">{t('billing:amount')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {charges.map((line) => (
+                        <tr key={line.serviceId}>
+                          <td className="py-2 pr-form font-medium">
+                            {nameOf(line)}
+                          </td>
+                          <td className="py-2 pr-form tabular-nums text-muted-foreground">
+                            {reached(line)}
+                          </td>
+                          <td className="whitespace-nowrap py-2 text-right tabular-nums">
+                            {formatRent(line.amount, language)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr className="border-t border-foreground/20">
+                        <td colSpan={2} className="pt-3 font-medium">
+                          {t('billing:total')}
+                        </td>
+                        <td className="whitespace-nowrap pt-3 text-right text-section-title tabular-nums">
+                          {formatRent(contract.total, language)}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </>
             )}
           </div>
           {/* A Meter that stopped meanwhile leaves the reloaded row, so its reason shows here. */}

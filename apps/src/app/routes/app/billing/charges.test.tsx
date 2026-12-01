@@ -184,7 +184,7 @@ describe('charges and finalization', () => {
     const { user } = await mount(detail);
 
     const dialog = within(await openRow(user, `101 · ${row}`));
-    expect(dialog.getByText('Phí tạm tính theo số đã lưu')).toBeInTheDocument();
+    expect(dialog.getByText('Phí tạm tính')).toBeInTheDocument();
     const quantity = dialog.getByLabelText(`Số lượng Giặt · ${row}`);
     await user.clear(quantity);
     await user.type(quantity, '2');
@@ -244,7 +244,7 @@ describe('charges and finalization', () => {
     const { user } = await mount(detail, 'cashier');
 
     const dialog = within(await openRow(user, `101 · ${row}`, 'Xem'));
-    expect(dialog.getByText('Phí tạm tính theo số đã lưu')).toBeInTheDocument();
+    expect(dialog.getByText('Phí tạm tính')).toBeInTheDocument();
     expect(dialog.queryByRole('textbox')).not.toBeInTheDocument();
     expect(
       dialog.queryByRole('button', { name: 'Chốt riêng' }),
