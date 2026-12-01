@@ -153,6 +153,9 @@ export const ChargesTab = ({
         <Tile label={t('billing:contractsFinal')} value={finalized.length} />
         <Tile label={t('billing:blockers')} value={charges.blockerCount} />
       </div>
+      <p className="text-body text-muted-foreground">
+        {t('billing:periodScope')}
+      </p>
 
       {blocked.length > 0 && (
         <Card className="space-y-form p-card">

@@ -25,7 +25,7 @@ describe('billing periods', () => {
     seedElectricity();
     const { user, router } = await mount(periods);
 
-    expect(await screen.findByText('Chưa có kỳ thu tiền')).toBeVisible();
+    expect(await screen.findByText('Chưa có kỳ chốt điện nước')).toBeVisible();
     // Services exist, Meters do not yet.
     expect(await screen.findByText('Đã có')).toBeInTheDocument();
     expect(
@@ -77,7 +77,7 @@ describe('billing periods', () => {
     seedPeriod(0);
     await mount(periods);
 
-    await screen.findByRole('table', { name: 'Danh sách kỳ thu tiền' });
+    await screen.findByRole('table', { name: 'Danh sách kỳ chốt điện nước' });
     expect(
       screen.getByRole('button', { name: /^Mở kỳ / }),
     ).toHaveAccessibleDescription(/Mở được từ/);
@@ -87,7 +87,7 @@ describe('billing periods', () => {
     seedPeriod(-1);
     await mount(periods, 'cashier');
 
-    await screen.findByRole('table', { name: 'Danh sách kỳ thu tiền' });
+    await screen.findByRole('table', { name: 'Danh sách kỳ chốt điện nước' });
     expect(
       screen.queryByRole('button', { name: /^Mở kỳ/ }),
     ).not.toBeInTheDocument();
