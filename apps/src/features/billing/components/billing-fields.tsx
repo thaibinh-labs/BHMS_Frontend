@@ -13,8 +13,6 @@ import {
 } from '@/components/ui/select';
 import type { ApiError } from '@/lib/api-error';
 import { useTranslate } from '@/lib/i18n/instance';
-import type { Translate } from '@/lib/i18n/resources';
-import { formatValidationIssue } from '@/lib/i18n/validation';
 
 import {
   priceOf,
@@ -224,18 +222,6 @@ export const MonthSelect = ({
   );
 };
 
-/** The first message of each field of a failed schema check. */
-export const fieldIssues = <F extends string>(
-  error: { issues: Parameters<typeof formatValidationIssue>[0][] },
-  t: Translate,
-) => {
-  const next: Partial<Record<F, string>> = {};
-  for (const issue of error.issues)
-    next[issue.path?.[0] as F] ??= formatValidationIssue(issue, t);
-
-  return next;
-};
-
 /**
  * A failure the fields cannot show: a conflict, or a field the form does not have. When a
  * create got no answer, it says so once instead, since the outcome is not known to be a failure.
@@ -278,15 +264,6 @@ export const WriteProblem = ({
     </Alert>
   );
 };
-
-/** A server field error by its PascalCase name. */
-export const serverError = (
-  error: { fieldErrors: Record<string, string[]> } | undefined,
-  name: string,
-) => error?.fieldErrors[name]?.[0];
-
-export const pascal = (field: string) =>
-  field.replace(/^./, (first) => first.toUpperCase());
 
 /** Cancel, then the dialog's own submit. */
 export const DialogButtons = ({
