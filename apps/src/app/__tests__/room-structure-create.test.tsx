@@ -60,7 +60,7 @@ test('Building-context creation rejects a missing Floor without losing the draft
   );
   expect(dialog.getByLabelText('Mã phòng')).toHaveValue('KEEP');
   expect(dialog.getByLabelText('Giá thuê hiện tại (VND)')).toHaveValue(
-    '9223372036854775807',
+    '9 223 372 036 854 775 807',
   );
   expect(posts).toBe(0);
 });
@@ -236,7 +236,7 @@ test('explicit location modes preserve unrelated fields and require both selecti
   await userEvent.click(dialog.getByRole('radio', { name: /Phòng độc lập/ }));
   expect(dialog.getByLabelText('Mã phòng')).toHaveValue('KEEP');
   expect(dialog.getByLabelText('Giá thuê hiện tại (VND)')).toHaveValue(
-    '9223372036854775807',
+    '9 223 372 036 854 775 807',
   );
   await userEvent.click(
     dialog.getByRole('radio', { name: /Phòng thuộc tòa nhà/ }),

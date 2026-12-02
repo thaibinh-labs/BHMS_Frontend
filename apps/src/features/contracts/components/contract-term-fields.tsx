@@ -13,7 +13,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
+import { Input, MoneyInput } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslate } from '@/lib/i18n/instance';
 import { cn } from '@/utils/cn';
@@ -32,7 +32,7 @@ import {
   type RoomChoice,
 } from './room-picker';
 
-type TextField = keyof Pick<ContractFormValues, 'rentAmount' | 'billingDay'>;
+type TextField = keyof Pick<ContractFormValues, 'billingDay'>;
 
 export type Selection = { room?: RoomChoice; holder?: HolderChoice };
 
@@ -105,6 +105,26 @@ export const ContractTermFields = ({
           <FormLabel>{label}</FormLabel>
           <FormControl>
             <Input autoComplete="off" {...props} {...field} />
+          </FormControl>
+          {hint && <FormDescription>{hint}</FormDescription>}
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+  const rent = (label: string, hint?: string) => (
+    <FormField
+      control={form.control}
+      name="rentAmount"
+      render={({ field }) => (
+        <FormItem className="min-w-0">
+          <FormLabel>{label}</FormLabel>
+          <FormControl>
+            <MoneyInput
+              {...field}
+              readOnly={locked}
+              onValueChange={field.onChange}
+            />
           </FormControl>
           {hint && <FormDescription>{hint}</FormDescription>}
           <FormMessage />
@@ -262,12 +282,7 @@ export const ContractTermFields = ({
         {date('startDate', t('contracts:startDate'))}
         {date('plannedEndDate', t('contracts:plannedEndDate'))}
 
-        {text(
-          'rentAmount',
-          t('contracts:rentAmountVnd'),
-          { inputMode: 'numeric', readOnly: locked },
-          lockedText,
-        )}
+        {rent(t('contracts:rentAmountVnd'), lockedText)}
         {text('billingDay', t('contracts:billingDay'), {
           inputMode: 'numeric',
           maxLength: 2,
@@ -330,15 +345,13 @@ export const ContractTermFields = ({
               <FormLabel>{t('contracts:agreedDepositVnd')}</FormLabel>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <FormControl>
-                  <Input
-                    autoComplete="off"
-                    inputMode="numeric"
+                  <MoneyInput
                     readOnly={locked}
                     className="w-full sm:w-72"
                     {...field}
-                    onChange={(event) => {
+                    onValueChange={(digits) => {
                       depositTouched.current = true;
-                      field.onChange(event);
+                      field.onChange(digits);
                     }}
                   />
                 </FormControl>

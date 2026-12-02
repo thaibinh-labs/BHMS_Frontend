@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { Input } from '@/components/ui/input';
+import { Input, MoneyInput } from '@/components/ui/input';
 import { cn } from '@/utils/cn';
 
 import { FieldError } from './field-error';
@@ -17,6 +17,9 @@ export const InputField = React.forwardRef<
     trailingAction?: React.ReactNode;
     leadingIcon?: React.ReactNode;
     reserveErrorSpace?: boolean;
+    /** An amount of money: shown in groups of three digits, and `onValueChange` gets the digits. */
+    money?: boolean;
+    onValueChange?: (digits: string) => void;
   }
 >(
   (
@@ -29,6 +32,8 @@ export const InputField = React.forwardRef<
       trailingAction,
       leadingIcon,
       reserveErrorSpace = true,
+      money = false,
+      onValueChange,
       id: suppliedId,
       'aria-describedby': describedBy,
       ...props
@@ -47,6 +52,12 @@ export const InputField = React.forwardRef<
         .filter(Boolean)
         .join(' ') || undefined;
 
+    const fieldClass = cn(
+      props.className,
+      leadingIcon && 'pl-9',
+      trailingAction && 'pr-12',
+    );
+
     return (
       <div
         className={`grid min-w-0 content-start gap-2${fullWidth ? ' sm:col-span-2' : ''}`}
@@ -60,19 +71,29 @@ export const InputField = React.forwardRef<
               {leadingIcon}
             </span>
           )}
-          <Input
-            {...props}
-            ref={ref}
-            id={id}
-            name={name}
-            aria-invalid={Boolean(error) || props['aria-invalid']}
-            aria-describedby={descriptionIds}
-            className={cn(
-              props.className,
-              leadingIcon && 'pl-9',
-              trailingAction && 'pr-12',
-            )}
-          />
+          {money ? (
+            <MoneyInput
+              {...props}
+              ref={ref}
+              id={id}
+              name={name}
+              value={String(props.value ?? '')}
+              onValueChange={onValueChange ?? (() => undefined)}
+              aria-invalid={Boolean(error) || props['aria-invalid']}
+              aria-describedby={descriptionIds}
+              className={fieldClass}
+            />
+          ) : (
+            <Input
+              {...props}
+              ref={ref}
+              id={id}
+              name={name}
+              aria-invalid={Boolean(error) || props['aria-invalid']}
+              aria-describedby={descriptionIds}
+              className={fieldClass}
+            />
+          )}
           {trailingAction && (
             <div className="absolute inset-y-0 right-0 flex items-center">
               {trailingAction}
