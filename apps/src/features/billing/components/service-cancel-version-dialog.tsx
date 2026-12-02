@@ -1,5 +1,3 @@
-import * as React from 'react';
-
 import { Button } from '@/components/ui/button';
 import { FormDialogBody } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
@@ -15,12 +13,8 @@ import { servicesApi } from '../api/services';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
 import { monthLabel } from '../lib/billing-labels';
 
-import {
-  fieldIssues,
-  Labelled,
-  WriteProblem,
-  DialogButtons,
-} from './billing-fields';
+import { DialogButtons, WriteProblem } from './billing-fields';
+import { BillingField, BillingForm, useBillingForm } from './billing-form';
 
 /** Withdraws an approved price that no finalized charge uses; the server refuses otherwise. */
 export const CancelVersionDialog = ({
@@ -36,25 +30,16 @@ export const CancelVersionDialog = ({
 }) => {
   const t = useTranslate();
   const command = useBillingWriteCommand(propertyId);
-  const [reason, setReason] = React.useState('');
-  const [problem, setProblem] = React.useState<string>();
+  const form = useBillingForm({
+    schema: versionCancelSchema,
+    defaultValues: { reason: '', version: version.version },
+    error: command.error,
+    serverFields: { Reason: 'reason' },
+  });
 
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    const parsed = versionCancelSchema.safeParse({
-      reason,
-      version: version.version,
-    });
-
-    if (!parsed.success) {
-      setProblem(fieldIssues<'reason'>(parsed.error, t).reason);
-
-      return;
-    }
-
-    setProblem(undefined);
+  const submit = async (input: { reason: string; version: number }) => {
     const outcome = await command.exec(() =>
-      servicesApi.cancel(propertyId, service.id, version.id, parsed.data),
+      servicesApi.cancel(propertyId, service.id, version.id, input),
     );
     if (outcome?.result) close();
   };
@@ -69,23 +54,11 @@ export const CancelVersionDialog = ({
       close={close}
       size="sm"
     >
-      <form
-        noValidate
-        className="flex min-h-0 flex-1 flex-col"
-        onSubmit={(event) => void submit(event)}
-      >
+      <BillingForm form={form} onSubmit={submit}>
         <FormDialogBody>
-          <Labelled
-            label={t('billing:reason')}
-            error={problem ?? command.error?.fieldErrors.Reason?.[0]}
-          >
-            <Input
-              maxLength={500}
-              value={reason}
-              aria-invalid={Boolean(problem) || undefined}
-              onChange={(event) => setReason(event.target.value)}
-            />
-          </Labelled>
+          <BillingField name="reason" label={t('billing:reason')}>
+            {(field) => <Input maxLength={500} {...field} />}
+          </BillingField>
           <WriteProblem
             title={t('billing:priceNotCancelled')}
             error={command.error}
@@ -102,7 +75,7 @@ export const CancelVersionDialog = ({
             {t('billing:cancelPrice')}
           </Button>
         </DialogButtons>
-      </form>
+      </BillingForm>
     </FormDialog>
   );
 };

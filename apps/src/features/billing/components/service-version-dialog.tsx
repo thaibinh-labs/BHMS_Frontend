@@ -23,28 +23,18 @@ import { servicesApi } from '../api/services';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
 import { monthOf } from '../lib/billing-labels';
 
-import {
-  fieldIssues,
-  Labelled,
-  PriceFields,
-  WriteProblem,
-} from './billing-fields';
+import { PriceFields, WriteProblem } from './billing-fields';
+import { BillingField, BillingForm, useBillingForm } from './billing-form';
 import { PublishEffect } from './publish-effect';
 
-type VersionField =
-  | 'startMonth'
-  | 'method'
-  | 'unitPrice'
-  | 'fixedAmount'
-  | 'note'
-  | 'reason';
-const versionServerFields: Record<string, VersionField> = {
-  StartMonth: 'startMonth',
-  Method: 'method',
-  UnitPrice: 'unitPrice',
-  FixedAmount: 'fixedAmount',
-  Note: 'note',
-  Reason: 'reason',
+type VersionValues = {
+  startMonth: string;
+  method: CalculationMethod;
+  unitPrice: string | null;
+  fixedAmount: string | null;
+  note: string;
+  reason: string;
+  version?: number;
 };
 
 /** The month a new price most likely starts: the month after the latest one, or this month. */
@@ -83,67 +73,67 @@ export const VersionDialog = ({
   const command = useBillingWriteCommand(propertyId);
   const today = monthOf(businessToday());
   const methods = methodsFor(service.category, series.timing);
-  const [startMonth, setStartMonth] = React.useState(
-    version?.startMonth ?? nextStartMonth(series, today),
-  );
-  const [method, setMethod] = React.useState<CalculationMethod>(
-    version?.method ?? methods[0],
-  );
-  const [price, setPrice] = React.useState(
-    version?.unitPrice ?? version?.fixedAmount ?? '',
-  );
-  const [note, setNote] = React.useState(version?.note ?? '');
-  const [reason, setReason] = React.useState('');
-  const [errors, setErrors] = React.useState<
-    Partial<Record<VersionField, string>>
-  >({});
   /** Saved as a draft, but the publish that followed failed. */
   const [unpublished, setUnpublished] = React.useState(false);
+  // Whether the submit that follows also applies the price.
+  const publish = React.useRef(false);
+  const initialMethod = version?.method ?? methods[0];
+  const form = useBillingForm<VersionValues>({
+    schema: version ? versionUpdateSchema : versionCreateSchema,
+    defaultValues: {
+      startMonth: version?.startMonth ?? nextStartMonth(series, today),
+      method: initialMethod,
+      unitPrice: version?.unitPrice ?? null,
+      fixedAmount: version?.fixedAmount ?? null,
+      note: version?.note ?? '',
+      reason: '',
+      ...(version ? { version: version.version } : {}),
+    },
+    error: command.error,
+    serverFields: {
+      StartMonth: 'startMonth',
+      Method: 'method',
+      UnitPrice: 'unitPrice',
+      FixedAmount: 'fixedAmount',
+      Note: 'note',
+      Reason: 'reason',
+    },
+  });
+  const values = form.watch();
+  const { startMonth, method } = values;
+  const errors = form.formState.errors;
 
   const approved = version?.status === 'active';
   const taken = priceOf(method);
-  const input = {
-    startMonth,
-    method,
-    unitPrice: taken === 'unitPrice' ? price : null,
-    fixedAmount: taken === 'fixedAmount' ? price : null,
-    note,
+  const price = (taken && values[taken]) || '';
+
+  const changeMethod = (next: CalculationMethod) => {
+    const nextTaken = priceOf(next);
+    form.setValue('method', next);
+    form.setValue('unitPrice', nextTaken === 'unitPrice' ? price : null);
+    form.setValue('fixedAmount', nextTaken === 'fixedAmount' ? price : null);
   };
 
-  const save = async (publish: boolean) => {
-    const parsed = version
-      ? versionUpdateSchema.safeParse({
-          ...input,
-          version: version.version,
-          reason,
-        })
-      : versionCreateSchema.safeParse(input);
-    const missingReason = approved && !reason.trim();
-
-    if (!parsed.success || missingReason) {
-      setErrors({
-        ...(parsed.success ? {} : fieldIssues<VersionField>(parsed.error, t)),
-        ...(missingReason
-          ? { reason: t('billing:reasonRequiredForAnApprovedPrice') }
-          : {}),
+  const save = async (input: VersionValues) => {
+    if (approved && !input.reason.trim()) {
+      form.setError('reason', {
+        message: t('billing:reasonRequiredForAnApprovedPrice'),
       });
 
       return;
     }
-
-    setErrors({});
 
     const saved = await command.exec(() =>
       version
         ? servicesApi.updateVersion(propertyId, service.id, version.id, {
             ...input,
             version: version.version,
-            reason,
+            reason: input.reason,
           })
         : servicesApi.addVersion(propertyId, service.id, series.id, input),
     );
     if (!saved?.result) return;
-    if (!publish) return close();
+    if (!publish.current) return close();
 
     const published = await command.exec(() =>
       servicesApi.publish(
@@ -157,12 +147,6 @@ export const VersionDialog = ({
     else setUnpublished(true);
   };
 
-  const server = (field: VersionField) =>
-    Object.entries(versionServerFields)
-      .filter(([, value]) => value === field)
-      .map(([key]) => command.error?.fieldErrors[key]?.[0])
-      .find(Boolean);
-
   return (
     <FormDialog
       title={version ? t('billing:editPrice') : t('billing:addPrice')}
@@ -171,14 +155,7 @@ export const VersionDialog = ({
       close={close}
       size="lg"
     >
-      <form
-        noValidate
-        className="flex min-h-0 flex-1 flex-col"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void save(false);
-        }}
-      >
+      <BillingForm form={form} onSubmit={save}>
         <FormDialogBody>
           {unpublished ? (
             <Alert variant="warning">
@@ -195,41 +172,28 @@ export const VersionDialog = ({
                 category={service.category}
                 methods={methods}
                 method={method}
-                onMethod={setMethod}
+                onMethod={changeMethod}
                 price={price}
-                onPrice={setPrice}
+                onPrice={(next) => taken && form.setValue(taken, next)}
                 startMonth={startMonth}
-                onStartMonth={setStartMonth}
+                onStartMonth={(next) => form.setValue('startMonth', next)}
                 aroundMonth={today}
                 errors={{
-                  method: errors.method ?? server('method'),
-                  price: taken ? errors[taken] ?? server(taken) : undefined,
-                  startMonth: errors.startMonth ?? server('startMonth'),
+                  method: errors.method?.message,
+                  price: taken ? errors[taken]?.message : undefined,
+                  startMonth: errors.startMonth?.message,
                 }}
               />
-              <Labelled
-                label={t('billing:noteOptional')}
-                error={errors.note ?? server('note')}
-              >
-                <Textarea
-                  maxLength={500}
-                  rows={2}
-                  value={note}
-                  onChange={(event) => setNote(event.target.value)}
-                />
-              </Labelled>
+              <BillingField name="note" label={t('billing:noteOptional')}>
+                {(field) => <Textarea maxLength={500} rows={2} {...field} />}
+              </BillingField>
               {approved && (
-                <Labelled
+                <BillingField
+                  name="reason"
                   label={t('billing:reasonForTheChange')}
-                  error={errors.reason ?? server('reason')}
                 >
-                  <Input
-                    maxLength={500}
-                    value={reason}
-                    aria-invalid={Boolean(errors.reason) || undefined}
-                    onChange={(event) => setReason(event.target.value)}
-                  />
-                </Labelled>
+                  {(field) => <Input maxLength={500} {...field} />}
+                </BillingField>
               )}
               {!approved && (
                 <PublishEffect
@@ -243,7 +207,14 @@ export const VersionDialog = ({
               <WriteProblem
                 title={t('billing:priceNotSaved')}
                 error={command.error}
-                fields={Object.keys(versionServerFields)}
+                fields={[
+                  'StartMonth',
+                  'Method',
+                  'UnitPrice',
+                  'FixedAmount',
+                  'Note',
+                  'Reason',
+                ]}
               />
             </>
           )}
@@ -268,15 +239,16 @@ export const VersionDialog = ({
                 variant={approved ? 'default' : 'outline'}
                 isLoading={command.busy}
                 disabled={command.busy || command.forbidden}
+                onClick={() => (publish.current = false)}
               >
                 {approved ? t('common:save') : t('billing:saveDraft')}
               </Button>
               {!approved && (
                 <Button
-                  type="button"
+                  type="submit"
                   isLoading={command.busy}
                   disabled={command.busy || command.forbidden}
-                  onClick={() => void save(true)}
+                  onClick={() => (publish.current = true)}
                 >
                   {t('billing:saveAndApply')}
                 </Button>
@@ -284,7 +256,7 @@ export const VersionDialog = ({
             </>
           )}
         </FormDialogFooter>
-      </form>
+      </BillingForm>
     </FormDialog>
   );
 };

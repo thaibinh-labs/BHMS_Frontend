@@ -1,5 +1,3 @@
-import * as React from 'react';
-
 import { Button } from '@/components/ui/button';
 import { FormDialogBody } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
@@ -17,12 +15,13 @@ import { servicesApi } from '../api/services';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
 import { timingHelp, timingLabel } from '../lib/billing-labels';
 
+import { DialogButtons, WriteProblem } from './billing-fields';
 import {
-  fieldIssues,
-  Labelled,
-  WriteProblem,
-  DialogButtons,
-} from './billing-fields';
+  BillingControl,
+  BillingField,
+  BillingForm,
+  useBillingForm,
+} from './billing-form';
 
 /** Another price list of the same service; its timing never changes afterwards. */
 export const AddSeriesDialog = ({
@@ -36,23 +35,16 @@ export const AddSeriesDialog = ({
 }) => {
   const t = useTranslate();
   const command = useBillingWriteCommand(propertyId);
-  const [name, setName] = React.useState('');
-  const [timing, setTiming] = React.useState<ChargeTiming>('arrears');
-  const [problem, setProblem] = React.useState<string>();
+  const form = useBillingForm({
+    schema: seriesCreateSchema,
+    defaultValues: { name: '', timing: 'arrears' as ChargeTiming },
+    error: command.error,
+    serverFields: { Name: 'name' },
+  });
 
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    const parsed = seriesCreateSchema.safeParse({ name, timing });
-
-    if (!parsed.success) {
-      setProblem(fieldIssues<'name'>(parsed.error, t).name);
-
-      return;
-    }
-
-    setProblem(undefined);
+  const submit = async (input: { name: string; timing: ChargeTiming }) => {
     const outcome = await command.exec(() =>
-      servicesApi.addSeries(propertyId, service.id, parsed.data),
+      servicesApi.addSeries(propertyId, service.id, input),
     );
     if (outcome?.result) close();
   };
@@ -64,34 +56,27 @@ export const AddSeriesDialog = ({
       busy={command.busy}
       close={close}
     >
-      <form
-        noValidate
-        className="flex min-h-0 flex-1 flex-col"
-        onSubmit={(event) => void submit(event)}
-      >
+      <BillingForm form={form} onSubmit={submit}>
         <FormDialogBody>
-          <Labelled
-            label={t('billing:seriesName')}
-            error={problem ?? command.error?.fieldErrors.Name?.[0]}
-          >
-            <Input
-              maxLength={100}
-              value={name}
-              aria-invalid={Boolean(problem) || undefined}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </Labelled>
-          <SegmentedControl
-            legend={t('billing:chargeTiming')}
-            name="timing"
-            value={timing}
-            onChange={setTiming}
-            hint={timingHelp(timing, t)}
-            options={chargeTimingValues.map((value) => ({
-              value,
-              label: timingLabel(value, t),
-            }))}
-          />
+          <BillingField name="name" label={t('billing:seriesName')}>
+            {(field) => <Input maxLength={100} {...field} />}
+          </BillingField>
+          <BillingControl name="timing">
+            {(field, error) => (
+              <SegmentedControl
+                legend={t('billing:chargeTiming')}
+                name="timing"
+                value={field.value}
+                onChange={field.onChange}
+                error={error}
+                hint={timingHelp(field.value, t)}
+                options={chargeTimingValues.map((value) => ({
+                  value,
+                  label: timingLabel(value, t),
+                }))}
+              />
+            )}
+          </BillingControl>
           <WriteProblem
             title={t('billing:changeNotSaved')}
             error={command.error}
@@ -107,7 +92,7 @@ export const AddSeriesDialog = ({
             {t('billing:addPriceSeries')}
           </Button>
         </DialogButtons>
-      </form>
+      </BillingForm>
     </FormDialog>
   );
 };
