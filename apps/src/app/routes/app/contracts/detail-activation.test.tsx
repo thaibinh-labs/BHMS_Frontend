@@ -176,7 +176,7 @@ describe('activation', () => {
   });
 
   test('a signed date before the start is stopped before any request', async () => {
-    ready({ startDate: '2026-12-01' });
+    ready({ startDate: '2099-12-01' });
     const sent: string[] = [];
     server.events.on('request:start', ({ request }) => {
       if (request.url.endsWith('/activate')) sent.push(request.url);
