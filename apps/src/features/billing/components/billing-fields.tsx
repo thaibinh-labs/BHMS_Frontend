@@ -1,6 +1,8 @@
 import * as React from 'react';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { FormDialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -274,5 +276,36 @@ export const WriteProblem = ({
           : error.detail ?? error.title}
       </AlertDescription>
     </Alert>
+  );
+};
+
+/** A server field error by its PascalCase name. */
+export const serverError = (
+  error: { fieldErrors: Record<string, string[]> } | undefined,
+  name: string,
+) => error?.fieldErrors[name]?.[0];
+
+export const pascal = (field: string) =>
+  field.replace(/^./, (first) => first.toUpperCase());
+
+/** Cancel, then the dialog's own submit. */
+export const DialogButtons = ({
+  busy,
+  close,
+  children,
+}: {
+  busy: boolean;
+  close: () => void;
+  children: React.ReactNode;
+}) => {
+  const t = useTranslate();
+
+  return (
+    <FormDialogFooter>
+      <Button type="button" variant="outline" disabled={busy} onClick={close}>
+        {t('common:cancel')}
+      </Button>
+      {children}
+    </FormDialogFooter>
   );
 };

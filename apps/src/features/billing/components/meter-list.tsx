@@ -42,7 +42,7 @@ import { meterDetailHref } from '../lib/billing-links';
 import { useBillingFormat } from '../lib/use-billing-format';
 
 import { BillingViewTabs } from './billing-view-tabs';
-import { CreateMeterDialog } from './meter-dialogs';
+import { CreateMeterDialog } from './meter-create-dialog';
 import { RoomSelect } from './room-select';
 
 const pageSize = 20;

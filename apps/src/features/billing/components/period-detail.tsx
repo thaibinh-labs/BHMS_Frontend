@@ -28,7 +28,7 @@ import { useBillingFormat } from '../lib/use-billing-format';
 
 import { FinalizeContractDialog, FinalizePeriodDialog } from './charge-dialogs';
 import { FiguresDialog } from './figures-dialog';
-import { CreateMeterDialog } from './meter-dialogs';
+import { CreateMeterDialog } from './meter-create-dialog';
 import { MonthFigures } from './month-figures';
 
 type Dialog =

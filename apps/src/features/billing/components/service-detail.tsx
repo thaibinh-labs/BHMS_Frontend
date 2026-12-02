@@ -38,14 +38,12 @@ import {
 } from '../lib/billing-labels';
 import { servicesHref } from '../lib/billing-links';
 
-import {
-  AddSeriesDialog,
-  CancelVersionDialog,
-  PublishDialog,
-  RenameDialog,
-  VersionDialog,
-} from './service-dialogs';
+import { CancelVersionDialog } from './service-cancel-version-dialog';
 import { ServicePrice } from './service-price';
+import { PublishDialog } from './service-publish-dialog';
+import { RenameDialog } from './service-rename-dialog';
+import { AddSeriesDialog } from './service-series-dialog';
+import { VersionDialog } from './service-version-dialog';
 
 type Dialog =
   | { kind: 'rename-service' }

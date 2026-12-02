@@ -29,11 +29,9 @@ import {
 import { meterDetailHref, metersHref } from '../lib/billing-links';
 import { useBillingFormat } from '../lib/use-billing-format';
 
-import {
-  EditMeterDialog,
-  MeterStatusDialog,
-  ReplaceMeterDialog,
-} from './meter-dialogs';
+import { EditMeterDialog } from './meter-edit-dialog';
+import { ReplaceMeterDialog } from './meter-replace-dialog';
+import { MeterStatusDialog } from './meter-status-dialog';
 
 type Dialog = 'edit' | 'replace' | 'status';
 

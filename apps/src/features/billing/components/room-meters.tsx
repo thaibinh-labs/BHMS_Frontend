@@ -22,7 +22,7 @@ import {
 import { meterDetailHref } from '../lib/billing-links';
 import { useBillingFormat } from '../lib/use-billing-format';
 
-import { CreateMeterDialog } from './meter-dialogs';
+import { CreateMeterDialog } from './meter-create-dialog';
 
 /**
  * The Meters on one Room, shown on the Room detail. The search needs `billing.read`, so a
