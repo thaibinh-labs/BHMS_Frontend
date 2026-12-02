@@ -272,7 +272,6 @@
   "changeServiceHelp": "Áp dụng từ tháng đã chọn trở đi; tháng đã chốt phí không đổi được.",
   "changeServiceOf": "Đổi giá áp dụng cho {{service}}",
   "chargeWith": "Tính theo",
-  "chooseAnOption": "Chọn một lựa chọn.",
   "doNotCharge": "Không tính dịch vụ này",
   "doNotChargeHelp": "Hợp đồng không dùng dịch vụ này từ tháng đã chọn.",
   "finalizeSettlement": "Chốt phí trả phòng",

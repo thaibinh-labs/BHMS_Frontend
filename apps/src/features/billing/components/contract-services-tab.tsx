@@ -110,6 +110,14 @@ const standingLabel = {
 /** A choice is a series of the service, "not charged" or "back to the default". */
 type Choice = `series:${string}` | 'not_applicable' | 'default';
 
+/** What the Contract has now, so the dialog opens on it. */
+const currentChoice = (service: ResolvedService): Choice =>
+  service.source === 'default'
+    ? 'default'
+    : service.seriesId
+      ? `series:${service.seriesId}`
+      : 'not_applicable';
+
 const ChangeDialog = ({
   propertyId,
   contractId,
@@ -127,10 +135,11 @@ const ChangeDialog = ({
   const { actor } = useSession();
   const command = useBillingWriteCommand(propertyId);
   const [startMonth, setStartMonth] = React.useState(month);
-  const [choice, setChoice] = React.useState<Choice>();
+  const current = currentChoice(service);
+  const [choice, setChoice] = React.useState<Choice>(current);
   const [reason, setReason] = React.useState('');
   const [errors, setErrors] = React.useState<
-    Partial<Record<'choice' | 'reason' | 'startMonth', string>>
+    Partial<Record<'reason' | 'startMonth', string>>
   >({});
   const services = useQuery({
     queryKey: billingKeys.services(actor, propertyId),
@@ -142,8 +151,9 @@ const ChangeDialog = ({
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
 
-    if (!choice) {
-      setErrors({ choice: t('billing:chooseAnOption') });
+    // Nothing to record when the Contract already has this from this month.
+    if (choice === current && startMonth === month) {
+      close();
 
       return;
     }
@@ -199,12 +209,13 @@ const ChangeDialog = ({
             label={t('billing:chargeWith')}
             value={choice}
             onChange={setChoice}
-            error={errors.choice}
             options={[
               // The default series is reached through "back to the default", which also
               // follows a later change of default; pinning it here would not.
               ...series
-                .filter((item) => !item.isDefault)
+                .filter(
+                  (item) => !item.isDefault || `series:${item.id}` === current,
+                )
                 .map((item) => ({
                   value: `series:${item.id}` as Choice,
                   label: item.name,

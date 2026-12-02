@@ -1,4 +1,4 @@
-import { within } from '@testing-library/react';
+import { waitFor, within } from '@testing-library/react';
 
 import {
   chargeLine,
@@ -12,6 +12,7 @@ import {
   mockCharges,
   mockPeriods,
 } from '@/testing/mocks/billing-handlers';
+import { server } from '@/testing/mocks/server';
 import { screen } from '@/testing/test-utils';
 
 const contractId = '70000000-0000-4000-8000-000000000001';
@@ -81,6 +82,32 @@ describe('billing on the Contract page', () => {
       screen.getByRole('table', { name: 'Lịch sử thay đổi' }),
     );
     expect(history.getByText('Sắp áp dụng')).toBeInTheDocument();
+  });
+
+  test('the change dialog opens on what the Contract has and sends nothing when it is kept', async () => {
+    const writes = vi.fn();
+    server.events.on('request:start', ({ request }) => {
+      if (request.method === 'POST' && request.url.endsWith('/services'))
+        writes();
+    });
+    seed({ status: 'active' });
+    seedElectricity([{ startMonth: '2026-01', unitPrice: 3500 }]);
+    const { user } = await mount(detail('dich-vu'));
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Đổi giá áp dụng cho Điện' }),
+    );
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(
+      dialog.getByRole('combobox', { name: 'Tính theo' }),
+    ).toHaveTextContent('Theo bảng giá mặc định (Giá chung)');
+    await user.click(dialog.getByRole('button', { name: 'Lưu' }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(writes).not.toHaveBeenCalled();
+    expect(mockAssignments).toHaveLength(0);
   });
 
   test('settles an ended Contract from its overview', async () => {

@@ -275,7 +275,6 @@
   "changeServiceHelp": "Applies from the chosen month on; a month with final charges cannot change.",
   "changeServiceOf": "Change what {{service}} uses",
   "chargeWith": "Charge with",
-  "chooseAnOption": "Choose an option.",
   "doNotCharge": "Do not charge this service",
   "doNotChargeHelp": "The contract does not use this service from the chosen month.",
   "finalizeSettlement": "Finalize the settlement charges",
