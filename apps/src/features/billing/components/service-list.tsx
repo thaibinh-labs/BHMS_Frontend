@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import * as React from 'react';
+import type { Path } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 
 import {
@@ -20,7 +21,6 @@ import { Input } from '@/components/ui/input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { businessToday } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
-import { formatValidationIssue } from '@/lib/i18n/validation';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 
@@ -45,7 +45,13 @@ import {
 } from '../lib/billing-labels';
 import { serviceDetailHref } from '../lib/billing-links';
 
-import { Labelled, PriceFields, WriteProblem } from './billing-fields';
+import { PriceFields, WriteProblem } from './billing-fields';
+import {
+  BillingControl,
+  BillingField,
+  BillingForm,
+  useBillingForm,
+} from './billing-form';
 import { BillingViewTabs } from './billing-view-tabs';
 import { ServicePrice } from './service-price';
 
@@ -58,14 +64,26 @@ const suggested: Partial<Record<ServiceCategory, { code: string }>> = {
   water: { code: 'NUOC' },
 };
 
-type Field = 'code' | 'name' | 'method' | 'price' | 'startMonth';
-const serverFields: Record<string, Field> = {
+type CreateValues = {
+  code: string;
+  name: string;
+  category: ServiceCategory;
+  seriesName: string;
+  timing: ChargeTiming;
+  initialPrice: {
+    startMonth: string;
+    method: CalculationMethod;
+    unitPrice: string;
+    fixedAmount: string;
+  };
+};
+
+const serverFields: Record<string, Path<CreateValues>> = {
   Code: 'code',
   Name: 'name',
-  Method: 'method',
-  'InitialPrice.Method': 'method',
-  'InitialPrice.UnitPrice': 'price',
-  'InitialPrice.StartMonth': 'startMonth',
+  'InitialPrice.Method': 'initialPrice.method',
+  'InitialPrice.UnitPrice': 'initialPrice.unitPrice',
+  'InitialPrice.StartMonth': 'initialPrice.startMonth',
 };
 
 /**
@@ -87,133 +105,90 @@ const CreateServiceDialog = ({
   const navigate = useNavigate();
   const command = useBillingCreateCommand(propertyId);
   const today = monthOf(businessToday());
-  const [name, setName] = React.useState(
-    category === 'other' ? '' : categoryLabel(category, t),
-  );
-  const [code, setCode] = React.useState(suggested[category]?.code ?? '');
   const title =
     category === 'other'
       ? t('billing:addService')
       : t('billing:setUpServiceOf', { service: categoryLabel(category, t) });
-  const [timing, setTiming] = React.useState<ChargeTiming>('arrears');
-  const [picked, setPicked] = React.useState<CalculationMethod>();
-  const [price, setPrice] = React.useState('');
-  const [startMonth, setStartMonth] = React.useState(today);
-  const [errors, setErrors] = React.useState<Partial<Record<Field, string>>>(
-    {},
-  );
+  const form = useBillingForm<CreateValues>({
+    schema: serviceCreateSchema,
+    defaultValues: {
+      code: suggested[category]?.code ?? '',
+      name: category === 'other' ? '' : categoryLabel(category, t),
+      category,
+      seriesName: t('billing:defaultSeriesName'),
+      timing: 'arrears',
+      initialPrice: {
+        startMonth: today,
+        method: methodsFor(category, 'arrears').filter(
+          (candidate) => candidate !== 'not_applicable',
+        )[0],
+        unitPrice: '',
+        fixedAmount: '',
+      },
+    },
+    error: command.error,
+    serverFields,
+    duplicate: { path: 'code', message: t('billing:serviceCodeTaken') },
+  });
+  const { timing, initialPrice } = form.watch();
+  const errors = form.formState.errors.initialPrice;
 
   // A first price that stops the service makes no sense, so that method is not offered.
   const methods = methodsFor(category, timing).filter(
-    (method) => method !== 'not_applicable',
+    (candidate) => candidate !== 'not_applicable',
   );
-  const method = picked && methods.includes(picked) ? picked : methods[0];
+  // A timing that does not offer the picked method falls back to the first one it does.
+  const method = methods.includes(initialPrice.method)
+    ? initialPrice.method
+    : methods[0];
 
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    const input = {
-      code,
-      name,
-      category,
-      seriesName: t('billing:defaultSeriesName'),
-      timing,
-      initialPrice: {
-        startMonth,
-        method,
-        unitPrice: price,
-        fixedAmount: price,
-      },
-    };
-    const parsed = serviceCreateSchema.safeParse(input);
-
-    if (!parsed.success) {
-      const next: Partial<Record<Field, string>> = {};
-
-      for (const issue of parsed.error.issues) {
-        const [head, nested] = issue.path;
-        const field = (
-          head === 'initialPrice'
-            ? nested === 'unitPrice' || nested === 'fixedAmount'
-              ? 'price'
-              : nested
-            : head
-        ) as Field;
-        next[field] ??= formatValidationIssue(issue, t);
-      }
-
-      setErrors(next);
-
-      return;
-    }
-
-    setErrors({});
+  const submit = async (input: CreateValues) => {
+    const sent = { ...input, initialPrice: { ...input.initialPrice, method } };
     const outcome = command.locked
       ? await command.resend<{ serviceId: string }>()
-      : await command.create(() => servicesApi.create(propertyId, input));
+      : await command.create(() => servicesApi.create(propertyId, sent));
     if (outcome?.result)
       navigate(serviceDetailHref(propertyId, outcome.result.serviceId));
   };
 
-  const server = (field: Field) =>
-    Object.entries(serverFields)
-      .filter(([, value]) => value === field)
-      .map(([key]) => command.error?.fieldErrors[key]?.[0])
-      .find(Boolean);
-  const problem = (field: Field) => errors[field] ?? server(field);
-
   return (
     <FormDialog title={title} busy={command.busy} close={close} size="lg">
-      <form
-        noValidate
-        className="flex min-h-0 flex-1 flex-col"
-        onSubmit={(event) => void submit(event)}
-      >
+      <BillingForm form={form} onSubmit={submit}>
         <FormDialogBody>
           {/* Locked while a resend of the same request is pending. */}
           <fieldset disabled={command.locked} className="contents">
             <div className="grid gap-form sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-              <Labelled
-                label={t('billing:serviceName')}
-                error={problem('name')}
-              >
-                <Input
-                  maxLength={100}
-                  className="min-h-11"
-                  value={name}
-                  aria-invalid={Boolean(problem('name')) || undefined}
-                  onChange={(event) => setName(event.target.value)}
-                />
-              </Labelled>
-              <Labelled
+              <BillingField name="name" label={t('billing:serviceName')}>
+                {(field) => (
+                  <Input maxLength={100} className="min-h-11" {...field} />
+                )}
+              </BillingField>
+              <BillingField
+                name="code"
                 label={t('billing:serviceCode')}
                 hint={t('billing:serviceCodeHint')}
-                error={
-                  problem('code') ??
-                  (command.error?.kind === 'duplicate-conflict'
-                    ? t('billing:serviceCodeTaken')
-                    : undefined)
-                }
               >
-                <Input
-                  maxLength={32}
-                  className="min-h-11"
-                  value={code}
-                  aria-invalid={Boolean(problem('code')) || undefined}
-                  onChange={(event) => setCode(event.target.value)}
-                />
-              </Labelled>
+                {(field) => (
+                  <Input maxLength={32} className="min-h-11" {...field} />
+                )}
+              </BillingField>
             </div>
-            <SegmentedControl
-              legend={t('billing:chargeTiming')}
-              name="timing"
-              value={timing}
-              onChange={setTiming}
-              hint={timingHelp(timing, t)}
-              options={chargeTimingValues.map((value) => ({
-                value,
-                label: timingLabel(value, t),
-              }))}
-            />
+            <BillingControl name="timing">
+              {(field, error) => (
+                <SegmentedControl
+                  legend={t('billing:chargeTiming')}
+                  name="timing"
+                  value={field.value}
+                  onChange={field.onChange}
+                  error={error}
+                  hint={timingHelp(field.value, t)}
+                  options={chargeTimingValues.map((value) => ({
+                    value,
+                    label: timingLabel(value, t),
+                  }))}
+                />
+              )}
+            </BillingControl>
             <section
               className="space-y-form border-t pt-form"
               aria-labelledby="first-price"
@@ -225,16 +200,22 @@ const CreateServiceDialog = ({
                 category={category}
                 methods={methods}
                 method={method}
-                onMethod={setPicked}
-                price={price}
-                onPrice={setPrice}
-                startMonth={startMonth}
-                onStartMonth={setStartMonth}
+                onMethod={(next) => form.setValue('initialPrice.method', next)}
+                price={initialPrice.unitPrice}
+                onPrice={(next) => {
+                  form.setValue('initialPrice.unitPrice', next);
+                  form.setValue('initialPrice.fixedAmount', next);
+                }}
+                startMonth={initialPrice.startMonth}
+                onStartMonth={(next) =>
+                  form.setValue('initialPrice.startMonth', next)
+                }
                 aroundMonth={today}
                 errors={{
-                  method: problem('method'),
-                  price: problem('price'),
-                  startMonth: problem('startMonth'),
+                  method: errors?.method?.message,
+                  price:
+                    errors?.unitPrice?.message ?? errors?.fixedAmount?.message,
+                  startMonth: errors?.startMonth?.message,
                 }}
               />
             </section>
@@ -267,7 +248,7 @@ const CreateServiceDialog = ({
             {command.phase === 'uncertain' ? t('billing:checkAgain') : title}
           </Button>
         </FormDialogFooter>
-      </form>
+      </BillingForm>
     </FormDialog>
   );
 };
