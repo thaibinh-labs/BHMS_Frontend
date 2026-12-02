@@ -1,8 +1,7 @@
 import * as React from 'react';
 import { Link } from 'react-router';
 
-import { StatusBadge } from '@/components/data-display';
-import { Card } from '@/components/ui/card';
+import { StatusBadge, SummaryCard } from '@/components/data-display';
 import { standaloneLinkDecoration } from '@/components/ui/link';
 import { useTranslate } from '@/lib/i18n/instance';
 import { cn } from '@/utils/cn';
@@ -17,26 +16,6 @@ import {
 } from '../lib/contract-labels';
 import { contractDetailHref } from '../lib/contract-links';
 import { useContractFormat } from '../lib/use-contract-format';
-
-const SummaryCard = ({
-  title,
-  action,
-  children,
-}: {
-  title: string;
-  action?: React.ReactNode;
-  children: React.ReactNode;
-}) => (
-  <Card className="min-w-0 space-y-3 p-card">
-    <div className="flex min-w-0 items-center justify-between gap-2">
-      <h3 className="text-metadata font-medium text-muted-foreground">
-        {title}
-      </h3>
-      {action}
-    </div>
-    {children}
-  </Card>
-);
 
 const Meter = ({ value, max }: { value: number; max: number }) => (
   <div

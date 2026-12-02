@@ -111,10 +111,66 @@ describe('cancel and close', () => {
         roomTarget: 'inactive',
         reason: 'Hết thuê',
         version: 1,
+        readings: [],
       },
     ]);
     expect(mockRooms[0].status).toBe('inactive');
     expect(mockContracts[0].deposits?.[0].status).toBe('held');
+  });
+
+  test('a moved-in Contract asks a move-out reading for each Meter of the Room', async () => {
+    seed({
+      status: 'active',
+      startDate: '2026-11-01',
+      movedInOn: '2026-11-05',
+      occupantsActive: true,
+      deposits: [held],
+      handoverMeters: [
+        {
+          meterId: '90000000-0000-4000-8000-000000000001',
+          code: 'E-101',
+          utility: 'electricity',
+          unit: 'kwh',
+          latestReadingDate: '2026-11-05',
+          latestValue: 120,
+        },
+      ],
+    });
+    mockRooms[0].status = 'occupied';
+    const bodies: unknown[] = [];
+    server.events.on('request:start', async ({ request }) => {
+      if (request.url.endsWith('/close'))
+        bodies.push(await request.clone().json());
+    });
+    const { user } = await mount(detail);
+
+    await choose(user, /Kết thúc hợp đồng/);
+    const dialog = within(await screen.findByRole('dialog'));
+    await user.type(dialog.getByLabelText('Lý do'), 'Hết thuê');
+    const reading = dialog.getByLabelText('E-101 (kwh)');
+    await user.type(reading, '110');
+    await user.click(dialog.getByRole('button', { name: 'Kết thúc hợp đồng' }));
+    expect(
+      await dialog.findByText('Chỉ số không được nhỏ hơn lần ghi trước (120).'),
+    ).toBeInTheDocument();
+    expect(bodies).toHaveLength(0);
+
+    await user.clear(reading);
+    await user.type(reading, '150');
+    await user.click(dialog.getByRole('button', { name: 'Kết thúc hợp đồng' }));
+
+    expect(await screen.findByText('Đã kết thúc')).toBeInTheDocument();
+    expect(bodies).toEqual([
+      {
+        actualEndDate: businessToday(),
+        roomTarget: 'available',
+        reason: 'Hết thuê',
+        version: 1,
+        readings: [
+          { meterId: '90000000-0000-4000-8000-000000000001', value: 150 },
+        ],
+      },
+    ]);
   });
 
   test('a Contract nobody moved into cannot take the Room out of service', async () => {

@@ -74,6 +74,7 @@ describe('activation', () => {
       signedOn: businessToday(),
       moveInDate: null,
       version: 1,
+      readings: [],
     });
     expect(mockContracts[0].deposits?.[0].status).toBe('held');
 
@@ -84,7 +85,11 @@ describe('activation', () => {
     await vi.waitFor(() =>
       expect(screen.queryByText('Chờ dọn vào')).not.toBeInTheDocument(),
     );
-    expect(bodies[1].body).toEqual({ moveInDate: businessToday(), version: 2 });
+    expect(bodies[1].body).toEqual({
+      moveInDate: businessToday(),
+      version: 2,
+      readings: [],
+    });
     expect(mockRooms[0].status).toBe('occupied');
   });
 
@@ -111,7 +116,12 @@ describe('activation', () => {
 
     expect(await screen.findByText('Đang hiệu lực')).toBeInTheDocument();
     expect(bodies).toEqual([
-      { signedOn: businessToday(), moveInDate: businessToday(), version: 1 },
+      {
+        signedOn: businessToday(),
+        moveInDate: businessToday(),
+        version: 1,
+        readings: [],
+      },
     ]);
     expect(mockRooms[0].status).toBe('occupied');
     expect(
@@ -119,8 +129,54 @@ describe('activation', () => {
     ).not.toBeInTheDocument();
   });
 
+  test('moving in asks a reading for each Room Meter and sends it', async () => {
+    ready({
+      handoverMeters: [
+        {
+          meterId: '90000000-0000-4000-8000-000000000001',
+          code: 'E-101',
+          utility: 'electricity',
+          unit: 'kwh',
+          latestReadingDate: '2026-10-31',
+          latestValue: 100,
+        },
+      ],
+    });
+    const bodies: unknown[] = [];
+    server.events.on('request:start', async ({ request }) => {
+      if (request.url.endsWith('/activate'))
+        bodies.push(await request.clone().json());
+    });
+    const { user } = await mount(detail);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Ký và kích hoạt' }),
+    );
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.queryByLabelText('E-101 (kwh)')).not.toBeInTheDocument();
+    await user.click(dialog.getByRole('radio', { name: 'Rồi' }));
+    await user.click(dialog.getByRole('button', { name: 'Ký và kích hoạt' }));
+    expect(await dialog.findByText('Nhập chỉ số.')).toBeInTheDocument();
+    expect(bodies).toHaveLength(0);
+
+    await user.type(dialog.getByLabelText('E-101 (kwh)'), '120');
+    await user.click(dialog.getByRole('button', { name: 'Ký và kích hoạt' }));
+
+    expect(await screen.findByText('Đang hiệu lực')).toBeInTheDocument();
+    expect(bodies).toEqual([
+      {
+        signedOn: businessToday(),
+        moveInDate: businessToday(),
+        version: 1,
+        readings: [
+          { meterId: '90000000-0000-4000-8000-000000000001', value: 120 },
+        ],
+      },
+    ]);
+  });
+
   test('a signed date before the start is stopped before any request', async () => {
-    ready({ startDate: '2026-12-01' });
+    ready({ startDate: '2099-12-01' });
     const sent: string[] = [];
     server.events.on('request:start', ({ request }) => {
       if (request.url.endsWith('/activate')) sent.push(request.url);

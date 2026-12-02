@@ -280,6 +280,19 @@ export const activationBlockerValues = [
 ] as const;
 
 /**
+ * One Meter value at a move-in or move-out. The server checks it against the Meter's latest
+ * reading; the dialog checks only that it is a whole number that is not negative.
+ */
+export const handoverReadingSchema = z.object({
+  meterId: uuidSchema,
+  value: integerSchema.refine(
+    (value) => value >= 0,
+    validationIssue('contracts:readingMustBeAWholeNumber'),
+  ),
+});
+export type HandoverReadingInput = z.input<typeof handoverReadingSchema>;
+
+/**
  * The signed date and the optional move-in day may not be after today. The lower bound is
  * the Contract start, which the dialog checks because the schema does not know it.
  */
@@ -287,12 +300,14 @@ export const contractActivateSchema = z.object({
   signedOn: pastOrToday,
   moveInDate: optional(pastOrToday),
   version: versionSchema,
+  readings: z.array(handoverReadingSchema).optional(),
 });
 export type ContractActivateInput = z.input<typeof contractActivateSchema>;
 
 export const contractMoveInSchema = z.object({
   moveInDate: pastOrToday,
   version: versionSchema,
+  readings: z.array(handoverReadingSchema).optional(),
 });
 export type ContractMoveInInput = z.input<typeof contractMoveInSchema>;
 
@@ -314,6 +329,7 @@ export const contractCloseSchema = z.object({
   roomTarget: z.enum(roomTargetValues),
   reason: text(500),
   version: versionSchema,
+  readings: z.array(handoverReadingSchema).optional(),
 });
 export type ContractCloseInput = z.input<typeof contractCloseSchema>;
 
@@ -473,6 +489,17 @@ const occupantSchema = z.object({
   endDate: dateOnly.nullable(),
 });
 
+/** A Meter the next move-in or move-out asks a reading for, with its latest reading. */
+export const handoverMeterSchema = z.object({
+  meterId: uuidSchema,
+  code: z.string(),
+  utility: z.string(),
+  unit: z.string(),
+  latestReadingDate: dateOnly.nullable(),
+  latestValue: integerSchema.nullable(),
+});
+export type HandoverMeter = z.output<typeof handoverMeterSchema>;
+
 /**
  * `members` and `occupants` are absent, not null, for a reader without
  * `contract.manage`. A blocker or term this release does not know is kept as text.
@@ -500,6 +527,7 @@ export const contractSchema = z.object({
   cancelReason: z.string().nullable(),
   cancelledAt: instant.nullable(),
   activationBlockers: z.array(z.string()),
+  handoverMeters: z.array(handoverMeterSchema),
   terms: contractTermsSchema,
   termsLocked: z.boolean(),
   deposits: z.array(depositSchema),

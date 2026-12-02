@@ -340,5 +340,12 @@
   "suggestMonthsValue": "{{v0}} months of rent",
   "billingDayPlaceholder": "From 1 to 31; a shorter month uses its last day",
   "saveDraft": "Save draft",
-  "heldDeposit": "Held deposit"
+  "heldDeposit": "Held deposit",
+  "meterReadings": "Meter readings",
+  "meterReadingsHint": "Enter the reading of each Meter on this day.",
+  "meterReadingLabel": "{{v0}} ({{v1}})",
+  "latestMeterReading": "Previous reading: {{v0}} on {{v1}}",
+  "readingRequired": "Enter the reading.",
+  "readingMustBeAWholeNumber": "The reading must be a whole number that is not negative.",
+  "readingBelowLatest": "The reading cannot be below the previous reading ({{v0}})."
 }

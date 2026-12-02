@@ -49,12 +49,25 @@ import { ContractTaskCard, tabLabel } from './contract-progress';
 import { ContractTermsView } from './contract-terms';
 import { ContractTermsEdit } from './contract-terms-edit';
 
+/** Sections later modules keep about a Contract. The app supplies them. */
+export type ContractRelated = {
+  /** The services tab label and body; null when the reader may not see it. */
+  servicesTab?: {
+    label: string;
+    render: (contract: Contract) => React.ReactNode;
+  } | null;
+  /** Shown on the overview under the summary, such as the settlement of an ended Contract. */
+  overview?: (contract: Contract) => React.ReactNode;
+};
+
 export const ContractDetail = ({
   propertyId,
   id,
+  related = {},
 }: {
   propertyId: string;
   id: string;
+  related?: ContractRelated;
 }) => {
   const t = useTranslate();
   const language = useLanguage();
@@ -80,8 +93,11 @@ export const ContractDetail = ({
   const offered = contractTabs.filter(
     (value) => value !== 'nguoi-tham-gia' || contract?.members !== undefined,
   );
-  const tab: ContractTab =
-    offered.find((value) => value === requested) ?? 'tong-quan';
+  const services = related.servicesTab;
+  const tab: ContractTab | 'dich-vu' =
+    services && requested === 'dich-vu'
+      ? 'dich-vu'
+      : offered.find((value) => value === requested) ?? 'tong-quan';
   const selectTab = (next: string) =>
     setParams(
       (current) => {
@@ -359,6 +375,9 @@ export const ContractDetail = ({
                   {tabCount(value)}
                 </TabsTrigger>
               ))}
+              {services && (
+                <TabsTrigger value="dich-vu">{services.label}</TabsTrigger>
+              )}
             </TabsList>
 
             <TabsContent value="tong-quan" className="space-y-section">
@@ -367,6 +386,7 @@ export const ContractDetail = ({
                 contract={contract}
                 holder={holder(contract) ?? null}
               />
+              {related.overview?.(contract)}
               {readiness &&
                 (readiness.stage <= 2 ||
                 (readiness.stage === 3 && tasksLeft > 0) ? (
@@ -426,6 +446,11 @@ export const ContractDetail = ({
                 reload={() => void query.refetch()}
               />
             </TabsContent>
+            {services && (
+              <TabsContent value="dich-vu">
+                {services.render(contract)}
+              </TabsContent>
+            )}
           </Tabs>
         </div>
       )}

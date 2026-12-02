@@ -30,6 +30,11 @@ import {
 } from '../lib/contract-labels';
 
 import { ConflictAlert, useDialogError } from './contract-activation';
+import {
+  checkHandoverReadings,
+  HandoverReadingFields,
+  type HandoverValues,
+} from './handover-readings';
 
 type Common = {
   propertyId: string;
@@ -220,6 +225,8 @@ export const CloseDialog = ({
   const [errors, setErrors] = React.useState<
     Partial<Record<'actualEndDate' | 'reason', string>>
   >({});
+  const [readingValues, setReadingValues] = React.useState<HandoverValues>({});
+  const [readingErrors, setReadingErrors] = React.useState<HandoverValues>({});
   const { field } = useDialogError(command);
 
   // Nobody moved in while the Room still waits, so no stay exists and the Room cannot be taken out.
@@ -232,11 +239,19 @@ export const CloseDialog = ({
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    // Only Occupants who moved in hand the Meters back.
+    const checked = checkHandoverReadings(
+      nobodyMovedIn ? [] : contract.handoverMeters,
+      readingValues,
+      t,
+    );
+    setReadingErrors(checked.errors);
     const input = {
       actualEndDate,
       roomTarget,
       reason,
       version: contract.version,
+      readings: checked.readings,
     };
     const parsed = contractCloseSchema.safeParse(input);
     const next: Partial<Record<'actualEndDate' | 'reason', string>> = {};
@@ -251,7 +266,7 @@ export const CloseDialog = ({
     if (actualEndDate < earliest)
       next.actualEndDate ??= t('contracts:endBeforeStartOrMoveIn');
     setErrors(next);
-    if (Object.keys(next).length) return;
+    if (Object.keys(next).length || Object.keys(checked.errors).length) return;
 
     const outcome = await command.exec('contract.manage', () =>
       contractsApi.close(propertyId, contract.id, input),
@@ -332,6 +347,20 @@ export const CloseDialog = ({
                   setErrors((current) => ({ ...current, reason: undefined }));
                 }}
               />
+              {!nobodyMovedIn && (
+                <HandoverReadingFields
+                  meters={contract.handoverMeters}
+                  values={readingValues}
+                  errors={readingErrors}
+                  serverError={field('Readings')}
+                  onChange={(meterId, value) =>
+                    setReadingValues((current) => ({
+                      ...current,
+                      [meterId]: value,
+                    }))
+                  }
+                />
+              )}
             </div>
             <ImpactNote
               changes={[

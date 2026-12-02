@@ -24,16 +24,19 @@ Only these cross-feature directions are permitted:
 | Users | [`properties/access-reads.ts`](../../apps/src/features/properties/access-reads.ts) | `getProperties`, `getProperty`, `propertyKeys` for the Property picker |
 | Contracts | [`tenants/tenant-reads.ts`](../../apps/src/features/tenants/tenant-reads.ts) | `searchTenants`, `tenantCreateHref`, `useTenantContracts` (the Tenant's Contract roles and stays) |
 | Contracts | [`properties/room-reads.ts`](../../apps/src/features/properties/room-reads.ts) | `listRooms` for the Room picker |
+| Billing | [`properties/room-reads.ts`](../../apps/src/features/properties/room-reads.ts) | `listRooms` for the Room of a new Meter |
 
-Dependencies follow the backend module order, Properties ← Tenants ← Contracts: a module
+Dependencies follow the backend module order, Properties ← Tenants ← Contracts ← Billing: a module
 never imports one that comes after it. When an earlier module's page shows a later module's
 records, the app supplies them:
 
-- `TenantDetail` takes `contractsTab`.
+- `TenantDetail` takes `contractsTab`, and `ContractDetail` takes `related` (a services tab and an
+  overview section).
 - Room detail reads `RoomRelatedProvider` from `properties/rooms/components/room-related.tsx`.
   Room details also open inside the Room workspace drawer.
 - The Tenant and Property routes fill these with the Contract-owned `TenantContractsTab` and
-  `RoomContractHistory`.
+  `RoomContractHistory`, and the Billing-owned `RoomMeters`; the Contract route fills `related` with the
+  Billing-owned `ContractServicesTab` and `ContractSettlement`.
 
 Do not export mutation adapters or an entire feature barrel through a collaboration
 interface. Additions require a concrete workflow need and boundary-check coverage.

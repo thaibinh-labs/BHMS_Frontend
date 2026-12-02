@@ -108,10 +108,67 @@ export const apiRoutes = {
       `${properties}/${propertyId}/contracts/${contractId}/close`,
     participants: (propertyId: string, contractId: string) =>
       `${properties}/${propertyId}/contracts/${contractId}/participants`,
+    services: (propertyId: string, contractId: string) =>
+      `${properties}/${propertyId}/contracts/${contractId}/services`,
   },
   deposits: {
     search: (propertyId: string) =>
       `${properties}/${propertyId}/deposits/search`,
+  },
+  meters: {
+    collection: (propertyId: string) => `${properties}/${propertyId}/meters`,
+    search: (propertyId: string) => `${properties}/${propertyId}/meters/search`,
+    detail: (propertyId: string, meterId: string) =>
+      `${properties}/${propertyId}/meters/${meterId}`,
+    status: (propertyId: string, meterId: string) =>
+      `${properties}/${propertyId}/meters/${meterId}/status`,
+    replace: (propertyId: string, meterId: string) =>
+      `${properties}/${propertyId}/meters/${meterId}/replace`,
+  },
+  billingPeriods: {
+    collection: (propertyId: string) =>
+      `${properties}/${propertyId}/billing-periods`,
+    readingSheet: (propertyId: string, periodId: string) =>
+      `${properties}/${propertyId}/billing-periods/${periodId}/reading-sheet`,
+    readings: (propertyId: string, periodId: string) =>
+      `${properties}/${propertyId}/billing-periods/${periodId}/readings`,
+    charges: (propertyId: string, periodId: string) =>
+      `${properties}/${propertyId}/billing-periods/${periodId}/charges`,
+    usages: (propertyId: string, periodId: string) =>
+      `${properties}/${propertyId}/billing-periods/${periodId}/usages`,
+    usageCorrect: (propertyId: string, periodId: string, usageId: string) =>
+      `${properties}/${propertyId}/billing-periods/${periodId}/usages/${usageId}/correct`,
+    finalize: (propertyId: string, periodId: string) =>
+      `${properties}/${propertyId}/billing-periods/${periodId}/finalize`,
+    finalizeContract: (
+      propertyId: string,
+      periodId: string,
+      contractId: string,
+    ) =>
+      `${properties}/${propertyId}/billing-periods/${periodId}/contracts/${contractId}/finalize`,
+  },
+  meterReadings: {
+    correct: (propertyId: string, readingId: string) =>
+      `${properties}/${propertyId}/meter-readings/${readingId}/correct`,
+  },
+  services: {
+    collection: (propertyId: string) => `${properties}/${propertyId}/services`,
+    detail: (propertyId: string, serviceId: string) =>
+      `${properties}/${propertyId}/services/${serviceId}`,
+    series: (propertyId: string, serviceId: string) =>
+      `${properties}/${propertyId}/services/${serviceId}/series`,
+    seriesDetail: (propertyId: string, serviceId: string, seriesId: string) =>
+      `${properties}/${propertyId}/services/${serviceId}/series/${seriesId}`,
+    seriesDefault: (propertyId: string, serviceId: string, seriesId: string) =>
+      `${properties}/${propertyId}/services/${serviceId}/series/${seriesId}/default`,
+    versions: (propertyId: string, serviceId: string, seriesId: string) =>
+      `${properties}/${propertyId}/services/${serviceId}/series/${seriesId}/versions`,
+    version: (propertyId: string, serviceId: string, versionId: string) =>
+      `${properties}/${propertyId}/services/${serviceId}/versions/${versionId}`,
+    publish: (propertyId: string, serviceId: string, versionId: string) =>
+      `${properties}/${propertyId}/services/${serviceId}/versions/${versionId}/publish`,
+    cancel: (propertyId: string, serviceId: string, versionId: string) =>
+      `${properties}/${propertyId}/services/${serviceId}/versions/${versionId}/cancel`,
   },
   roles: `${apiV1}/roles`,
 } as const;

@@ -1,0 +1,89 @@
+import { useId } from 'react';
+
+import { cn } from '@/utils/cn';
+
+export type SegmentedOption<V extends string> = {
+  value: V;
+  label: string;
+  /** Why the option cannot be picked now; the option stays visible but inactive. */
+  disabledReason?: string;
+};
+
+/**
+ * Two or three short, exclusive choices as one joined control, the same height as a text field.
+ * Each segment is a real radio, so arrow keys and screen readers work as in any radio group.
+ * The hint under it explains the choice that is picked, not every choice at once.
+ */
+export const SegmentedControl = <V extends string>({
+  legend,
+  name,
+  value,
+  options,
+  onChange,
+  hint,
+  error,
+  className,
+}: {
+  legend: string;
+  name: string;
+  value: V | undefined;
+  options: readonly SegmentedOption<V>[];
+  onChange: (value: V) => void;
+  hint?: string;
+  error?: string;
+  className?: string;
+}) => {
+  const id = useId();
+  const noteId = `${id}-note`;
+
+  return (
+    <fieldset
+      className={cn('min-w-0 space-y-1 text-body', className)}
+      aria-describedby={hint || error ? noteId : undefined}
+    >
+      <legend className="mb-1 font-medium">{legend}</legend>
+      <div className="flex min-h-11 w-full overflow-hidden rounded-control border border-input bg-background">
+        {options.map((option) => (
+          <label
+            key={option.value}
+            title={option.disabledReason}
+            className={cn(
+              'flex min-w-0 flex-1 items-center justify-center border-l border-input px-3 text-center first:border-l-0',
+              'has-[:focus-visible]:relative has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
+              option.disabledReason
+                ? 'cursor-not-allowed text-muted-foreground opacity-60'
+                : 'cursor-pointer hover:bg-muted',
+              value === option.value &&
+                'bg-primary font-medium text-primary-foreground hover:bg-primary',
+            )}
+          >
+            <input
+              type="radio"
+              className="sr-only"
+              name={name}
+              value={option.value}
+              checked={value === option.value}
+              disabled={Boolean(option.disabledReason)}
+              onChange={() => onChange(option.value)}
+            />
+            <span className="truncate">{option.label}</span>
+            {option.disabledReason && (
+              <span className="sr-only">: {option.disabledReason}</span>
+            )}
+          </label>
+        ))}
+      </div>
+      {error ? (
+        <p id={noteId} role="alert" className="text-metadata text-destructive">
+          {error}
+        </p>
+      ) : (
+        hint && (
+          <p id={noteId} className="text-metadata text-muted-foreground">
+            {hint}
+          </p>
+        )
+      )}
+    </fieldset>
+  );
+};

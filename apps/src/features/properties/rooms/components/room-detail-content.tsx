@@ -92,8 +92,7 @@ export const RoomDetailContent = ({
           </HierarchyFact>
         </dl>
       </HierarchyDetailSection>
-      {related({ propertyId, roomId: item.id })}
-      <p>{t('properties:meterInformationIsNotConnectedYet')}</p>
+      {related({ propertyId, roomId: item.id, roomCode: item.code })}
     </div>
   );
 };

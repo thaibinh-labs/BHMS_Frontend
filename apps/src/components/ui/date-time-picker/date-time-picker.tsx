@@ -67,6 +67,8 @@ type PickerProps = {
   value: string;
   onValueChange: (value: string) => void;
   error?: string;
+  /** One line under the field; an error takes its place. */
+  description?: React.ReactNode;
   disabled?: boolean;
   timeZone?: string;
   onBlur?: () => void;
@@ -88,6 +90,7 @@ const CalendarPicker = ({
   value,
   onValueChange,
   error,
+  description,
   disabled = false,
   timeZone,
   onBlur,
@@ -246,6 +249,7 @@ const CalendarPicker = ({
         onChange={(event) => onValueChange(event.target.value)}
         onBlur={onBlur}
         error={error}
+        description={error ? undefined : description}
         disabled={disabled}
         className="min-h-11 pr-12 [&::-webkit-calendar-picker-indicator]:hidden"
       />

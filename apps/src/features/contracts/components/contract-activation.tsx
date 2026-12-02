@@ -28,6 +28,12 @@ import {
 } from '../lib/contract-labels';
 import { useContractFormat } from '../lib/use-contract-format';
 
+import {
+  checkHandoverReadings,
+  HandoverReadingFields,
+  type HandoverValues,
+} from './handover-readings';
+
 type Field = 'signedOn' | 'moveInDate';
 
 const messageFor = (
@@ -114,6 +120,8 @@ export const ActivateDialog = ({
   const [errors, setErrors] = React.useState<Partial<Record<Field, string>>>(
     {},
   );
+  const [readingValues, setReadingValues] = React.useState<HandoverValues>({});
+  const [readingErrors, setReadingErrors] = React.useState<HandoverValues>({});
   const { field } = useDialogError(command);
   const format = useContractFormat();
   const collected = contract.deposits.some(
@@ -122,18 +130,25 @@ export const ActivateDialog = ({
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    const checked = checkHandoverReadings(
+      movedIn ? contract.handoverMeters : [],
+      readingValues,
+      t,
+    );
     const input = {
       signedOn,
       moveInDate: movedIn ? moveInDate : '',
       version: contract.version,
+      readings: checked.readings,
     };
+    setReadingErrors(checked.errors);
     const parsed = contractActivateSchema.safeParse(input);
     const next = parsed.success ? {} : messageFor(parsed.error.issues, t);
     const early = t('contracts:dateBeforeContractStart');
     if (signedOn < contract.startDate) next.signedOn ??= early;
     if (movedIn && moveInDate < contract.startDate) next.moveInDate ??= early;
     setErrors(next);
-    if (Object.keys(next).length) return;
+    if (Object.keys(next).length || Object.keys(checked.errors).length) return;
 
     const outcome = await command.exec('contract.manage', () =>
       contractsApi.activate(propertyId, contract.id, input),
@@ -206,6 +221,20 @@ export const ActivateDialog = ({
                   onValueChange={setMoveInDate}
                 />
               )}
+              {movedIn && (
+                <HandoverReadingFields
+                  meters={contract.handoverMeters}
+                  values={readingValues}
+                  errors={readingErrors}
+                  serverError={field('Readings')}
+                  onChange={(meterId, value) =>
+                    setReadingValues((current) => ({
+                      ...current,
+                      [meterId]: value,
+                    }))
+                  }
+                />
+              )}
             </div>
             <ImpactNote
               changes={[
@@ -268,7 +297,8 @@ export const ActivateDialog = ({
           />
           {command.error?.kind === 'validation' &&
             !command.error.fieldErrors.SignedOn &&
-            !command.error.fieldErrors.MoveInDate && (
+            !command.error.fieldErrors.MoveInDate &&
+            !command.error.fieldErrors.Readings && (
               <Alert variant="destructive">
                 <AlertTitle>{t('contracts:contractNotActivated')}</AlertTitle>
                 <AlertDescription>
@@ -318,12 +348,24 @@ export const MoveInDialog = ({
   const command = useContractWriteCommand(propertyId, contract.id);
   const [moveInDate, setMoveInDate] = React.useState(businessToday());
   const [problem, setProblem] = React.useState<string>();
+  const [readingValues, setReadingValues] = React.useState<HandoverValues>({});
+  const [readingErrors, setReadingErrors] = React.useState<HandoverValues>({});
   const { field } = useDialogError(command);
   const format = useContractFormat();
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    const input = { moveInDate, version: contract.version };
+    const checked = checkHandoverReadings(
+      contract.handoverMeters,
+      readingValues,
+      t,
+    );
+    setReadingErrors(checked.errors);
+    const input = {
+      moveInDate,
+      version: contract.version,
+      readings: checked.readings,
+    };
     const parsed = contractMoveInSchema.safeParse(input);
     const next = parsed.success
       ? undefined
@@ -334,7 +376,7 @@ export const MoveInDialog = ({
         ? t('contracts:dateBeforeContractStart')
         : undefined);
     setProblem(message);
-    if (message) return;
+    if (message || Object.keys(checked.errors).length) return;
 
     const outcome = await command.exec('contract.manage', () =>
       contractsApi.moveIn(propertyId, contract.id, input),
@@ -370,6 +412,15 @@ export const MoveInDialog = ({
               setMoveInDate(value);
               setProblem(undefined);
             }}
+          />
+          <HandoverReadingFields
+            meters={contract.handoverMeters}
+            values={readingValues}
+            errors={readingErrors}
+            serverError={field('Readings')}
+            onChange={(meterId, value) =>
+              setReadingValues((current) => ({ ...current, [meterId]: value }))
+            }
           />
           <ImpactNote
             changes={[
