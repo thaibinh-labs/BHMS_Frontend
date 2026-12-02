@@ -56,7 +56,6 @@ export const chargeLineSchema = z.object({
   chargeableDays: integerSchema,
   daysInMonth: integerSchema,
   occupantDays: integerSchema,
-  explanation: z.string(),
   segments: z.array(chargeSegmentSchema),
 });
 

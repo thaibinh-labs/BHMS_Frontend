@@ -136,7 +136,6 @@ export type StoredChargeLine = {
   chargeableDays: number;
   daysInMonth: number;
   occupantDays: number;
-  explanation: string;
   segments: {
     meterId: string;
     fromReadingId: string;

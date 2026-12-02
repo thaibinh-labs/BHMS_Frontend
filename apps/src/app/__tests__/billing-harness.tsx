@@ -212,7 +212,6 @@ export const chargeLine = (
   chargeableDays: 30,
   daysInMonth: 30,
   occupantDays: 30,
-  explanation: '45 kWh × 3.500 đ',
   segments: [],
   ...overrides,
 });
