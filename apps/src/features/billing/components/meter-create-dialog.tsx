@@ -22,27 +22,28 @@ import { metersApi } from '../api/meters';
 import { useBillingCreateCommand } from '../hooks/use-billing-command';
 import { readingUnit, utilityLabel } from '../lib/billing-labels';
 
+import { WriteProblem } from './billing-fields';
 import {
-  fieldIssues,
-  Labelled,
-  WriteProblem,
-  serverError,
-  pascal,
-} from './billing-fields';
+  BillingControl,
+  BillingField,
+  BillingForm,
+  useBillingForm,
+} from './billing-form';
 import { RoomSelect } from './room-select';
 
 /** The usual code of a Room's Meter, so most installs need no typing. */
 const suggestedCode = (roomCode: string, utility: Utility) =>
   `${roomCode}-${utility === 'water' ? 'N' : 'D'}`;
 
-type CreateField =
-  | 'roomId'
-  | 'code'
-  | 'utility'
-  | 'initialReadingDate'
-  | 'initialReadingValue'
-  | 'serial'
-  | 'note';
+type CreateValues = {
+  roomId: string;
+  code: string;
+  utility: Utility;
+  initialReadingDate: string;
+  initialReadingValue: string;
+  serial: string;
+  note: string;
+};
 
 /**
  * Installs a Meter with its first reading. "Save and add another" keeps the dialog open,
@@ -62,22 +63,36 @@ export const CreateMeterDialog = ({
   const t = useTranslate();
   const { actor } = useSession();
   const command = useBillingCreateCommand(propertyId);
-  const [roomId, setRoomId] = React.useState(room?.id ?? '');
   const [roomCode, setRoomCode] = React.useState(room?.code ?? '');
-  const [utility, setUtility] = React.useState<Utility>('electricity');
-  const [code, setCode] = React.useState(
-    room ? suggestedCode(room.code, 'electricity') : '',
-  );
-  const [serial, setSerial] = React.useState('');
-  const [note, setNote] = React.useState('');
-  const [date, setDate] = React.useState(businessToday());
-  const [value, setValue] = React.useState('');
-  const [errors, setErrors] = React.useState<
-    Partial<Record<CreateField, string>>
-  >({});
+  const form = useBillingForm<CreateValues>({
+    schema: meterCreateSchema,
+    defaultValues: {
+      roomId: room?.id ?? '',
+      code: room ? suggestedCode(room.code, 'electricity') : '',
+      utility: 'electricity',
+      initialReadingDate: businessToday(),
+      initialReadingValue: '',
+      serial: '',
+      note: '',
+    },
+    error: command.error,
+    serverFields: {
+      RoomId: 'roomId',
+      Code: 'code',
+      Utility: 'utility',
+      InitialReadingDate: 'initialReadingDate',
+      InitialReadingValue: 'initialReadingValue',
+      Serial: 'serial',
+      Note: 'note',
+    },
+    duplicate: { path: 'code', message: t('billing:meterCodeOrSerialTaken') },
+  });
+  const { roomId, utility, code } = form.watch();
+  // Whether the submit that follows keeps the dialog open for the next Meter.
+  const another = React.useRef(false);
   const [added, setAdded] = React.useState<string[]>([]);
   // The code is suggested, so the next thing to type is the reading.
-  const readingInput = React.useRef<HTMLInputElement>(null);
+  const readingInput = React.useRef<HTMLInputElement | null>(null);
 
   // The Room's active Meters, so a utility it already has is not offered.
   const installed = useQuery({
@@ -99,70 +114,51 @@ export const CreateMeterDialog = ({
   const choose = (next: Utility, nextRoomCode = roomCode) => {
     // Follow the suggestion only while the user has not typed a code of their own.
     if (!code || code === suggestedCode(roomCode, utility))
-      setCode(nextRoomCode ? suggestedCode(nextRoomCode, next) : '');
-    setUtility(next);
+      form.setValue(
+        'code',
+        nextRoomCode ? suggestedCode(nextRoomCode, next) : '',
+      );
+    form.setValue('utility', next);
   };
 
   const pickRoom = (nextId: string, nextCode = '') => {
-    setRoomId(nextId);
+    form.setValue('roomId', nextId, {
+      shouldValidate: form.formState.isSubmitted,
+    });
     if (!code || code === suggestedCode(roomCode, utility))
-      setCode(nextCode ? suggestedCode(nextCode, utility) : '');
+      form.setValue('code', nextCode ? suggestedCode(nextCode, utility) : '');
     setRoomCode(nextCode);
   };
 
-  const save = async (another: boolean) => {
-    const input = {
-      roomId,
-      code,
-      utility,
-      initialReadingDate: date,
-      initialReadingValue: value,
-      serial,
-      note,
-    };
-    const parsed = meterCreateSchema.safeParse(input);
-
-    if (!parsed.success) {
-      setErrors({
-        ...fieldIssues<CreateField>(parsed.error, t),
-        // An empty choice is a missing Room, not a malformed id.
-        ...(roomId ? {} : { roomId: t('billing:chooseARoom') }),
-      });
-
-      return;
-    }
-
-    setErrors({});
+  const save = async (input: CreateValues) => {
     const outcome = command.locked
       ? await command.resend<{ code: string }>()
       : await command.create(() => metersApi.create(propertyId, input));
     if (!outcome?.result) return;
-    if (!another) return close();
+    if (!another.current) return close();
 
     setAdded((current) => [...current, outcome.result.code]);
     command.settle();
     const other: Utility = utility === 'electricity' ? 'water' : 'electricity';
     const otherFree = !taken(other);
-    setSerial('');
-    setNote('');
-    setValue('');
+    form.setValue('serial', '');
+    form.setValue('note', '');
+    form.setValue('initialReadingValue', '');
 
     if (otherFree) {
-      setUtility(other);
-      setCode(suggestedCode(roomCode, other));
+      form.setValue('utility', other);
+      form.setValue('code', suggestedCode(roomCode, other));
     } else if (!room) {
-      setRoomId('');
+      form.setValue('roomId', '');
       setRoomCode('');
-      setUtility('electricity');
-      setCode('');
+      form.setValue('utility', 'electricity');
+      form.setValue('code', '');
     }
 
     readingInput.current?.focus();
   };
 
   const error = command.error;
-  const field = (name: CreateField) =>
-    errors[name] ?? serverError(error, pascal(name));
 
   return (
     <FormDialog
@@ -172,14 +168,7 @@ export const CreateMeterDialog = ({
       close={close}
       size="lg"
     >
-      <form
-        noValidate
-        className="flex min-h-0 flex-1 flex-col"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void save(false);
-        }}
-      >
+      <BillingForm form={form} onSubmit={save}>
         <FormDialogBody>
           {/* Locked while a resend of the same request is pending. */}
           <fieldset disabled={command.locked} className="contents">
@@ -193,92 +182,83 @@ export const CreateMeterDialog = ({
                 {t('billing:roomIs', { room: room.code })}
               </p>
             ) : (
-              <RoomSelect
-                propertyId={propertyId}
-                label={t('billing:room')}
-                value={roomId}
-                error={field('roomId')}
-                onChange={pickRoom}
-              />
+              <BillingControl name="roomId">
+                {(_, error) => (
+                  <RoomSelect
+                    propertyId={propertyId}
+                    label={t('billing:room')}
+                    value={roomId}
+                    error={error}
+                    onChange={pickRoom}
+                  />
+                )}
+              </BillingControl>
             )}
-            <SegmentedControl
-              legend={t('billing:utility')}
-              name="utility"
-              value={utility}
-              onChange={(next) => choose(next)}
-              error={field('utility')}
-              options={utilityValues.map((candidate) => ({
-                value: candidate,
-                label: `${utilityLabel(candidate, t)} (${readingUnit(candidate)})`,
-                disabledReason: taken(candidate)
-                  ? t('billing:roomAlreadyHasThisMeter')
-                  : undefined,
-              }))}
-            />
+            <BillingControl name="utility">
+              {(_, error) => (
+                <SegmentedControl
+                  legend={t('billing:utility')}
+                  name="utility"
+                  value={utility}
+                  onChange={(next) => choose(next)}
+                  error={error}
+                  options={utilityValues.map((candidate) => ({
+                    value: candidate,
+                    label: `${utilityLabel(candidate, t)} (${readingUnit(candidate)})`,
+                    disabledReason: taken(candidate)
+                      ? t('billing:roomAlreadyHasThisMeter')
+                      : undefined,
+                  }))}
+                />
+              )}
+            </BillingControl>
             <div className="grid gap-form sm:grid-cols-2">
-              <Labelled
+              <BillingField
+                name="code"
                 label={t('billing:meterCode')}
                 hint={t('billing:meterCodeHint')}
-                error={
-                  field('code') ??
-                  (error?.kind === 'duplicate-conflict'
-                    ? t('billing:meterCodeOrSerialTaken')
-                    : undefined)
-                }
               >
-                <Input
-                  maxLength={32}
-                  value={code}
-                  aria-invalid={Boolean(field('code')) || undefined}
-                  onChange={(event) => setCode(event.target.value)}
-                />
-              </Labelled>
-              <Labelled
-                label={t('billing:serialOptional')}
-                error={field('serial')}
-              >
-                <Input
-                  maxLength={64}
-                  value={serial}
-                  onChange={(event) => setSerial(event.target.value)}
-                />
-              </Labelled>
-              <DatePicker
-                label={t('billing:installedOn')}
-                name="initialReadingDate"
-                value={date}
-                max={businessToday()}
-                timeZone="Asia/Ho_Chi_Minh"
-                error={field('initialReadingDate')}
-                onValueChange={setDate}
-              />
-              <Labelled
+                {(field) => <Input maxLength={32} {...field} />}
+              </BillingField>
+              <BillingField name="serial" label={t('billing:serialOptional')}>
+                {(field) => <Input maxLength={64} {...field} />}
+              </BillingField>
+              <BillingControl name="initialReadingDate">
+                {(field, error) => (
+                  <DatePicker
+                    label={t('billing:installedOn')}
+                    name={field.name}
+                    value={field.value}
+                    max={businessToday()}
+                    timeZone="Asia/Ho_Chi_Minh"
+                    error={error}
+                    onValueChange={field.onChange}
+                  />
+                )}
+              </BillingControl>
+              <BillingField
+                name="initialReadingValue"
                 label={t('billing:initialReadingIn', {
                   unit: readingUnit(utility),
                 })}
                 hint={t('billing:initialReadingHint')}
-                error={field('initialReadingValue')}
               >
-                <Input
-                  ref={readingInput}
-                  inputMode="numeric"
-                  maxLength={18}
-                  value={value}
-                  aria-invalid={
-                    Boolean(field('initialReadingValue')) || undefined
-                  }
-                  onChange={(event) => setValue(event.target.value)}
-                />
-              </Labelled>
+                {({ ref, ...field }) => (
+                  <Input
+                    inputMode="numeric"
+                    maxLength={18}
+                    {...field}
+                    ref={(element) => {
+                      ref(element);
+                      readingInput.current = element;
+                    }}
+                  />
+                )}
+              </BillingField>
             </div>
-            <Labelled label={t('billing:noteOptional')} error={field('note')}>
-              <Textarea
-                maxLength={500}
-                rows={2}
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-              />
-            </Labelled>
+            <BillingField name="note" label={t('billing:noteOptional')}>
+              {(field) => <Textarea maxLength={500} rows={2} {...field} />}
+            </BillingField>
           </fieldset>
           <WriteProblem
             title={t('billing:meterNotAdded')}
@@ -305,11 +285,11 @@ export const CreateMeterDialog = ({
             {added.length ? t('common:close') : t('common:cancel')}
           </Button>
           <Button
-            type="button"
+            type="submit"
             variant="outline"
             isLoading={command.busy}
             disabled={command.busy || command.forbidden}
-            onClick={() => void save(true)}
+            onClick={() => (another.current = true)}
           >
             {t('billing:saveAndAddAnother')}
           </Button>
@@ -317,13 +297,14 @@ export const CreateMeterDialog = ({
             type="submit"
             isLoading={command.busy}
             disabled={command.busy || command.forbidden}
+            onClick={() => (another.current = false)}
           >
             {command.phase === 'uncertain'
               ? t('billing:checkAgain')
               : t('billing:addMeter')}
           </Button>
         </FormDialogFooter>
-      </form>
+      </BillingForm>
     </FormDialog>
   );
 };

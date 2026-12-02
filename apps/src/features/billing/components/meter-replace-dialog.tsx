@@ -1,5 +1,3 @@
-import * as React from 'react';
-
 import { ImpactNote } from '@/components/data-display';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-time-picker';
@@ -20,22 +18,24 @@ import {
 } from '../lib/billing-labels';
 import { useBillingFormat } from '../lib/use-billing-format';
 
+import { WriteProblem } from './billing-fields';
 import {
-  fieldIssues,
-  Labelled,
-  WriteProblem,
-  serverError,
-  pascal,
-} from './billing-fields';
+  BillingControl,
+  BillingField,
+  BillingForm,
+  useBillingForm,
+} from './billing-form';
 
-type ReplaceField =
-  | 'code'
-  | 'replacementDate'
-  | 'finalReadingValue'
-  | 'initialReadingValue'
-  | 'reason'
-  | 'serial'
-  | 'note';
+type ReplaceValues = {
+  code: string;
+  replacementDate: string;
+  finalReadingValue: string;
+  initialReadingValue: string;
+  reason: string;
+  version: number;
+  serial: string;
+  note: string;
+};
 
 /**
  * Replaces a broken Meter. The old Meter's last reading and the new Meter's first one sit
@@ -59,51 +59,43 @@ export const ReplaceMeterDialog = ({
   const format = useBillingFormat();
   const command = useBillingWriteCommand(propertyId);
   const unit = readingUnit(meter.utility);
-  const [date, setDate] = React.useState(businessToday());
-  const [finalValue, setFinalValue] = React.useState('');
-  const [code, setCode] = React.useState('');
-  const [serial, setSerial] = React.useState('');
-  const [initialValue, setInitialValue] = React.useState('0');
-  const [note, setNote] = React.useState('');
-  const [reason, setReason] = React.useState('');
-  const [errors, setErrors] = React.useState<
-    Partial<Record<ReplaceField, string>>
-  >({});
-
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    const input = {
-      code,
-      replacementDate: date,
-      finalReadingValue: finalValue,
-      initialReadingValue: initialValue,
-      reason,
+  const form = useBillingForm({
+    schema: meterReplaceSchema,
+    defaultValues: {
+      code: '',
+      replacementDate: businessToday(),
+      finalReadingValue: '',
+      initialReadingValue: '0',
+      reason: '',
       version: meter.version,
-      serial,
-      note,
-    };
-    const parsed = meterReplaceSchema.safeParse(input);
-    const below =
-      parsed.success &&
-      latest &&
-      BigInt(parsed.data.finalReadingValue) < BigInt(latest.value);
+      serial: '',
+      note: '',
+    },
+    error: command.error,
+    serverFields: {
+      Code: 'code',
+      ReplacementDate: 'replacementDate',
+      FinalReadingValue: 'finalReadingValue',
+      InitialReadingValue: 'initialReadingValue',
+      Reason: 'reason',
+      Serial: 'serial',
+      Note: 'note',
+    },
+    duplicate: { path: 'code', message: t('billing:meterCodeOrSerialTaken') },
+  });
 
-    if (!parsed.success || below) {
-      setErrors({
-        ...(parsed.success ? {} : fieldIssues<ReplaceField>(parsed.error, t)),
-        ...(below
-          ? {
-              finalReadingValue: t('billing:readingBelowLatest', {
-                value: format.reading(latest.value),
-              }),
-            }
-          : {}),
+  const submit = async (input: ReplaceValues) => {
+    // The floor is the latest official reading, which the schema does not know.
+    if (latest && BigInt(input.finalReadingValue) < BigInt(latest.value)) {
+      form.setError('finalReadingValue', {
+        message: t('billing:readingBelowLatest', {
+          value: format.reading(latest.value),
+        }),
       });
 
       return;
     }
 
-    setErrors({});
     const outcome = await command.exec(() =>
       metersApi.replace(propertyId, meter.id, input),
     );
@@ -111,8 +103,6 @@ export const ReplaceMeterDialog = ({
   };
 
   const error = command.error;
-  const field = (name: ReplaceField) =>
-    errors[name] ?? serverError(error, pascal(name));
 
   return (
     <FormDialog
@@ -122,27 +112,28 @@ export const ReplaceMeterDialog = ({
       close={close}
       size="lg"
     >
-      <form
-        noValidate
-        className="flex min-h-0 flex-1 flex-col"
-        onSubmit={(event) => void submit(event)}
-      >
+      <BillingForm form={form} onSubmit={submit}>
         <FormDialogBody>
-          <DatePicker
-            label={t('billing:replacedOn')}
-            name="replacementDate"
-            value={date}
-            max={businessToday()}
-            timeZone="Asia/Ho_Chi_Minh"
-            error={field('replacementDate')}
-            onValueChange={setDate}
-          />
+          <BillingControl name="replacementDate">
+            {(field, error) => (
+              <DatePicker
+                label={t('billing:replacedOn')}
+                name={field.name}
+                value={field.value}
+                max={businessToday()}
+                timeZone="Asia/Ho_Chi_Minh"
+                error={error}
+                onValueChange={field.onChange}
+              />
+            )}
+          </BillingControl>
           <div className="grid gap-form sm:grid-cols-2">
             <fieldset className="space-y-form rounded-card border p-3">
               <legend className="px-1 text-body font-medium">
                 {t('billing:oldMeter', { code: meter.code })}
               </legend>
-              <Labelled
+              <BillingField
+                name="finalReadingValue"
                 label={t('billing:finalReadingIn', { unit })}
                 hint={
                   latest
@@ -152,73 +143,38 @@ export const ReplaceMeterDialog = ({
                       })
                     : undefined
                 }
-                error={field('finalReadingValue')}
               >
-                <Input
-                  inputMode="numeric"
-                  maxLength={18}
-                  value={finalValue}
-                  onChange={(event) => setFinalValue(event.target.value)}
-                />
-              </Labelled>
+                {(field) => (
+                  <Input inputMode="numeric" maxLength={18} {...field} />
+                )}
+              </BillingField>
             </fieldset>
             <fieldset className="space-y-form rounded-card border p-3">
               <legend className="px-1 text-body font-medium">
                 {t('billing:newMeter')}
               </legend>
-              <Labelled
-                label={t('billing:meterCode')}
-                error={
-                  field('code') ??
-                  (error?.kind === 'duplicate-conflict'
-                    ? t('billing:meterCodeOrSerialTaken')
-                    : undefined)
-                }
-              >
-                <Input
-                  maxLength={32}
-                  value={code}
-                  onChange={(event) => setCode(event.target.value)}
-                />
-              </Labelled>
-              <Labelled
-                label={t('billing:serialOptional')}
-                error={field('serial')}
-              >
-                <Input
-                  maxLength={64}
-                  value={serial}
-                  onChange={(event) => setSerial(event.target.value)}
-                />
-              </Labelled>
-              <Labelled
+              <BillingField name="code" label={t('billing:meterCode')}>
+                {(field) => <Input maxLength={32} {...field} />}
+              </BillingField>
+              <BillingField name="serial" label={t('billing:serialOptional')}>
+                {(field) => <Input maxLength={64} {...field} />}
+              </BillingField>
+              <BillingField
+                name="initialReadingValue"
                 label={t('billing:initialReadingIn', { unit })}
-                error={field('initialReadingValue')}
               >
-                <Input
-                  inputMode="numeric"
-                  maxLength={18}
-                  value={initialValue}
-                  onChange={(event) => setInitialValue(event.target.value)}
-                />
-              </Labelled>
+                {(field) => (
+                  <Input inputMode="numeric" maxLength={18} {...field} />
+                )}
+              </BillingField>
             </fieldset>
           </div>
-          <Labelled label={t('billing:noteOfNewMeter')} error={field('note')}>
-            <Textarea
-              maxLength={500}
-              rows={2}
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-            />
-          </Labelled>
-          <Labelled label={t('billing:reason')} error={field('reason')}>
-            <Input
-              maxLength={500}
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-            />
-          </Labelled>
+          <BillingField name="note" label={t('billing:noteOfNewMeter')}>
+            {(field) => <Textarea maxLength={500} rows={2} {...field} />}
+          </BillingField>
+          <BillingField name="reason" label={t('billing:reason')}>
+            {(field) => <Input maxLength={500} {...field} />}
+          </BillingField>
           <ImpactNote
             changes={[
               {
@@ -263,7 +219,7 @@ export const ReplaceMeterDialog = ({
             {t('billing:replaceMeter')}
           </Button>
         </FormDialogFooter>
-      </form>
+      </BillingForm>
     </FormDialog>
   );
 };

@@ -60,7 +60,11 @@ export const readingInput = z.preprocess(
 );
 
 export const meterCreateSchema = z.object({
-  roomId: uuidSchema,
+  // An empty choice is a missing Room, not a malformed id.
+  roomId: z
+    .string()
+    .refine((value) => value !== '', validationIssue('billing:chooseARoom'))
+    .pipe(uuidSchema),
   code: text(32),
   utility: z.enum(utilityValues),
   initialReadingDate: pastOrToday,

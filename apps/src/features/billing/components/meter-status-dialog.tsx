@@ -1,5 +1,3 @@
-import * as React from 'react';
-
 import { ImpactNote } from '@/components/data-display';
 import { Button } from '@/components/ui/button';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
@@ -12,12 +10,10 @@ import { metersApi } from '../api/meters';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
 import { meterStatusLabel, meterStatusTone } from '../lib/billing-labels';
 
-import {
-  fieldIssues,
-  Labelled,
-  WriteProblem,
-  serverError,
-} from './billing-fields';
+import { WriteProblem } from './billing-fields';
+import { BillingField, BillingForm, useBillingForm } from './billing-form';
+
+type StatusValues = { isActive: boolean; reason: string; version: number };
 
 /** Stops an active Meter or puts an inactive one back to use, with a reason. */
 export const MeterStatusDialog = ({
@@ -32,21 +28,14 @@ export const MeterStatusDialog = ({
   const t = useTranslate();
   const command = useBillingWriteCommand(propertyId);
   const activate = meter.status === 'inactive';
-  const [reason, setReason] = React.useState('');
-  const [problem, setProblem] = React.useState<string>();
+  const form = useBillingForm({
+    schema: meterStatusSchema,
+    defaultValues: { isActive: activate, reason: '', version: meter.version },
+    error: command.error,
+    serverFields: { Reason: 'reason' },
+  });
 
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    const input = { isActive: activate, reason, version: meter.version };
-    const parsed = meterStatusSchema.safeParse(input);
-
-    if (!parsed.success) {
-      setProblem(fieldIssues<'reason'>(parsed.error, t).reason);
-
-      return;
-    }
-
-    setProblem(undefined);
+  const submit = async (input: StatusValues) => {
     const outcome = await command.exec(() =>
       metersApi.setStatus(propertyId, meter.id, input),
     );
@@ -57,22 +46,11 @@ export const MeterStatusDialog = ({
 
   return (
     <FormDialog title={title} busy={command.busy} close={close} size="sm">
-      <form
-        noValidate
-        className="flex min-h-0 flex-1 flex-col"
-        onSubmit={(event) => void submit(event)}
-      >
+      <BillingForm form={form} onSubmit={submit}>
         <FormDialogBody>
-          <Labelled
-            label={t('billing:reason')}
-            error={problem ?? serverError(command.error, 'Reason')}
-          >
-            <Input
-              maxLength={500}
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-            />
-          </Labelled>
+          <BillingField name="reason" label={t('billing:reason')}>
+            {(field) => <Input maxLength={500} {...field} />}
+          </BillingField>
           <ImpactNote
             changes={[
               {
@@ -117,7 +95,7 @@ export const MeterStatusDialog = ({
             {title}
           </Button>
         </FormDialogFooter>
-      </form>
+      </BillingForm>
     </FormDialog>
   );
 };
