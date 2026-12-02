@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import * as React from 'react';
+import { z } from 'zod';
 
 import { StatusBadge } from '@/components/data-display';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -44,7 +45,14 @@ import {
 } from '../lib/month-figures';
 import { useBillingFormat } from '../lib/use-billing-format';
 
-import { Labelled } from './billing-fields';
+import { BillingField, BillingForm, useBillingForm } from './billing-form';
+
+type FigureValues = {
+  date: string;
+  readings: Record<string, string>;
+  quantities: Record<string, string>;
+  reason: string;
+};
 
 const whole = (value: string) => /^\d+$/.test(value.trim());
 
@@ -107,57 +115,37 @@ export const FiguresDialog = ({
   const sheetRows = row.meters.flatMap((figure) =>
     figure.kind === 'reading' ? [figure.row] : [],
   );
-  const [date, setDate] = React.useState(
-    sheetRows.find((item) => item.readingDate)?.readingDate ??
-      defaultDate(period, today),
-  );
-  const [readings, setReadings] = React.useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      sheetRows.map((item) => [item.meterId, item.value ?? '']),
-    ),
-  );
-  const [quantities, setQuantities] = React.useState<Record<string, string>>(
-    () =>
-      Object.fromEntries(
-        row.quantities.map((item) => [item.key, item.usage?.quantity ?? '']),
-      ),
-  );
-  const [reason, setReason] = React.useState('');
-  const [errors, setErrors] = React.useState<Record<string, string>>({});
-
   const quantityOpen = open && !row.finalized;
-  const typedReading = (item: SheetRow) => readings[item.meterId]?.trim() ?? '';
-  const typedQuantity = (item: QuantityRow) =>
-    quantities[item.key]?.trim() ?? '';
 
-  const newReadings = metersOpen
-    ? sheetRows.filter((item) => !item.readingId && typedReading(item))
-    : [];
-  const changedReadings = metersOpen
-    ? sheetRows.filter(
-        (item) => item.readingId && typedReading(item) !== (item.value ?? ''),
-      )
-    : [];
-  const newQuantities = quantityOpen
-    ? row.quantities.filter((item) => !item.usage && typedQuantity(item))
-    : [];
-  const changedQuantities = quantityOpen
-    ? row.quantities.filter(
-        (item) => item.usage && typedQuantity(item) !== item.usage.quantity,
-      )
-    : [];
-  const corrections = changedReadings.length + changedQuantities.length;
-  const changes = newReadings.length + newQuantities.length + corrections;
-  const editable =
-    (metersOpen && sheetRows.length > 0) ||
-    (quantityOpen && row.quantities.length > 0);
-  const charged = contract !== undefined && contract.charges.length > 0;
-  const canFinalize =
-    open && contract && !contract.finalized && contract.actualEndDate !== null;
+  /** What a set of typed figures records: new figures, and changes to recorded ones. */
+  const plan = (typed: FigureValues) => {
+    const reading = (item: SheetRow) =>
+      typed.readings[item.meterId]?.trim() ?? '';
+    const quantity = (item: QuantityRow) =>
+      typed.quantities[item.key]?.trim() ?? '';
+
+    return {
+      newReadings: metersOpen
+        ? sheetRows.filter((item) => !item.readingId && reading(item))
+        : [],
+      changedReadings: metersOpen
+        ? sheetRows.filter(
+            (item) => item.readingId && reading(item) !== (item.value ?? ''),
+          )
+        : [],
+      newQuantities: quantityOpen
+        ? row.quantities.filter((item) => !item.usage && quantity(item))
+        : [],
+      changedQuantities: quantityOpen
+        ? row.quantities.filter(
+            (item) => item.usage && quantity(item) !== item.usage.quantity,
+          )
+        : [],
+    };
+  };
 
   /** Whole number, not below the previous reading. The server checks again. */
-  const readingProblem = (item: SheetRow) => {
-    const value = typedReading(item);
+  const readingProblemOf = (item: SheetRow, value: string) => {
     if (!value) return undefined;
     if (!whole(value)) return t('billing:enterAWholeReading');
     if (
@@ -171,6 +159,98 @@ export const FiguresDialog = ({
     return undefined;
   };
 
+  /** Everything the figures must satisfy before a save, each on its own field. */
+  const figureSchema = z
+    .object({
+      date: z.string(),
+      readings: z.record(z.string(), z.string()),
+      quantities: z.record(z.string(), z.string()),
+      reason: z.string(),
+    })
+    .superRefine((typed, ctx) => {
+      const { newReadings, changedReadings, newQuantities, changedQuantities } =
+        plan(typed);
+      const problem = (path: string[], message: string) =>
+        ctx.addIssue({ code: 'custom', message, path });
+
+      for (const item of [...newReadings, ...changedReadings]) {
+        const message = readingProblemOf(
+          item,
+          typed.readings[item.meterId]?.trim() ?? '',
+        );
+        if (message) problem(['readings', item.meterId], message);
+      }
+
+      for (const item of [...newQuantities, ...changedQuantities])
+        if (!whole(typed.quantities[item.key]?.trim() ?? ''))
+          problem(['quantities', item.key], t('billing:enterAWholeQuantity'));
+
+      if (newReadings.length || changedReadings.length) {
+        if (
+          typed.date < period.readingWindowStart ||
+          typed.date > period.readingWindowEnd
+        )
+          problem(
+            ['date'],
+            t('billing:dateOutsideWindow', {
+              from: format.date(period.readingWindowStart),
+              to: format.date(period.readingWindowEnd),
+            }),
+          );
+        else if (typed.date > today)
+          problem(['date'], t('billing:dateCannotBeInTheFuture'));
+      }
+
+      if (
+        changedReadings.length + changedQuantities.length &&
+        !typed.reason.trim()
+      )
+        problem(['reason'], t('billing:reasonNeeded'));
+    });
+
+  const form = useBillingForm<FigureValues>({
+    schema: figureSchema,
+    defaultValues: {
+      date:
+        sheetRows.find((item) => item.readingDate)?.readingDate ??
+        defaultDate(period, today),
+      readings: Object.fromEntries(
+        sheetRows.map((item) => [item.meterId, item.value ?? '']),
+      ),
+      quantities: Object.fromEntries(
+        row.quantities.map((item) => [item.key, item.usage?.quantity ?? '']),
+      ),
+      reason: '',
+    },
+  });
+  const typed = form.watch();
+  const { date, readings, quantities } = typed;
+  const fieldErrors = form.formState.errors;
+  // Whether the submit that follows moves on to the next row.
+  const andNext = React.useRef(false);
+  const messageAt = (group: 'readings' | 'quantities', key: string) =>
+    (fieldErrors[group] as Record<string, { message?: string }> | undefined)?.[
+      key
+    ]?.message;
+
+  const typedReading = (item: SheetRow) => readings[item.meterId]?.trim() ?? '';
+  const typedQuantity = (item: QuantityRow) =>
+    quantities[item.key]?.trim() ?? '';
+
+  const { newReadings, changedReadings, newQuantities, changedQuantities } =
+    plan(typed);
+  const corrections = changedReadings.length + changedQuantities.length;
+  const changes = newReadings.length + newQuantities.length + corrections;
+  const editable =
+    (metersOpen && sheetRows.length > 0) ||
+    (quantityOpen && row.quantities.length > 0);
+  const charged = contract !== undefined && contract.charges.length > 0;
+  const canFinalize =
+    open && contract && !contract.finalized && contract.actualEndDate !== null;
+
+  const readingProblem = (item: SheetRow) =>
+    readingProblemOf(item, typedReading(item));
+
   const consumption = (item: SheetRow) => {
     const value = typedReading(item);
     if (!whole(value) || item.previousValue === null) return null;
@@ -178,33 +258,9 @@ export const FiguresDialog = ({
     return String(BigInt(value) - BigInt(item.previousValue));
   };
 
-  const save = async (andNext: boolean) => {
-    const local: Record<string, string> = {};
-
-    for (const item of [...newReadings, ...changedReadings]) {
-      const problem = readingProblem(item);
-      if (problem) local[item.meterId] = problem;
-    }
-
-    for (const item of [...newQuantities, ...changedQuantities])
-      if (!whole(typedQuantity(item)))
-        local[item.key] = t('billing:enterAWholeQuantity');
-
-    if (newReadings.length || changedReadings.length) {
-      if (date < period.readingWindowStart || date > period.readingWindowEnd)
-        local.date = t('billing:dateOutsideWindow', {
-          from: format.date(period.readingWindowStart),
-          to: format.date(period.readingWindowEnd),
-        });
-      else if (date > today) local.date = t('billing:dateCannotBeInTheFuture');
-    }
-
-    if (corrections && !reason.trim()) local.reason = t('billing:reasonNeeded');
-    setErrors(local);
-    if (Object.keys(local).length) return;
-
+  const submit = async (input: FigureValues) => {
     if (!changes) {
-      if (andNext && next) next();
+      if (andNext.current && next) next();
       else close();
 
       return;
@@ -245,7 +301,7 @@ export const FiguresDialog = ({
           periodsApi.correct(propertyId, item.readingId!, {
             readingDate: date,
             value: typedReading(item),
-            reason,
+            reason: input.reason,
           }),
         );
       for (const item of newQuantities)
@@ -260,16 +316,27 @@ export const FiguresDialog = ({
         await attempt(item.key, 'Quantity', () =>
           chargesApi.correctUsage(propertyId, period.id, item.usage!.id, {
             quantity: typedQuantity(item),
-            reason,
+            reason: input.reason,
           }),
         );
 
       return failed;
     });
     if (!outcome?.result) return;
-    setErrors(outcome.result);
+
+    // Every failure lands on a field, even one the reloaded row no longer shows.
+    for (const [key, message] of Object.entries(outcome.result)) {
+      const path =
+        key === 'date' || key === 'reason'
+          ? key
+          : row.quantities.some((item) => item.key === key)
+            ? (`quantities.${key}` as const)
+            : (`readings.${key}` as const);
+      form.setError(path, { type: 'server', message });
+    }
+
     if (Object.keys(outcome.result).length) return;
-    if (andNext && next) next();
+    if (andNext.current && next) next();
     else close();
   };
 
@@ -369,11 +436,11 @@ export const FiguresDialog = ({
                 t('billing:newReadingOf', { utility: name }),
                 readings[figure.row.meterId] ?? '',
                 (value) =>
-                  setReadings((current) => ({
-                    ...current,
-                    [figure.row.meterId]: value,
-                  })),
-                errors[figure.row.meterId] ?? readingProblem(figure.row),
+                  form.setValue(`readings.${figure.row.meterId}`, value, {
+                    shouldValidate: form.formState.isSubmitted,
+                  }),
+                messageAt('readings', figure.row.meterId) ??
+                  readingProblem(figure.row),
               )
             : current === null
               ? '—'
@@ -450,11 +517,10 @@ export const FiguresDialog = ({
                 }),
                 quantities[item.key] ?? '',
                 (value) =>
-                  setQuantities((current) => ({
-                    ...current,
-                    [item.key]: value,
-                  })),
-                errors[item.key],
+                  form.setValue(`quantities.${item.key}`, value, {
+                    shouldValidate: form.formState.isSubmitted,
+                  }),
+                messageAt('quantities', item.key),
                 // Left empty, a quantity is charged as zero.
                 '0',
               )
@@ -483,9 +549,15 @@ export const FiguresDialog = ({
   const shownKeys = new Set([
     ...sheetRows.map((item) => item.meterId),
     ...row.quantities.map((item) => item.key),
-    ...(corrections > 0 ? ['reason'] : []),
-    ...(metersOpen && sheetRows.length ? ['date'] : []),
   ]);
+  // A Meter that stopped meanwhile leaves the reloaded row, so its reason shows below.
+  const unshown = (['readings', 'quantities'] as const).flatMap((group) =>
+    Object.entries(
+      (fieldErrors[group] as
+        | Record<string, { message?: string }>
+        | undefined) ?? {},
+    ).filter(([key]) => !shownKeys.has(key)),
+  );
   const busy = command.busy;
 
   return (
@@ -495,14 +567,7 @@ export const FiguresDialog = ({
       close={close}
       size={charged ? 'xl' : 'lg'}
     >
-      <form
-        noValidate
-        className="flex min-h-0 flex-1 flex-col"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void save(false);
-        }}
-      >
+      <BillingForm form={form} onSubmit={submit}>
         <FormDialogBody>
           {/* One grid with a header row, so both columns' headers share a height and their bodies start level. */}
           <div
@@ -536,8 +601,12 @@ export const FiguresDialog = ({
                         : period.readingWindowEnd
                     }
                     timeZone="Asia/Ho_Chi_Minh"
-                    error={errors.date}
-                    onValueChange={setDate}
+                    error={fieldErrors.date?.message}
+                    onValueChange={(next) =>
+                      form.setValue('date', next, {
+                        shouldValidate: form.formState.isSubmitted,
+                      })
+                    }
                   />
                 </div>
               )}
@@ -581,19 +650,15 @@ export const FiguresDialog = ({
                 </TableElement>
               )}
               {corrections > 0 && (
-                <Labelled
+                <BillingField
+                  name="reason"
                   label={t('billing:correctionReason')}
                   hint={t('billing:correctionReasonHint', {
                     count: corrections,
                   })}
-                  error={errors.reason}
                 >
-                  <Input
-                    maxLength={500}
-                    value={reason}
-                    onChange={(event) => setReason(event.target.value)}
-                  />
-                </Labelled>
+                  {(field) => <Input maxLength={500} {...field} />}
+                </BillingField>
               )}
             </div>
             {charged && (
@@ -660,14 +725,11 @@ export const FiguresDialog = ({
               </>
             )}
           </div>
-          {/* A Meter that stopped meanwhile leaves the reloaded row, so its reason shows here. */}
-          {Object.entries(errors)
-            .filter(([key]) => !shownKeys.has(key))
-            .map(([key, message]) => (
-              <p key={key} role="alert" className="text-body text-destructive">
-                {message}
-              </p>
-            ))}
+          {unshown.map(([key, error]) => (
+            <p key={key} role="alert" className="text-body text-destructive">
+              {error.message}
+            </p>
+          ))}
           {command.error && (
             <p role="alert" className="text-body text-destructive">
               {command.error.detail ?? command.error.title}
@@ -695,10 +757,10 @@ export const FiguresDialog = ({
           )}
           {editable && next && (
             <Button
-              type="button"
+              type="submit"
               variant="outline"
               disabled={busy || command.forbidden}
-              onClick={() => void save(true)}
+              onClick={() => (andNext.current = true)}
             >
               {t('billing:saveAndNext')}
             </Button>
@@ -708,12 +770,13 @@ export const FiguresDialog = ({
               type="submit"
               isLoading={busy}
               disabled={busy || command.forbidden}
+              onClick={() => (andNext.current = false)}
             >
               {t('common:save')}
             </Button>
           )}
         </FormDialogFooter>
-      </form>
+      </BillingForm>
     </FormDialog>
   );
 };
