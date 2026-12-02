@@ -7,8 +7,8 @@ import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import { Input } from '@/components/ui/input';
 import { useTranslate } from '@/lib/i18n/instance';
 
-import { metersApi } from '../api/billing';
 import { meterStatusSchema, type Meter } from '../api/meter-contracts';
+import { metersApi } from '../api/meters';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
 import { meterStatusLabel, meterStatusTone } from '../lib/billing-labels';
 

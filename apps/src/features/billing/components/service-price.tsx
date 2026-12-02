@@ -1,7 +1,7 @@
 import { formatRent } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 
-import type { PolicyVersion, ServiceCategory } from '../api/billing-contracts';
+import type { PolicyVersion, ServiceCategory } from '../api/service-contracts';
 import { methodLabel, priceUnit } from '../lib/billing-labels';
 
 /** A version's price as the user reads it: "3.500 ₫ / kWh", or the method when it has none. */

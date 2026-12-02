@@ -16,10 +16,10 @@ import { formatRent } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
 
-import { servicesApi } from '../api/billing';
 import { billingKeys } from '../api/billing-keys';
 import type { Utility } from '../api/meter-contracts';
 import type { Period } from '../api/period-contracts';
+import { servicesApi } from '../api/services';
 import { readingUnit } from '../lib/billing-labels';
 import { serviceDetailHref } from '../lib/billing-links';
 import {

@@ -2,13 +2,12 @@ import { z } from 'zod';
 
 import { uuidSchema } from '@/lib/api-contracts';
 
+import { monthSchema, text } from './billing-schema';
 import {
   chargeTimingValues,
-  monthSchema,
   policyVersionSchema,
   serviceCategoryValues,
-  text,
-} from './billing-contracts';
+} from './service-contracts';
 
 export const assignmentChoiceValues = [
   'series',

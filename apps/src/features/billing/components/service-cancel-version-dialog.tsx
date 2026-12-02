@@ -6,12 +6,12 @@ import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import { Input } from '@/components/ui/input';
 import { useTranslate } from '@/lib/i18n/instance';
 
-import { servicesApi } from '../api/billing';
 import {
   versionCancelSchema,
   type PolicyVersion,
   type Service,
-} from '../api/billing-contracts';
+} from '../api/service-contracts';
+import { servicesApi } from '../api/services';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
 import { monthLabel } from '../lib/billing-labels';
 

@@ -4,7 +4,7 @@ import { pageSchema, uuidSchema, versionSchema } from '@/lib/api-contracts';
 import { businessToday, isCalendarDate } from '@/lib/business-date';
 import { validationIssue } from '@/lib/i18n/validation-issue';
 
-import { blank, optionalText, text } from './billing-contracts';
+import { blank, optionalText, text } from './billing-schema';
 
 export const utilityValues = ['electricity', 'water'] as const;
 export const meterStatusValues = ['active', 'inactive', 'replaced'] as const;

@@ -2,9 +2,10 @@ import { z } from 'zod';
 
 import { integerSchema, uuidSchema, versionSchema } from '@/lib/api-contracts';
 
-import { calculationMethodValues, text } from './billing-contracts';
+import { text } from './billing-schema';
 import { readingInput } from './meter-contracts';
 import { periodStatusValues } from './period-contracts';
+import { calculationMethodValues } from './service-contracts';
 
 export const blockerCodeValues = [
   'no_version',

@@ -18,13 +18,13 @@ import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 
-import { servicesApi } from '../api/billing';
+import { billingKeys } from '../api/billing-keys';
 import type {
   PolicySeries,
   PolicyVersion,
   Service,
-} from '../api/billing-contracts';
-import { billingKeys } from '../api/billing-keys';
+} from '../api/service-contracts';
+import { servicesApi } from '../api/services';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
 import {
   categoryLabel,

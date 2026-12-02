@@ -2,19 +2,19 @@ import type { StatusTone } from '@/components/data-display';
 import type { Translate } from '@/lib/i18n/resources';
 
 import type {
+  MeterStatus,
+  ReadingContext,
+  Utility,
+} from '../api/meter-contracts';
+import type { PeriodStatus, RejectionReason } from '../api/period-contracts';
+import type {
   CalculationMethod,
   ChargeTiming,
   PolicySeries,
   PolicyVersion,
   ServiceCategory,
   VersionStatus,
-} from '../api/billing-contracts';
-import type {
-  MeterStatus,
-  ReadingContext,
-  Utility,
-} from '../api/meter-contracts';
-import type { PeriodStatus, RejectionReason } from '../api/period-contracts';
+} from '../api/service-contracts';
 
 export const categoryLabel = (category: ServiceCategory, t: Translate) =>
   ({

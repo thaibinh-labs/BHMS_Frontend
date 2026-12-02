@@ -7,8 +7,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslate } from '@/lib/i18n/instance';
 
-import { metersApi } from '../api/billing';
 import { meterUpdateSchema, type Meter } from '../api/meter-contracts';
+import { metersApi } from '../api/meters';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
 
 import {

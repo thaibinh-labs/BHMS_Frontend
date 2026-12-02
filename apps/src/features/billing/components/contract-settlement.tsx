@@ -11,8 +11,9 @@ import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 
-import { chargesApi, periodsApi } from '../api/billing';
 import { billingKeys } from '../api/billing-keys';
+import { chargesApi } from '../api/charges';
+import { periodsApi } from '../api/periods';
 import { methodLabel, monthLabel, nextDay } from '../lib/billing-labels';
 import { periodDetailHref } from '../lib/billing-links';
 

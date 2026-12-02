@@ -24,7 +24,7 @@ import { formatValidationIssue } from '@/lib/i18n/validation';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 
-import { servicesApi } from '../api/billing';
+import { billingKeys } from '../api/billing-keys';
 import {
   chargeTimingValues,
   methodsFor,
@@ -33,8 +33,8 @@ import {
   type ChargeTiming,
   type Service,
   type ServiceCategory,
-} from '../api/billing-contracts';
-import { billingKeys } from '../api/billing-keys';
+} from '../api/service-contracts';
+import { servicesApi } from '../api/services';
 import { useBillingCreateCommand } from '../hooks/use-billing-command';
 import {
   categoryLabel,

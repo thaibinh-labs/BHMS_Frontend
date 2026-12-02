@@ -7,7 +7,7 @@ import {
   type CalculationMethod,
   type PolicySeries,
   type Service,
-} from '../api/billing-contracts';
+} from '../api/service-contracts';
 import { methodLabel, monthLabel, priceUnit } from '../lib/billing-labels';
 
 /** "From 12/2026 every Contract on this series pays 3.800 ₫ / kWh." */

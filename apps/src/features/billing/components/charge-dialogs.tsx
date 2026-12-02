@@ -8,8 +8,8 @@ import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import { formatRent } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 
-import { chargesApi } from '../api/billing';
 import type { ContractCharges, PeriodCharges } from '../api/charge-contracts';
+import { chargesApi } from '../api/charges';
 import type { Period } from '../api/period-contracts';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
 import { monthLabel } from '../lib/billing-labels';

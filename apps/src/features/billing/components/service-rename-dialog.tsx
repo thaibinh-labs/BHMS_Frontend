@@ -6,7 +6,7 @@ import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import { Input } from '@/components/ui/input';
 import { useTranslate } from '@/lib/i18n/instance';
 
-import { serviceRenameSchema } from '../api/billing-contracts';
+import { serviceRenameSchema } from '../api/service-contracts';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
 
 import {

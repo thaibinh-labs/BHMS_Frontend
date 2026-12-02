@@ -20,7 +20,7 @@ import {
   priceOf,
   type CalculationMethod,
   type ServiceCategory,
-} from '../api/billing-contracts';
+} from '../api/service-contracts';
 import {
   methodHelp,
   methodLabel,

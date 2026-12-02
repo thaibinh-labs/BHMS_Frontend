@@ -16,12 +16,12 @@ import type { Translate } from '@/lib/i18n/resources';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 
-import { contractServicesApi } from '../api/billing';
 import { billingKeys } from '../api/billing-keys';
 import {
   type Assignment,
   type ResolvedService,
 } from '../api/contract-service-contracts';
+import { contractServicesApi } from '../api/contract-services';
 import { monthLabel, monthOf, timingLabel } from '../lib/billing-labels';
 import { useBillingFormat } from '../lib/use-billing-format';
 

@@ -7,13 +7,13 @@ import { Input } from '@/components/ui/input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useTranslate } from '@/lib/i18n/instance';
 
-import { servicesApi } from '../api/billing';
 import {
   chargeTimingValues,
   seriesCreateSchema,
   type ChargeTiming,
   type Service,
-} from '../api/billing-contracts';
+} from '../api/service-contracts';
+import { servicesApi } from '../api/services';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
 import { timingHelp, timingLabel } from '../lib/billing-labels';
 

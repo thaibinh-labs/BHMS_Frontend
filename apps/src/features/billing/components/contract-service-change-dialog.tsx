@@ -8,13 +8,14 @@ import { Input } from '@/components/ui/input';
 import { useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
 
-import { contractServicesApi, servicesApi } from '../api/billing';
 import { billingKeys } from '../api/billing-keys';
 import {
   assignmentSetSchema,
   type AssignmentChoice,
   type ResolvedService,
 } from '../api/contract-service-contracts';
+import { contractServicesApi } from '../api/contract-services';
+import { servicesApi } from '../api/services';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
 import { timingLabel } from '../lib/billing-labels';
 

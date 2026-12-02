@@ -1,4 +1,3 @@
-import type { Service } from '../api/billing-contracts';
 import type {
   ChargeLine,
   ContractCharges,
@@ -6,6 +5,7 @@ import type {
 } from '../api/charge-contracts';
 import { utilityValues, type Utility } from '../api/meter-contracts';
 import type { ReadingSheet, SheetRow } from '../api/period-contracts';
+import type { Service } from '../api/service-contracts';
 
 export type QuantityRow = {
   key: string;

@@ -23,10 +23,12 @@ import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
 import { cn } from '@/utils/cn';
 
-import { chargesApi, periodsApi, servicesApi } from '../api/billing';
 import { billingKeys } from '../api/billing-keys';
 import type { ChargeLine, ContractCharges } from '../api/charge-contracts';
+import { chargesApi } from '../api/charges';
 import type { Period, SheetRow } from '../api/period-contracts';
+import { periodsApi } from '../api/periods';
+import { servicesApi } from '../api/services';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
 import {
   methodLabel,

@@ -2,20 +2,6 @@ import { apiRoutes as routes } from '@/lib/api-routes';
 import { describeOpenApiContract } from '@/testing/openapi-contract';
 
 import {
-  policySeriesSchema,
-  policyVersionSchema,
-  serviceChangedSchema,
-  serviceCreateSchema,
-  serviceRenameSchema,
-  serviceSchema,
-  seriesCreateSchema,
-  seriesRenameSchema,
-  versionCancelSchema,
-  versionCreateSchema,
-  versionOnlySchema,
-  versionUpdateSchema,
-} from './billing-contracts';
-import {
   periodChargesSchema,
   serviceUsageSchema,
   usageCorrectSchema,
@@ -41,6 +27,20 @@ import {
   readingsRecordSchema,
   readingsResultSchema,
 } from './period-contracts';
+import {
+  policySeriesSchema,
+  policyVersionSchema,
+  serviceChangedSchema,
+  serviceCreateSchema,
+  serviceRenameSchema,
+  serviceSchema,
+  seriesCreateSchema,
+  seriesRenameSchema,
+  versionCancelSchema,
+  versionCreateSchema,
+  versionOnlySchema,
+  versionUpdateSchema,
+} from './service-contracts';
 
 const property = '/api/v1/properties/{propertyId}';
 const p = '{propertyId}',

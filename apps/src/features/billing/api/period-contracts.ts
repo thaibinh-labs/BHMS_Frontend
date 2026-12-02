@@ -9,7 +9,7 @@ import {
 import { isCalendarDate } from '@/lib/business-date';
 import { validationIssue } from '@/lib/i18n/validation-issue';
 
-import { text } from './billing-contracts';
+import { text } from './billing-schema';
 import { pastOrToday, readingInput, utilityValues } from './meter-contracts';
 
 export const periodStatusValues = ['open', 'finalized'] as const;

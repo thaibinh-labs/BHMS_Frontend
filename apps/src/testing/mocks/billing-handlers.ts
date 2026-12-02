@@ -2,21 +2,6 @@ import { http, HttpResponse, type JsonBodyType } from 'msw';
 import type { z } from 'zod';
 
 import {
-  methodsFor,
-  priceOf,
-  seriesCreateSchema,
-  serviceCreateSchema,
-  serviceRenameSchema,
-  versionCancelSchema,
-  versionCreateSchema,
-  versionOnlySchema,
-  versionUpdateSchema,
-  type CalculationMethod,
-  type ChargeTiming,
-  type ServiceCategory,
-  type VersionStatus,
-} from '@/features/billing/api/billing-contracts';
-import {
   periodFinalizeSchema,
   usageCorrectSchema,
   usageRecordSchema,
@@ -37,6 +22,21 @@ import {
   readingCorrectSchema,
   readingsRecordSchema,
 } from '@/features/billing/api/period-contracts';
+import {
+  methodsFor,
+  priceOf,
+  seriesCreateSchema,
+  serviceCreateSchema,
+  serviceRenameSchema,
+  versionCancelSchema,
+  versionCreateSchema,
+  versionOnlySchema,
+  versionUpdateSchema,
+  type CalculationMethod,
+  type ChargeTiming,
+  type ServiceCategory,
+  type VersionStatus,
+} from '@/features/billing/api/service-contracts';
 import { nextDay, monthEnd } from '@/features/billing/lib/billing-labels';
 import { apiRoutes } from '@/lib/api-routes';
 import { businessToday } from '@/lib/business-date';

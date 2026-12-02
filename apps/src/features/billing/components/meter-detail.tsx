@@ -16,9 +16,9 @@ import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 
-import { metersApi } from '../api/billing';
 import { billingKeys } from '../api/billing-keys';
 import type { MeterReading } from '../api/meter-contracts';
+import { metersApi } from '../api/meters';
 import {
   meterStatusLabel,
   meterStatusTone,

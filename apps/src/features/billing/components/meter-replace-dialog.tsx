@@ -10,8 +10,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { businessToday } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
 
-import { metersApi } from '../api/billing';
 import { meterReplaceSchema, type Meter } from '../api/meter-contracts';
+import { metersApi } from '../api/meters';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
 import {
   meterStatusLabel,

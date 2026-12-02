@@ -9,7 +9,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { businessToday } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
 
-import { servicesApi } from '../api/billing';
 import {
   methodsFor,
   priceOf,
@@ -19,7 +18,8 @@ import {
   type PolicySeries,
   type PolicyVersion,
   type Service,
-} from '../api/billing-contracts';
+} from '../api/service-contracts';
+import { servicesApi } from '../api/services';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
 import { monthOf } from '../lib/billing-labels';
 
