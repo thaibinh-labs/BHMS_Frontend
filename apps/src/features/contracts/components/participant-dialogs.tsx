@@ -404,6 +404,10 @@ export const EditPersonDialog = ({
   );
 
   const early = lives && start < contract.startDate;
+  const unchanged =
+    nextRole === role &&
+    lives === Boolean(plan) &&
+    (!lives || start === (plan?.plannedStartDate ?? contract.startDate));
   const count =
     people.occupants.filter(
       (entry) => entry.person.tenantId !== person.tenantId,
@@ -442,7 +446,7 @@ export const EditPersonDialog = ({
         className="flex min-h-0 flex-1 flex-col"
         onSubmit={(event) => {
           event.preventDefault();
-          if (early || over) return;
+          if (early || over || unchanged) return;
           void save(
             changePerson(
               people,
@@ -577,7 +581,9 @@ export const EditPersonDialog = ({
           <Button
             type="submit"
             isLoading={command.busy}
-            disabled={command.busy || command.forbidden || early || over}
+            disabled={
+              command.busy || command.forbidden || early || over || unchanged
+            }
           >
             {t('common:save')}
           </Button>

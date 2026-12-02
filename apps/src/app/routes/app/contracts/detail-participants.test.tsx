@@ -91,6 +91,24 @@ describe('participants', () => {
     expect(bodies).toHaveLength(1);
   });
 
+  test('editing a person with nothing changed cannot be saved', async () => {
+    seed();
+    const bodies = collect();
+    const { user } = await mount(tab);
+
+    await screen.findByText('Nguyễn Văn An');
+    await openEdit(user, 'Nguyễn Văn An');
+    const dialog = within(await screen.findByRole('dialog'));
+    const save = dialog.getByRole('button', { name: 'Lưu' });
+    expect(save).toBeDisabled();
+
+    await user.click(dialog.getByRole('checkbox', { name: 'Ở tại phòng' }));
+    expect(save).toBeEnabled();
+    await user.click(dialog.getByRole('checkbox', { name: 'Ở tại phòng' }));
+    expect(save).toBeDisabled();
+    expect(bodies).toHaveLength(0);
+  });
+
   test('moving the primary role leaves exactly one primary holder', async () => {
     seed({ coTenantIds: ['60000000-0000-4000-8000-000000000002'] });
     const { user } = await mount(tab);
