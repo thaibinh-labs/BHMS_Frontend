@@ -21,7 +21,7 @@ export type ChargeTiming = (typeof chargeTimingValues)[number];
 export type CalculationMethod = (typeof calculationMethodValues)[number];
 export type VersionStatus = (typeof versionStatusValues)[number];
 
-/** The methods each service and series may use in P1 (DEC-091). */
+/** The methods each service and series may use. */
 export const methodsFor = (
   category: ServiceCategory,
   timing: ChargeTiming,

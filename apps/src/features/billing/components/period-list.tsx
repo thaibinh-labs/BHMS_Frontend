@@ -330,7 +330,7 @@ const FirstRunSteps = ({
 
 /**
  * The billing periods of a Property, newest first, with the open one to work on above them.
- * A next period opens only once its first day has come (DEC-092).
+ * A next period opens only once its first day has come.
  */
 export const PeriodList = ({ propertyId }: { propertyId: string }) => {
   const t = useTranslate();

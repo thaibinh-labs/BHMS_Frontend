@@ -49,7 +49,7 @@ import { Labelled, PriceFields, WriteProblem } from './billing-fields';
 import { BillingViewTabs } from './billing-view-tabs';
 import { ServicePrice } from './service-price';
 
-/** Electricity and water are one per Property (DEC-091), so each has its own row. */
+/** Electricity and water are one per Property, so each has its own row. */
 const utilities = ['electricity', 'water'] as const;
 
 /** The usual code of a utility, offered when it is set up. */

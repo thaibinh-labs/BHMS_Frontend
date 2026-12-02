@@ -86,7 +86,7 @@ export const monthLabel = (month: string) => {
   return `${number}/${year}`;
 };
 
-/** The current business month, `YYYY-MM`. */
+/** The `YYYY-MM` month of a `YYYY-MM-DD` date. */
 export const monthOf = (date: string) => date.slice(0, 7);
 
 /**
