@@ -337,6 +337,7 @@
   "periodDates": "Dates",
   "readingDays": "Readings",
   "windowOpensOn": "opens {{date}}",
+  "daysLeft": "{{count}} days left",
   "daysLeft_one": "{{count}} day left",
   "daysLeft_other": "{{count}} days left",
   "windowEnded": "ended",
