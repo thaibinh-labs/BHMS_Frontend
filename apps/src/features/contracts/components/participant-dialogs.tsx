@@ -4,6 +4,7 @@ import { DataTable, type DataTableColumn } from '@/components/data-display';
 import { ImpactNote } from '@/components/data-display';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { buttonIcons } from '@/components/ui/button/button-icons';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import {
@@ -359,6 +360,7 @@ export const AddPeopleDialog = ({
           </p>
           <div className="flex gap-2">
             <Button
+              icon={buttonIcons.cancel}
               type="button"
               variant="outline"
               disabled={command.busy}
@@ -367,6 +369,7 @@ export const AddPeopleDialog = ({
               {t('common:cancel')}
             </Button>
             <Button
+              icon={buttonIcons.confirm}
               type="submit"
               isLoading={command.busy}
               disabled={
@@ -571,6 +574,7 @@ export const EditPersonDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
+            icon={buttonIcons.cancel}
             type="button"
             variant="outline"
             disabled={command.busy}
@@ -579,6 +583,7 @@ export const EditPersonDialog = ({
             {t('common:cancel')}
           </Button>
           <Button
+            icon={buttonIcons.save}
             type="submit"
             isLoading={command.busy}
             disabled={
@@ -631,6 +636,7 @@ export const RemovePersonDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
+            icon={buttonIcons.cancel}
             type="button"
             variant="outline"
             disabled={command.busy}
@@ -639,6 +645,7 @@ export const RemovePersonDialog = ({
             {t('common:cancel')}
           </Button>
           <Button
+            icon={buttonIcons.remove}
             type="submit"
             variant="destructive"
             isLoading={command.busy}

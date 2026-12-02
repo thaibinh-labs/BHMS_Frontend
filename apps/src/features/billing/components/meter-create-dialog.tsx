@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import * as React from 'react';
 
 import { Button } from '@/components/ui/button';
+import { buttonIcons } from '@/components/ui/button/button-icons';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
@@ -277,6 +278,7 @@ export const CreateMeterDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
+            icon={buttonIcons.cancel}
             type="button"
             variant="outline"
             disabled={command.busy}
@@ -285,6 +287,7 @@ export const CreateMeterDialog = ({
             {added.length ? t('common:close') : t('common:cancel')}
           </Button>
           <Button
+            icon={buttonIcons.save}
             type="submit"
             variant="outline"
             isLoading={command.busy}
@@ -294,6 +297,7 @@ export const CreateMeterDialog = ({
             {t('billing:saveAndAddAnother')}
           </Button>
           <Button
+            icon={buttonIcons.confirm}
             type="submit"
             isLoading={command.busy}
             disabled={command.busy || command.forbidden}

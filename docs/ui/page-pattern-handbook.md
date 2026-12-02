@@ -132,6 +132,9 @@ submit at the right. Below 640px the buttons share one row in equal widths. Rese
 height including wrapped actions and safe-area padding; derive offsets from shared
 shell tokens. Focused fields, errors, anchors and last content must remain visible
 at narrow widths and 200% zoom. Do not duplicate Save at the top and bottom.
+Footer buttons in pages, dialogs and drawers pair an icon with the text (owner decision,
+2026-12-02): `buttonIcons` in `components/ui/button/button-icons.tsx` gives Cancel an X, Save a disk, a
+confirming action a check and a removing action a trash can. The icon is decorative; the text names the action.
 
 Pending writes block repeat invocation, conflicting commands, and unsafe dismissal.
 Keep the action's accessible name alongside progress. Show local field validation

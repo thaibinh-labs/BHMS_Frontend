@@ -13,6 +13,7 @@ import {
 import { PageContent, PageShell } from '@/components/layouts';
 import { QueryList, QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
+import { buttonIcons } from '@/components/ui/button/button-icons';
 import { Card } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
@@ -143,6 +144,7 @@ const OpenPeriodDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
+            icon={buttonIcons.cancel}
             type="button"
             variant="outline"
             disabled={command.busy}
@@ -151,6 +153,7 @@ const OpenPeriodDialog = ({
             {t('common:cancel')}
           </Button>
           <Button
+            icon={buttonIcons.confirm}
             type="submit"
             isLoading={command.busy}
             disabled={command.busy || command.forbidden}

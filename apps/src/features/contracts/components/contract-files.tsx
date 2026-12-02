@@ -5,6 +5,7 @@ import * as React from 'react';
 import { ImpactNote } from '@/components/data-display';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { buttonIcons } from '@/components/ui/button/button-icons';
 import { Card } from '@/components/ui/card';
 import {
   FormDialog,
@@ -355,6 +356,7 @@ export const ContractFiles = ({
           </FormDialogBody>
           <FormDialogFooter>
             <Button
+              icon={buttonIcons.cancel}
               type="button"
               variant="outline"
               disabled={command.busy}
@@ -363,6 +365,7 @@ export const ContractFiles = ({
               {t('common:cancel')}
             </Button>
             <Button
+              icon={buttonIcons.remove}
               type="button"
               variant="destructive"
               isLoading={command.busy}

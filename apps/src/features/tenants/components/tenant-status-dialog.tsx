@@ -3,6 +3,7 @@ import * as React from 'react';
 import { ImpactNote } from '@/components/data-display';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { buttonIcons } from '@/components/ui/button/button-icons';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import { Input } from '@/components/ui/input';
@@ -163,6 +164,7 @@ export const TenantStatusDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
+            icon={buttonIcons.cancel}
             type="button"
             variant="outline"
             disabled={command.busy}
@@ -171,6 +173,7 @@ export const TenantStatusDialog = ({
             {t('common:cancel')}
           </Button>
           <Button
+            icon={deactivating ? buttonIcons.remove : buttonIcons.confirm}
             type="submit"
             variant={deactivating ? 'destructive' : 'default'}
             isLoading={command.busy}

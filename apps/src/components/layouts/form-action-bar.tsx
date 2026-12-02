@@ -2,6 +2,7 @@ import { Save } from 'lucide-react';
 import { useId, useLayoutEffect, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { buttonIcons } from '@/components/ui/button/button-icons';
 import { useTranslate } from '@/lib/i18n/instance';
 import { cn } from '@/utils/cn';
 
@@ -91,6 +92,7 @@ export const FormActionBar = ({
             type="button"
             size="lg"
             variant="outline"
+            icon={buttonIcons.cancel}
             disabled={pending}
             onClick={onCancel}
           >

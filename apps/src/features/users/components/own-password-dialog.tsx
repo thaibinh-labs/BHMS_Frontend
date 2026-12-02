@@ -4,6 +4,7 @@ import * as React from 'react';
 import { useNavigate } from 'react-router';
 
 import { Button } from '@/components/ui/button';
+import { buttonIcons } from '@/components/ui/button/button-icons';
 import {
   FormDialog,
   FormDialogBody,
@@ -179,6 +180,7 @@ export const OwnPasswordDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
+            icon={buttonIcons.cancel}
             type="button"
             variant="outline"
             disabled={command.busy}

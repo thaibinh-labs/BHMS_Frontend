@@ -2,6 +2,7 @@ import * as React from 'react';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { buttonIcons } from '@/components/ui/button/button-icons';
 import { FormDialogFooter } from '@/components/ui/dialog';
 import { MoneyInput } from '@/components/ui/input';
 import {
@@ -278,7 +279,13 @@ export const DialogButtons = ({
 
   return (
     <FormDialogFooter>
-      <Button type="button" variant="outline" disabled={busy} onClick={close}>
+      <Button
+        icon={buttonIcons.cancel}
+        type="button"
+        variant="outline"
+        disabled={busy}
+        onClick={close}
+      >
         {t('common:cancel')}
       </Button>
       {children}

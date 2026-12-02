@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { StatusBadge } from '@/components/data-display';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { buttonIcons } from '@/components/ui/button/button-icons';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
@@ -738,6 +739,7 @@ export const FiguresDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
+            icon={buttonIcons.cancel}
             type="button"
             variant="outline"
             disabled={busy}
@@ -757,6 +759,7 @@ export const FiguresDialog = ({
           )}
           {editable && next && (
             <Button
+              icon={buttonIcons.save}
               type="submit"
               variant="outline"
               disabled={busy || command.forbidden}
@@ -767,6 +770,7 @@ export const FiguresDialog = ({
           )}
           {editable && (
             <Button
+              icon={buttonIcons.save}
               type="submit"
               isLoading={busy}
               disabled={busy || command.forbidden}

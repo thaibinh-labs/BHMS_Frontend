@@ -1,5 +1,6 @@
 import * as React from 'react';
 
+import { buttonIcons } from '@/components/ui/button/button-icons';
 import { useDisclosure } from '@/hooks/use-disclosure';
 import { useTranslate } from '@/lib/i18n/instance';
 
@@ -49,7 +50,12 @@ export const FormDrawer = ({
           <div>{children}</div>
         </div>
         <SheetFooter>
-          <Button variant="secondary" type="button" onClick={close}>
+          <Button
+            icon={buttonIcons.cancel}
+            variant="secondary"
+            type="button"
+            onClick={close}
+          >
             {t('common:cancel')}
           </Button>
           {submitButton}
