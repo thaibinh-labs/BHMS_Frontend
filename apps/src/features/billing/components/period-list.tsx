@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { CalendarPlus, CheckCircle2, Circle } from 'lucide-react';
 import * as React from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
+import { z } from 'zod';
 
 import {
   DataTable,
@@ -41,7 +42,8 @@ import {
 } from '../lib/billing-links';
 import { useBillingFormat } from '../lib/use-billing-format';
 
-import { WriteProblem, fieldIssues } from './billing-fields';
+import { WriteProblem } from './billing-fields';
+import { BillingControl, BillingForm, useBillingForm } from './billing-form';
 import { BillingViewTabs } from './billing-view-tabs';
 
 const pageSize = 12;
@@ -73,21 +75,15 @@ const OpenPeriodDialog = ({
   const navigate = useNavigate();
   const command = useBillingCreateCommand(propertyId);
   const today = businessToday();
-  const [startDate, setStartDate] = React.useState(`${today.slice(0, 7)}-01`);
-  const [problem, setProblem] = React.useState<string>();
-
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const form = useBillingForm({
     // The first period needs a day that has come; the later ones take no field.
-    const parsed = next
-      ? undefined
-      : periodFirstOpenSchema.safeParse({ startDate });
-    setProblem(
-      parsed?.success === false
-        ? fieldIssues<'startDate'>(parsed.error, t).startDate
-        : undefined,
-    );
-    if (parsed?.success === false) return;
+    schema: next ? z.object({}) : periodFirstOpenSchema,
+    defaultValues: { startDate: `${today.slice(0, 7)}-01` },
+    error: command.error,
+    serverFields: { StartDate: 'startDate' },
+  });
+
+  const submit = async ({ startDate }: { startDate: string }) => {
     const outcome = command.locked
       ? await command.resend<Period>()
       : await command.create(() =>
@@ -108,11 +104,7 @@ const OpenPeriodDialog = ({
       close={close}
       size="sm"
     >
-      <form
-        noValidate
-        className="flex min-h-0 flex-1 flex-col"
-        onSubmit={(event) => void submit(event)}
-      >
+      <BillingForm form={form} onSubmit={submit}>
         <FormDialogBody>
           {/* Locked while a resend of the same request is pending. */}
           <fieldset disabled={command.locked} className="contents">
@@ -125,16 +117,20 @@ const OpenPeriodDialog = ({
               </p>
             ) : (
               <>
-                <DatePicker
-                  label={t('billing:firstPeriodStart')}
-                  name="startDate"
-                  value={startDate}
-                  max={today}
-                  timeZone="Asia/Ho_Chi_Minh"
-                  description={t('billing:firstPeriodHelp')}
-                  error={problem ?? command.error?.fieldErrors.StartDate?.[0]}
-                  onValueChange={setStartDate}
-                />
+                <BillingControl name="startDate">
+                  {(field, error) => (
+                    <DatePicker
+                      label={t('billing:firstPeriodStart')}
+                      name={field.name}
+                      value={field.value}
+                      max={today}
+                      timeZone="Asia/Ho_Chi_Minh"
+                      description={t('billing:firstPeriodHelp')}
+                      error={error}
+                      onValueChange={field.onChange}
+                    />
+                  )}
+                </BillingControl>
               </>
             )}
           </fieldset>
@@ -164,7 +160,7 @@ const OpenPeriodDialog = ({
               : t('billing:openPeriod')}
           </Button>
         </FormDialogFooter>
-      </form>
+      </BillingForm>
     </FormDialog>
   );
 };

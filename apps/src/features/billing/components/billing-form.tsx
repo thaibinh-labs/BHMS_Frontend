@@ -76,10 +76,13 @@ export const useBillingForm = <V extends FieldValues>({
 export const BillingForm = <V extends FieldValues>({
   form,
   onSubmit,
+  skip,
   children,
 }: {
   form: UseFormReturn<V>;
   onSubmit: (values: V) => void | Promise<void>;
+  /** A submit that asks nothing of the form, such as keeping what is already there. */
+  skip?: { when: boolean; run: () => void };
   children: React.ReactNode;
 }) => {
   const t = useTranslate();
@@ -95,7 +98,12 @@ export const BillingForm = <V extends FieldValues>({
       <form
         noValidate
         className="flex min-h-0 flex-1 flex-col"
-        onSubmit={(event) => void submit(event)}
+        onSubmit={(event) => {
+          if (skip?.when) {
+            event.preventDefault();
+            skip.run();
+          } else void submit(event);
+        }}
       >
         {children}
       </form>

@@ -19,13 +19,13 @@ import { servicesApi } from '../api/services';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
 import { timingLabel } from '../lib/billing-labels';
 
+import { ChoiceSelect, MonthSelect, WriteProblem } from './billing-fields';
 import {
-  ChoiceSelect,
-  Labelled,
-  fieldIssues,
-  MonthSelect,
-  WriteProblem,
-} from './billing-fields';
+  BillingControl,
+  BillingField,
+  BillingForm,
+  useBillingForm,
+} from './billing-form';
 
 type Choice = `series:${string}` | 'not_applicable' | 'default';
 
@@ -36,6 +36,17 @@ const currentChoice = (service: ResolvedService): Choice =>
     : service.seriesId
       ? `series:${service.seriesId}`
       : 'not_applicable';
+
+type ChangeValues = {
+  serviceId: string;
+  startMonth: string;
+  choice: AssignmentChoice;
+  seriesId: string | null;
+  reason: string;
+};
+
+const choiceKind = (choice: Choice): AssignmentChoice =>
+  choice.startsWith('series:') ? 'series' : (choice as AssignmentChoice);
 
 export const ChangeDialog = ({
   propertyId,
@@ -53,13 +64,24 @@ export const ChangeDialog = ({
   const t = useTranslate();
   const { actor } = useSession();
   const command = useBillingWriteCommand(propertyId);
-  const [startMonth, setStartMonth] = React.useState(month);
   const current = currentChoice(service);
-  const [choice, setChoice] = React.useState<Choice>(current);
-  const [reason, setReason] = React.useState('');
-  const [errors, setErrors] = React.useState<
-    Partial<Record<'reason' | 'startMonth', string>>
-  >({});
+  const form = useBillingForm<ChangeValues>({
+    schema: assignmentSetSchema,
+    defaultValues: {
+      serviceId: service.serviceId,
+      startMonth: month,
+      choice: choiceKind(current),
+      seriesId: current.startsWith('series:')
+        ? current.slice('series:'.length)
+        : null,
+      reason: '',
+    },
+    error: command.error,
+    serverFields: { StartMonth: 'startMonth', Reason: 'reason' },
+  });
+  const values = form.watch();
+  const choice: Choice =
+    values.choice === 'series' ? `series:${values.seriesId}` : values.choice;
   const services = useQuery({
     queryKey: billingKeys.services(actor, propertyId),
     queryFn: ({ signal }) => servicesApi.list(propertyId, signal),
@@ -67,35 +89,15 @@ export const ChangeDialog = ({
   const series =
     services.data?.find((item) => item.id === service.serviceId)?.series ?? [];
 
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const pick = (next: Choice) => {
+    form.setValue('choice', choiceKind(next));
+    form.setValue(
+      'seriesId',
+      next.startsWith('series:') ? next.slice('series:'.length) : null,
+    );
+  };
 
-    // Nothing to record when the Contract already has this from this month.
-    if (choice === current && startMonth === month) {
-      close();
-
-      return;
-    }
-
-    const kind: AssignmentChoice = choice.startsWith('series:')
-      ? 'series'
-      : (choice as AssignmentChoice);
-    const input = {
-      serviceId: service.serviceId,
-      startMonth,
-      choice: kind,
-      reason,
-      seriesId: kind === 'series' ? choice.slice('series:'.length) : null,
-    };
-    const parsed = assignmentSetSchema.safeParse(input);
-
-    if (!parsed.success) {
-      setErrors(fieldIssues<'reason' | 'startMonth'>(parsed.error, t));
-
-      return;
-    }
-
-    setErrors({});
+  const submit = async (input: ChangeValues) => {
     const outcome = await command.exec(() =>
       contractServicesApi.assign(propertyId, contractId, input),
     );
@@ -109,25 +111,31 @@ export const ChangeDialog = ({
       busy={command.busy}
       close={close}
     >
-      <form
-        noValidate
-        className="flex min-h-0 flex-1 flex-col"
-        onSubmit={(event) => void submit(event)}
+      <BillingForm
+        form={form}
+        onSubmit={submit}
+        // Nothing to record when the Contract already has this from this month.
+        skip={{
+          when: choice === current && values.startMonth === month,
+          run: close,
+        }}
       >
         <FormDialogBody>
-          <MonthSelect
-            label={t('billing:fromMonth')}
-            value={startMonth}
-            around={month}
-            onChange={setStartMonth}
-            error={
-              errors.startMonth ?? command.error?.fieldErrors.StartMonth?.[0]
-            }
-          />
+          <BillingControl name="startMonth">
+            {(field, error) => (
+              <MonthSelect
+                label={t('billing:fromMonth')}
+                value={field.value}
+                around={month}
+                onChange={field.onChange}
+                error={error}
+              />
+            )}
+          </BillingControl>
           <ChoiceSelect
             label={t('billing:chargeWith')}
             value={choice}
-            onChange={setChoice}
+            onChange={pick}
             options={[
               // The default series is reached through "back to the default", which also
               // follows a later change of default; pinning it here would not.
@@ -154,16 +162,9 @@ export const ChangeDialog = ({
               },
             ]}
           />
-          <Labelled
-            label={t('billing:reason')}
-            error={errors.reason ?? command.error?.fieldErrors.Reason?.[0]}
-          >
-            <Input
-              maxLength={500}
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-            />
-          </Labelled>
+          <BillingField name="reason" label={t('billing:reason')}>
+            {(field) => <Input maxLength={500} {...field} />}
+          </BillingField>
           <WriteProblem
             title={t('billing:changeNotSaved')}
             error={command.error}
@@ -187,7 +188,7 @@ export const ChangeDialog = ({
             {t('common:save')}
           </Button>
         </FormDialogFooter>
-      </form>
+      </BillingForm>
     </FormDialog>
   );
 };
