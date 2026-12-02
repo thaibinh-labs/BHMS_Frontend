@@ -31,8 +31,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { formatDateTime } from '@/lib/i18n/format';
-import { useLanguage, useTranslate } from '@/lib/i18n/instance';
+import { formatDay } from '@/lib/i18n/format';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 import { cn } from '@/utils/cn';
@@ -146,7 +146,6 @@ export const TenantDetail = ({
   contractsTab: (tenantId: string) => React.ReactNode;
 }) => {
   const t = useTranslate();
-  const language = useLanguage();
   const { actor } = useSession();
   const context = usePropertyContext();
   const [params, setParams] = useSearchParams();
@@ -190,17 +189,7 @@ export const TenantDetail = ({
   // Files are identity documents, so writing them also needs sensitive read.
   const canWriteFiles = canEdit && context.can('tenant.sensitive.read');
 
-  const date = (value: string, timeZone = 'UTC') =>
-    formatDateTime(
-      value.length === 10 ? `${value}T00:00:00Z` : value,
-      language,
-      {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        timeZone,
-      },
-    );
+  const date = formatDay;
 
   const missing = (
     <span className="font-normal text-muted-foreground">

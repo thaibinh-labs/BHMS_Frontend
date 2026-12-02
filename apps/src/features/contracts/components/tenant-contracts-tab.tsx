@@ -5,8 +5,8 @@ import { QueryState } from '@/components/states';
 import { Card } from '@/components/ui/card';
 import { standaloneLinkDecoration } from '@/components/ui/link';
 import { useTenantContracts } from '@/features/tenants/tenant-reads';
-import { formatDateTime } from '@/lib/i18n/format';
-import { useLanguage, useTranslate } from '@/lib/i18n/instance';
+import { formatDay } from '@/lib/i18n/format';
+import { useTranslate } from '@/lib/i18n/instance';
 
 import {
   contractStatusValues,
@@ -23,15 +23,7 @@ import { contractDetailHref } from '../lib/contract-links';
 const knownStatus = (status: string): status is ContractStatus =>
   (contractStatusValues as readonly string[]).includes(status);
 
-const useDate = () => {
-  const language = useLanguage();
-
-  return (value: string) =>
-    formatDateTime(`${value}T00:00:00Z`, language, {
-      dateStyle: 'medium',
-      timeZone: 'UTC',
-    });
-};
+const useDate = () => formatDay;
 
 const CodeLink = ({
   propertyId,

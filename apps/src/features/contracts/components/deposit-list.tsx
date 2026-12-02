@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { formatDateTime, formatRent } from '@/lib/i18n/format';
+import { formatDay, formatRent } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { formatValidationIssue } from '@/lib/i18n/validation';
 import { usePropertyContext } from '@/lib/property-context';
@@ -128,11 +128,7 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
     );
 
   const filtered = criteria ? !isEmptyDepositSearch(criteria) : false;
-  const date = (value: string) =>
-    formatDateTime(`${value}T00:00:00Z`, language, {
-      dateStyle: 'medium',
-      timeZone: 'UTC',
-    });
+  const date = (value: string) => formatDay(value);
 
   const columns = [
     {

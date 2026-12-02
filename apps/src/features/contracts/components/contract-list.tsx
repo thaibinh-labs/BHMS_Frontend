@@ -21,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { formatDateTime, formatRent } from '@/lib/i18n/format';
+import { formatDay, formatRent } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { formatValidationIssue } from '@/lib/i18n/validation';
 import { usePropertyContext } from '@/lib/property-context';
@@ -154,11 +154,7 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
     (criteria ? !isEmptySearch({ ...criteria, holderName: null }) : false);
 
   const money = (amount: string) => formatRent(amount, language);
-  const date = (value: string) =>
-    formatDateTime(`${value}T00:00:00Z`, language, {
-      dateStyle: 'medium',
-      timeZone: 'UTC',
-    });
+  const date = (value: string) => formatDay(value);
 
   const columns = [
     {

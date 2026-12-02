@@ -14,7 +14,7 @@ import {
 import { readAsDataUrl, saveFile } from '@/lib/files/file-io';
 import { isPreviewableImage, type FileProblem } from '@/lib/files/file-rules';
 import { formatFileSize } from '@/lib/files/format-file-size';
-import { formatDateTime } from '@/lib/i18n/format';
+import { formatInstant } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
@@ -263,11 +263,7 @@ export const ContractFiles = ({
                   )}
                   <p className="text-metadata text-muted-foreground">
                     {t('contracts:uploadedAtValue', {
-                      v0: formatDateTime(file.uploadedAt, language, {
-                        dateStyle: 'medium',
-                        timeStyle: 'short',
-                        timeZone: 'Asia/Ho_Chi_Minh',
-                      }),
+                      v0: formatInstant(file.uploadedAt),
                     })}
                   </p>
                   <div className="flex flex-wrap gap-toolbar">
