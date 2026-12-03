@@ -30,7 +30,7 @@ export const InlineActionButton = React.forwardRef<
     <Button
       ref={ref}
       type="button"
-      variant="ghost"
+      variant="tertiary"
       size={size}
       className={cn(
         'group shrink-0 text-primary hover:bg-transparent active:text-primary-active',

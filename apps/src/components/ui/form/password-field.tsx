@@ -26,7 +26,7 @@ export const PasswordField = forwardRef<
         <Button
           type="button"
           size="icon"
-          variant="ghost"
+          variant="tertiary"
           className="group text-primary hover:bg-transparent active:text-primary-active"
           aria-label={`${visible ? t('common:hide') : t('common:show')} ${props.label.toLocaleLowerCase('vi')}`}
           aria-pressed={visible}

@@ -202,7 +202,11 @@ export const RoomFilters = ({
         </div>
       )}
       {!filters.valid && (
-        <Button variant="secondary" onClick={filters.recover}>
+        <Button
+          action="clearFilters"
+          variant="secondary"
+          onClick={filters.recover}
+        >
           {t('properties:clearInvalidRoomFilters')}
         </Button>
       )}

@@ -172,7 +172,7 @@ export const UnsavedChangesProvider = ({
               </Button>
             </AlertDialogCancel>
             <Button
-              variant="destructive"
+              tone="danger"
               icon={<Undo2 aria-hidden="true" className="size-4" />}
               disabled={busy}
               onClick={() => {

@@ -23,12 +23,13 @@ const toneClass = (action: PageAction) =>
     ? 'border-success bg-success text-success-foreground hover:bg-success/90 hover:text-success-foreground'
     : undefined;
 
-const variant = (action: PageAction) =>
-  action.tone === 'destructive'
-    ? 'destructive'
-    : action.priority === 'primary'
-      ? 'default'
-      : 'outline';
+const look = (action: PageAction) => ({
+  variant:
+    action.tone === 'destructive' || action.priority === 'primary'
+      ? ('primary' as const)
+      : ('secondary' as const),
+  tone: action.tone === 'destructive' ? ('danger' as const) : undefined,
+});
 
 export const PageActionBar = ({
   actions,
@@ -140,7 +141,7 @@ export const PageActionBar = ({
           <span
             key={action.id}
             className={cn(
-              buttonVariants({ variant: variant(action), size: 'lg' }),
+              buttonVariants({ ...look(action) }),
               toneClass(action),
             )}
           >
@@ -149,7 +150,7 @@ export const PageActionBar = ({
           </span>
         ))}
         <span
-          className={cn(buttonVariants({ variant: 'outline', size: 'icon' }))}
+          className={cn(buttonVariants({ variant: 'secondary', size: 'icon' }))}
         />
       </div>
       {direct.map((action) => {
@@ -186,7 +187,7 @@ export const PageActionBar = ({
                   data-action-bar={id}
                   data-action-id={action.id}
                   className={cn(
-                    buttonVariants({ variant: variant(action), size: 'lg' }),
+                    buttonVariants({ ...look(action) }),
                     toneClass(action),
                     'h-auto min-h-touch max-w-full whitespace-normal opacity-50',
                   )}
@@ -201,8 +202,7 @@ export const PageActionBar = ({
               ) : (
                 <Button
                   asChild
-                  size="lg"
-                  variant={variant(action)}
+                  {...look(action)}
                   className={cn(
                     'h-auto min-h-touch max-w-full whitespace-normal',
                     toneClass(action),
@@ -221,8 +221,7 @@ export const PageActionBar = ({
             ) : (
               <Button
                 type="button"
-                size="lg"
-                variant={variant(action)}
+                {...look(action)}
                 className={cn(
                   'h-auto min-h-touch max-w-full whitespace-normal',
                   toneClass(action),
@@ -255,7 +254,7 @@ export const PageActionBar = ({
             <Button
               ref={trigger}
               type="button"
-              variant="outline"
+              variant="secondary"
               size="icon"
               aria-label={t('common:addValue', {
                 v0: label.toLocaleLowerCase('vi'),

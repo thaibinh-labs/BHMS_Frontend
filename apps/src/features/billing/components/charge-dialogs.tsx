@@ -3,7 +3,7 @@ import * as React from 'react';
 import { ImpactNote } from '@/components/data-display';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { buttonIcons } from '@/components/ui/button/button-icons';
+import { buttonIcons } from '@/components/ui/button/button-actions';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import { formatRent } from '@/lib/i18n/format';
@@ -82,14 +82,11 @@ export const FinalizeContractDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            icon={buttonIcons.cancel}
+            action="cancel"
             type="button"
-            variant="outline"
             disabled={command.busy}
             onClick={close}
-          >
-            {t('common:cancel')}
-          </Button>
+          />
           <Button
             icon={buttonIcons.confirm}
             type="submit"
@@ -200,14 +197,11 @@ export const FinalizePeriodDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            icon={buttonIcons.cancel}
+            action="cancel"
             type="button"
-            variant="outline"
             disabled={command.busy}
             onClick={close}
-          >
-            {t('common:cancel')}
-          </Button>
+          />
           <Button
             icon={buttonIcons.confirm}
             type="submit"

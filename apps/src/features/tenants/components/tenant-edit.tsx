@@ -167,13 +167,11 @@ const TenantEditForm = ({
             <AlertDescription>
               <p>{t('tenants:tenantChangedElsewhereDescription')}</p>
               <Button
+                action="reload"
                 type="button"
-                variant="outline"
                 className="mt-2"
                 onClick={reload}
-              >
-                {t('tenants:reloadTenant')}
-              </Button>
+              />
             </AlertDescription>
           </Alert>
         ) : error?.kind === 'duplicate-conflict' ? (

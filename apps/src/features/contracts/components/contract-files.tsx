@@ -5,7 +5,6 @@ import * as React from 'react';
 import { ImpactNote } from '@/components/data-display';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { buttonIcons } from '@/components/ui/button/button-icons';
 import { Card } from '@/components/ui/card';
 import {
   FormDialog,
@@ -270,7 +269,7 @@ export const ContractFiles = ({
                   <div className="flex flex-wrap gap-toolbar">
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="secondary"
                       size="sm"
                       aria-label={t('contracts:downloadFileValue', {
                         v0: index + 1,
@@ -283,7 +282,7 @@ export const ContractFiles = ({
                     {canWrite && (
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         size="sm"
                         aria-label={t('contracts:removeFileValue', {
                           v0: index + 1,
@@ -320,7 +319,7 @@ export const ContractFiles = ({
             >
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 disabled={command.busy}
                 isLoading={command.busy}
                 onClick={() => input.current?.click()}
@@ -356,24 +355,19 @@ export const ContractFiles = ({
           </FormDialogBody>
           <FormDialogFooter>
             <Button
-              icon={buttonIcons.cancel}
+              action="cancel"
               type="button"
-              variant="outline"
               disabled={command.busy}
               onClick={() => setRemoving(undefined)}
-            >
-              {t('common:cancel')}
-            </Button>
+            />
             <Button
-              icon={buttonIcons.remove}
+              action="remove"
               type="button"
-              variant="destructive"
+              tone="danger"
               isLoading={command.busy}
               disabled={command.busy}
               onClick={() => void remove(removing)}
-            >
-              {t('contracts:remove')}
-            </Button>
+            />
           </FormDialogFooter>
         </FormDialog>
       )}

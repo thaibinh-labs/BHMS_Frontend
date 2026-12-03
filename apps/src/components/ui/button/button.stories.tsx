@@ -14,7 +14,7 @@ type Story = StoryObj<typeof Button>;
 export const Default: Story = {
   args: {
     children: 'Button',
-    variant: 'default',
+    variant: 'primary',
   },
 };
 
@@ -23,9 +23,9 @@ export const Variants: Story = {
     <div className="flex flex-wrap items-center gap-toolbar">
       <Button>Primary action</Button>
       <Button variant="secondary">Secondary</Button>
-      <Button variant="outline">Outline</Button>
-      <Button variant="ghost">Low emphasis</Button>
-      <Button variant="destructive">Destructive</Button>
+      <Button variant="secondary">Outline</Button>
+      <Button variant="tertiary">Low emphasis</Button>
+      <Button tone="danger">Destructive</Button>
       <Button variant="link">Link</Button>
     </div>
   ),

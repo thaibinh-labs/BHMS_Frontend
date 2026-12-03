@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import * as React from 'react';
 
 import { Button } from '@/components/ui/button';
-import { buttonIcons } from '@/components/ui/button/button-icons';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import { Input } from '@/components/ui/input';
@@ -174,22 +173,17 @@ export const ChangeDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            icon={buttonIcons.cancel}
+            action="cancel"
             type="button"
-            variant="outline"
             disabled={command.busy}
             onClick={close}
-          >
-            {t('common:cancel')}
-          </Button>
+          />
           <Button
-            icon={buttonIcons.save}
+            action="save"
             type="submit"
             isLoading={command.busy}
             disabled={command.busy || command.forbidden}
-          >
-            {t('common:save')}
-          </Button>
+          />
         </FormDialogFooter>
       </BillingForm>
     </FormDialog>

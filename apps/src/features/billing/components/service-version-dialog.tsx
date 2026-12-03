@@ -2,7 +2,7 @@ import * as React from 'react';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { buttonIcons } from '@/components/ui/button/button-icons';
+import { buttonIcons } from '@/components/ui/button/button-actions';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import { Input } from '@/components/ui/input';
@@ -222,24 +222,19 @@ export const VersionDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           {unpublished ? (
-            <Button icon={buttonIcons.cancel} type="button" onClick={close}>
-              {t('common:close')}
-            </Button>
+            <Button action="close" type="button" onClick={close} />
           ) : (
             <>
               <Button
-                icon={buttonIcons.cancel}
+                action="cancel"
                 type="button"
-                variant="outline"
                 disabled={command.busy}
                 onClick={close}
-              >
-                {t('common:cancel')}
-              </Button>
+              />
               <Button
                 icon={buttonIcons.save}
                 type="submit"
-                variant={approved ? 'default' : 'outline'}
+                variant={approved ? 'primary' : 'secondary'}
                 isLoading={command.busy}
                 disabled={command.busy || command.forbidden}
                 onClick={() => (publish.current = false)}

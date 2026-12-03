@@ -1,6 +1,7 @@
 import * as React from 'react';
 
 import { Button } from '@/components/ui/button';
+import { buttonIcons } from '@/components/ui/button/button-actions';
 import { FormDialogBody } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import { useTranslate } from '@/lib/i18n/instance';
@@ -69,6 +70,7 @@ export const PublishDialog = ({
         </FormDialogBody>
         <DialogButtons busy={command.busy} close={close}>
           <Button
+            icon={buttonIcons.confirm}
             type="submit"
             isLoading={command.busy}
             disabled={command.busy || command.forbidden}

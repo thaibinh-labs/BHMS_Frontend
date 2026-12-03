@@ -98,9 +98,7 @@ describe('edit', () => {
     expect(
       await screen.findByText('Hồ sơ đã được thay đổi'),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Tải lại hồ sơ' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tải lại' })).toBeInTheDocument();
   });
 
   test('a duplicate document number is shown on the number field', async () => {

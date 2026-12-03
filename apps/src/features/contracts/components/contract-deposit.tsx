@@ -10,7 +10,7 @@ import { ImpactNote } from '@/components/data-display';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { buttonIcons } from '@/components/ui/button/button-icons';
+import { buttonIcons } from '@/components/ui/button/button-actions';
 import { Card } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
@@ -216,14 +216,11 @@ const RecordDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            icon={buttonIcons.cancel}
+            action="cancel"
             type="button"
-            variant="outline"
             disabled={command.busy}
             onClick={close}
-          >
-            {t('common:cancel')}
-          </Button>
+          />
           <Button
             icon={buttonIcons.confirm}
             type="submit"
@@ -349,18 +346,15 @@ const VoidDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            icon={buttonIcons.cancel}
+            action="cancel"
             type="button"
-            variant="outline"
             disabled={command.busy}
             onClick={close}
-          >
-            {t('common:cancel')}
-          </Button>
+          />
           <Button
             icon={buttonIcons.remove}
             type="submit"
-            variant="destructive"
+            tone="danger"
             isLoading={command.busy}
             disabled={command.busy || command.forbidden}
           >
@@ -518,14 +512,18 @@ export const ContractDeposit = ({
         )}
         <div className="flex flex-wrap gap-toolbar">
           {canWrite && state === 'notCollected' && (
-            <Button type="button" onClick={() => setDialog('record')}>
+            <Button
+              action="add"
+              type="button"
+              onClick={() => setDialog('record')}
+            >
               {t('contracts:recordDeposit')}
             </Button>
           )}
           {canWrite && standing?.status === 'collected' && (
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               onClick={() => setDialog('void')}
             >
               {t('contracts:voidDeposit')}

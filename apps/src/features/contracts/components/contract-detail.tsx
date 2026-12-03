@@ -335,16 +335,14 @@ export const ContractDetail = ({
                   <>
                     <p>{t('contracts:contractChangedDescription')}</p>
                     <Button
+                      action="reload"
                       type="button"
                       className="mt-2"
-                      variant="outline"
                       onClick={() => {
                         command.clearError();
                         void query.refetch();
                       }}
-                    >
-                      {t('contracts:reload')}
-                    </Button>
+                    />
                   </>
                 ) : writeError.kind === 'validation' &&
                   Object.keys(writeError.fieldErrors).length ? (

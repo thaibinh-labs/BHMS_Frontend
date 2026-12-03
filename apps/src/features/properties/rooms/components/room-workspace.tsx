@@ -163,14 +163,12 @@ export const RoomWorkspace = ({
                 )}
               </p>
               <Button
-                variant="secondary"
+                action="reload"
                 onClick={() => {
                   void locations.building.refetch();
                   if (filters.input.floorId) void locations.floor.refetch();
                 }}
-              >
-                {t('properties:reloadLocation')}
-              </Button>
+              />
             </div>
           )}
           {context.can('property.read') &&
@@ -240,6 +238,7 @@ export const RoomWorkspace = ({
             query.data?.items.length === 0 &&
             page > 1 && (
               <Button
+                action="firstPage"
                 variant="secondary"
                 onClick={() => filters.update('page', '1')}
               >

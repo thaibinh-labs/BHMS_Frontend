@@ -212,9 +212,11 @@ export const StructureFloorSelector = ({
                         ]}
                       />
                       {filtered && !miss && (
-                        <Button variant="ghost" onClick={filters.reset}>
-                          {t('properties:clearFloorFilters')}
-                        </Button>
+                        <Button
+                          action="clearFilters"
+                          variant="tertiary"
+                          onClick={filters.reset}
+                        />
                       )}
                     </div>
                   </details>
@@ -224,9 +226,11 @@ export const StructureFloorSelector = ({
                     <p role="status" className="text-sm text-muted-foreground">
                       {t('properties:noMatchingFloors2')}
                     </p>
-                    <Button variant="ghost" onClick={filters.reset}>
-                      {t('properties:clearFloorFilters')}
-                    </Button>
+                    <Button
+                      action="clearFilters"
+                      variant="tertiary"
+                      onClick={filters.reset}
+                    />
                   </div>
                 )}
                 {query.hasPreviousPage && (

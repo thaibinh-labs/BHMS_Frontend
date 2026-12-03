@@ -4,7 +4,7 @@ import { DataTable, type DataTableColumn } from '@/components/data-display';
 import { ImpactNote } from '@/components/data-display';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { buttonIcons } from '@/components/ui/button/button-icons';
+import { buttonIcons } from '@/components/ui/button/button-actions';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import {
@@ -83,13 +83,11 @@ const SaveProblem = ({
         <AlertDescription>
           <p>{t('contracts:participantsChangedReload')}</p>
           <Button
+            action="reload"
             type="button"
             className="mt-2"
-            variant="outline"
             onClick={reload}
-          >
-            {t('contracts:reload')}
-          </Button>
+          />
         </AlertDescription>
       </Alert>
     );
@@ -285,13 +283,11 @@ export const AddPeopleDialog = ({
               <AlertDescription>
                 <p>{t('contracts:tenantsCouldNotBeLoaded')}</p>
                 <Button
+                  action="retry"
                   type="button"
                   className="mt-2"
-                  variant="outline"
                   onClick={() => setAttempt((current) => current + 1)}
-                >
-                  {t('common:tryAgain')}
-                </Button>
+                />
               </AlertDescription>
             </Alert>
           ) : items.length === 0 ? (
@@ -322,7 +318,7 @@ export const AddPeopleDialog = ({
                 {items.length < total && (
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="secondary"
                     isLoading={state === 'loading'}
                     onClick={() => setPage((current) => current + 1)}
                   >
@@ -360,14 +356,11 @@ export const AddPeopleDialog = ({
           </p>
           <div className="flex gap-2">
             <Button
-              icon={buttonIcons.cancel}
+              action="cancel"
               type="button"
-              variant="outline"
               disabled={command.busy}
               onClick={close}
-            >
-              {t('common:cancel')}
-            </Button>
+            />
             <Button
               icon={buttonIcons.confirm}
               type="submit"
@@ -574,24 +567,19 @@ export const EditPersonDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            icon={buttonIcons.cancel}
+            action="cancel"
             type="button"
-            variant="outline"
             disabled={command.busy}
             onClick={close}
-          >
-            {t('common:cancel')}
-          </Button>
+          />
           <Button
-            icon={buttonIcons.save}
+            action="save"
             type="submit"
             isLoading={command.busy}
             disabled={
               command.busy || command.forbidden || early || over || unchanged
             }
-          >
-            {t('common:save')}
-          </Button>
+          />
         </FormDialogFooter>
       </form>
     </FormDialog>
@@ -636,23 +624,18 @@ export const RemovePersonDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            icon={buttonIcons.cancel}
+            action="cancel"
             type="button"
-            variant="outline"
             disabled={command.busy}
             onClick={close}
-          >
-            {t('common:cancel')}
-          </Button>
+          />
           <Button
-            icon={buttonIcons.remove}
+            action="remove"
             type="submit"
-            variant="destructive"
+            tone="danger"
             isLoading={command.busy}
             disabled={command.busy || command.forbidden}
-          >
-            {t('contracts:removePerson')}
-          </Button>
+          />
         </FormDialogFooter>
       </form>
     </FormDialog>

@@ -56,12 +56,11 @@ export const RenameDialog = ({
         </FormDialogBody>
         <DialogButtons busy={command.busy} close={close}>
           <Button
+            action="save"
             type="submit"
             isLoading={command.busy}
             disabled={command.busy || command.forbidden || unchanged}
-          >
-            {t('common:save')}
-          </Button>
+          />
         </DialogButtons>
       </BillingForm>
     </FormDialog>

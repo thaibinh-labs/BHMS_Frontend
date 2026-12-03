@@ -78,7 +78,7 @@ export const PageSystemExample = ({
       <div className="mb-4 flex flex-wrap gap-3">
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           onClick={() => setWidth(width === '100%' ? '320px' : '100%')}
         >
           Đổi chiều rộng vùng chứa

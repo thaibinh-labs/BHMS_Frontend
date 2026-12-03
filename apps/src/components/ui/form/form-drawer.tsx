@@ -1,8 +1,6 @@
 import * as React from 'react';
 
-import { buttonIcons } from '@/components/ui/button/button-icons';
 import { useDisclosure } from '@/hooks/use-disclosure';
-import { useTranslate } from '@/lib/i18n/instance';
 
 import { Button } from '../button';
 import {
@@ -29,7 +27,6 @@ export const FormDrawer = ({
   triggerButton,
   submitButton,
 }: FormDrawerProps) => {
-  const t = useTranslate();
   const { close, open, isOpen } = useDisclosure();
 
   React.useEffect(() => {
@@ -50,14 +47,7 @@ export const FormDrawer = ({
           <div>{children}</div>
         </div>
         <SheetFooter>
-          <Button
-            icon={buttonIcons.cancel}
-            variant="secondary"
-            type="button"
-            onClick={close}
-          >
-            {t('common:cancel')}
-          </Button>
+          <Button action="cancel" type="button" onClick={close} />
           {submitButton}
         </SheetFooter>
       </SheetContent>

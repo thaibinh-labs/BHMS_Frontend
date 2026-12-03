@@ -31,7 +31,7 @@ export const MobileNav = () => {
           aria-label={t('app:openNavigation')}
           className="lg:hidden"
           size="icon"
-          variant="ghost"
+          variant="tertiary"
         >
           <Menu className="size-5" />
         </Button>

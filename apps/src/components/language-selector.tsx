@@ -40,7 +40,7 @@ export const LanguageSelector = ({
           className={cn('shrink-0 gap-1.5 px-2.5', className)}
           title={t('common:language')}
           type="button"
-          variant="ghost"
+          variant="tertiary"
         >
           <Languages aria-hidden="true" className="size-4" />
           {/* Name from content so the visible code stays part of it (WCAG 2.5.3). */}

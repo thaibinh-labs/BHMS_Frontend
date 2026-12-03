@@ -108,7 +108,7 @@ export const StructureLoadMore = ({
         <div className="flex flex-wrap justify-center gap-2">
           {query.hasPreviousPage && (
             <Button
-              variant="ghost"
+              variant="tertiary"
               disabled={query.isFetching}
               onClick={(event) => void load(event, true)}
             >
@@ -119,7 +119,7 @@ export const StructureLoadMore = ({
           )}
           {query.hasNextPage && (
             <Button
-              variant="ghost"
+              variant="tertiary"
               isLoading={query.isFetching}
               onClick={(event) => void load(event, false)}
               aria-label={`${query.isFetchNextPageError ? t('common:retryLoadingMore') : t('properties:showMore')} ${label}`}

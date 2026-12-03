@@ -269,8 +269,9 @@ const TenantForm = ({ propertyId }: { propertyId: string }) => {
               <p>{t('tenants:duplicateDocumentDescription')}</p>
               {canSensitive && documentMatches === undefined && (
                 <Button
+                  action="search"
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   className="mt-2"
                   isLoading={searchingDocument}
                   disabled={searchingDocument}

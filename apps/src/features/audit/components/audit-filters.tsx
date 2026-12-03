@@ -435,7 +435,7 @@ export const AuditFilters = ({
         <button
           type="button"
           className={cn(
-            buttonVariants({ variant: 'ghost' }),
+            buttonVariants({ variant: 'tertiary' }),
             'h-auto min-h-11 w-full justify-start whitespace-normal rounded-card bg-muted/40 px-3 py-3 text-left sm:px-4',
           )}
           aria-expanded={advanced}
@@ -543,7 +543,7 @@ export const AuditFilters = ({
             <button
               type="button"
               className={cn(
-                buttonVariants({ variant: 'ghost' }),
+                buttonVariants({ variant: 'tertiary' }),
                 'h-auto min-h-11 w-full justify-start whitespace-normal bg-muted/20 px-3 py-3 text-left sm:px-4',
               )}
               aria-expanded={technical}
@@ -598,7 +598,7 @@ export const AuditFilters = ({
           </p>
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             icon={<RefreshCw aria-hidden="true" className="size-4" />}
             onClick={retryMetadata}
             className="min-h-11"
@@ -625,7 +625,7 @@ export const AuditFilters = ({
           </Button>
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             className="min-h-11"
             icon={<FilterX className="size-4" aria-hidden="true" />}
             onClick={() => {

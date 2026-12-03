@@ -148,7 +148,7 @@ export const TenantList = ({ propertyId }: { propertyId: string }) => {
               }
               action={
                 page > 1 ? (
-                  <Button onClick={() => setPage(1)}>
+                  <Button action="firstPage" onClick={() => setPage(1)}>
                     {t('common:goToFirstPage')}
                   </Button>
                 ) : undefined

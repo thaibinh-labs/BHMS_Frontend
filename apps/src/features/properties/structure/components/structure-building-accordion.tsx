@@ -74,7 +74,7 @@ export const StructureBuildingAccordion = ({
             id={triggerId}
             data-structure-item
             data-structure-focus={`building-${id}`}
-            variant="ghost"
+            variant="tertiary"
             className="h-auto min-h-11 w-full justify-start whitespace-normal px-2 text-left text-primary underline-offset-4 hover:underline"
             aria-expanded={expanded}
             aria-controls={panelId}
@@ -128,7 +128,11 @@ export const StructureBuildingAccordion = ({
               retry={() => void building.refetch()}
             />
             {building.isError && (
-              <Button variant="ghost" onClick={() => search.selectBuilding(id)}>
+              <Button
+                action="clearFilters"
+                variant="tertiary"
+                onClick={() => search.selectBuilding(id)}
+              >
                 {t('properties:clearBuildingSelection')}
               </Button>
             )}

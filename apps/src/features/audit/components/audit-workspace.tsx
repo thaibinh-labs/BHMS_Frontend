@@ -341,7 +341,7 @@ export const AuditWorkspace = () => {
               </div>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 onClick={refresh}
                 className="ml-auto min-h-11"
                 disabled={history.query.isFetching}
@@ -358,7 +358,7 @@ export const AuditWorkspace = () => {
                     'audit:theInvestigationSessionHasExpiredKeepTheFiltersAndRestart',
                   )}
                 </p>
-                <Button type="button" onClick={history.restart}>
+                <Button action="reload" type="button" onClick={history.restart}>
                   {t('audit:restartInvestigation')}
                 </Button>
               </div>
@@ -409,7 +409,7 @@ export const AuditWorkspace = () => {
               >
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   disabled={history.index === 0 || history.query.isFetching}
                   onClick={() => {
                     history.previous();
@@ -420,7 +420,7 @@ export const AuditWorkspace = () => {
                 </Button>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   disabled={
                     !history.canNext ||
                     history.query.isFetching ||

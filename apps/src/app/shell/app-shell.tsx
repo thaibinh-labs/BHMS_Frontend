@@ -119,7 +119,7 @@ export const AppShell = ({
                 : t('app:collapseNavigation')
             }
             type="button"
-            variant="ghost"
+            variant="tertiary"
             size="icon"
           >
             {isSidebarCollapsed ? (
@@ -148,7 +148,7 @@ export const AppShell = ({
           {propertySwitcher ?? (
             <Button
               disabled
-              variant="outline"
+              variant="secondary"
               aria-label={t('app:propertyScope')}
               className="min-w-0 flex-1 [&>span]:truncate"
             >
@@ -163,7 +163,7 @@ export const AppShell = ({
                 disabled
                 title={t('app:notificationsAreCurrentlyUnavailable')}
                 type="button"
-                variant="ghost"
+                variant="tertiary"
                 size="icon"
               >
                 <Bell aria-hidden="true" className="size-4" />
@@ -174,7 +174,7 @@ export const AppShell = ({
                 <Button
                   ref={accountTriggerRef}
                   className="min-w-0 max-w-48 md:max-w-56 [&>span]:flex [&>span]:min-w-0 [&>span]:items-center [&>span]:gap-2"
-                  variant="ghost"
+                  variant="tertiary"
                 >
                   {/* Name from content, not aria-label, so the visible name stays part of it (WCAG 2.5.3). */}
                   <span className="sr-only">

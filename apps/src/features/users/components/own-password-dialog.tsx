@@ -4,7 +4,6 @@ import * as React from 'react';
 import { useNavigate } from 'react-router';
 
 import { Button } from '@/components/ui/button';
-import { buttonIcons } from '@/components/ui/button/button-icons';
 import {
   FormDialog,
   FormDialogBody,
@@ -153,9 +152,7 @@ export const OwnPasswordDialog = ({
           {loading && <p role="status">{t('users:verifyingAccount')}</p>}
 
           {loadFailed && (
-            <Button type="button" variant="outline" onClick={() => void load()}>
-              {t('common:tryAgain')}
-            </Button>
+            <Button action="retry" type="button" onClick={() => void load()} />
           )}
           <fieldset
             className="grid gap-4 border-0 p-0"
@@ -180,14 +177,11 @@ export const OwnPasswordDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            icon={buttonIcons.cancel}
+            action="cancel"
             type="button"
-            variant="outline"
             disabled={command.busy}
             onClick={requestClose}
-          >
-            {t('common:cancel')}
-          </Button>
+          />
           <Button
             type="submit"
             icon={<KeyRound aria-hidden="true" className="size-4" />}

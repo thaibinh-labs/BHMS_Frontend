@@ -56,7 +56,7 @@ test.each(['buildings', 'floors'] as const)(
         predicate: (query) => queryDescriptor(query)?.resource === kind,
       });
     });
-    const retryName = isBuildingList ? 'Thử tải lại' : 'Thử lại';
+    const retryName = 'Thử lại';
     await section.findByRole('button', { name: retryName });
     if (isBuildingList)
       expect(

@@ -283,7 +283,6 @@ export const UserCreate = () => {
                 draft.step > 0 && (
                   <Button
                     type="button"
-                    size="lg"
                     variant="secondary"
                     icon={<ArrowLeft aria-hidden="true" className="size-4" />}
                     disabled={command.busy || command.locked}

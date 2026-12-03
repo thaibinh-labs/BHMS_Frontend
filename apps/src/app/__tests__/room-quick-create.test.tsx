@@ -89,7 +89,7 @@ test('continued create read recovery starts the next draft once and never repeat
     dialog.getByRole('button', { name: 'Lưu và tạo tiếp' }),
   );
   const recovery = await dialog.findByRole('button', {
-    name: 'Tải lại dữ liệu đã lưu',
+    name: 'Tải lại',
   });
   await waitFor(() => expect(recovery).toBeEnabled());
   expect(

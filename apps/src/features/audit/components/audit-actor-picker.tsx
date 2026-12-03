@@ -133,7 +133,7 @@ const ActorSearch = ({
           <p>{t('audit:couldNotLoadActorSuggestions')}</p>
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             icon={<RefreshCw aria-hidden="true" className="size-4" />}
             className="min-h-11"
             onClick={() => {
@@ -158,7 +158,7 @@ const ActorSearch = ({
           <li key={item.id}>
             <Button
               type="button"
-              variant={selected === item.id ? 'secondary' : 'ghost'}
+              variant={selected === item.id ? 'secondary' : 'tertiary'}
               aria-pressed={selected === item.id}
               className="h-auto min-h-11 w-full justify-start whitespace-normal text-left"
               onClick={() => choose(item)}
@@ -177,7 +177,7 @@ const ActorSearch = ({
       {query.hasNextPage && (
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           disabled={
             query.isFetching || Boolean(query.error) || text !== debounced
           }
@@ -220,7 +220,7 @@ export const AuditActorPicker = ({
         <PopoverTrigger asChild>
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             id="audit-actor"
             disabled={disabled}
             aria-labelledby="audit-actor-label audit-actor-value"

@@ -1,5 +1,6 @@
 import { useId, useRef, type HTMLAttributes, type ReactNode } from 'react';
 
+import { footerBusy } from '@/components/ui/button/button-actions';
 import { cn } from '@/utils/cn';
 
 import {
@@ -129,7 +130,7 @@ export const FormDialogFooter = ({
   ...props
 }: HTMLAttributes<HTMLDivElement>) => (
   <DialogFooter
-    className={cn('shrink-0 border-t px-card py-form', className)}
+    className={cn('shrink-0 border-t px-card py-form', footerBusy, className)}
     {...props}
   />
 );

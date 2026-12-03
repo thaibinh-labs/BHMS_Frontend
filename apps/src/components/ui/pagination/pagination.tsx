@@ -58,7 +58,7 @@ const PaginationLink = ({
     aria-current={isActive ? 'page' : undefined}
     className={cn(
       buttonVariants({
-        variant: isActive ? 'outline' : 'ghost',
+        variant: isActive ? 'secondary' : 'tertiary',
         size,
       }),
       className,
@@ -81,7 +81,7 @@ const PaginationPrevious = ({
     <PaginationLink
       aria-label={t('common:previousPage')}
       className={cn('gap-1 pl-2.5', className)}
-      size="default"
+      size="md"
       {...props}
     >
       <ChevronLeft className="size-4" />
@@ -102,7 +102,7 @@ const PaginationNext = ({
     <PaginationLink
       aria-label={t('common:nextPage')}
       className={cn('gap-1 pr-2.5', className)}
-      size="default"
+      size="md"
       {...props}
     >
       <span>{t('common:next')}</span>

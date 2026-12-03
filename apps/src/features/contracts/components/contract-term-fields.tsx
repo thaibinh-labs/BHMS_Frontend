@@ -395,8 +395,9 @@ export const ContractTermFields = ({
 
         {!showOther ? (
           <Button
+            action="add"
             type="button"
-            variant="outline"
+            variant="secondary"
             className="justify-self-start sm:col-span-2"
             onClick={() => setShowOther(true)}
           >

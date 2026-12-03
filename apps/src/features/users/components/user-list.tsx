@@ -216,6 +216,7 @@ export const UserList = () => {
         </QueryList>
         {(!validPage || (query.data?.items.length === 0 && page > 1)) && (
           <Button
+            action="firstPage"
             onClick={() =>
               setParams((current) => {
                 const next = new URLSearchParams(current);

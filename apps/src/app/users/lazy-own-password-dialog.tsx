@@ -85,10 +85,8 @@ export const LazyOwnPasswordDialog = ({
         </p>
       </FormDialogBody>
       <FormDialogFooter>
-        <Button type="button" variant="outline" onClick={close}>
-          {t('common:cancel')}
-        </Button>
-        {failed && <Button onClick={reload}>{t('common:tryAgain')}</Button>}
+        <Button action="cancel" type="button" onClick={close} />
+        {failed && <Button action="retry" onClick={reload} />}
       </FormDialogFooter>
     </FormDialog>
   );

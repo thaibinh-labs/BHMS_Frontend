@@ -336,7 +336,7 @@ const CalendarPicker = ({
         <PopoverTrigger asChild>
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             size="icon"
             disabled={disabled}
             aria-label={t('common:selectValue', {
@@ -379,7 +379,7 @@ const CalendarPicker = ({
                   aria-controls={`${id}-${tab}-panel`}
                   aria-selected={panel === tab}
                   tabIndex={panel === tab ? 0 : -1}
-                  variant={panel === tab ? 'secondary' : 'ghost'}
+                  variant={panel === tab ? 'secondary' : 'tertiary'}
                   className="min-h-11"
                   onClick={() => {
                     flushWheels();
@@ -424,7 +424,7 @@ const CalendarPicker = ({
               <div className="flex items-center justify-between gap-2">
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="tertiary"
                   size="icon"
                   aria-label={
                     mode === 'years'
@@ -445,7 +445,7 @@ const CalendarPicker = ({
                 <div className="flex min-w-0 gap-1">
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="tertiary"
                     className="min-h-11 px-2"
                     aria-label={t('common:selectMonth')}
                     onClick={() => {
@@ -457,7 +457,7 @@ const CalendarPicker = ({
                   </Button>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="tertiary"
                     className="min-h-11 px-2"
                     aria-label={t('common:selectYear')}
                     onClick={() => {
@@ -476,7 +476,7 @@ const CalendarPicker = ({
                 </p>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="tertiary"
                   size="icon"
                   aria-label={
                     mode === 'years'
@@ -522,7 +522,7 @@ const CalendarPicker = ({
                       <Button
                         key={index}
                         type="button"
-                        variant={current ? 'default' : 'ghost'}
+                        variant={current ? 'primary' : 'tertiary'}
                         className="min-h-11"
                         data-current={
                           current ||
@@ -668,7 +668,7 @@ const CalendarPicker = ({
           <div className="mt-3 flex items-center justify-between gap-2 border-t pt-2">
             <Button
               type="button"
-              variant="ghost"
+              variant="tertiary"
               className="min-h-11 px-2"
               onClick={() => chooseCurrent(false)}
             >
@@ -677,7 +677,7 @@ const CalendarPicker = ({
             {!dateOnly && (
               <Button
                 type="button"
-                variant="ghost"
+                variant="tertiary"
                 className="min-h-11 px-2"
                 onClick={() => chooseCurrent(true)}
               >
@@ -685,16 +685,15 @@ const CalendarPicker = ({
               </Button>
             )}
             <Button
+              action="done"
               type="button"
-              variant="outline"
+              variant="secondary"
               className="min-h-11"
               onClick={() => {
                 flushWheels();
                 setOpen(false);
               }}
-            >
-              {t('common:done')}
-            </Button>
+            />
           </div>
         </PopoverContent>
       </Popover>

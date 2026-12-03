@@ -177,7 +177,7 @@ test('committed create recovery retries reads without replaying its POST', async
   await userEvent.type(dialog.getByLabelText('Sức chứa'), '2');
   await userEvent.click(dialog.getByRole('button', { name: 'Tạo phòng' }));
   const recovery = await screen.findByRole('button', {
-    name: 'Tải lại dữ liệu đã lưu',
+    name: 'Tải lại',
   });
   await waitFor(() => expect(recovery).toBeEnabled());
   expect(dialog.getByRole('button', { name: 'Tạo phòng' })).toBeDisabled();

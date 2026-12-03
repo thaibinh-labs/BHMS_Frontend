@@ -181,6 +181,7 @@ export const RoomDetailFields = ({
                 building.data?.status === 'active' &&
                 !building.isError && (
                   <Button
+                    action="add"
                     type="button"
                     variant="secondary"
                     onClick={() => {

@@ -3,7 +3,7 @@ import * as React from 'react';
 import { ImpactNote } from '@/components/data-display';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { buttonIcons } from '@/components/ui/button/button-icons';
+import { buttonIcons } from '@/components/ui/button/button-actions';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import {
   FormDialogBody,
@@ -85,13 +85,11 @@ export const ConflictAlert = ({
         {(error.kind === 'concurrency-conflict' ||
           error.kind === 'lifecycle-conflict') && (
           <Button
+            action="reload"
             type="button"
             className="mt-2"
-            variant="outline"
             onClick={reload}
-          >
-            {t('contracts:reload')}
-          </Button>
+          />
         )}
       </AlertDescription>
     </Alert>
@@ -313,14 +311,11 @@ export const ActivateDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            icon={buttonIcons.cancel}
+            action="cancel"
             type="button"
-            variant="outline"
             disabled={command.busy}
             onClick={close}
-          >
-            {t('common:cancel')}
-          </Button>
+          />
           <Button
             icon={buttonIcons.confirm}
             type="submit"
@@ -451,14 +446,11 @@ export const MoveInDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            icon={buttonIcons.cancel}
+            action="cancel"
             type="button"
-            variant="outline"
             disabled={command.busy}
             onClick={close}
-          >
-            {t('common:cancel')}
-          </Button>
+          />
           <Button
             icon={buttonIcons.confirm}
             type="submit"
@@ -541,14 +533,11 @@ export const SubmitDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            icon={buttonIcons.cancel}
+            action="cancel"
             type="button"
-            variant="outline"
             disabled={command.busy}
             onClick={close}
-          >
-            {t('common:cancel')}
-          </Button>
+          />
           <Button
             icon={buttonIcons.confirm}
             type="submit"

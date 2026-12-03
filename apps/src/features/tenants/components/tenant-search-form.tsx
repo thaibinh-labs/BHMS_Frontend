@@ -62,9 +62,14 @@ export const TenantSearchForm = ({
       })}
       {canSearchDocument &&
         field('documentNumber', t('tenants:documentNumber'), 100)}
-      <Button type="submit">{t('common:search')}</Button>
+      <Button action="search" type="submit" />
       {search.filtered && (
-        <Button type="button" variant="outline" onClick={search.clear}>
+        <Button
+          action="clearFilters"
+          type="button"
+          variant="secondary"
+          onClick={search.clear}
+        >
           {t('tenants:clearSearch')}
         </Button>
       )}

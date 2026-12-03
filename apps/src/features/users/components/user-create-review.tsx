@@ -39,7 +39,7 @@ export const UserCreateReview = ({
             </h3>
             <Button
               type="button"
-              variant="ghost"
+              variant="tertiary"
               className="text-primary underline-offset-4 hover:bg-transparent hover:underline focus-visible:underline active:text-primary-active"
               icon={<Pencil aria-hidden="true" className="size-4" />}
               onClick={() => draft.edit(0)}
@@ -86,7 +86,7 @@ export const UserCreateReview = ({
             <h3 className="text-section-title">{t('users:accessScope')}</h3>
             <Button
               type="button"
-              variant="ghost"
+              variant="tertiary"
               className="text-primary underline-offset-4 hover:bg-transparent hover:underline focus-visible:underline active:text-primary-active"
               icon={<Pencil aria-hidden="true" className="size-4" />}
               onClick={() => draft.edit(1)}

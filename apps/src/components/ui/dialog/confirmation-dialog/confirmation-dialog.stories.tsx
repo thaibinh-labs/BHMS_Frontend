@@ -18,7 +18,7 @@ export const Danger: Story = {
     icon: 'danger',
     title: 'Confirmation',
     body: 'Hello World',
-    confirmButton: <Button variant="destructive">Confirm</Button>,
+    confirmButton: <Button tone="danger">Confirm</Button>,
     triggerButton: <Button>Open</Button>,
   },
 };
@@ -43,7 +43,7 @@ export const LongContent: Story = {
     title: `Confirm the operation for ${'LongAffectedItem'.repeat(12)}`,
     body: `Review the affected item and its consequences before continuing. ${'LongExplanation'.repeat(35)}`,
     confirmButton: (
-      <Button variant="destructive">
+      <Button tone="danger">
         Confirm operation for the selected affected item
       </Button>
     ),

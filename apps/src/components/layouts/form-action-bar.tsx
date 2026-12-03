@@ -1,8 +1,7 @@
-import { Save } from 'lucide-react';
 import { useId, useLayoutEffect, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
-import { buttonIcons } from '@/components/ui/button/button-icons';
+import { actionIcon, footerBusy } from '@/components/ui/button/button-actions';
 import { useTranslate } from '@/lib/i18n/instance';
 import { cn } from '@/utils/cn';
 
@@ -30,7 +29,6 @@ export type FormActionBarProps = {
   placement?: 'inline' | 'sticky';
   leading?: ReactNode;
   secondarySubmit?: {
-    label: string;
     name: string;
     value: string;
   };
@@ -39,8 +37,8 @@ export type FormActionBarProps = {
 export const FormActionBar = ({
   form,
   submitLabel: providedSubmitLabel,
-  submitIcon = <Save aria-hidden="true" className="size-4" />,
-  cancelLabel: providedCancelLabel,
+  submitIcon = actionIcon('save'),
+  cancelLabel,
   onCancel,
   pending = false,
   unchanged = false,
@@ -52,7 +50,6 @@ export const FormActionBar = ({
   const t = useTranslate();
 
   const submitLabel = providedSubmitLabel ?? t('common:saveChanges');
-  const cancelLabel = providedCancelLabel ?? t('common:cancel');
 
   const id = useId();
 
@@ -85,14 +82,17 @@ export const FormActionBar = ({
         placement === 'sticky' && 'form-actions-sticky',
       )}
     >
-      <div className="flex min-w-0 flex-wrap items-center justify-end gap-toolbar max-sm:[&>button]:flex-1">
+      <div
+        className={cn(
+          'flex min-w-0 flex-wrap items-center justify-end gap-toolbar max-sm:[&>button]:flex-1',
+          footerBusy,
+        )}
+      >
         {leading && <div className="min-w-0 flex-auto">{leading}</div>}
         {onCancel && (
           <Button
             type="button"
-            size="lg"
-            variant="outline"
-            icon={buttonIcons.cancel}
+            action="cancel"
             disabled={pending}
             onClick={onCancel}
           >
@@ -103,7 +103,6 @@ export const FormActionBar = ({
           type="submit"
           aria-label={submitLabel}
           form={form}
-          size="lg"
           disabled={pending || Boolean(reason)}
           isLoading={pending}
           icon={submitIcon}
@@ -115,15 +114,13 @@ export const FormActionBar = ({
           <Button
             type="submit"
             form={form}
-            variant="secondary"
-            size="lg"
+            action="saveAndCreateAnother"
+            isLoading={pending}
             name={secondarySubmit.name}
             value={secondarySubmit.value}
             disabled={pending || Boolean(reason)}
             aria-describedby={reason ? id : undefined}
-          >
-            {secondarySubmit.label}
-          </Button>
+          />
         )}
       </div>
       {reason && (

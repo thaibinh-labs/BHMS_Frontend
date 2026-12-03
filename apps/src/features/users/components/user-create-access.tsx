@@ -162,7 +162,7 @@ export const UserCreateAccess = ({
           <div className="flex flex-wrap items-center gap-3">
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               icon={<Plus aria-hidden="true" className="size-4" />}
               onClick={() => {
                 draft.setAssignments((old) => [

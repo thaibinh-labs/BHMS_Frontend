@@ -268,7 +268,8 @@ export const AccountPanel = ({
             <div className="flex flex-wrap gap-toolbar">
               <Button
                 type="button"
-                variant={account.isActive ? 'destructive' : 'outline'}
+                variant={account.isActive ? 'primary' : 'secondary'}
+                tone={account.isActive ? 'danger' : undefined}
                 disabled={dirty || blocked || command.busy}
                 onClick={(event) => {
                   actionTrigger.current = event.currentTarget;
@@ -281,7 +282,7 @@ export const AccountPanel = ({
               </Button>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 disabled={dirty || blocked || command.busy}
                 onClick={(event) => {
                   actionTrigger.current = event.currentTarget;

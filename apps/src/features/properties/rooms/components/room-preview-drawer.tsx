@@ -126,7 +126,7 @@ export const RoomPreviewDrawer = ({
         {!valid ? (
           <div className="overflow-y-auto">
             <EmptyState title={t('properties:invalidRoomPreviewStatus')} />
-            <Button variant="secondary" onClick={close}>
+            <Button action="clearFilters" variant="secondary" onClick={close}>
               {t('properties:clearPreviewStatus')}
             </Button>
           </div>

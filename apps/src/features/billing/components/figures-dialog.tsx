@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { StatusBadge } from '@/components/data-display';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { buttonIcons } from '@/components/ui/button/button-icons';
+import { buttonIcons } from '@/components/ui/button/button-actions';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
@@ -390,7 +390,12 @@ export const FiguresDialog = ({
               {t('billing:noMetersYet')}
             </span>
             {canWrite && (
-              <Button type="button" variant="outline" onClick={addMeter}>
+              <Button
+                action="add"
+                type="button"
+                variant="secondary"
+                onClick={addMeter}
+              >
                 {t('billing:addMeter')}
               </Button>
             )}
@@ -741,7 +746,7 @@ export const FiguresDialog = ({
           <Button
             icon={buttonIcons.cancel}
             type="button"
-            variant="outline"
+            variant="secondary"
             disabled={busy}
             onClick={close}
           >
@@ -749,8 +754,9 @@ export const FiguresDialog = ({
           </Button>
           {canFinalize && (
             <Button
+              icon={buttonIcons.confirm}
               type="button"
-              variant="outline"
+              variant="secondary"
               disabled={busy || contract.blockers.length > 0}
               onClick={() => finalizeContract(contract)}
             >
@@ -759,25 +765,20 @@ export const FiguresDialog = ({
           )}
           {editable && next && (
             <Button
-              icon={buttonIcons.save}
+              action="saveAndNext"
               type="submit"
-              variant="outline"
               disabled={busy || command.forbidden}
               onClick={() => (andNext.current = true)}
-            >
-              {t('billing:saveAndNext')}
-            </Button>
+            />
           )}
           {editable && (
             <Button
-              icon={buttonIcons.save}
+              action="save"
               type="submit"
               isLoading={busy}
               disabled={busy || command.forbidden}
               onClick={() => (andNext.current = false)}
-            >
-              {t('common:save')}
-            </Button>
+            />
           )}
         </FormDialogFooter>
       </BillingForm>

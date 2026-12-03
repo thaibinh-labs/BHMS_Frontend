@@ -149,14 +149,12 @@ export const RoomScopeNavigation = ({
           {(locations.building.isError ||
             (buildingId && floorId && locations.floor.isError)) && (
             <Button
-              variant="secondary"
+              action="reload"
               onClick={() => {
                 void locations.building.refetch();
                 if (floorId && buildingId) void locations.floor.refetch();
               }}
-            >
-              {t('properties:reloadSelectedLocation')}
-            </Button>
+            />
           )}
         </div>
       )}
@@ -174,7 +172,7 @@ export const RoomScopeNavigation = ({
           <li key={building.id} className="min-w-0">
             <div className="flex min-w-0 items-start">
               <Button
-                variant="ghost"
+                variant="tertiary"
                 className="min-h-11 shrink-0"
                 aria-label={t('properties:valueBuildingValue', {
                   v0:

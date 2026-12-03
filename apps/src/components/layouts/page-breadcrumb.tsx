@@ -126,7 +126,7 @@ export const PageBreadcrumb = ({
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <Button
-                  variant="ghost"
+                  variant="tertiary"
                   size="icon"
                   aria-label={t('common:showEarlierLevels')}
                 >

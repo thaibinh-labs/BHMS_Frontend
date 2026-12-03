@@ -427,9 +427,7 @@ test('a filtered Floor miss keeps reset available and is distinct from no Floors
   );
   await screen.findByText('Không tìm thấy tầng.');
   expect(screen.queryByText('Chưa có tầng.')).not.toBeInTheDocument();
-  await userEvent.click(
-    screen.getByRole('button', { name: 'Xóa bộ lọc tầng' }),
-  );
+  await userEvent.click(screen.getByRole('button', { name: 'Xóa bộ lọc' }));
   const selector = await screen.findByRole('combobox', { name: 'Chọn tầng' });
   await userEvent.click(selector);
   await screen.findByRole('option', { name: 'F1 · Upper floor' });

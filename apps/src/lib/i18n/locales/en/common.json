@@ -232,5 +232,12 @@
   "becomes": "becomes",
   "whatStays": "What stays",
   "roleManager": "Manager",
-  "roleCashierAccountant": "Cashier/Accountant"
+  "roleCashierAccountant": "Cashier/Accountant",
+  "add": "Add",
+  "remove": "Remove",
+  "delete": "Delete",
+  "reload": "Reload",
+  "saveAndCreateAnother": "Save and create another",
+  "saveAndNext": "Save and continue",
+  "actionWithResource": "{{v0}} {{v1}}"
 }

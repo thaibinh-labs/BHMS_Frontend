@@ -299,13 +299,11 @@ const FloorForm = ({
           <div role="status" className="space-y-2 py-3 text-sm">
             <p>{t('properties:floorCreatedReloadSavedDataToContinue')}</p>
             <Button
+              action="reload"
               type="button"
-              variant="secondary"
               disabled={busy}
               onClick={recoverCreated}
-            >
-              {t('properties:reloadSavedFloorData')}
-            </Button>
+            />
           </div>
         )}
         <FormActionBar

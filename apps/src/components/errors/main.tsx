@@ -33,14 +33,12 @@ const ErrorFallbackContent = ({
             : t('common:referenceBHMSRENDERERROR')}
         </p>
         <div className="flex flex-wrap justify-center gap-3">
-          <Button onClick={onRetry}>{t('common:tryAgain')}</Button>
+          <Button action="retry" onClick={onRetry} />
           <Button
+            action="reload"
             onClick={() => window.location.reload()}
             type="button"
-            variant="outline"
-          >
-            {t('common:reloadPage')}
-          </Button>
+          />
         </div>
       </div>
     </RecoveryLayout>

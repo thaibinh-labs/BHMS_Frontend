@@ -198,7 +198,7 @@ export const ContractTaskCard = ({
                 {task.reopen && (
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="secondary"
                     size="sm"
                     disabled={busy}
                     onClick={onReopen}

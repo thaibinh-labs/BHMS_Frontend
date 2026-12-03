@@ -133,7 +133,7 @@ const SeriesSection = ({
         {canManage && (
           <div className="flex flex-wrap gap-toolbar">
             <Button
-              variant="outline"
+              variant="secondary"
               onClick={() => open({ kind: 'rename-series', series })}
             >
               <Pencil aria-hidden="true" className="size-4" />
@@ -141,7 +141,7 @@ const SeriesSection = ({
             </Button>
             {!series.isDefault && (
               <Button
-                variant="outline"
+                variant="secondary"
                 isLoading={command.busy}
                 disabled={command.busy}
                 onClick={() =>
@@ -226,7 +226,10 @@ const SeriesSection = ({
           description={t('billing:noPriceYetHelp')}
           action={
             canManage ? (
-              <Button onClick={() => open({ kind: 'add-version', series })}>
+              <Button
+                action="add"
+                onClick={() => open({ kind: 'add-version', series })}
+              >
                 {t('billing:addPrice')}
               </Button>
             ) : undefined
