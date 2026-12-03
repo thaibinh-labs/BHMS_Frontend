@@ -1,7 +1,17 @@
+import { parseDate } from '@internationalized/date';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import * as React from 'react';
+import {
+  DateField,
+  DateInput,
+  DateSegment,
+  I18nProvider,
+  Label,
+  Text,
+} from 'react-aria-components';
 
 import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/form/field-error';
 import { InputField } from '@/components/ui/form/input-field';
 import {
   Popover,
@@ -105,6 +115,25 @@ const CalendarPicker = ({
     hour: TimeWheelHandle | null;
     minute: TimeWheelHandle | null;
   }>({ hour: null, minute: null });
+  const wrapper = React.useRef<HTMLDivElement>(null);
+  // The segments are not form controls, so a disabled fieldset does not reach them.
+  const [locked, setLocked] = React.useState(false);
+  React.useEffect(() => {
+    const node = wrapper.current;
+    if (!node) return;
+    const check = () => setLocked(Boolean(node.closest('fieldset[disabled]')));
+    const watcher = new MutationObserver(check);
+
+    check();
+    for (
+      let set = node.closest('fieldset');
+      set;
+      set = set.parentElement?.closest('fieldset') ?? null
+    )
+      watcher.observe(set, { attributes: true, attributeFilter: ['disabled'] });
+
+    return () => watcher.disconnect();
+  }, []);
   const [open, setOpen] = React.useState(false);
   const [panel, setPanel] = React.useState<'date' | 'time'>('date');
   const tabs = React.useRef<(HTMLButtonElement | null)[]>([]);
@@ -238,21 +267,58 @@ const CalendarPicker = ({
   };
 
   return (
-    <div className="relative min-w-0">
-      <InputField
-        id={id}
-        label={label}
-        name={name}
-        type={dateOnly ? 'date' : 'datetime-local'}
-        max={max}
-        value={value}
-        onChange={(event) => onValueChange(event.target.value)}
-        onBlur={onBlur}
-        error={error}
-        description={error ? undefined : description}
-        disabled={disabled}
-        className="min-h-11 pr-12 [&::-webkit-calendar-picker-indicator]:hidden"
-      />
+    <div ref={wrapper} className="relative min-w-0">
+      {dateOnly ? (
+        <I18nProvider locale={language === 'vi' ? 'vi-VN' : 'en-GB'}>
+          <DateField
+            id={id}
+            name={name}
+            granularity="day"
+            shouldForceLeadingZeros
+            className="grid min-w-0 content-start gap-2"
+            value={selected ? parseDate(dayKey(selected)) : null}
+            maxValue={max ? parseDate(max) : undefined}
+            onChange={(next) => onValueChange(next ? next.toString() : '')}
+            onBlur={onBlur}
+            isDisabled={disabled || locked}
+            isInvalid={Boolean(error)}
+            aria-describedby={error ? `${id}-error` : undefined}
+          >
+            <Label className="text-body font-medium">{label}</Label>
+            <DateInput className="flex h-control min-h-11 w-full items-center rounded-control border border-input bg-input-surface pl-3 pr-12 text-body text-foreground transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background data-[disabled]:cursor-not-allowed data-[invalid]:border-destructive data-[disabled]:opacity-50">
+              {(segment) => (
+                <DateSegment
+                  segment={segment}
+                  className="rounded px-0.5 tabular-nums caret-transparent outline-none data-[focused]:bg-accent data-[focused]:text-accent-foreground data-[placeholder]:text-muted-foreground"
+                />
+              )}
+            </DateInput>
+            {!error && description && (
+              <Text
+                slot="description"
+                className="text-body text-muted-foreground"
+              >
+                {description}
+              </Text>
+            )}
+            <FieldError id={`${id}-error`} message={error} />
+          </DateField>
+        </I18nProvider>
+      ) : (
+        <InputField
+          id={id}
+          label={label}
+          name={name}
+          type="datetime-local"
+          value={value}
+          onChange={(event) => onValueChange(event.target.value)}
+          onBlur={onBlur}
+          error={error}
+          description={error ? undefined : description}
+          disabled={disabled}
+          className="min-h-11 pr-12 [&::-webkit-calendar-picker-indicator]:hidden"
+        />
+      )}
       <Popover
         open={open}
         onOpenChange={(next) => {

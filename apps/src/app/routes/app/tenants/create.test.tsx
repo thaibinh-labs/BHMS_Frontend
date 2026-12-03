@@ -6,7 +6,7 @@ import { apiRoutes } from '@/lib/api-routes';
 import { mockRoles } from '@/testing/mocks/access-fixtures';
 import { server } from '@/testing/mocks/server';
 import { mockTenants } from '@/testing/mocks/tenant-handlers';
-import { screen, userEvent } from '@/testing/test-utils';
+import { dayText, screen, userEvent } from '@/testing/test-utils';
 
 describe('create', () => {
   const create = `/app/tenants/new?propertyId=${P}`;
@@ -217,7 +217,9 @@ describe('create', () => {
     await user.type(await screen.findByLabelText('Họ và tên'), 'Mới');
     await user.click(screen.getByRole('button', { name: 'Chọn ngày sinh' }));
     await user.click(await screen.findByRole('button', { name: 'Hôm nay' }));
-    expect(screen.getByLabelText('Ngày sinh')).toHaveValue(businessToday());
+    expect(dayText('Ngày sinh')).toBe(
+      businessToday().split('-').reverse().join('/'),
+    );
     await submit(user);
 
     expect(

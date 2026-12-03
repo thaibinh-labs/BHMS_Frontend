@@ -1,7 +1,14 @@
 import { act } from '@testing-library/react';
 import { useState } from 'react';
 
-import { screen, userEvent, view, waitFor } from '@/testing/test-utils';
+import {
+  dayText,
+  screen,
+  typeDay,
+  userEvent,
+  view,
+  waitFor,
+} from '@/testing/test-utils';
 
 import { DatePicker, DateTimePicker } from './date-time-picker';
 
@@ -248,9 +255,6 @@ const DateExample = ({ initialValue = '2026-11-14', max = '2026-11-16' }) => {
 test('date-only mode picks a day without a time, closes, and disables days after max', async () => {
   view(<DateExample />);
   const user = userEvent.setup();
-  const input = screen.getByLabelText('Ngày sinh');
-  expect(input).toHaveAttribute('type', 'date');
-  expect(input).toHaveAttribute('max', '2026-11-16');
 
   await user.click(screen.getByRole('button', { name: 'Chọn ngày sinh' }));
   expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
@@ -260,7 +264,7 @@ test('date-only mode picks a day without a time, closes, and disables days after
   expect(screen.getByRole('button', { name: /17 tháng 11/ })).toBeDisabled();
 
   await user.click(screen.getByRole('button', { name: /15 tháng 11/ }));
-  expect(input).toHaveValue('2026-11-15');
+  expect(dayText('Ngày sinh')).toBe('15/11/2026');
   await waitFor(() =>
     expect(screen.queryByRole('grid')).not.toBeInTheDocument(),
   );
@@ -269,4 +273,13 @@ test('date-only mode picks a day without a time, closes, and disables days after
   await waitFor(() =>
     expect(screen.queryByRole('grid')).not.toBeInTheDocument(),
   );
+});
+
+test('date-only mode is typed as ddMMyyyy and moves between segments by itself', async () => {
+  view(<DateExample />);
+  const user = userEvent.setup();
+
+  await typeDay(user, 'Ngày sinh', '01022020');
+
+  expect(dayText('Ngày sinh')).toBe('01/02/2020');
 });

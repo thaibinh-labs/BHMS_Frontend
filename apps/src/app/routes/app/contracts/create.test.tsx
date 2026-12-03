@@ -4,7 +4,7 @@ import { P, mount, seed } from '@/app/__tests__/contract-harness';
 import { mockRooms } from '@/testing/mocks/access-fixtures';
 import { mockContracts } from '@/testing/mocks/contract-handlers';
 import { server } from '@/testing/mocks/server';
-import { screen, userEvent } from '@/testing/test-utils';
+import { screen, typeDay, userEvent } from '@/testing/test-utils';
 
 describe('create draft', () => {
   const pickRoom = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -67,7 +67,7 @@ describe('create draft', () => {
 
     await pickHolder(user);
 
-    await user.type(screen.getByLabelText('Ngày bắt đầu'), '2026-12-01');
+    await typeDay(user, 'Ngày bắt đầu', '01122026');
     await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
 
     expect((await screen.findAllByText(/^HD-.+-0001$/)).length).toBeGreaterThan(
@@ -119,7 +119,7 @@ describe('create draft', () => {
     await user.click(
       screen.getByRole('checkbox', { name: 'Người này cũng ở tại phòng' }),
     );
-    await user.type(screen.getByLabelText('Ngày bắt đầu'), '2026-12-01');
+    await typeDay(user, 'Ngày bắt đầu', '01122026');
     await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
 
     await vi.waitFor(() => expect(mockContracts).toHaveLength(1));
@@ -175,12 +175,9 @@ describe('create draft', () => {
   test('the period shows years, months and days once both dates are set', async () => {
     const { user } = await mount(`/app/contracts/new?propertyId=${P}`);
 
-    await user.type(await screen.findByLabelText('Ngày bắt đầu'), '2026-12-01');
+    await typeDay(user, 'Ngày bắt đầu', '01122026');
     expect(screen.getByText('Không thời hạn')).toBeInTheDocument();
-    await user.type(
-      screen.getByLabelText('Ngày kết thúc dự kiến'),
-      '2028-02-15',
-    );
+    await typeDay(user, 'Ngày kết thúc dự kiến', '15022028');
     expect(
       (await screen.findAllByText('1 năm 2 tháng 15 ngày')).length,
     ).toBeGreaterThan(0);
@@ -201,7 +198,7 @@ describe('create draft', () => {
     expect(
       await screen.findByText(/Phòng đang có HD-TRO01-0002 hiệu lực/),
     ).toBeInTheDocument();
-    await user.type(screen.getByLabelText('Ngày bắt đầu'), '2026-12-01');
+    await typeDay(user, 'Ngày bắt đầu', '01122026');
     expect(
       await screen.findByText(/Ngày bắt đầu không sau ngày kết thúc dự kiến/),
     ).toBeInTheDocument();

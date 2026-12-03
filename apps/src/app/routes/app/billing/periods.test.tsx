@@ -12,7 +12,7 @@ import {
 } from '@/app/__tests__/billing-harness';
 import { mockPeriods } from '@/testing/mocks/billing-handlers';
 import { server } from '@/testing/mocks/server';
-import { screen } from '@/testing/test-utils';
+import { clearDay, screen } from '@/testing/test-utils';
 
 const periods = `/app/billing?propertyId=${P}`;
 
@@ -64,7 +64,7 @@ describe('billing periods', () => {
       await screen.findByRole('button', { name: 'Mở kỳ đầu tiên' }),
     );
     const dialog = within(await screen.findByRole('dialog'));
-    await user.clear(dialog.getByLabelText('Ngày bắt đầu tính tiền'));
+    await clearDay(user, 'Ngày bắt đầu tính tiền');
     await user.click(dialog.getByRole('button', { name: 'Mở kỳ' }));
 
     expect(await dialog.findByText('Chọn một ngày.')).toBeInTheDocument();
@@ -89,7 +89,9 @@ describe('billing periods', () => {
 
     expect(await dialog.findByText('Chưa rõ kết quả')).toBeInTheDocument();
     expect(dialog.queryByText('Chưa mở được kỳ')).not.toBeInTheDocument();
-    expect(dialog.getByLabelText('Ngày bắt đầu tính tiền')).toBeDisabled();
+    expect(
+      dialog.getByRole('group', { name: 'Ngày bắt đầu tính tiền' }),
+    ).toHaveAttribute('aria-disabled', 'true');
     expect(
       dialog.getByRole('button', { name: 'Kiểm tra lại' }),
     ).toBeInTheDocument();
