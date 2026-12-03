@@ -811,9 +811,7 @@ test('empty Buildings and filtered Floor misses present distinct actionable stat
       .getByRole('region', { name: 'EMPTY · Empty Building', exact: true })
       .getByText('Chưa có tầng.', { exact: true }),
   ).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Xóa bộ lọc tầng', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Xóa bộ lọc', exact: true }).click();
   await expect(
     page.getByRole('tab', { name: 'F1 · Tầng 1', exact: true }),
   ).toBeVisible();

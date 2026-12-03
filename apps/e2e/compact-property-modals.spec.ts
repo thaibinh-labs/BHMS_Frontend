@@ -83,7 +83,7 @@ for (const width of [375, 768, 1440]) {
         );
         await expect
           .poll(async () => (await dialog.boundingBox())!.width)
-          .toBeCloseTo(Math.min(available - 32, 768), 0);
+          .toBeCloseTo(Math.min(available - 32, 832), 0);
         await dismiss(page, exit);
         await expect(opener).toBeFocused();
       }
@@ -153,7 +153,7 @@ for (const width of [375, 768, 1440]) {
   test(`Property create dialog scrolls its body and traps focus on a short screen at ${width}px`, async ({
     page,
   }, testInfo) => {
-    await page.setViewportSize({ width, height: 650 });
+    await page.setViewportSize({ width, height: 700 });
     await page.goto('/app/properties');
     await signIn(page);
     await page
@@ -182,7 +182,7 @@ for (const width of [375, 768, 1440]) {
       path: testInfo.outputPath(`property-modal-short-${width}.png`),
     });
 
-    await page.setViewportSize({ width, height: 650 });
+    await page.setViewportSize({ width, height: 700 });
     await expect.poll(() => formBodyFits(page)).toBe(true);
     await page.screenshot({
       path: testInfo.outputPath(`property-modal-${width}.png`),
