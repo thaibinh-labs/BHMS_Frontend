@@ -127,14 +127,35 @@ keyboard-accessible tooltip. Disabled reasons remain discoverable.
 `FormActionBar` must preserve native submission (`type="submit"`, with `form`
 association if outside the form). Every create and edit page uses one common
 sticky footer, whatever the form's length; the Access migration removed the role
-top-submit toolbar. Order: leading content, Cancel (outline), then the primary
+top-submit toolbar. Order: leading content, Cancel (secondary), then the primary
 submit at the right. Below 640px the buttons share one row in equal widths. Reserve its full
 height including wrapped actions and safe-area padding; derive offsets from shared
 shell tokens. Focused fields, errors, anchors and last content must remain visible
 at narrow widths and 200% zoom. Do not duplicate Save at the top and bottom.
-Footer buttons in pages, dialogs and drawers pair an icon with the text (owner decision,
-2026-12-02): `buttonIcons` in `components/ui/button/button-icons.tsx` gives Cancel an X, Save a disk, a
-confirming action a check and a removing action a trash can. The icon is decorative; the text names the action.
+### Buttons
+
+One `Button` (`components/ui/button/button.tsx`) serves the whole app. Owner decision, 2026-12-03.
+
+- **Variant says how much an action matters:** `primary` is the one action a screen wants taken,
+  `secondary` the other actions, `tertiary` the quiet ones inside content and table rows, `link` a
+  link-looking action. `tone="danger"` marks an action that deletes or ends something and combines
+  with any variant. There is one size, `md`; `sm` is for dense rows and `icon` for icon-only
+  buttons, which need an `aria-label`. `className` is for layout (width, margin), never for colour or height.
+- **Verbs come from one list**, `actionDefinitions` in `components/ui/button/button-actions.tsx`:
+  `<Button action="save" />` fills the icon, the label and the default weight. `resource` adds the
+  thing acted on (`<Button action="create" resource={t('tenants:tenant')} />` reads "Tạo người thuê").
+  Children replace the label and keep the icon, for a domain step such as "Ký và kích hoạt".
+- **Vocabulary:** Tạo makes a standalone record, Thêm adds a child to a parent, Sửa edits, Lưu
+  saves, Xóa deletes data for good, Gỡ removes a link while the record stays, Đổi changes a value
+  in place. Hủy alone dismisses a dialog; cancelling a business object names it ("Hủy hợp đồng").
+- **Where the resource appears:** buttons that open a form or page carry it ("Tạo người thuê");
+  buttons inside a dialog or form footer do not, because the title names it ("Tạo", "Lưu", "Hủy").
+  Recovery and clean-up buttons never carry it: "Tải lại" when data may be stale, "Thử lại" when a
+  request failed, "Xóa bộ lọc". The message beside them says what is affected.
+- **Icons:** every button with text pairs an icon with it; the icon is decorative and the text names
+  the action. Exceptions are comboboxes, chips, pickers, `tertiary` and `link` buttons. A test
+  (`button-usage.test.ts`) lets the count of icon-less buttons only go down and keeps `<button>` out of screens.
+- **While one footer button is busy,** its siblings dim and stop taking clicks (`footerBusy`).
 
 Pending writes block repeat invocation, conflicting commands, and unsafe dismissal.
 Keep the action's accessible name alongside progress. Show local field validation
@@ -220,7 +241,7 @@ confirmation, authority and endpoint requirements stay independent.
 `PasswordFields` owns the `initial` and `new` pair presets; creation retains its
 required credential fields, while both dialogs use the new-password preset.
 Current-password input uses `PasswordField` directly. Password submit actions use
-primary blue; account deactivation keeps the destructive variant.
+primary blue; account deactivation uses `tone="danger"`.
 
 Access assignment selectors align in two columns from the medium breakpoint.
 Assignments use ordinal headings (`Khu trọ 1`, `Khu trọ 2`); the Property selector
