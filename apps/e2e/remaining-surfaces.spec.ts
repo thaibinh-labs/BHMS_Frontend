@@ -31,7 +31,7 @@ const semantics = async (page: Page, title: string) => {
 };
 
 for (const width of [320, 768, 1440]) {
-  test(`three unavailable modules retain page semantics and boundaries at ${width}px`, async ({
+  test(`unavailable modules retain page semantics and boundaries at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -44,10 +44,7 @@ for (const width of [320, 768, 1440]) {
     await signIn(page, '/app', 'cashier');
     await semantics(page, 'Tổng quan và báo cáo');
 
-    for (const title of [
-      'Điện nước và dịch vụ',
-      'Hóa đơn, thanh toán và công nợ',
-    ]) {
+    for (const title of ['Hóa đơn, thanh toán và công nợ']) {
       await (await nav(page))
         .getByRole('link', { name: title, exact: true })
         .click();

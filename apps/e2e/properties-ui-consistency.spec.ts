@@ -91,7 +91,7 @@ for (const width of [375, 768, 1440] as const) {
       name: 'Chỉnh sửa khu trọ',
       exact: true,
     });
-    await expect(edit).toContainText('Chỉnh sửa');
+    await expect(edit).toContainText('Sửa');
     await expect(edit.locator('svg')).toHaveCount(1);
     const tableAction = page.getByRole('link', {
       name: 'Chi tiết tòa nhà B1',

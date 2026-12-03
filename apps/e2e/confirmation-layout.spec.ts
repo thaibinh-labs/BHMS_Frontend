@@ -45,7 +45,7 @@ for (const width of [375, 768, 1440]) {
       () => document.documentElement.getBoundingClientRect().width,
     );
     expect((await dialog.boundingBox())!.width).toBeCloseTo(
-      Math.min(512, availableWidth - 32),
+      Math.min(448, availableWidth - 32),
       0,
     );
     await page.screenshot({
