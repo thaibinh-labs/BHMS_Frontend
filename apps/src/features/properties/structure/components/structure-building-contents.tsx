@@ -33,7 +33,7 @@ export const StructureBuildingContents = ({
 
   const createFloor = context.can('property.manage') ? (
     <Button
-      variant="ghost"
+      variant="tertiary"
       className="min-h-11"
       disabled={!active}
       onClick={() => create({ kind: 'floor', buildingId: building.id })}
@@ -51,7 +51,8 @@ export const StructureBuildingContents = ({
       />
       {floor.isError && (
         <Button
-          variant="ghost"
+          action="clearFilters"
+          variant="tertiary"
           onClick={() => search.selectFloor('', building.id)}
         >
           {t('properties:clearFloorSelection')}

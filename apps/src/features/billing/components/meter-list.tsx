@@ -290,21 +290,17 @@ export const MeterList = ({ propertyId }: { propertyId: string }) => {
               })),
             )}
             <div className="flex min-w-0 flex-wrap gap-toolbar lg:col-span-4">
-              <Button type="submit" className="min-h-11">
-                {t('common:search')}
-              </Button>
+              <Button action="search" type="submit" className="min-h-11" />
               {filtered && (
                 <Button
+                  action="clearFilters"
                   type="button"
-                  variant="outline"
                   onClick={() => {
                     const blank = draftFrom(new URLSearchParams());
                     setDraft(blank);
                     apply(blank);
                   }}
-                >
-                  {t('billing:clearFilters')}
-                </Button>
+                />
               )}
             </div>
           </form>
@@ -329,11 +325,11 @@ export const MeterList = ({ propertyId }: { propertyId: string }) => {
               }
               action={
                 page > 1 ? (
-                  <Button onClick={() => setPage(1)}>
+                  <Button action="firstPage" onClick={() => setPage(1)}>
                     {t('common:goToFirstPage')}
                   </Button>
                 ) : !filtered && canManage ? (
-                  <Button onClick={() => setCreating(true)}>
+                  <Button action="add" onClick={() => setCreating(true)}>
                     {t('billing:addMeter')}
                   </Button>
                 ) : undefined

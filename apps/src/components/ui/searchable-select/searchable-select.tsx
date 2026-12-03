@@ -176,7 +176,7 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
             ref={trigger}
             id={id}
             type="button"
-            variant="outline"
+            variant="secondary"
             role="combobox"
             aria-labelledby={`${id}-label`}
             aria-controls={open ? `${id}-list` : undefined}
@@ -382,7 +382,7 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
               {props.loadError && props.onRetry && (
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   icon={<RefreshCw aria-hidden="true" className="size-4" />}
                   onClick={props.onRetry}
                   className="min-h-11"
@@ -396,7 +396,7 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
             <div className="shrink-0 border-t p-1">
               <Button
                 type="button"
-                variant="ghost"
+                variant="tertiary"
                 className="min-h-11 w-full justify-start"
                 icon={props.footerAction.icon}
                 onClick={() => {

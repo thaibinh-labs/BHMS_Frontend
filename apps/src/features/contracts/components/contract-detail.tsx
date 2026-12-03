@@ -14,8 +14,8 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { formatDateTime } from '@/lib/i18n/format';
-import { useLanguage, useTranslate } from '@/lib/i18n/instance';
+import { formatDay } from '@/lib/i18n/format';
+import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 
@@ -70,7 +70,6 @@ export const ContractDetail = ({
   related?: ContractRelated;
 }) => {
   const t = useTranslate();
-  const language = useLanguage();
   const { actor } = useSession();
   const context = usePropertyContext();
   const [params, setParams] = useSearchParams();
@@ -110,11 +109,7 @@ export const ContractDetail = ({
       { replace: true },
     );
 
-  const date = (value: string) =>
-    formatDateTime(`${value}T00:00:00Z`, language, {
-      dateStyle: 'medium',
-      timeZone: 'UTC',
-    });
+  const date = (value: string) => formatDay(value);
 
   const holder = (value: Contract) => {
     const primary = value.members?.find((member) => member.isPrimary);
@@ -340,16 +335,14 @@ export const ContractDetail = ({
                   <>
                     <p>{t('contracts:contractChangedDescription')}</p>
                     <Button
+                      action="reload"
                       type="button"
                       className="mt-2"
-                      variant="outline"
                       onClick={() => {
                         command.clearError();
                         void query.refetch();
                       }}
-                    >
-                      {t('contracts:reload')}
-                    </Button>
+                    />
                   </>
                 ) : writeError.kind === 'validation' &&
                   Object.keys(writeError.fieldErrors).length ? (

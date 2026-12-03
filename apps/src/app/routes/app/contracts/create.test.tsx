@@ -4,7 +4,7 @@ import { P, mount, seed } from '@/app/__tests__/contract-harness';
 import { mockRooms } from '@/testing/mocks/access-fixtures';
 import { mockContracts } from '@/testing/mocks/contract-handlers';
 import { server } from '@/testing/mocks/server';
-import { screen, userEvent } from '@/testing/test-utils';
+import { screen, typeDay, userEvent } from '@/testing/test-utils';
 
 describe('create draft', () => {
   const pickRoom = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -59,15 +59,15 @@ describe('create draft', () => {
     const { user, router } = await mount(`/app/contracts/new?propertyId=${P}`);
 
     await pickRoom(user);
-    expect(screen.getByLabelText('Tiền thuê (VND)')).toHaveValue('3500000');
+    expect(screen.getByLabelText('Tiền thuê (VND)')).toHaveValue('3 500 000');
     // The deposit starts as one month of rent.
     expect(screen.getByLabelText('Tiền cọc thỏa thuận (VND)')).toHaveValue(
-      '3500000',
+      '3 500 000',
     );
 
     await pickHolder(user);
 
-    await user.type(screen.getByLabelText('Ngày bắt đầu'), '2026-12-01');
+    await typeDay(user, 'Ngày bắt đầu', '01122026');
     await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
 
     expect((await screen.findAllByText(/^HD-.+-0001$/)).length).toBeGreaterThan(
@@ -119,7 +119,7 @@ describe('create draft', () => {
     await user.click(
       screen.getByRole('checkbox', { name: 'Người này cũng ở tại phòng' }),
     );
-    await user.type(screen.getByLabelText('Ngày bắt đầu'), '2026-12-01');
+    await typeDay(user, 'Ngày bắt đầu', '01122026');
     await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
 
     await vi.waitFor(() => expect(mockContracts).toHaveLength(1));
@@ -138,12 +138,12 @@ describe('create draft', () => {
 
     const deposit = screen.getByLabelText('Tiền cọc thỏa thuận (VND)');
     await user.type(screen.getByLabelText('Tiền thuê (VND)'), '3200000');
-    expect(deposit).toHaveValue('3200000');
+    expect(deposit).toHaveValue('3 200 000');
     await user.click(screen.getByRole('button', { name: '2 tháng tiền thuê' }));
-    expect(deposit).toHaveValue('6400000');
+    expect(deposit).toHaveValue('6 400 000');
     await user.type(screen.getByLabelText('Tiền thuê (VND)'), '0');
     // Once set by hand, the deposit stays.
-    expect(deposit).toHaveValue('6400000');
+    expect(deposit).toHaveValue('6 400 000');
     await user.click(screen.getByRole('button', { name: 'Không cọc' }));
     expect(deposit).toHaveValue('0');
     expect(summary.getByText('Không cọc')).toBeInTheDocument();
@@ -175,12 +175,9 @@ describe('create draft', () => {
   test('the period shows years, months and days once both dates are set', async () => {
     const { user } = await mount(`/app/contracts/new?propertyId=${P}`);
 
-    await user.type(await screen.findByLabelText('Ngày bắt đầu'), '2026-12-01');
+    await typeDay(user, 'Ngày bắt đầu', '01122026');
     expect(screen.getByText('Không thời hạn')).toBeInTheDocument();
-    await user.type(
-      screen.getByLabelText('Ngày kết thúc dự kiến'),
-      '2028-02-15',
-    );
+    await typeDay(user, 'Ngày kết thúc dự kiến', '15022028');
     expect(
       (await screen.findAllByText('1 năm 2 tháng 15 ngày')).length,
     ).toBeGreaterThan(0);
@@ -201,7 +198,7 @@ describe('create draft', () => {
     expect(
       await screen.findByText(/Phòng đang có HD-TRO01-0002 hiệu lực/),
     ).toBeInTheDocument();
-    await user.type(screen.getByLabelText('Ngày bắt đầu'), '2026-12-01');
+    await typeDay(user, 'Ngày bắt đầu', '01122026');
     expect(
       await screen.findByText(/Ngày bắt đầu không sau ngày kết thúc dự kiến/),
     ).toBeInTheDocument();

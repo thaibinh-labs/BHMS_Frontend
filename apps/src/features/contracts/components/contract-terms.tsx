@@ -116,7 +116,7 @@ export const ContractTermsView = ({
               ? t('contracts:lockedByDeposit')
               : t('contracts:termsEditableInDraft')}
           </p>
-          <Button type="button" variant="outline" onClick={onEdit}>
+          <Button type="button" variant="secondary" onClick={onEdit}>
             <Pencil aria-hidden="true" className="size-4" />
             {t('contracts:editTerms')}
           </Button>

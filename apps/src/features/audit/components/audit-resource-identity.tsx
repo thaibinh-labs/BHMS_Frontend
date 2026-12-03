@@ -78,7 +78,7 @@ export const AuditResourceIdentity = ({
         <TooltipTrigger asChild>
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             size="icon"
             className="group shrink-0 text-primary hover:bg-transparent"
             aria-label={t('audit:copyResourceID')}
@@ -152,7 +152,7 @@ export const AuditResourceIdentity = ({
               <TooltipTrigger asChild>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="tertiary"
                   size="icon"
                   className="group shrink-0 text-primary hover:bg-transparent"
                   aria-label={t('audit:editID')}
@@ -183,7 +183,7 @@ export const AuditResourceIdentity = ({
         <PopoverTrigger asChild>
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             className="h-auto min-h-11 min-w-0 max-w-full px-2 py-1 text-xs sm:min-h-8"
             aria-label={t('audit:resourceInformationValueValue', {
               v0: typeLabel,
@@ -231,7 +231,7 @@ export const AuditResourceIdentity = ({
           {status}
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             className="min-h-11"
             icon={<Pencil aria-hidden="true" className="size-4" />}
             onClick={() => {
@@ -245,7 +245,7 @@ export const AuditResourceIdentity = ({
       </Popover>
       <Button
         type="button"
-        variant="ghost"
+        variant="tertiary"
         className="h-auto min-h-11 min-w-11 shrink-0 px-2 py-1 text-xs sm:min-h-8 sm:min-w-8"
         aria-label={t('audit:clearResourceID')}
         data-audit-chip="resourceId"

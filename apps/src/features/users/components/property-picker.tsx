@@ -68,7 +68,7 @@ export const PropertyPicker = ({
           aria-invalid={invalid}
           aria-describedby={describedBy}
           type="button"
-          variant="outline"
+          variant="secondary"
           disabled={disabled}
           className="min-h-11 w-full justify-start [&>span]:truncate"
         >
@@ -96,9 +96,7 @@ export const PropertyPicker = ({
           )}
           {query.isError && (
             <div>
-              <Button variant="outline" onClick={() => void query.refetch()}>
-                {t('common:tryAgain')}
-              </Button>
+              <Button action="retry" onClick={() => void query.refetch()} />
             </div>
           )}
           {query.data?.items.map((item) => (
@@ -106,7 +104,7 @@ export const PropertyPicker = ({
               type="button"
               key={item.id}
               className="min-h-11 w-full justify-start [&>span]:truncate"
-              variant="ghost"
+              variant="tertiary"
               disabled={excludedIds.includes(item.id) && item.id !== value}
               onClick={() => {
                 onChange(item.id, `${item.code} · ${item.name}`);
@@ -125,7 +123,7 @@ export const PropertyPicker = ({
         </div>
         <div className="flex justify-between gap-2">
           <Button
-            variant="outline"
+            variant="secondary"
             disabled={page === 1 || query.isFetching}
             onClick={() => setPage(page - 1)}
           >
@@ -135,7 +133,7 @@ export const PropertyPicker = ({
             {t('common:pageNumber', { v0: page })}
           </span>
           <Button
-            variant="outline"
+            variant="secondary"
             disabled={
               !query.data ||
               page * 20 >= query.data.totalCount ||

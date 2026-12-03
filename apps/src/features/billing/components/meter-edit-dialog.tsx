@@ -76,20 +76,17 @@ export const EditMeterDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
+            action="cancel"
             type="button"
-            variant="outline"
             disabled={command.busy}
             onClick={close}
-          >
-            {t('common:cancel')}
-          </Button>
+          />
           <Button
+            action="save"
             type="submit"
             isLoading={command.busy}
             disabled={command.busy || command.forbidden || unchanged}
-          >
-            {t('common:save')}
-          </Button>
+          />
         </FormDialogFooter>
       </BillingForm>
     </FormDialog>

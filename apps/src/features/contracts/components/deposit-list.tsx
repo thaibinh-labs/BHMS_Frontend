@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { formatDateTime, formatRent } from '@/lib/i18n/format';
+import { formatDay, formatRent } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { formatValidationIssue } from '@/lib/i18n/validation';
 import { usePropertyContext } from '@/lib/property-context';
@@ -128,11 +128,7 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
     );
 
   const filtered = criteria ? !isEmptyDepositSearch(criteria) : false;
-  const date = (value: string) =>
-    formatDateTime(`${value}T00:00:00Z`, language, {
-      dateStyle: 'medium',
-      timeZone: 'UTC',
-    });
+  const date = (value: string) => formatDay(value);
 
   const columns = [
     {
@@ -299,21 +295,17 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
               />
             </div>
             <div className="flex min-w-0 flex-wrap gap-toolbar sm:pt-7">
-              <Button type="submit" className="min-h-11">
-                {t('common:search')}
-              </Button>
+              <Button action="search" type="submit" className="min-h-11" />
               {filtered && (
                 <Button
+                  action="clearFilters"
                   type="button"
-                  variant="outline"
                   onClick={() => {
                     const blank = draftFrom(new URLSearchParams());
                     setDraft(blank);
                     apply(blank);
                   }}
-                >
-                  {t('contracts:clearFilters')}
-                </Button>
+                />
               )}
             </div>
             <p
@@ -344,7 +336,7 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
               }
               action={
                 page > 1 ? (
-                  <Button onClick={() => setPage(1)}>
+                  <Button action="firstPage" onClick={() => setPage(1)}>
                     {t('common:goToFirstPage')}
                   </Button>
                 ) : undefined

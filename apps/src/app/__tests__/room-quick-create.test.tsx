@@ -49,7 +49,7 @@ test('successive creates retain defaults and reset identity without remounting t
   expect(screen.getByRole('dialog')).toBe(element);
   expect(dialog.getByLabelText('Mã phòng')).toHaveFocus();
   expect(dialog.getByLabelText('Giá thuê hiện tại (VND)')).toHaveValue(
-    '9223372036854775807',
+    '9 223 372 036 854 775 807',
   );
   await userEvent.type(dialog.getByLabelText('Mã phòng'), 'N2');
   await userEvent.click(
@@ -89,7 +89,7 @@ test('continued create read recovery starts the next draft once and never repeat
     dialog.getByRole('button', { name: 'Lưu và tạo tiếp' }),
   );
   const recovery = await dialog.findByRole('button', {
-    name: 'Tải lại dữ liệu đã lưu',
+    name: 'Tải lại',
   });
   await waitFor(() => expect(recovery).toBeEnabled());
   expect(

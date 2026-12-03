@@ -148,7 +148,7 @@ export const OperationalFilters = ({
       {activeCount > 0 && (
         <Button
           type="button"
-          variant="ghost"
+          variant="tertiary"
           onClick={() =>
             setSearchParams((current) =>
               clearOperationalFilters(

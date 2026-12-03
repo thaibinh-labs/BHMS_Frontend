@@ -34,7 +34,7 @@ const TestDialog = () => {
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="outline">{openButtonText}</Button>
+        <Button variant="secondary">{openButtonText}</Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
@@ -43,7 +43,7 @@ const TestDialog = () => {
 
         <DialogFooter>
           <Button type="submit">Submit</Button>
-          <Button ref={cancelButtonRef} variant="outline" onClick={close}>
+          <Button ref={cancelButtonRef} variant="secondary" onClick={close}>
             {cancelButtonText}
           </Button>
         </DialogFooter>

@@ -116,13 +116,11 @@ export const ContractTermsEdit = ({
                   : t('contracts:contractChangedDescription')}
               </p>
               <Button
+                action="reload"
                 type="button"
                 className="mt-2"
-                variant="outline"
                 onClick={reload}
-              >
-                {t('contracts:reload')}
-              </Button>
+              />
             </AlertDescription>
           </Alert>
         )}

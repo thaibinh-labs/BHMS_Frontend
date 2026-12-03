@@ -35,7 +35,7 @@ export const CompactRoomGrid = ({
       {create && (
         <li className="min-w-0">
           <Button
-            variant="ghost"
+            variant="tertiary"
             className={`${tileFrame} border-dashed text-muted-foreground`}
             aria-label={create.label}
             aria-describedby={create.reasonId}

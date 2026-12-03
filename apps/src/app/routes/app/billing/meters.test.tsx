@@ -46,7 +46,7 @@ describe('meters list', () => {
     await chooseRoom(user, '101');
     expect(dialog.getByLabelText(/^Mã đồng hồ/)).toHaveValue('101-D');
     await user.type(dialog.getByLabelText(/^Chỉ số ban đầu/), '1200');
-    await user.click(dialog.getByRole('button', { name: 'Lưu và thêm tiếp' }));
+    await user.click(dialog.getByRole('button', { name: 'Lưu và tạo tiếp' }));
 
     // The Room's other utility comes next, with its own suggested code.
     expect(await dialog.findByText('Đã thêm: 101-D')).toBeInTheDocument();

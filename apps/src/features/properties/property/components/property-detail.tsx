@@ -246,6 +246,7 @@ export const PropertyDetail = ({ id }: { id: string }) => {
                   )}
                 </p>
                 <Button
+                  action="clearFilters"
                   variant="secondary"
                   onClick={() =>
                     setParams(

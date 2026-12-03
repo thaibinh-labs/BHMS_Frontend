@@ -176,10 +176,10 @@ test('Header list failure retains selection and supports explicit retry outside 
     screen.getByRole('combobox', { name: /Khu trọ An Bình/ }),
   ).toBeInTheDocument();
   failed = false;
-  await user.click(screen.getByRole('button', { name: 'Tải lại danh sách' }));
+  await user.click(screen.getByRole('button', { name: 'Tải lại' }));
   await waitFor(() =>
     expect(
-      screen.queryByRole('button', { name: 'Tải lại danh sách' }),
+      screen.queryByRole('button', { name: 'Tải lại' }),
     ).not.toBeInTheDocument(),
   );
   await user.click(screen.getByRole('combobox', { name: /Khu trọ An Bình/ }));

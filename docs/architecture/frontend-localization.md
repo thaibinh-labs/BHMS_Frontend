@@ -65,6 +65,9 @@ TimeWheel passes its intended label directly to the picker.
 Intl formats display values. Integer VND rent uses BigInt, never Number. Currency
 remains VND; editable numeric strings and payload serialization remain canonical.
 Audit stays in Asia/Ho_Chi_Minh and its UTC/offset/filter boundary behavior is unchanged.
+Dates are shown as `dd/MM/yyyy` and instants as `dd/MM/yyyy HH:mm` (owner decision,
+2026-12-02) in every language, through `formatDay` and `formatInstant` in
+`lib/i18n/format.ts`; features do not build their own date formats.
 Calendar week layout, technical numeric clock extraction, and date selection mechanics
 are preserved. Search normalization and stored names are not translated.
 

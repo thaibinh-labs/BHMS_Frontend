@@ -189,20 +189,16 @@ export const AccountAction = ({
         </FormDialogBody>
         <FormDialogFooter className={confirmationFooterClassName}>
           <Button
+            action="cancel"
             type="button"
-            variant="outline"
             disabled={command.busy}
             onClick={requestClose}
-          >
-            {t('common:cancel')}
-          </Button>
+          />
           <Button
             type="submit"
             className="h-auto min-h-touch max-w-full whitespace-normal"
-            variant={
-              action === 'status' && snapshot.isActive
-                ? 'destructive'
-                : 'default'
+            tone={
+              action === 'status' && snapshot.isActive ? 'danger' : undefined
             }
             icon={
               action === 'password' ? (

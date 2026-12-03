@@ -25,7 +25,7 @@ const DemoDialog = () => {
       onOpenChange={(nextIsOpen) => (nextIsOpen ? open() : close())}
     >
       <DialogTrigger asChild>
-        <Button variant="outline">Open Dialog</Button>
+        <Button variant="secondary">Open Dialog</Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
@@ -35,7 +35,7 @@ const DemoDialog = () => {
         <div className="grid gap-4 py-4">Example content</div>
         <DialogFooter>
           <Button type="submit">Save changes</Button>
-          <Button ref={cancelButtonRef} variant="outline" onClick={close}>
+          <Button ref={cancelButtonRef} variant="secondary" onClick={close}>
             Cancel
           </Button>
         </DialogFooter>

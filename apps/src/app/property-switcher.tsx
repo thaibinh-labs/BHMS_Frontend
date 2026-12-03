@@ -143,9 +143,7 @@ export const PropertySwitcher = () => {
       {query.isError && (
         <div id={feedbackId} className="text-sm">
           <p role="status">{t('app:couldNotLoadProperties')}</p>
-          <Button variant="secondary" onClick={() => void query.refetch()}>
-            {t('app:reloadList')}
-          </Button>
+          <Button action="reload" onClick={() => void query.refetch()} />
         </div>
       )}
     </div>

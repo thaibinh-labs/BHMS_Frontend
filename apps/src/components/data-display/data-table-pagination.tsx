@@ -77,7 +77,7 @@ export const DataTablePagination = ({
               className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
               href={pageHref(currentPage - 1)}
               onClick={goToPage(currentPage - 1)}
-              size="default"
+              size="md"
             >
               <ChevronLeftIcon aria-hidden="true" />
               <span className="hidden sm:inline">{t('common:previous')}</span>
@@ -109,7 +109,7 @@ export const DataTablePagination = ({
               className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
               href={pageHref(currentPage + 1)}
               onClick={goToPage(currentPage + 1)}
-              size="default"
+              size="md"
             >
               <span className="hidden sm:inline">{t('common:next')}</span>
               <ChevronRightIcon aria-hidden="true" />

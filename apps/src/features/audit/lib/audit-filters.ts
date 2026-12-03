@@ -2,23 +2,14 @@ import { z } from 'zod';
 
 import type { AuditLocation } from '@/config/audit-navigation';
 import { auditFiltersSchema, type AuditFilters } from '@/lib/audit-search';
-import { getLanguage, translate } from '@/lib/i18n/instance';
-import { locales, type Language } from '@/lib/i18n/language';
+import { formatInstant } from '@/lib/i18n/format';
+import { translate } from '@/lib/i18n/instance';
 import type { Translate } from '@/lib/i18n/resources';
 
 export const auditTimezone = 'Asia/Ho_Chi_Minh';
 
-export const auditDate = (value: string, language: Language = getLanguage()) =>
-  new Intl.DateTimeFormat(locales[language], {
-    timeZone: auditTimezone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-  }).format(new Date(value));
+export const auditDate = (value: string) =>
+  formatInstant(value, { seconds: true, timeZone: auditTimezone });
 
 export const localAuditDate = (value?: string) =>
   value

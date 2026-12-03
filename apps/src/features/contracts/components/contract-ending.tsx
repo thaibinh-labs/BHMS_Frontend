@@ -3,6 +3,7 @@ import * as React from 'react';
 import { ImpactNote, type Kept } from '@/components/data-display';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { buttonIcons } from '@/components/ui/button/button-actions';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import {
   FormDialogBody,
@@ -181,17 +182,16 @@ export const CancelDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
+            action="cancel"
             type="button"
-            variant="outline"
             disabled={command.busy}
             onClick={close}
-          >
-            {t('common:cancel')}
-          </Button>
+          />
           {!standing && (
             <Button
+              icon={buttonIcons.remove}
               type="submit"
-              variant="destructive"
+              tone="danger"
               isLoading={command.busy}
               disabled={command.busy || command.forbidden}
             >
@@ -409,16 +409,15 @@ export const CloseDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
+            action="cancel"
             type="button"
-            variant="outline"
             disabled={command.busy}
             onClick={close}
-          >
-            {t('common:cancel')}
-          </Button>
+          />
           <Button
+            icon={buttonIcons.confirm}
             type="submit"
-            variant="destructive"
+            tone="danger"
             isLoading={command.busy}
             disabled={command.busy || command.forbidden}
           >

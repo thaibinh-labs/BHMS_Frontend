@@ -55,7 +55,7 @@ export const HierarchyFilters = ({
   );
   const reset = (filters.active || filters.searchDraft) && (
     <Button
-      variant={compact ? 'ghost' : 'secondary'}
+      variant={compact ? 'tertiary' : 'secondary'}
       className="min-h-11"
       onClick={filters.reset}
     >

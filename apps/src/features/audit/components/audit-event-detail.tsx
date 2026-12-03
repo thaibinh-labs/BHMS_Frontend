@@ -11,7 +11,7 @@ import { standaloneLinkDecoration } from '@/components/ui/link';
 import { auditHref } from '@/config/audit-navigation';
 import { auditKeys } from '@/features/audit/api/audit-keys';
 import type { ApiError } from '@/lib/api-error';
-import { useTranslate, useLanguage } from '@/lib/i18n/instance';
+import { useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
 
 import { auditApi } from '../api/audit';
@@ -63,7 +63,6 @@ const relatedLink = `inline-flex min-h-11 items-center rounded-control text-sm f
 
 export const AuditEventDetail = () => {
   const t = useTranslate();
-  const language = useLanguage();
   const { actor } = useSession();
   const { location, history, deny } = useAuditInvestigation();
 
@@ -174,7 +173,7 @@ export const AuditEventDetail = () => {
                 </Fact>
                 <Fact label={t('audit:time')}>
                   <time dateTime={event.occurredAtUtc}>
-                    {auditDate(event.occurredAtUtc, language)} (UTC+07:00)
+                    {auditDate(event.occurredAtUtc)} (UTC+07:00)
                   </time>
                 </Fact>
                 <Fact label={t('audit:resourceType')}>

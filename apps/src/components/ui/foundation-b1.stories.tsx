@@ -56,7 +56,7 @@ export const VietnameseOperationalStates: Story = {
           </div>
           <div className="flex flex-wrap gap-2">
             <Button>Thêm phòng</Button>
-            <Button variant="destructive">Xóa phòng</Button>
+            <Button tone="danger">Xóa phòng</Button>
             <Button disabled>Đang lưu</Button>
             <Badge variant="success">Hoạt động</Badge>
             <Badge variant="warning">Chờ xử lý</Badge>
@@ -74,7 +74,7 @@ export const VietnameseOperationalStates: Story = {
       <Skeleton className="h-8 w-full" />
       <AlertDialog>
         <AlertDialogTrigger asChild>
-          <Button variant="outline">Xác nhận</Button>
+          <Button variant="secondary">Xác nhận</Button>
         </AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -85,9 +85,7 @@ export const VietnameseOperationalStates: Story = {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Hủy</AlertDialogCancel>
-            <AlertDialogAction
-              className={buttonVariants({ variant: 'destructive' })}
-            >
+            <AlertDialogAction className={buttonVariants({ tone: 'danger' })}>
               Xóa
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -1,6 +1,7 @@
 import {
   screen,
   waitFor,
+  within,
   render as testingLibraryRender,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -37,4 +38,36 @@ export const choosePageAction = async (name: string | RegExp) => {
   await userEvent.click(screen.getByRole('menuitem', { name }));
 };
 
-export { screen, userEvent, waitFor };
+/** The segments of a date field, which is a group named by its label. */
+const daySegments = (label: string) =>
+  within(screen.getByRole('group', { name: label })).getAllByRole('spinbutton');
+
+/** Types a day into a date field as `ddMMyyyy`; the segments move on by themselves. */
+export const typeDay = async (
+  user: ReturnType<typeof userEvent.setup>,
+  label: string,
+  digits: string,
+) => {
+  await screen.findByRole('group', { name: label });
+  await user.click(daySegments(label)[0]);
+  await user.keyboard(digits);
+};
+
+/** Empties every segment of a date field. */
+export const clearDay = async (
+  user: ReturnType<typeof userEvent.setup>,
+  label: string,
+) => {
+  for (const segment of daySegments(label)) {
+    await user.click(segment);
+    await user.keyboard('{Backspace}{Backspace}{Backspace}{Backspace}');
+  }
+};
+
+/** What a date field shows, as `dd/MM/yyyy`. */
+export const dayText = (label: string) =>
+  daySegments(label)
+    .map((segment) => segment.textContent?.replace(/‎/g, ''))
+    .join('/');
+
+export { screen, userEvent, waitFor, within };

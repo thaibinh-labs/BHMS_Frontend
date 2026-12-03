@@ -93,13 +93,11 @@ export const RoomEditorBody = ({
             <p>{t('properties:roomSavedReloadDataBeforeContinuing')}</p>
             <div className="flex flex-wrap gap-2">
               <Button
+                action="reload"
                 type="button"
-                variant="secondary"
                 disabled={busy}
                 onClick={recoverCommitted}
-              >
-                {t('properties:reloadSavedData')}
-              </Button>
+              />
               {!busy && savedHref && (
                 <Link
                   className={`inline-flex min-h-11 items-center text-primary ${standaloneLinkDecoration}`}
@@ -128,7 +126,6 @@ export const RoomEditorBody = ({
             props.allowCreateAnother &&
             props.afterCreate === 'workspace'
               ? {
-                  label: t('properties:saveAndCreateAnother'),
                   name: 'roomCompletion',
                   value: 'another',
                 }

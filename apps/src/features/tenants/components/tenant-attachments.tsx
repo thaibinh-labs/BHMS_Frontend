@@ -5,6 +5,7 @@ import * as React from 'react';
 import { ImpactNote } from '@/components/data-display';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { buttonIcons } from '@/components/ui/button/button-actions';
 import {
   FormDialog,
   FormDialogBody,
@@ -234,16 +235,14 @@ const Slot = ({
             <AlertDescription>
               <p>{t('tenants:tenantChangedElsewhereDescription')}</p>
               <Button
+                action="reload"
                 type="button"
-                variant="outline"
                 className="mt-2"
                 onClick={() => {
                   setStale(false);
                   onReload();
                 }}
-              >
-                {t('tenants:reloadTenant')}
-              </Button>
+              />
             </AlertDescription>
           </Alert>
         )}
@@ -252,7 +251,7 @@ const Slot = ({
           {attachment && (
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               disabled={busy}
               onClick={() => void download()}
@@ -279,7 +278,7 @@ const Slot = ({
               />
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 disabled={busy || stale}
                 onClick={() => input.current?.click()}
@@ -290,7 +289,8 @@ const Slot = ({
               {attachment && (
                 <Button
                   type="button"
-                  variant="destructive-outline"
+                  variant="secondary"
+                  tone="danger"
                   size="sm"
                   disabled={busy || stale}
                   onClick={() => setRemoving(true)}
@@ -314,16 +314,15 @@ const Slot = ({
             </FormDialogBody>
             <FormDialogFooter>
               <Button
+                action="cancel"
                 type="button"
-                variant="outline"
                 disabled={command.busy}
                 onClick={() => setRemoving(false)}
-              >
-                {t('common:cancel')}
-              </Button>
+              />
               <Button
+                icon={buttonIcons.remove}
                 type="button"
-                variant="destructive"
+                tone="danger"
                 isLoading={command.busy}
                 disabled={command.busy}
                 onClick={() => void remove()}

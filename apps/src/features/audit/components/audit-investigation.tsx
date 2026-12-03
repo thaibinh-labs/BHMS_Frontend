@@ -123,8 +123,9 @@ const Investigation = ({
       >
         <ApiErrorState error={denied} />
         <Button
+          action="reload"
           type="button"
-          variant="outline"
+          variant="secondary"
           disabled={recovering}
           onClick={() => void recover()}
         >
@@ -202,6 +203,7 @@ export const AuditInvestigationProvider = ({
           )}
           action={
             <Button
+              action="clearFilters"
               type="button"
               onClick={() =>
                 void navigate(`/app/audit${context.contextSearch}`, {

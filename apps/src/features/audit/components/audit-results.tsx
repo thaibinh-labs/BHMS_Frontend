@@ -3,7 +3,7 @@ import {
   StatusBadge,
   TableDetailLink,
 } from '@/components/data-display';
-import { useLanguage, useTranslate } from '@/lib/i18n/instance';
+import { useTranslate } from '@/lib/i18n/instance';
 
 import type { AuditFilterOptions, AuditSummary } from '../api/audit-contracts';
 import { auditDate } from '../lib/audit-filters';
@@ -25,7 +25,6 @@ export const AuditResults = ({
   detailHref: (id: string) => string;
 }) => {
   const t = useTranslate();
-  const language = useLanguage();
 
   return (
     <DataTable
@@ -46,7 +45,7 @@ export const AuditResults = ({
           className: 'min-w-44',
           cell: (event) => (
             <time dateTime={event.occurredAtUtc}>
-              {auditDate(event.occurredAtUtc, language)}
+              {auditDate(event.occurredAtUtc)}
             </time>
           ),
         },

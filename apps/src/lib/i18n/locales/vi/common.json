@@ -191,7 +191,7 @@
   "capacity": "Sức chứa",
   "displayName": "Tên hiển thị",
   "password": "Mật khẩu",
-  "edit": "Chỉnh sửa",
+  "edit": "Sửa",
   "reactivate": "Kích hoạt lại",
   "reason": "Lý do",
   "changesSaved": "Đã lưu thay đổi.",
@@ -230,5 +230,12 @@
   "becomes": "chuyển thành",
   "whatStays": "Điều vẫn giữ nguyên",
   "roleManager": "Quản lý",
-  "roleCashierAccountant": "Thu ngân/Kế toán"
+  "roleCashierAccountant": "Thu ngân/Kế toán",
+  "add": "Thêm",
+  "remove": "Gỡ",
+  "delete": "Xóa",
+  "reload": "Tải lại",
+  "saveAndCreateAnother": "Lưu và tạo tiếp",
+  "saveAndNext": "Lưu và sang tiếp",
+  "actionWithResource": "{{v0}} {{v1}}"
 }

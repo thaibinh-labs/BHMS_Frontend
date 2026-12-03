@@ -3,6 +3,7 @@ import * as React from 'react';
 import { ImpactNote } from '@/components/data-display';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { buttonIcons } from '@/components/ui/button/button-actions';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import { Input } from '@/components/ui/input';
@@ -135,7 +136,7 @@ export const TenantStatusDialog = ({
               {blocked && (
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   className="mt-2"
                   onClick={() => {
                     close();
@@ -147,32 +148,29 @@ export const TenantStatusDialog = ({
               )}
               {stale && (
                 <Button
+                  action="reload"
                   type="button"
-                  variant="outline"
                   className="mt-2"
                   onClick={() => {
                     close();
                     reload();
                   }}
-                >
-                  {t('tenants:reloadTenant')}
-                </Button>
+                />
               )}
             </Alert>
           )}
         </FormDialogBody>
         <FormDialogFooter>
           <Button
+            action="cancel"
             type="button"
-            variant="outline"
             disabled={command.busy}
             onClick={close}
-          >
-            {t('common:cancel')}
-          </Button>
+          />
           <Button
+            icon={deactivating ? buttonIcons.remove : buttonIcons.confirm}
             type="submit"
-            variant={deactivating ? 'destructive' : 'default'}
+            tone={deactivating ? 'danger' : undefined}
             isLoading={command.busy}
             disabled={command.busy || stale || command.phase === 'forbidden'}
           >

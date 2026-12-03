@@ -294,7 +294,7 @@ export const UserAccessPanel = ({
           ))}
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             icon={<Plus aria-hidden="true" className="size-4" />}
             disabled={disabled}
             onClick={() =>
@@ -337,16 +337,14 @@ export const UserAccessPanel = ({
       >
         <FormDialogFooter className={confirmationFooterClassName}>
           <Button
+            action="cancel"
             type="button"
-            variant="outline"
             disabled={command.busy}
             onClick={() => setPending(null)}
-          >
-            {t('common:cancel')}
-          </Button>
+          />
           <Button
             type="button"
-            variant="destructive"
+            tone="danger"
             icon={<ShieldAlert aria-hidden="true" className="size-4" />}
             disabled={command.busy}
             isLoading={command.busy}

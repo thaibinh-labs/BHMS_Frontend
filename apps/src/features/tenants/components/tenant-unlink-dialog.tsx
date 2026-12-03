@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import { ImpactNote } from '@/components/data-display';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { buttonIcons } from '@/components/ui/button/button-actions';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import { Textarea } from '@/components/ui/textarea';
@@ -101,32 +102,29 @@ export const TenantUnlinkDialog = ({
               </AlertDescription>
               {stale && (
                 <Button
+                  action="reload"
                   type="button"
-                  variant="outline"
                   className="mt-2"
                   onClick={() => {
                     close();
                     reload();
                   }}
-                >
-                  {t('tenants:reloadTenant')}
-                </Button>
+                />
               )}
             </Alert>
           )}
         </FormDialogBody>
         <FormDialogFooter>
           <Button
+            action="cancel"
             type="button"
-            variant="outline"
             disabled={command.busy}
             onClick={close}
-          >
-            {t('common:cancel')}
-          </Button>
+          />
           <Button
+            icon={buttonIcons.remove}
             type="submit"
-            variant="destructive"
+            tone="danger"
             isLoading={command.busy}
             disabled={command.busy || stale || command.phase === 'forbidden'}
           >

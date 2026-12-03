@@ -97,7 +97,11 @@ export const PropertyStructureWorkspace = ({
       {search.malformed ? (
         <div role="alert" className="space-y-3">
           <p>{t('properties:invalidStructureStatus')}</p>
-          <Button variant="secondary" onClick={search.recover}>
+          <Button
+            action="clearFilters"
+            variant="secondary"
+            onClick={search.recover}
+          >
             {t('properties:clearInvalidStructureStatus')}
           </Button>
         </div>

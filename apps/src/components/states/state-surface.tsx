@@ -169,11 +169,7 @@ export const ErrorState = ({
       {...copy}
       className={className}
       action={
-        onRetry && (
-          <Button type="button" onClick={onRetry} variant="outline">
-            {t('common:tryAgain')}
-          </Button>
-        )
+        onRetry && <Button action="retry" type="button" onClick={onRetry} />
       }
     />
   );

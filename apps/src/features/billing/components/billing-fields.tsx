@@ -3,7 +3,7 @@ import * as React from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { FormDialogFooter } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -151,13 +151,12 @@ export const PriceFields = ({
           }
           error={errors.price}
         >
-          <Input
-            inputMode="numeric"
+          <MoneyInput
             maxLength={20}
             className="min-h-11"
             value={price}
             aria-invalid={Boolean(errors.price) || undefined}
-            onChange={(event) => onPrice(event.target.value)}
+            onValueChange={onPrice}
           />
         </Labelled>
       ) : (
@@ -275,13 +274,9 @@ export const DialogButtons = ({
   close: () => void;
   children: React.ReactNode;
 }) => {
-  const t = useTranslate();
-
   return (
     <FormDialogFooter>
-      <Button type="button" variant="outline" disabled={busy} onClick={close}>
-        {t('common:cancel')}
-      </Button>
+      <Button action="cancel" type="button" disabled={busy} onClick={close} />
       {children}
     </FormDialogFooter>
   );

@@ -10,7 +10,7 @@ import {
   auditFieldErrors,
   type AuditFilters as Filters,
 } from '@/lib/audit-search';
-import { useTranslate, useLanguage } from '@/lib/i18n/instance';
+import { useTranslate } from '@/lib/i18n/instance';
 
 import { auditDate, auditFilterLabels } from '../lib/audit-filters';
 import { auditLabel } from '../lib/audit-presentation';
@@ -23,7 +23,6 @@ import { AuditResults } from './audit-results';
 
 export const AuditWorkspace = () => {
   const t = useTranslate();
-  const language = useLanguage();
   const {
     location,
     history,
@@ -331,21 +330,18 @@ export const AuditWorkspace = () => {
                   >
                     {history.page.effectiveFromUtc
                       ? t('audit:valueUntilBeforeValue', {
-                          v0: auditDate(
-                            history.page.effectiveFromUtc,
-                            language,
-                          ),
-                          v1: auditDate(history.page.effectiveToUtc, language),
+                          v0: auditDate(history.page.effectiveFromUtc),
+                          v1: auditDate(history.page.effectiveToUtc),
                         })
                       : t('audit:allRecordedHistoryBeforeValue', {
-                          v0: auditDate(history.page.effectiveToUtc, language),
+                          v0: auditDate(history.page.effectiveToUtc),
                         })}
                   </p>
                 )}
               </div>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 onClick={refresh}
                 className="ml-auto min-h-11"
                 disabled={history.query.isFetching}
@@ -362,7 +358,7 @@ export const AuditWorkspace = () => {
                     'audit:theInvestigationSessionHasExpiredKeepTheFiltersAndRestart',
                   )}
                 </p>
-                <Button type="button" onClick={history.restart}>
+                <Button action="reload" type="button" onClick={history.restart}>
                   {t('audit:restartInvestigation')}
                 </Button>
               </div>
@@ -413,7 +409,7 @@ export const AuditWorkspace = () => {
               >
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   disabled={history.index === 0 || history.query.isFetching}
                   onClick={() => {
                     history.previous();
@@ -424,7 +420,7 @@ export const AuditWorkspace = () => {
                 </Button>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   disabled={
                     !history.canNext ||
                     history.query.isFetching ||

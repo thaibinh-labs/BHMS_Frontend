@@ -3,6 +3,7 @@ import * as React from 'react';
 import { useEffect } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { buttonIcons } from '@/components/ui/button/button-actions';
 import { useDisclosure } from '@/hooks/use-disclosure';
 import { cn } from '@/utils/cn';
 
@@ -97,9 +98,10 @@ export const ConfirmationDialog = ({
 
         <DialogFooter className={confirmationFooterClassName}>
           <Button
+            icon={buttonIcons.cancel}
             type="button"
             ref={cancelButtonRef}
-            variant="outline"
+            variant="secondary"
             onClick={close}
           >
             {cancelButtonText}

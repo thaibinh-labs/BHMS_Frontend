@@ -56,9 +56,11 @@ export const RoomDetailFields = ({
       name={name}
       label={label}
       readOnly={readOnly}
+      money={name === 'currentRentalAmount'}
       value={values[name]}
       error={command.errors[name]}
       onChange={(event) => setValues({ ...values, [name]: event.target.value })}
+      onValueChange={(digits) => setValues({ ...values, [name]: digits })}
     />
   );
 
@@ -179,6 +181,7 @@ export const RoomDetailFields = ({
                 building.data?.status === 'active' &&
                 !building.isError && (
                   <Button
+                    action="add"
                     type="button"
                     variant="secondary"
                     onClick={() => {

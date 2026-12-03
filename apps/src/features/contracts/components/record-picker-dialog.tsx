@@ -139,7 +139,7 @@ export const RecordPickerDialog = <Row,>({
                   type="button"
                   size="sm"
                   variant={
-                    query.filter === option.value ? 'default' : 'outline'
+                    query.filter === option.value ? 'primary' : 'secondary'
                   }
                   aria-pressed={query.filter === option.value}
                   onClick={() =>
@@ -161,13 +161,11 @@ export const RecordPickerDialog = <Row,>({
             <AlertDescription>
               <p>{t('contracts:listCouldNotBeLoaded')}</p>
               <Button
+                action="retry"
                 type="button"
                 className="mt-2"
-                variant="outline"
                 onClick={() => setAttempt((current) => current + 1)}
-              >
-                {t('common:tryAgain')}
-              </Button>
+              />
             </AlertDescription>
           </Alert>
         ) : items.length === 0 ? (
@@ -202,7 +200,7 @@ export const RecordPickerDialog = <Row,>({
               {items.length < total && (
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   isLoading={state === 'loading'}
                   onClick={() =>
                     setQuery((current) => ({

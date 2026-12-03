@@ -187,7 +187,7 @@ for (const width of [375, 1440]) {
       await expect(form.getByLabel('Mã phòng', { exact: true })).toBeFocused();
       await expect(
         form.getByLabel('Giá thuê hiện tại (VND)', { exact: true }),
-      ).toHaveValue('9223372036854775807');
+      ).toHaveValue('9 223 372 036 854 775 807');
       await expect(page.getByRole('dialog')).toHaveCount(1);
       await form.getByLabel('Mã phòng', { exact: true }).fill('NEXT2');
       // Implicit Enter must use ordinary Create, not continuation.

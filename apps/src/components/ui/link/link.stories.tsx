@@ -36,22 +36,20 @@ export const Contexts: Story = {
         Standalone details
       </Link>
       <div className="flex flex-wrap gap-toolbar">
-        <Button variant="link" size="lg">
-          Link action
-        </Button>
-        <Button variant="link" size="lg" asChild>
+        <Button variant="link">Link action</Button>
+        <Button variant="link" asChild>
           <a href="#details">Linked action</a>
         </Button>
-        <Button variant="link" size="lg" disabled>
+        <Button variant="link" disabled>
           Disabled action
         </Button>
-        <Button variant="link" size="lg" isLoading>
+        <Button variant="link" isLoading>
           Loading action
         </Button>
-        <Button variant="link" size="lg" asChild disabled>
+        <Button variant="link" asChild disabled>
           <a href="#blocked">Disabled linked action</a>
         </Button>
-        <Button variant="link" size="lg" asChild isLoading>
+        <Button variant="link" asChild isLoading>
           <a href="#blocked">Loading linked action</a>
         </Button>
       </div>

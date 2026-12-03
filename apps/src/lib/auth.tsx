@@ -21,8 +21,8 @@ export const SessionUnavailable = () => {
           {t('auth:serviceUnavailableYouAreStillSignedIn')}
         </p>
         <div className="flex flex-wrap justify-center gap-3">
-          <Button onClick={retryRestore}>{t('common:tryAgain')}</Button>
-          <Button onClick={() => endLocalSession()} variant="outline">
+          <Button action="retry" onClick={retryRestore} />
+          <Button onClick={() => endLocalSession()} variant="secondary">
             {t('common:signIn')}
           </Button>
         </div>

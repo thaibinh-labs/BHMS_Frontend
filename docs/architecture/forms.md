@@ -42,3 +42,9 @@ for (const [field, messages] of Object.entries(error.fieldErrors)) {
 
 Cover the invalid-submit focus, one server field error mapped to its field, and
 the locked state after an unknown outcome.
+
+## Money inputs
+
+An amount of money is entered through `MoneyInput` (or `InputField` with `money`), which shows
+groups of three digits separated by a space (`1 500 000`, owner decision 2026-12-02) and hands the form a plain
+digit string. Values never pass through `Number`, so amounts beyond 2^53 stay exact.

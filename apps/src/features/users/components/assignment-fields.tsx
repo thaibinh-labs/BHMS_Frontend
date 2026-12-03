@@ -69,7 +69,7 @@ export const AssignmentFields = ({
         <Button
           type="button"
           size="icon"
-          variant="ghost"
+          variant="tertiary"
           className="group text-destructive hover:bg-transparent hover:text-destructive active:text-destructive"
           aria-label={t('common:removePropertyValue', { v0: index + 1 })}
           disabled={disabled}

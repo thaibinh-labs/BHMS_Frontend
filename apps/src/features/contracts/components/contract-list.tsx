@@ -21,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { formatDateTime, formatRent } from '@/lib/i18n/format';
+import { formatDay, formatRent } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { formatValidationIssue } from '@/lib/i18n/validation';
 import { usePropertyContext } from '@/lib/property-context';
@@ -154,11 +154,7 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
     (criteria ? !isEmptySearch({ ...criteria, holderName: null }) : false);
 
   const money = (amount: string) => formatRent(amount, language);
-  const date = (value: string) =>
-    formatDateTime(`${value}T00:00:00Z`, language, {
-      dateStyle: 'medium',
-      timeZone: 'UTC',
-    });
+  const date = (value: string) => formatDay(value);
 
   const columns = [
     {
@@ -351,22 +347,18 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
               </label>
             )}
             <div className="flex min-w-0 flex-wrap gap-toolbar sm:pt-7">
-              <Button type="submit" className="min-h-11">
-                {t('common:search')}
-              </Button>
+              <Button action="search" type="submit" className="min-h-11" />
               {filtered && (
                 <Button
+                  action="clearFilters"
                   type="button"
-                  variant="outline"
                   onClick={() => {
                     const blank = draftFrom(new URLSearchParams());
                     setDraft(blank);
                     setHolderDraft('');
                     apply(blank, '');
                   }}
-                >
-                  {t('contracts:clearFilters')}
-                </Button>
+                />
               )}
             </div>
             <p
@@ -397,7 +389,7 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
               }
               action={
                 page > 1 ? (
-                  <Button onClick={() => setPage(1)}>
+                  <Button action="firstPage" onClick={() => setPage(1)}>
                     {t('common:goToFirstPage')}
                   </Button>
                 ) : undefined
