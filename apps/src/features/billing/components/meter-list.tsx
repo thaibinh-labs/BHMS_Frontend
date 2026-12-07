@@ -4,6 +4,7 @@ import * as React from 'react';
 
 import {
   DataTable,
+  FilterSelect,
   StatusBadge,
   TablePrimaryLink,
   type DataTableColumn,
@@ -12,14 +13,6 @@ import { PageContent, PageShell } from '@/components/layouts';
 import { EmptyState, QueryList } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  SELECT_EMPTY_VALUE,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
@@ -160,30 +153,15 @@ export const MeterList = ({ propertyId }: { propertyId: string }) => {
     label: string,
     options: readonly { value: string; label: string }[],
   ) => (
-    <label className="grid min-w-0 gap-2 text-body font-medium">
-      {label}
-      <Select
-        value={draft[name] || SELECT_EMPTY_VALUE}
-        onValueChange={(value) =>
-          setDraft((current) => ({
-            ...current,
-            [name]: value === SELECT_EMPTY_VALUE ? '' : value,
-          }))
-        }
-      >
-        <SelectTrigger className="min-h-11">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={SELECT_EMPTY_VALUE}>{t('billing:all')}</SelectItem>
-          {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </label>
+    <FilterSelect
+      label={label}
+      value={draft[name]}
+      anyLabel={t('billing:all')}
+      options={options}
+      onChange={(value) =>
+        setDraft((current) => ({ ...current, [name]: value }))
+      }
+    />
   );
 
   return (

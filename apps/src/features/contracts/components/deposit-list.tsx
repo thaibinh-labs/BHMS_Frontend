@@ -3,6 +3,7 @@ import * as React from 'react';
 
 import {
   DataTable,
+  FilterSelect,
   StatusBadge,
   TablePrimaryLink,
 } from '@/components/data-display';
@@ -10,14 +11,6 @@ import { PageContent, PageShell } from '@/components/layouts';
 import { EmptyState, QueryList } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-time-picker';
-import {
-  SELECT_EMPTY_VALUE,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { formatDay, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { formatValidationIssue } from '@/lib/i18n/validation';
@@ -173,30 +166,15 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
     emptyLabel: string,
     options: readonly { value: string; label: string }[],
   ) => (
-    <label className="grid min-w-0 gap-2 text-body font-medium">
-      {label}
-      <Select
-        value={draft[name] || SELECT_EMPTY_VALUE}
-        onValueChange={(value) =>
-          setDraft((current) => ({
-            ...current,
-            [name]: value === SELECT_EMPTY_VALUE ? '' : value,
-          }))
-        }
-      >
-        <SelectTrigger className="min-h-11">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={SELECT_EMPTY_VALUE}>{emptyLabel}</SelectItem>
-          {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </label>
+    <FilterSelect
+      label={label}
+      value={draft[name]}
+      anyLabel={emptyLabel}
+      options={options}
+      onChange={(value) =>
+        setDraft((current) => ({ ...current, [name]: value }))
+      }
+    />
   );
 
   return (

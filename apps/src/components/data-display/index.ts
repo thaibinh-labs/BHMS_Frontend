@@ -11,3 +11,4 @@ export * from './summary-card';
 export * from './picker-field';
 export * from './record-picker-dialog';
 export * from './fact';
+export * from './filter-select';

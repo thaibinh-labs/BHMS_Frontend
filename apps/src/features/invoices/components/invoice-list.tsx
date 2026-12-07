@@ -4,6 +4,7 @@ import * as React from 'react';
 
 import {
   DataTable,
+  FilterSelect,
   StatusBadge,
   TableDetailLink,
   TablePrimaryLink,
@@ -15,14 +16,6 @@ import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import { MonthSelect } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import {
-  SELECT_EMPTY_VALUE,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { businessToday, monthLabel } from '@/lib/business-date';
 import { formatDay, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
@@ -295,32 +288,18 @@ export const InvoiceList = ({ propertyId }: { propertyId: string }) => {
                 setDraft((current) => ({ ...current, month }))
               }
             />
-            <label className="grid min-w-0 gap-2 text-body font-medium">
-              {t('common:status')}
-              <Select
-                value={draft.status || SELECT_EMPTY_VALUE}
-                onValueChange={(value) =>
-                  setDraft((current) => ({
-                    ...current,
-                    status: value === SELECT_EMPTY_VALUE ? '' : value,
-                  }))
-                }
-              >
-                <SelectTrigger className="min-h-11">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={SELECT_EMPTY_VALUE}>
-                    {t('invoices:all')}
-                  </SelectItem>
-                  {invoiceStatusValues.map((status) => (
-                    <SelectItem key={status} value={status}>
-                      {invoiceStatusLabel(status, t)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </label>
+            <FilterSelect
+              label={t('common:status')}
+              value={draft.status}
+              anyLabel={t('invoices:all')}
+              options={invoiceStatusValues.map((status) => ({
+                value: status,
+                label: invoiceStatusLabel(status, t),
+              }))}
+              onChange={(status) =>
+                setDraft((current) => ({ ...current, status }))
+              }
+            />
             {date('dueFrom', t('invoices:dueFrom'))}
             {date('dueTo', t('invoices:dueTo'))}
             <div className="flex min-w-0 flex-wrap gap-toolbar sm:pt-7">

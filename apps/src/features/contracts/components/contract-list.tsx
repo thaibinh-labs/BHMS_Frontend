@@ -3,6 +3,7 @@ import * as React from 'react';
 
 import {
   DataTable,
+  FilterSelect,
   StatusBadge,
   TableDetailLink,
   TablePrimaryLink,
@@ -12,14 +13,6 @@ import { EmptyState, QueryList } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import { Input } from '@/components/ui/input';
-import {
-  SELECT_EMPTY_VALUE,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { formatDay, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { formatValidationIssue } from '@/lib/i18n/validation';
@@ -259,32 +252,18 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
                 }
               />
             </div>
-            <label className="grid min-w-0 gap-2 text-body font-medium">
-              {t('common:status')}
-              <Select
-                value={draft.status || SELECT_EMPTY_VALUE}
-                onValueChange={(value) =>
-                  setDraft((current) => ({
-                    ...current,
-                    status: value === SELECT_EMPTY_VALUE ? '' : value,
-                  }))
-                }
-              >
-                <SelectTrigger className="min-h-11">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={SELECT_EMPTY_VALUE}>
-                    {t('contracts:allStatuses')}
-                  </SelectItem>
-                  {contractStatusValues.map((status) => (
-                    <SelectItem key={status} value={status}>
-                      {contractStatusLabel(status, t)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </label>
+            <FilterSelect
+              label={t('common:status')}
+              value={draft.status}
+              anyLabel={t('contracts:allStatuses')}
+              options={contractStatusValues.map((status) => ({
+                value: status,
+                label: contractStatusLabel(status, t),
+              }))}
+              onChange={(status) =>
+                setDraft((current) => ({ ...current, status }))
+              }
+            />
             <div className="min-w-0">
               <DatePicker
                 label={t('contracts:startFrom')}
