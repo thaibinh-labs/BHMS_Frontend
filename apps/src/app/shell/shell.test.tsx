@@ -65,9 +65,7 @@ test('reveals the full label for long expanded sidebar items', async () => {
 
   view(
     <MemoryRouter initialEntries={['/app']}>
-      <SessionProvider
-        port={createFixtureSessionPort(fixtureActors.CashierAccountant)}
-      >
+      <SessionProvider port={createFixtureSessionPort(fixtureActors.Owner)}>
         <SidebarNav />
       </SessionProvider>
     </MemoryRouter>,
