@@ -176,7 +176,7 @@ Money is never updated optimistically.
 | --- | --- | --- | --- |
 | G1 | The invoice detail has no allocations, and the payment search cannot filter by invoice | SF-40 cannot say which payments paid the invoice | Add `allocations` (`paymentId`, payment code, `amount`, `reversed`, date) to the invoice detail, as an additive field |
 
-Fixed in the backend before slice F3 (O4), as Billing did with its gaps.
+Fixed in the backend on 2026-12-07 (O4): the invoice detail returns `allocations`, each with `paymentId`, `paymentCode`, `amount`, `reversesAllocationId`, `reversed`, `reason` and `createdAt`, as the [invoice contract](../../../../BHMS_Backend/docs/integration/billing/invoice-contract.md) records.
 
 ## 9. Slices
 
