@@ -185,16 +185,16 @@ Fixed in the backend on 2026-12-07 (O4): the invoice detail returns `allocations
 
 Each slice is one commit on `feat/invoice-payment-debt`, with its own tests, in this order:
 
-| Slice | Scope                                                                                                                                                             | Needs  |
-| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| F0    | Shared extractions 5.1 to 5.9 with Billing and Contracts migrated; no visible change                                                                              | —      |
-| F1    | Module available: routes, snapshot and drift test, schemas, keys, command hook, namespace, mocks, view tabs; invoice list; draft dialog with per-Contract results | F0     |
-| F2    | Invoice detail; draft edit page; issue; cancel draft                                                                                                              | F1     |
-| F3    | Record payment (from invoice, Debt and Payment list); payment list with totals; payment detail; allocate later                                                    | F2, G1 |
-| F4    | Debt view with totals; Contract **Hóa đơn** tab                                                                                                                   | F3     |
-| F5    | Owner corrections: adjust, cancel issued, reverse, void with replacement, refund                                                                                  | F3     |
-| F6    | Settlement action and result on an ended Contract                                                                                                                 | F4     |
-| F7    | Mock Playwright happy path with a 403 case; live run against the backend in `docs/evidence`                                                                       | all    |
+| Slice | Scope                                                                                                                                                  | Needs  |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| F0    | Shared extractions 5.1 to 5.9 with Billing and Contracts migrated; no visible change                                                                   | —      |
+| F1    | Module available: routes, snapshot and drift test, schemas, keys, command hook, namespace, mocks; invoice list; draft dialog with per-Contract results | F0     |
+| F2    | Invoice detail; draft edit page; issue; cancel draft                                                                                                   | F1     |
+| F3    | View tabs, which need a second view; record payment (from invoice, Debt and Payment list); payment list with totals; payment detail; allocate later    | F2, G1 |
+| F4    | Debt view with totals; Contract **Hóa đơn** tab                                                                                                        | F3     |
+| F5    | Owner corrections: adjust, cancel issued, reverse, void with replacement, refund                                                                       | F3     |
+| F6    | Settlement action and result on an ended Contract                                                                                                      | F4     |
+| F7    | Mock Playwright happy path with a 403 case; live run against the backend in `docs/evidence`                                                            | all    |
 
 Tests per slice:
 

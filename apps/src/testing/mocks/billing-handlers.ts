@@ -1,5 +1,4 @@
-import { http, HttpResponse, type JsonBodyType } from 'msw';
-import type { z } from 'zod';
+import { http, type JsonBodyType } from 'msw';
 
 import {
   periodFinalizeSchema,
@@ -49,6 +48,7 @@ import {
   mockPropertyAccess,
   mockRooms,
 } from './access-fixtures';
+import { execute, fail, validate } from './mock-results';
 
 export type StoredVersion = {
   id: string;
@@ -182,61 +182,6 @@ export const resetBillingFixtures = () => {
   mockCharges = {};
   mockAssignments = [];
   receipts = new Map();
-};
-
-type Fault = {
-  status: number;
-  code: string;
-  errors?: Record<string, string[]>;
-};
-
-const fail = (
-  status: number,
-  code: string,
-  errors?: Record<string, string[]>,
-): never => {
-  throw { status, code, errors } satisfies Fault;
-};
-
-const execute = async (
-  work: () => unknown | Promise<unknown>,
-  status = 200,
-) => {
-  try {
-    return HttpResponse.json((await work()) as JsonBodyType, { status });
-  } catch (cause) {
-    const fault = cause as Partial<Fault>;
-
-    return HttpResponse.json(
-      {
-        title: 'Không thể hoàn tất yêu cầu.',
-        code: fault.code ?? 'unexpected_error',
-        errors: fault.errors,
-      },
-      { status: fault.status ?? 500 },
-    );
-  }
-};
-
-const validate = <S extends z.ZodType>(schema: S, input: unknown) => {
-  const result = schema.safeParse(input);
-  if (!result.success)
-    return fail(
-      400,
-      'validation_failed',
-      Object.fromEntries(
-        result.error.issues.map((issue) => [
-          issue.path
-            .map((part) =>
-              String(part).replace(/^./, (first) => first.toUpperCase()),
-            )
-            .join('.'),
-          [issue.message],
-        ]),
-      ),
-    );
-
-  return result.data as z.output<S>;
 };
 
 const bump = (record: { version: number }) => {

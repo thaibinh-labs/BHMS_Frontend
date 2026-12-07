@@ -122,7 +122,7 @@ test.each([
   ['Manager', ['Khu trọ và phòng'], ['Người dùng', 'Phân quyền', 'Nhật ký']],
   [
     'CashierAccountant',
-    ['Hóa đơn, thanh toán và công nợ'],
+    ['Khu trọ và phòng'],
     ['Người dùng', 'Phân quyền', 'Nhật ký'],
   ],
 ] as const)(

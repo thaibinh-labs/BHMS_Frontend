@@ -115,6 +115,49 @@ export const apiRoutes = {
     search: (propertyId: string) =>
       `${properties}/${propertyId}/deposits/search`,
   },
+  invoices: {
+    drafts: (propertyId: string) =>
+      `${properties}/${propertyId}/invoices/drafts`,
+    settlement: (propertyId: string) =>
+      `${properties}/${propertyId}/invoices/settlement`,
+    search: (propertyId: string) =>
+      `${properties}/${propertyId}/invoices/search`,
+    detail: (propertyId: string, invoiceId: string) =>
+      `${properties}/${propertyId}/invoices/${invoiceId}`,
+    issue: (propertyId: string, invoiceId: string) =>
+      `${properties}/${propertyId}/invoices/${invoiceId}/issue`,
+    cancel: (propertyId: string, invoiceId: string) =>
+      `${properties}/${propertyId}/invoices/${invoiceId}/cancel`,
+    adjustments: (propertyId: string, invoiceId: string) =>
+      `${properties}/${propertyId}/invoices/${invoiceId}/adjustments`,
+    cancelIssued: (propertyId: string, invoiceId: string) =>
+      `${properties}/${propertyId}/invoices/${invoiceId}/cancel-issued`,
+  },
+  payments: {
+    collection: (propertyId: string) => `${properties}/${propertyId}/payments`,
+    search: (propertyId: string) =>
+      `${properties}/${propertyId}/payments/search`,
+    totals: (propertyId: string) =>
+      `${properties}/${propertyId}/payments/totals`,
+    detail: (propertyId: string, paymentId: string) =>
+      `${properties}/${propertyId}/payments/${paymentId}`,
+    allocations: (propertyId: string, paymentId: string) =>
+      `${properties}/${propertyId}/payments/${paymentId}/allocations`,
+    reverseAllocation: (
+      propertyId: string,
+      paymentId: string,
+      allocationId: string,
+    ) =>
+      `${properties}/${propertyId}/payments/${paymentId}/allocations/${allocationId}/reverse`,
+    void: (propertyId: string, paymentId: string) =>
+      `${properties}/${propertyId}/payments/${paymentId}/void`,
+    refunds: (propertyId: string, paymentId: string) =>
+      `${properties}/${propertyId}/payments/${paymentId}/refunds`,
+  },
+  debt: {
+    search: (propertyId: string) => `${properties}/${propertyId}/debt/search`,
+    totals: (propertyId: string) => `${properties}/${propertyId}/debt/totals`,
+  },
   meters: {
     collection: (propertyId: string) => `${properties}/${propertyId}/meters`,
     search: (propertyId: string) => `${properties}/${propertyId}/meters/search`,

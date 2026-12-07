@@ -234,8 +234,8 @@ export const appPageCatalog = [
   page(
     'invoices',
     'invoice-payment-debt',
-    { pattern: 'state', width: 'fluid' },
-    moduleEntry,
+    { pattern: 'list', width: 'fluid' },
+    () => import('./routes/app/invoices/list'),
   ),
   page(
     'users',

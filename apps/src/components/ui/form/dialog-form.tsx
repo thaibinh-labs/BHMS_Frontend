@@ -14,6 +14,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { FormDialogFooter } from '@/components/ui/dialog';
 import {
+  SELECT_EMPTY_VALUE,
   Select,
   SelectContent,
   SelectItem,
@@ -113,12 +114,15 @@ export const MonthSelect = ({
   around,
   onChange,
   error,
+  anyLabel,
 }: {
   label: string;
   value: string;
   around: string;
   onChange: (value: string) => void;
   error?: string;
+  /** Offers no month at all, as `''`, for a filter. */
+  anyLabel?: string;
 }) => {
   const months = Array.from({ length: 25 }, (_, index) =>
     shiftMonth(around, index - 12),
@@ -128,11 +132,19 @@ export const MonthSelect = ({
 
   return (
     <FieldFrame label={label} error={error}>
-      <Select value={value} onValueChange={onChange}>
+      <Select
+        value={value || (anyLabel ? SELECT_EMPTY_VALUE : value)}
+        onValueChange={(next) =>
+          onChange(next === SELECT_EMPTY_VALUE ? '' : next)
+        }
+      >
         <SelectTrigger aria-label={label} className="min-h-11">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
+          {anyLabel && (
+            <SelectItem value={SELECT_EMPTY_VALUE}>{anyLabel}</SelectItem>
+          )}
           {months.map((month) => (
             <SelectItem key={month} value={month}>
               {monthLabel(month)}

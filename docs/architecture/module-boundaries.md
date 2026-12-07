@@ -4,29 +4,32 @@ The application owns route composition and workflows that combine features.
 Shared components present data supplied by their consumers. Features own business
 workflows, API adapters, validation, and feature-specific controls.
 
-| Owner | Responsibility | Source |
-| --- | --- | --- |
-| Application shell | Connected navigation, session actions, and shell presentation | [`app/shell`](../../apps/src/app/shell/app-shell.tsx) |
-| Application Users workspace | Compose Account and Access panels; coordinate target revision, mounted drafts, tab navigation, and sibling busy state | [`user-workspace.tsx`](../../apps/src/app/users/user-workspace.tsx) |
-| Shared states | Render pending/error/retry state without querying data or owning authority; `QueryList` adds refresh status, invalid input and empty results for lists | [`QueryState`](../../apps/src/components/states/query-state.tsx), [`QueryList`](../../apps/src/components/states/query-list.tsx) |
-| Users | Global account directory (optionally filtered by Property), account commands, the fixed role list, and the Owner flag and (Property, role) assignments of an account | [`usersApi`](../../apps/src/features/users/api/users.ts) |
-| Access | The current actor's Property authority read and capability labels | [`accessApi`](../../apps/src/features/access/api/access.ts) |
-| Properties | Property hierarchy reads and commands | [`properties API`](../../apps/src/features/properties/api/properties.ts) |
-| Tenants | Tenant profiles, Property links and attachments | [`tenantsApi`](../../apps/src/features/tenants/api/tenants.ts) |
-| Contracts | Contracts, participants, deposits, files and activation | [`contractsApi`](../../apps/src/features/contracts/api/contracts.ts) |
-| Audit | Audit history, event detail and investigation state | [`auditApi`](../../apps/src/features/audit/api/audit.ts) |
+| Owner                       | Responsibility                                                                                                                                                       | Source                                                                                                                           |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Application shell           | Connected navigation, session actions, and shell presentation                                                                                                        | [`app/shell`](../../apps/src/app/shell/app-shell.tsx)                                                                            |
+| Application Users workspace | Compose Account and Access panels; coordinate target revision, mounted drafts, tab navigation, and sibling busy state                                                | [`user-workspace.tsx`](../../apps/src/app/users/user-workspace.tsx)                                                              |
+| Shared states               | Render pending/error/retry state without querying data or owning authority; `QueryList` adds refresh status, invalid input and empty results for lists               | [`QueryState`](../../apps/src/components/states/query-state.tsx), [`QueryList`](../../apps/src/components/states/query-list.tsx) |
+| Users                       | Global account directory (optionally filtered by Property), account commands, the fixed role list, and the Owner flag and (Property, role) assignments of an account | [`usersApi`](../../apps/src/features/users/api/users.ts)                                                                         |
+| Access                      | The current actor's Property authority read and capability labels                                                                                                    | [`accessApi`](../../apps/src/features/access/api/access.ts)                                                                      |
+| Properties                  | Property hierarchy reads and commands                                                                                                                                | [`properties API`](../../apps/src/features/properties/api/properties.ts)                                                         |
+| Tenants                     | Tenant profiles, Property links and attachments                                                                                                                      | [`tenantsApi`](../../apps/src/features/tenants/api/tenants.ts)                                                                   |
+| Contracts                   | Contracts, participants, deposits, files and activation                                                                                                              | [`contractsApi`](../../apps/src/features/contracts/api/contracts.ts)                                                             |
+| Invoices                    | Invoices, payments and Debt                                                                                                                                          | [`invoicesApi`](../../apps/src/features/invoices/api/invoices.ts)                                                                |
+| Audit                       | Audit history, event detail and investigation state                                                                                                                  | [`auditApi`](../../apps/src/features/audit/api/audit.ts)                                                                         |
 
 Only these cross-feature directions are permitted:
 
-| Consumer | Provider interface | Available operations |
-| --- | --- | --- |
+| Consumer     | Provider interface                                                                               | Available operations                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
 | Audit, Users | [`access/permission-presentation.ts`](../../apps/src/features/access/permission-presentation.ts) | Read-only capability/module labels, local capability metadata and `PermissionDetails`; no authorization or API reads |
-| Users | [`properties/access-reads.ts`](../../apps/src/features/properties/access-reads.ts) | `getProperties`, `getProperty`, `propertyKeys` for the Property picker |
-| Contracts | [`tenants/tenant-reads.ts`](../../apps/src/features/tenants/tenant-reads.ts) | `searchTenants`, `tenantCreateHref`, `useTenantContracts` (the Tenant's Contract roles and stays) |
-| Contracts | [`properties/room-reads.ts`](../../apps/src/features/properties/room-reads.ts) | `listRooms` for the Room picker |
-| Billing | [`properties/room-reads.ts`](../../apps/src/features/properties/room-reads.ts) | `listRooms` for the Room of a new Meter |
+| Users        | [`properties/access-reads.ts`](../../apps/src/features/properties/access-reads.ts)               | `getProperties`, `getProperty`, `propertyKeys` for the Property picker                                               |
+| Contracts    | [`tenants/tenant-reads.ts`](../../apps/src/features/tenants/tenant-reads.ts)                     | `searchTenants`, `tenantCreateHref`, `useTenantContracts` (the Tenant's Contract roles and stays)                    |
+| Contracts    | [`properties/room-reads.ts`](../../apps/src/features/properties/room-reads.ts)                   | `listRooms` for the Room picker                                                                                      |
+| Billing      | [`properties/room-reads.ts`](../../apps/src/features/properties/room-reads.ts)                   | `listRooms` for the Room of a new Meter                                                                              |
+| Invoices     | [`contracts/contract-reads.ts`](../../apps/src/features/contracts/contract-reads.ts)             | `searchContracts` for the active Contracts of a month's drafts                                                       |
 
-Dependencies follow the backend module order, Properties ← Tenants ← Contracts ← Billing: a module
+Dependencies follow the backend module order, Properties ← Tenants ← Contracts ← Billing ← Invoices: a
+module
 never imports one that comes after it. When an earlier module's page shows a later module's
 records, the app supplies them:
 
@@ -80,7 +83,6 @@ cycle detection. The separate Node check exercises both rejected and legal impor
 it is deliberately named `.check.cjs` to avoid Vitest collection. CI runs the
 boundary check explicitly after lint.
 
-
 ## Form and editor ownership
 
 - Properties command and draft mechanics live in `features/properties/shared/hooks`.
@@ -122,16 +124,16 @@ Ownership is split between config and the two catalogs
 - Properties pages still share the `routes/app/properties.tsx` dispatcher.
   `propertyRouteContext` interprets their URLs, and it also serves the Property switcher,
   context and return links. This is marked as a `shortcut:` in the page catalog.
-The router wraps every catalog route that is `available` and not `collection` in
-`CatalogGuard`, which runs `canViewAppRoute` with the entry's `requiredCapabilities`
-and handles Property-context loading, errors and empty states. A new module gets it
-by switching its catalog entry to `available`. `property-room` is a `collection`:
-every actor may open the Property directory, and each Property page authorizes
-against that Property's capabilities, so it has no catalog guard.
-`app/property-scope-navigation.ts` owns destinations and URL cleanup for Property
-switches, including dropping Audit investigations. PropertyContext retains authority checks and dirty/busy navigation guards.
-Keep directory/create detached, canonicalize only missing scope,
-and reject contradictory scope. Return helpers preserve immediate-parent filters.
+  The router wraps every catalog route that is `available` and not `collection` in
+  `CatalogGuard`, which runs `canViewAppRoute` with the entry's `requiredCapabilities`
+  and handles Property-context loading, errors and empty states. A new module gets it
+  by switching its catalog entry to `available`. `property-room` is a `collection`:
+  every actor may open the Property directory, and each Property page authorizes
+  against that Property's capabilities, so it has no catalog guard.
+  `app/property-scope-navigation.ts` owns destinations and URL cleanup for Property
+  switches, including dropping Audit investigations. PropertyContext retains authority checks and dirty/busy navigation guards.
+  Keep directory/create detached, canonicalize only missing scope,
+  and reject contradictory scope. Return helpers preserve immediate-parent filters.
 
 ## Authority and cache ownership
 

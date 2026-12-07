@@ -128,12 +128,13 @@ test('covers each navigation entry with one base page and keeps deferred entries
     'tenant-occupancy',
     'contract-deposit',
     'meter-service',
+    'invoice-payment-debt',
     'users',
     'audit',
   ]);
   expect(
     getAppRoutes().filter((route) => route.authorization === 'placeholder'),
-  ).toHaveLength(2);
+  ).toHaveLength(1);
 });
 
 test.each([
@@ -152,7 +153,7 @@ test.each([
   ['/app/contracts', 'list'],
   ['/app/billing/services', 'list'],
   ['/app/billing/services/example', 'detail'],
-  ['/app/invoices', 'state'],
+  ['/app/invoices', 'list'],
 ])(
   'declares the target page contract for %s without changing routing',
   (url, pattern) => {
