@@ -50,22 +50,28 @@ test('registers all P1 module entries from the route catalogue', () => {
                     'tenants/:tenantId',
                     'tenants/:tenantId/edit',
                   ]
-                : route.id === 'users'
-                  ? ['users', 'users/new', 'users/:userId']
-                  : route.id === 'property-room'
-                    ? [
-                        'properties',
-                        'properties/new',
-                        'properties/:propertyId',
-                        'properties/:propertyId/rooms',
-                        'properties/:propertyId/rooms/new',
-                        'properties/:propertyId/rooms/:roomId',
-                        'properties/:propertyId/buildings/new',
-                        'properties/:propertyId/buildings/:buildingId',
-                        'properties/:propertyId/buildings/:buildingId/floors/new',
-                        'properties/:propertyId/buildings/:buildingId/floors/:floorId',
-                      ]
-                    : [route.path],
+                : route.id === 'invoice-payment-debt'
+                  ? [
+                      'invoices',
+                      'invoices/:invoiceId',
+                      'invoices/:invoiceId/edit',
+                    ]
+                  : route.id === 'users'
+                    ? ['users', 'users/new', 'users/:userId']
+                    : route.id === 'property-room'
+                      ? [
+                          'properties',
+                          'properties/new',
+                          'properties/:propertyId',
+                          'properties/:propertyId/rooms',
+                          'properties/:propertyId/rooms/new',
+                          'properties/:propertyId/rooms/:roomId',
+                          'properties/:propertyId/buildings/new',
+                          'properties/:propertyId/buildings/:buildingId',
+                          'properties/:propertyId/buildings/:buildingId/floors/new',
+                          'properties/:propertyId/buildings/:buildingId/floors/:floorId',
+                        ]
+                      : [route.path],
       )
       .concat('*'),
   );

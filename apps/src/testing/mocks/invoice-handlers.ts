@@ -1,9 +1,13 @@
 import { http, type JsonBodyType } from 'msw';
 
 import {
+  draftCancelSchema,
+  draftSaveSchema,
   draftsRequestSchema,
   invoiceSearchSchema,
+  versionOnlySchema,
   type InvoiceStatus,
+  type LineKind,
   type SettlementStatus,
 } from '@/features/invoices/api/invoice-contracts';
 import { apiRoutes } from '@/lib/api-routes';
@@ -39,6 +43,19 @@ export type StoredInvoice = {
   paid: number;
   settlementStatus: SettlementStatus | null;
   version: number;
+  lines?: StoredLine[];
+  note?: string | null;
+  cancelReason?: string | null;
+};
+
+export type StoredLine = {
+  id: string;
+  kind: LineKind;
+  month: string;
+  label: string | null;
+  description: string | null;
+  reason: string | null;
+  amount: number;
 };
 
 export let mockInvoices: StoredInvoice[] = [];
@@ -67,6 +84,7 @@ export const createInvoiceHandlers = (
       return fail(403, 'forbidden');
   };
 
+  // The schema reads only the summary fields, so the stored extras pass through unread.
   const summary = (invoice: StoredInvoice) => ({
     ...invoice,
     outstanding: invoice.total - invoice.paid,
@@ -74,6 +92,71 @@ export const createInvoiceHandlers = (
       invoice.status === 'issued' &&
       invoice.total > invoice.paid &&
       invoice.dueDate < businessToday(),
+  });
+
+  const rentLine = (month: string, amount: number): StoredLine => ({
+    id: crypto.randomUUID(),
+    kind: 'rent',
+    month,
+    label: 'Tiền phòng',
+    description: null,
+    reason: null,
+    amount,
+  });
+
+  // A seeded invoice without lines holds one rent line for its whole total.
+  const linesOf = (invoice: StoredInvoice) =>
+    (invoice.lines ??= [rentLine(invoice.month, invoice.total)]);
+
+  const invoiceOf = (propertyId: string, invoiceId: string) =>
+    mockInvoices.find(
+      (invoice) =>
+        invoice.id === invoiceId && invoice.propertyId === propertyId,
+    ) ?? fail(404, 'resource_not_found');
+
+  /** A draft write: only a draft at the version the caller read. */
+  const draftOf = (propertyId: string, invoiceId: string, version: number) => {
+    const invoice = invoiceOf(propertyId, invoiceId);
+    if (invoice.status !== 'draft') fail(409, 'lifecycle_conflict');
+    if (invoice.version !== version) fail(409, 'concurrency_conflict');
+
+    return invoice;
+  };
+
+  const changed = (invoice: StoredInvoice) => {
+    invoice.version += 1;
+
+    return { id: invoice.id, version: invoice.version };
+  };
+
+  const detail = (invoice: StoredInvoice) => ({
+    ...summary(invoice),
+    note: invoice.note ?? null,
+    cancelReason: invoice.cancelReason ?? null,
+    recipient: {
+      tenantId: '60000000-0000-4000-8000-000000000001',
+      name: invoice.recipientName,
+      phone: null,
+      email: null,
+    },
+    billingDay: null,
+    priorOutstanding: 0,
+    lines: linesOf(invoice).map((line) => ({
+      serviceId: null,
+      method: null,
+      quantity: 1,
+      unitAmount: null,
+      chargeableDays: null,
+      daysInMonth: null,
+      occupantDays: null,
+      finalizedChargeId: null,
+      ...line,
+    })),
+    adjustments: [],
+    allocations: [],
+    warnings: [],
+    created: '2026-11-01T03:00:00Z',
+    lastModified: '2026-11-01T03:00:00Z',
   });
 
   const draftFor = (propertyId: string, month: string, contractId: string) => {
@@ -119,6 +202,7 @@ export const createInvoiceHandlers = (
       issueDate: null,
       dueDate: businessToday(),
       total: contract.rentAmount,
+      lines: [rentLine(month, contract.rentAmount)],
       paid: 0,
       settlementStatus: null,
       version: 1,
@@ -134,7 +218,98 @@ export const createInvoiceHandlers = (
     };
   };
 
+  const one = (
+    method: 'get' | 'put' | 'post',
+    route: string,
+    capability: CapabilityKey,
+    work: (invoiceId: string, propertyId: string, body: unknown) => unknown,
+  ) =>
+    http[method](`*${route}`, async ({ request, params }) => {
+      const body: unknown = method === 'get' ? undefined : await request.json();
+
+      return execute(() => {
+        const propertyId = String(params.propertyId);
+        authorize(request, propertyId, capability);
+
+        return work(String(params.invoiceId), propertyId, body);
+      });
+    });
+
   return [
+    one(
+      'get',
+      apiRoutes.invoices.detail(':propertyId', ':invoiceId'),
+      'invoice.read',
+      (invoiceId, propertyId) => detail(invoiceOf(propertyId, invoiceId)),
+    ),
+    one(
+      'put',
+      apiRoutes.invoices.detail(':propertyId', ':invoiceId'),
+      'invoice.manage',
+      (invoiceId, propertyId, body) => {
+        const input = validate(draftSaveSchema, body);
+        const invoice = draftOf(propertyId, invoiceId, input.version);
+        invoice.dueDate = input.dueDate;
+        invoice.note = input.note;
+        invoice.lines = [
+          ...linesOf(invoice).filter(
+            (line) =>
+              line.kind !== 'manual_charge' && line.kind !== 'manual_discount',
+          ),
+          ...input.lines.map((line) => ({
+            id: crypto.randomUUID(),
+            kind: line.kind,
+            month: invoice.month,
+            label: null,
+            description: line.description,
+            reason: line.reason,
+            amount:
+              line.kind === 'manual_discount' ? -line.amount : line.amount,
+          })),
+        ];
+        invoice.total = Math.max(
+          0,
+          invoice.lines.reduce((sum, line) => sum + line.amount, 0),
+        );
+
+        return changed(invoice);
+      },
+    ),
+    one(
+      'post',
+      apiRoutes.invoices.issue(':propertyId', ':invoiceId'),
+      'invoice.manage',
+      (invoiceId, propertyId, body) => {
+        const { version } = validate(versionOnlySchema, body);
+        const invoice = draftOf(propertyId, invoiceId, version);
+        if (invoice.total <= 0 || invoice.dueDate < businessToday())
+          fail(400, 'validation_failed', {
+            DueDate: ['Hạn thanh toán không được trước hôm nay.'],
+          });
+        const issued = mockInvoices.filter(
+          (other) => other.propertyId === propertyId && other.code,
+        ).length;
+        invoice.code = `INV-TRO01-${issued + 1}`;
+        invoice.status = 'issued';
+        invoice.issueDate = businessToday();
+        invoice.settlementStatus = 'unpaid';
+
+        return changed(invoice);
+      },
+    ),
+    one(
+      'post',
+      apiRoutes.invoices.cancel(':propertyId', ':invoiceId'),
+      'invoice.manage',
+      (invoiceId, propertyId, body) => {
+        const input = validate(draftCancelSchema, body);
+        const invoice = draftOf(propertyId, invoiceId, input.version);
+        invoice.status = 'cancelled';
+        invoice.cancelReason = input.reason;
+
+        return changed(invoice);
+      },
+    ),
     http.post(
       `*${apiRoutes.invoices.search(':propertyId')}`,
       async ({ request, params }) => {

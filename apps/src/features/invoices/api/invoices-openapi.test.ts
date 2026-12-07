@@ -2,7 +2,12 @@ import { apiRoutes as routes } from '@/lib/api-routes';
 import { describeOpenApiContract } from '@/testing/openapi-contract';
 
 import {
+  draftCancelSchema,
+  draftSaveSchema,
   draftsRequestSchema,
+  invoiceChangedSchema,
+  invoiceSchema,
+  versionOnlySchema,
   draftsResponseSchema,
   invoicePageSchema,
   invoiceSearchSchema,
@@ -41,9 +46,14 @@ describeOpenApiContract('invoices', {
   requests: [
     ['GenerateInvoiceDraftsRequest', draftsRequestSchema],
     ['SearchInvoicesRequest', invoiceSearchSchema],
+    ['SaveInvoiceDraftRequest', draftSaveSchema],
+    ['ContractVersionRequest', versionOnlySchema],
+    ['CancelInvoiceDraftRequest', draftCancelSchema],
   ],
   responses: [
     ['InvoiceDraftsResponse', draftsResponseSchema],
     ['PageResponseOfInvoiceSummaryResponse', invoicePageSchema],
+    ['InvoiceResponse', invoiceSchema],
+    ['InvoiceChangedResponse', invoiceChangedSchema],
   ],
 });

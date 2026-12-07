@@ -30,3 +30,27 @@ export const useInvoiceCreateCommand = (propertyId: string) => {
       write.run(allowed(propertyId, capability), work, { idempotent: true }),
   };
 };
+
+/**
+ * Every other invoice write. The `version` in the body makes a repeat safe, so an unknown
+ * outcome is settled by reloading. Conflicts are shown in place.
+ */
+export const useInvoiceWriteCommand = (propertyId: string) => {
+  const session = useSession();
+  const write = useWriteCommand({
+    resource: 'invoices:write',
+    refreshPolicy: invoiceRefreshPolicy(session.actor, propertyId),
+    quiet: [
+      'validation',
+      'concurrency-conflict',
+      'lifecycle-conflict',
+      'duplicate-conflict',
+    ],
+  });
+
+  return {
+    ...write,
+    exec: <T>(capability: CapabilityKey, work: () => Promise<T>) =>
+      write.run(allowed(propertyId, capability), work, { repeatable: true }),
+  };
+};

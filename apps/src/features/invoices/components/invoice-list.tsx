@@ -5,6 +5,8 @@ import * as React from 'react';
 import {
   DataTable,
   StatusBadge,
+  TableDetailLink,
+  TablePrimaryLink,
   type DataTableColumn,
 } from '@/components/data-display';
 import { PageContent, PageShell } from '@/components/layouts';
@@ -43,6 +45,7 @@ import {
   settlementStatusLabel,
   settlementStatusTone,
 } from '../lib/invoice-labels';
+import { invoiceDetailHref } from '../lib/invoice-links';
 
 import { DraftsDialog } from './drafts-dialog';
 
@@ -139,9 +142,11 @@ export const InvoiceList = ({ propertyId }: { propertyId: string }) => {
       id: 'code',
       header: t('invoices:code'),
       cell: (invoice) => (
-        <span className="break-words font-medium">
-          {invoice.code ?? t('invoices:statusDraft')}
-        </span>
+        <TablePrimaryLink href={invoiceDetailHref(propertyId, invoice.id)}>
+          <span className="break-words font-medium">
+            {invoice.code ?? t('invoices:statusDraft')}
+          </span>
+        </TablePrimaryLink>
       ),
     },
     {
@@ -385,6 +390,14 @@ export const InvoiceList = ({ propertyId }: { propertyId: string }) => {
                 totalPages: Math.max(1, Math.ceil(data.totalCount / pageSize)),
               }}
               onPageChange={setPage}
+              rowActions={(invoice) => (
+                <TableDetailLink
+                  label={t('invoices:viewInvoice', {
+                    code: invoice.code ?? t('invoices:statusDraft'),
+                  })}
+                  to={invoiceDetailHref(propertyId, invoice.id)}
+                />
+              )}
             />
           )}
         </QueryList>

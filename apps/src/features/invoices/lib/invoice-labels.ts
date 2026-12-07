@@ -50,3 +50,18 @@ export const settlementStatusTone = (status: SettlementStatus): StatusTone => {
       return 'success';
   }
 };
+
+export const lineKindLabel = (kind: LineKind, t: Translate) => {
+  switch (kind) {
+    case 'rent':
+      return t('invoices:kindRent');
+    case 'prepaid_service':
+      return t('invoices:kindPrepaidService');
+    case 'arrears_service':
+      return t('invoices:kindArrearsService');
+    case 'manual_charge':
+      return t('invoices:kindManualCharge');
+    case 'manual_discount':
+      return t('invoices:kindManualDiscount');
+  }
+};

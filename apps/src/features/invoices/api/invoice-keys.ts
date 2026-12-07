@@ -23,6 +23,13 @@ export const invoiceKeys = {
       { ...own, resource: 'invoice-search', propertyId },
       input,
     ),
+  invoice: (actor: QueryActor, propertyId: string, invoiceId: string) =>
+    actorQueryKey(actor, {
+      ...own,
+      resource: 'invoice',
+      propertyId,
+      invoiceId,
+    }),
   /** The active Contracts a month's drafts can be made for. */
   draftContracts: (actor: QueryActor, propertyId: string) =>
     actorQueryKey(actor, { ...own, resource: 'draft-contracts', propertyId }),

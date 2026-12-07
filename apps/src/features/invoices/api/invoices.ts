@@ -4,16 +4,33 @@ import { apiRoutes } from '@/lib/api-routes';
 import { sendCreate } from '@/lib/idempotency';
 
 import {
+  draftCancelSchema,
+  draftSaveSchema,
   draftsRequestSchema,
+  invoiceChangedSchema,
+  invoiceSchema,
+  versionOnlySchema,
   draftsResponseSchema,
   invoicePageSchema,
   invoiceSearchSchema,
   parseInvoiceResponse,
+  type DraftCancelInput,
+  type DraftSaveInput,
   type DraftsRequest,
   type InvoiceSearchInput,
 } from './invoice-contracts';
 
 const propertyOf = (propertyId: string) => uuidSchema.parse(propertyId);
+const idOf = (id: string) => uuidSchema.parse(id);
+
+/** A write on one invoice. The `version` in the body makes a repeat a stale conflict. */
+const change = async (path: string, body: unknown, put = false) =>
+  parseInvoiceResponse(
+    invoiceChangedSchema,
+    await (put ? api.put<unknown> : api.post<unknown>)(path, body, {
+      lossless: true,
+    }),
+  );
 
 export const invoicesApi = {
   /** POST keeps the recipient name out of URLs and access logs. */
@@ -39,5 +56,30 @@ export const invoicesApi = {
         draftsRequestSchema.parse(input),
         { lossless: true },
       ),
+    ),
+  detail: async (propertyId: string, id: string, signal?: AbortSignal) =>
+    parseInvoiceResponse(
+      invoiceSchema,
+      await api.get<unknown>(
+        apiRoutes.invoices.detail(propertyOf(propertyId), idOf(id)),
+        { signal, lossless: true },
+      ),
+    ),
+  /** A full replace of the draft's due date, note and manual lines. */
+  saveDraft: (propertyId: string, id: string, input: DraftSaveInput) =>
+    change(
+      apiRoutes.invoices.detail(propertyOf(propertyId), idOf(id)),
+      draftSaveSchema.parse(input),
+      true,
+    ),
+  issue: (propertyId: string, id: string, version: number) =>
+    change(
+      apiRoutes.invoices.issue(propertyOf(propertyId), idOf(id)),
+      versionOnlySchema.parse({ version }),
+    ),
+  cancelDraft: (propertyId: string, id: string, input: DraftCancelInput) =>
+    change(
+      apiRoutes.invoices.cancel(propertyOf(propertyId), idOf(id)),
+      draftCancelSchema.parse(input),
     ),
 };

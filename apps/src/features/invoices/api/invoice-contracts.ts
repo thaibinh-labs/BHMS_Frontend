@@ -3,14 +3,19 @@ import { z } from 'zod';
 import {
   amountSchema,
   dateOnlySchema,
+  integerSchema,
+  moneyInput,
   monthSchema,
   optional,
+  optionalText,
   pageSchema,
   parseContract,
   requiredText,
+  signedAmountSchema,
   uuidSchema,
   versionSchema,
 } from '@/lib/api-contracts';
+import { isCalendarDate } from '@/lib/business-date';
 import { validationIssue } from '@/lib/i18n/validation-issue';
 
 export const invoiceStatusValues = ['draft', 'issued', 'cancelled'] as const;
@@ -20,8 +25,19 @@ export const settlementStatusValues = [
   'paid',
 ] as const;
 
+export const lineKindValues = [
+  'rent',
+  'prepaid_service',
+  'arrears_service',
+  'manual_charge',
+  'manual_discount',
+] as const;
+export const manualKindValues = ['manual_charge', 'manual_discount'] as const;
+
 export type InvoiceStatus = (typeof invoiceStatusValues)[number];
 export type SettlementStatus = (typeof settlementStatusValues)[number];
+export type LineKind = (typeof lineKindValues)[number];
+export type ManualKind = (typeof manualKindValues)[number];
 
 /** The backend takes at most 100 Contracts in one request. */
 export const maxDraftContracts = 100;
@@ -101,6 +117,117 @@ export const invoiceSummarySchema = z.object({
 
 export const invoicePageSchema = pageSchema(invoiceSummarySchema);
 
+const instant = z.string();
+
+export const invoiceLineSchema = z.object({
+  id: uuidSchema,
+  kind: z.enum(lineKindValues),
+  month: z.string(),
+  serviceId: uuidSchema.nullable(),
+  label: z.string().nullable(),
+  method: z.string().nullable(),
+  description: z.string().nullable(),
+  reason: z.string().nullable(),
+  quantity: signedAmountSchema,
+  unitAmount: signedAmountSchema.nullable(),
+  // A manual discount is stored negative.
+  amount: signedAmountSchema,
+  chargeableDays: integerSchema.nullable(),
+  daysInMonth: integerSchema.nullable(),
+  occupantDays: integerSchema.nullable(),
+  finalizedChargeId: uuidSchema.nullable(),
+});
+
+export const invoiceSchema = z.object({
+  id: uuidSchema,
+  contractId: uuidSchema,
+  contractCode: z.string(),
+  roomId: uuidSchema,
+  roomCode: z.string(),
+  month: z.string(),
+  code: z.string().nullable(),
+  status: z.enum(invoiceStatusValues),
+  isSettlement: z.boolean(),
+  issueDate: dateOnlySchema.nullable(),
+  dueDate: dateOnlySchema,
+  note: z.string().nullable(),
+  recipient: z.object({
+    tenantId: uuidSchema,
+    name: z.string(),
+    phone: z.string().nullable(),
+    email: z.string().nullable(),
+  }),
+  billingDay: integerSchema.nullable(),
+  total: amountSchema,
+  paid: amountSchema,
+  outstanding: amountSchema,
+  settlementStatus: z.enum(settlementStatusValues).nullable(),
+  overdue: z.boolean(),
+  priorOutstanding: amountSchema,
+  cancelReason: z.string().nullable(),
+  lines: z.array(invoiceLineSchema),
+  adjustments: z.array(
+    z.object({
+      id: uuidSchema,
+      amount: signedAmountSchema,
+      description: z.string(),
+      reason: z.string(),
+      createdAt: instant,
+    }),
+  ),
+  allocations: z.array(
+    z.object({
+      id: uuidSchema,
+      paymentId: uuidSchema,
+      paymentCode: z.string(),
+      amount: signedAmountSchema,
+      reversesAllocationId: uuidSchema.nullable(),
+      reversed: z.boolean(),
+      reason: z.string().nullable(),
+      createdAt: instant,
+    }),
+  ),
+  warnings: z.array(z.object({ code: z.string(), month: z.string() })),
+  created: instant,
+  lastModified: instant,
+  version: versionSchema,
+});
+
+export const invoiceChangedSchema = z.object({
+  id: uuidSchema,
+  version: versionSchema,
+});
+
+/** The backend keeps at most 50 manual lines on a draft. */
+export const maxManualLines = 50;
+
+export const manualLineSchema = z.object({
+  kind: z.enum(manualKindValues),
+  description: requiredText(200),
+  // Always positive: the kind says whether it adds or takes off.
+  amount: moneyInput.refine(
+    (value) => value > 0,
+    validationIssue('invoices:amountAboveZero'),
+  ),
+  reason: requiredText(500, true),
+});
+
+export const draftSaveSchema = z.object({
+  dueDate: z
+    .string()
+    .refine(isCalendarDate, validationIssue('invoices:enterADate')),
+  note: optionalText(1000),
+  lines: z.array(manualLineSchema).max(maxManualLines),
+  version: versionSchema,
+});
+
+export const versionOnlySchema = z.object({ version: versionSchema });
+
+export const draftCancelSchema = z.object({
+  reason: requiredText(500, true),
+  version: versionSchema,
+});
+
 export type DraftsRequest = z.input<typeof draftsRequestSchema>;
 export type DraftResult = z.output<typeof draftResultSchema>;
 // Written out: preprocessed fields would otherwise infer as required `unknown`.
@@ -118,6 +245,10 @@ export type InvoiceSearchInput = {
 };
 export type InvoiceSearch = z.output<typeof invoiceSearchSchema>;
 export type InvoiceSummary = z.output<typeof invoiceSummarySchema>;
+export type Invoice = z.output<typeof invoiceSchema>;
+export type InvoiceLine = z.output<typeof invoiceLineSchema>;
+export type DraftSaveInput = z.input<typeof draftSaveSchema>;
+export type DraftCancelInput = z.input<typeof draftCancelSchema>;
 
 export const parseInvoiceResponse = <S extends z.ZodType>(
   schema: S,
