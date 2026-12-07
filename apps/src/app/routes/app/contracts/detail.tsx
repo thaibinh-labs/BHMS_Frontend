@@ -52,6 +52,7 @@ const ContractDetailPage = () => {
                 <ContractInvoicesTab
                   propertyId={propertyId}
                   contractId={contract.id}
+                  ended={contract.status === 'ended'}
                 />
               ),
             },

@@ -9,9 +9,11 @@ import {
   type DataTableColumn,
 } from '@/components/data-display';
 import { EmptyState, QueryList } from '@/components/states';
+import { Button } from '@/components/ui/button';
 import { monthLabel } from '@/lib/business-date';
 import { formatDay, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
+import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 
 import type { InvoiceSummary } from '../api/invoice-contracts';
@@ -26,20 +28,26 @@ import {
 } from '../lib/invoice-labels';
 import { invoiceDetailHref } from '../lib/invoice-links';
 
+import { SettlementDialog } from './settlement-dialog';
+
 const pageSize = 10;
 
-/** A Contract's invoices, newest month first, and what it still owes. */
+/**
+ * A Contract's invoices, newest month first, and what it still owes. An ended Contract
+ * offers its move-out settlement invoice.
+ */
 export const ContractInvoicesTab = ({
   propertyId,
   contractId,
-  action,
+  ended,
 }: {
   propertyId: string;
   contractId: string;
-  /** Shown above the list, such as making the settlement invoice of an ended Contract. */
-  action?: React.ReactNode;
+  ended: boolean;
 }) => {
   const t = useTranslate();
+  const { can } = usePropertyContext();
+  const [settling, setSettling] = React.useState(false);
   const language = useLanguage();
   const { actor } = useSession();
   const [page, setPage] = React.useState(1);
@@ -118,7 +126,13 @@ export const ContractInvoicesTab = ({
 
   return (
     <div className="space-y-section">
-      {action}
+      {ended && can('invoice.manage') && (
+        <div>
+          <Button action="add" onClick={() => setSettling(true)}>
+            {t('invoices:makeSettlement')}
+          </Button>
+        </div>
+      )}
       {debt.data && (
         <div className="grid gap-form sm:grid-cols-3">
           <SummaryCard title={t('invoices:invoicesOwing')}>
@@ -158,6 +172,13 @@ export const ContractInvoicesTab = ({
           />
         )}
       </QueryList>
+      {settling && (
+        <SettlementDialog
+          propertyId={propertyId}
+          contractId={contractId}
+          close={() => setSettling(false)}
+        />
+      )}
     </div>
   );
 };

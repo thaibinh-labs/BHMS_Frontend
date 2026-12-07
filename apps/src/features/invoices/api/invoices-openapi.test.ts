@@ -13,6 +13,8 @@ import {
   draftsResponseSchema,
   invoicePageSchema,
   invoiceSearchSchema,
+  settlementRequestSchema,
+  settlementResultSchema,
 } from './invoice-contracts';
 import {
   debtPageSchema,
@@ -70,6 +72,7 @@ describeOpenApiContract('invoices', {
     ['ContractVersionRequest', versionOnlySchema],
     ['CancelInvoiceDraftRequest', draftCancelSchema],
     ['AdjustInvoiceRequest', adjustInvoiceSchema],
+    ['CreateSettlementInvoiceRequest', settlementRequestSchema],
     ['CancelIssuedInvoiceRequest', cancelIssuedSchema],
     ['ReversePaymentAllocationRequest', reverseAllocationSchema],
     ['VoidPaymentRequest', voidPaymentSchema],
@@ -87,6 +90,7 @@ describeOpenApiContract('invoices', {
     ['PageResponseOfInvoiceSummaryResponse', invoicePageSchema],
     ['InvoiceResponse', invoiceSchema],
     ['InvoiceChangedResponse', invoiceChangedSchema],
+    ['InvoiceSettlementResponse', settlementResultSchema],
     ['PageResponseOfPaymentSummaryResponse', paymentPageSchema],
     ['PaymentTotalsResponse', paymentTotalsSchema],
     ['PaymentResponse', paymentSchema],

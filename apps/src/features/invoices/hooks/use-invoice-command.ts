@@ -1,4 +1,5 @@
 import type { CapabilityKey } from '@/lib/capabilities';
+import { propertyQueryPolicy } from '@/lib/query-keys';
 import { useSession } from '@/lib/session/session-provider';
 import { useWriteCommand, type AuthorityRule } from '@/lib/write-command';
 
@@ -14,13 +15,21 @@ const allowed = (
 
 /**
  * A create sent with an Idempotency-Key. After an unknown outcome the dialog stays locked
- * and `resend` repeats the same body, so `sendCreate` reuses the same key.
+ * and `resend` repeats the same body, so `sendCreate` reuses the same key. A create that
+ * also changes other modules' reads, such as the settlement on the Contract page, refreshes
+ * the whole Property.
  */
-export const useInvoiceCreateCommand = (propertyId: string) => {
+export const useInvoiceCreateCommand = (
+  propertyId: string,
+  refresh: 'module' | 'property' = 'module',
+) => {
   const session = useSession();
   const write = useWriteCommand({
     resource: 'invoices:create',
-    refreshPolicy: invoiceRefreshPolicy(session.actor, propertyId),
+    refreshPolicy:
+      refresh === 'property'
+        ? propertyQueryPolicy(session.actor, propertyId)
+        : invoiceRefreshPolicy(session.actor, propertyId),
     quiet: ['validation', 'duplicate-conflict', 'lifecycle-conflict'],
   });
 

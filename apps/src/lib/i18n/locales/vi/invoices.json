@@ -193,5 +193,17 @@
   "refund": "Hoàn tiền",
   "refundPayment": "Hoàn tiền thanh toán {{code}}",
   "notRefunded": "Chưa hoàn được tiền",
-  "refundAboveUnallocated": "Số tiền hoàn vượt quá số chưa phân bổ."
+  "refundAboveUnallocated": "Số tiền hoàn vượt quá số chưa phân bổ.",
+  "makeSettlement": "Lập hóa đơn quyết toán",
+  "makeSettlementHelp": "Hóa đơn quyết toán khi trả phòng được lập dưới dạng nháp để kiểm tra trước khi phát hành.",
+  "settlementCancelsDrafts": "Các hóa đơn nháp còn lại của hợp đồng bị hủy.",
+  "settlementTakesOffDays": "Tiền trả trước cho các ngày sau ngày kết thúc được giảm trừ.",
+  "settlementReturnsMoney": "Tiền đã phân bổ vượt số còn phải trả trở lại thành tiền chưa phân bổ.",
+  "settlementMade": "Đã lập hóa đơn quyết toán nháp.",
+  "settlementNothingOwed": "Hợp đồng không còn khoản nào phải trả, không cần hóa đơn quyết toán.",
+  "cancelledDrafts": "Nháp đã hủy",
+  "reducedAmount": "Đã giảm trừ",
+  "reversedAllocations": "Phân bổ đã hoàn",
+  "openSettlementDraft": "Mở hóa đơn quyết toán nháp",
+  "settlementNotMade": "Chưa lập được hóa đơn quyết toán"
 }

@@ -193,5 +193,17 @@
   "refund": "Refund",
   "refundPayment": "Refund payment {{code}}",
   "notRefunded": "Nothing was refunded",
-  "refundAboveUnallocated": "The refund is more than what is not allocated."
+  "refundAboveUnallocated": "The refund is more than what is not allocated.",
+  "makeSettlement": "Make the settlement invoice",
+  "makeSettlementHelp": "The move-out settlement invoice is made as a draft to check before it is issued.",
+  "settlementCancelsDrafts": "The Contract's remaining drafts are cancelled.",
+  "settlementTakesOffDays": "Prepaid days after the end date are taken off.",
+  "settlementReturnsMoney": "Allocations above what is still owed return as unallocated money.",
+  "settlementMade": "The settlement draft was made.",
+  "settlementNothingOwed": "Nothing is owed, so no settlement invoice was needed.",
+  "cancelledDrafts": "Drafts cancelled",
+  "reducedAmount": "Taken off",
+  "reversedAllocations": "Allocations returned",
+  "openSettlementDraft": "Open the settlement draft",
+  "settlementNotMade": "The settlement invoice was not made"
 }

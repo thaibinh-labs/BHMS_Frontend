@@ -17,6 +17,8 @@ import {
   invoicePageSchema,
   invoiceSearchSchema,
   parseInvoiceResponse,
+  settlementRequestSchema,
+  settlementResultSchema,
   type AdjustValues,
   type DraftCancelInput,
   type DraftSaveInput,
@@ -58,6 +60,16 @@ export const invoicesApi = {
       await sendCreate(
         apiRoutes.invoices.drafts(propertyOf(propertyId)),
         draftsRequestSchema.parse(input),
+        { lossless: true },
+      ),
+    ),
+  /** The move-out settlement invoice of an ended Contract, as a draft. */
+  settle: async (propertyId: string, contractId: string) =>
+    parseInvoiceResponse(
+      settlementResultSchema,
+      await sendCreate(
+        apiRoutes.invoices.settlement(propertyOf(propertyId)),
+        settlementRequestSchema.parse({ contractId }),
         { lossless: true },
       ),
     ),

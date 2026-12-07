@@ -73,6 +73,18 @@ export const draftsResponseSchema = z.object({
   results: z.array(draftResultSchema),
 });
 
+export const settlementRequestSchema = z.object({ contractId: uuidSchema });
+
+/** What the settlement changed; `invoiceId` is null when nothing is owed. */
+export const settlementResultSchema = z.object({
+  invoiceId: uuidSchema.nullable(),
+  version: versionSchema.nullable(),
+  cancelledDrafts: integerSchema,
+  reducedAmount: amountSchema,
+  reversedAllocations: integerSchema,
+});
+export type SettlementResult = z.output<typeof settlementResultSchema>;
+
 export const invoiceSearchSchema = z
   .object({
     code: optional(requiredText(64)),

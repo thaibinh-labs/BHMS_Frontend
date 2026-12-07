@@ -6,6 +6,7 @@ import {
   draftCancelSchema,
   draftSaveSchema,
   draftsRequestSchema,
+  settlementRequestSchema,
   invoiceSearchSchema,
   versionOnlySchema,
   type InvoiceStatus,
@@ -704,6 +705,66 @@ export const createInvoiceHandlers = (
             page: input.page,
             pageSize: input.pageSize,
           };
+        });
+      },
+    ),
+    http.post(
+      `*${apiRoutes.invoices.settlement(':propertyId')}`,
+      async ({ request, params }) => {
+        const propertyId = String(params.propertyId);
+        const text = await request.text();
+
+        return execute(() => {
+          authorize(request, propertyId, 'invoice.manage');
+
+          return once(request, text, () => {
+            const { contractId } = validate(
+              settlementRequestSchema,
+              JSON.parse(text),
+            );
+            const contract = mockContracts.find(
+              (item) =>
+                item.id === contractId && item.propertyId === propertyId,
+            );
+            if (!contract) return fail(404, 'resource_not_found');
+            if (contract.status !== 'ended')
+              return fail(409, 'lifecycle_conflict');
+            const drafts = mockInvoices.filter(
+              (invoice) =>
+                invoice.contractId === contractId && invoice.status === 'draft',
+            );
+            for (const draft of drafts) draft.status = 'cancelled';
+            const made: StoredInvoice = {
+              id: crypto.randomUUID(),
+              propertyId,
+              code: null,
+              contractId,
+              contractCode: contract.code,
+              roomId: contract.roomId,
+              roomCode:
+                mockRooms.find((room) => room.id === contract.roomId)?.code ??
+                '',
+              month: businessToday().slice(0, 7),
+              status: 'draft',
+              recipientName: '',
+              isSettlement: true,
+              issueDate: null,
+              dueDate: businessToday(),
+              total: 500000,
+              paid: 0,
+              settlementStatus: null,
+              version: 1,
+            };
+            mockInvoices.push(made);
+
+            return {
+              invoiceId: made.id,
+              version: made.version,
+              cancelledDrafts: drafts.length,
+              reducedAmount: 0,
+              reversedAllocations: 0,
+            };
+          });
         });
       },
     ),
