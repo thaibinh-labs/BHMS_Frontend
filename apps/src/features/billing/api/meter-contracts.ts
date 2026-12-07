@@ -1,10 +1,15 @@
 import { z } from 'zod';
 
-import { pageSchema, uuidSchema, versionSchema } from '@/lib/api-contracts';
+import {
+  blank,
+  optionalText,
+  pageSchema,
+  requiredText,
+  uuidSchema,
+  versionSchema,
+} from '@/lib/api-contracts';
 import { businessToday, isCalendarDate } from '@/lib/business-date';
 import { validationIssue } from '@/lib/i18n/validation-issue';
-
-import { blank, optionalText, text } from './billing-schema';
 
 export const utilityValues = ['electricity', 'water'] as const;
 export const meterStatusValues = ['active', 'inactive', 'replaced'] as const;
@@ -23,7 +28,10 @@ export type MeterStatus = (typeof meterStatusValues)[number];
 export type ReadingContext = (typeof readingContextValues)[number];
 
 const optionalCode = (max: number) =>
-  z.preprocess((value) => (blank(value) ? null : value), text(max).nullable());
+  z.preprocess(
+    (value) => (blank(value) ? null : value),
+    requiredText(max).nullable(),
+  );
 
 /** A day that has already come, in the business calendar. */
 export const pastOrToday = z
@@ -65,7 +73,7 @@ export const meterCreateSchema = z.object({
     .string()
     .refine((value) => value !== '', validationIssue('billing:chooseARoom'))
     .pipe(uuidSchema),
-  code: text(32),
+  code: requiredText(32),
   utility: z.enum(utilityValues),
   initialReadingDate: pastOrToday,
   initialReadingValue: readingInput,
@@ -74,7 +82,7 @@ export const meterCreateSchema = z.object({
 });
 
 export const meterUpdateSchema = z.object({
-  code: text(32),
+  code: requiredText(32),
   version: versionSchema,
   serial: optionalCode(64),
   note: optionalText(500),
@@ -82,16 +90,16 @@ export const meterUpdateSchema = z.object({
 
 export const meterStatusSchema = z.object({
   isActive: z.boolean(),
-  reason: text(500),
+  reason: requiredText(500),
   version: versionSchema,
 });
 
 export const meterReplaceSchema = z.object({
-  code: text(32),
+  code: requiredText(32),
   replacementDate: pastOrToday,
   finalReadingValue: readingInput,
   initialReadingValue: readingInput,
-  reason: text(500),
+  reason: requiredText(500),
   version: versionSchema,
   serial: optionalCode(64),
   note: optionalText(500),

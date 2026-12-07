@@ -3,13 +3,13 @@ import { z } from 'zod';
 import {
   integerSchema,
   pageSchema,
+  requiredText,
   uuidSchema,
   versionSchema,
 } from '@/lib/api-contracts';
 import { isCalendarDate } from '@/lib/business-date';
 import { validationIssue } from '@/lib/i18n/validation-issue';
 
-import { text } from './billing-schema';
 import { pastOrToday, readingInput, utilityValues } from './meter-contracts';
 
 export const periodStatusValues = ['open', 'finalized'] as const;
@@ -53,7 +53,7 @@ export const readingsRecordSchema = z.object({
 export const readingCorrectSchema = z.object({
   readingDate: calendarDate,
   value: readingInput,
-  reason: text(500),
+  reason: requiredText(500),
 });
 
 export type ReadingRow = z.input<

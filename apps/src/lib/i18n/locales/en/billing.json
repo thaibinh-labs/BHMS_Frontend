@@ -3,8 +3,6 @@
   "chooseAPropertyToWorkWithBilling": "Utilities and services are managed per property. Choose a property at the top of the page to continue.",
   "recordNotFound": "Data not found",
   "theRecordIsInvalidOrOutsideThisProperty": "The record is invalid or does not belong to this property.",
-  "controlCharactersAreNotAllowed": "Control characters are not allowed.",
-  "enterAMonth": "Choose a month.",
   "enterAWholeAmount": "Enter a whole amount in VND.",
   "amountIsTooLarge": "The amount is too large.",
   "servicesAndPrices": "Services and prices",

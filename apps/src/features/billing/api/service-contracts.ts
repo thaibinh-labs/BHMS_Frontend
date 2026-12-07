@@ -1,9 +1,14 @@
 import { z } from 'zod';
 
-import { uuidSchema, versionSchema } from '@/lib/api-contracts';
+import {
+  blank,
+  monthSchema,
+  optionalText,
+  requiredText,
+  uuidSchema,
+  versionSchema,
+} from '@/lib/api-contracts';
 import { validationIssue } from '@/lib/i18n/validation-issue';
-
-import { blank, monthSchema, optionalText, text } from './billing-schema';
 
 export const serviceCategoryValues = ['electricity', 'water', 'other'] as const;
 export const chargeTimingValues = ['arrears', 'prepaid'] as const;
@@ -89,12 +94,12 @@ const priceInput = z.preprocess(
 );
 
 export const serviceRenameSchema = z.object({
-  name: text(100),
+  name: requiredText(100),
   version: versionSchema,
 });
 
 export const seriesCreateSchema = z.object({
-  name: text(100),
+  name: requiredText(100),
   timing: z.enum(chargeTimingValues),
 });
 
@@ -146,10 +151,10 @@ export const versionCreateSchema = withPrice(z.object(versionFields));
 
 /** A service, with its first price already applying when one is given. */
 export const serviceCreateSchema = z.object({
-  code: text(32),
-  name: text(100),
+  code: requiredText(32),
+  name: requiredText(100),
   category: z.enum(serviceCategoryValues),
-  seriesName: text(100),
+  seriesName: requiredText(100),
   timing: z.enum(chargeTimingValues),
   initialPrice: withPrice(
     z.object({
@@ -170,7 +175,7 @@ export const versionUpdateSchema = withPrice(
 );
 
 export const versionCancelSchema = z.object({
-  reason: text(500),
+  reason: requiredText(500),
   version: versionSchema,
 });
 

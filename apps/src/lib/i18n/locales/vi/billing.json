@@ -3,8 +3,6 @@
   "chooseAPropertyToWorkWithBilling": "Điện nước và dịch vụ được quản lý theo từng khu trọ. Chọn một khu trọ ở đầu trang để tiếp tục.",
   "recordNotFound": "Không tìm thấy dữ liệu",
   "theRecordIsInvalidOrOutsideThisProperty": "Dữ liệu không hợp lệ hoặc không thuộc khu trọ này.",
-  "controlCharactersAreNotAllowed": "Không được dùng ký tự điều khiển.",
-  "enterAMonth": "Chọn một tháng.",
   "enterAWholeAmount": "Nhập số tiền là số nguyên, đơn vị đồng.",
   "amountIsTooLarge": "Số tiền quá lớn.",
   "servicesAndPrices": "Dịch vụ và giá",

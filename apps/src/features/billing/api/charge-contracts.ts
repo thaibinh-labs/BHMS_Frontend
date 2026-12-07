@@ -1,8 +1,12 @@
 import { z } from 'zod';
 
-import { integerSchema, uuidSchema, versionSchema } from '@/lib/api-contracts';
+import {
+  integerSchema,
+  requiredText,
+  uuidSchema,
+  versionSchema,
+} from '@/lib/api-contracts';
 
-import { text } from './billing-schema';
 import { readingInput } from './meter-contracts';
 import { periodStatusValues } from './period-contracts';
 import { calculationMethodValues } from './service-contracts';
@@ -22,7 +26,7 @@ export const usageRecordSchema = z.object({
 
 export const usageCorrectSchema = z.object({
   quantity: readingInput,
-  reason: text(500),
+  reason: requiredText(500),
 });
 
 export const periodFinalizeSchema = z.object({ version: versionSchema });

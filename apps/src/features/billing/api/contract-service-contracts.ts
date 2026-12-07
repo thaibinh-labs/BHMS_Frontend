@@ -1,8 +1,7 @@
 import { z } from 'zod';
 
-import { uuidSchema } from '@/lib/api-contracts';
+import { monthSchema, requiredText, uuidSchema } from '@/lib/api-contracts';
 
-import { monthSchema, text } from './billing-schema';
 import {
   chargeTimingValues,
   policyVersionSchema,
@@ -22,7 +21,7 @@ export const assignmentSetSchema = z
     serviceId: uuidSchema,
     startMonth: monthSchema,
     choice: z.enum(assignmentChoiceValues),
-    reason: text(500),
+    reason: requiredText(500),
     seriesId: uuidSchema.nullable(),
   })
   .refine(

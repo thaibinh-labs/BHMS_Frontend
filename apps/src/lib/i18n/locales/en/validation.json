@@ -8,5 +8,7 @@
   "email": "Enter a valid email address.",
   "integer": "Enter a valid integer.",
   "format": "Enter a valid format.",
-  "selection": "Select a valid value."
+  "selection": "Select a valid value.",
+  "controlCharacters": "Control characters are not allowed.",
+  "month": "Choose a month."
 }

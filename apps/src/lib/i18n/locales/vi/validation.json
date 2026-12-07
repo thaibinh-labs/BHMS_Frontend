@@ -8,5 +8,7 @@
   "email": "Nhập địa chỉ email hợp lệ.",
   "integer": "Nhập số nguyên hợp lệ.",
   "format": "Nhập đúng định dạng.",
-  "selection": "Chọn giá trị hợp lệ."
+  "selection": "Chọn giá trị hợp lệ.",
+  "controlCharacters": "Không được dùng ký tự điều khiển.",
+  "month": "Chọn một tháng."
 }

@@ -2,8 +2,10 @@ import { z } from 'zod';
 
 import {
   integerSchema,
+  optional,
   pageSchema,
   parseContract,
+  requiredText,
   uuidSchema,
   versionSchema,
 } from '@/lib/api-contracts';
@@ -43,24 +45,6 @@ export const depositMethodSchema = z.enum(depositMethodValues);
 
 export const contractStatusSchema = z.enum(contractStatusValues);
 export const chargeStartBasisSchema = z.enum(chargeStartBasisValues);
-
-const blank = (value: unknown) =>
-  value === undefined ||
-  value === null ||
-  (typeof value === 'string' && value.trim() === '');
-
-const optional = <S extends z.ZodType>(schema: S) =>
-  z.preprocess((value) => (blank(value) ? null : value), schema.nullable());
-
-const text = (max: number, multiline = false) =>
-  z
-    .string()
-    .refine(
-      (value) => hasNoControlCharacters(value, { multiline }),
-      validationIssue('contracts:controlCharactersAreNotAllowed'),
-    )
-    .transform((value) => value.trim())
-    .pipe(z.string().min(1).max(max));
 
 const date = z
   .string()
@@ -141,8 +125,8 @@ const termFields = {
   billingDay: optional(billingDay),
   chargeStartBasis: optional(chargeStartBasisSchema),
   agreedDepositAmount: optional(moneyInput),
-  textTerms: optional(text(10000, true)),
-  note: optional(text(2000, true)),
+  textTerms: optional(requiredText(10000, true)),
+  note: optional(requiredText(2000, true)),
 };
 
 const endIsNotBeforeStart = (value: {
@@ -196,7 +180,7 @@ export const depositRecordSchema = z
     amount: moneyInput,
     collectedOn: pastOrToday,
     method: depositMethodSchema,
-    reference: optional(text(200)),
+    reference: optional(requiredText(200)),
   })
   .refine((value) => value.method !== 'bank_transfer' || value.reference, {
     path: ['reference'],
@@ -205,7 +189,7 @@ export const depositRecordSchema = z
 export type DepositRecordInput = z.input<typeof depositRecordSchema>;
 export type DepositRecord = z.output<typeof depositRecordSchema>;
 
-export const depositVoidSchema = z.object({ reason: text(500) });
+export const depositVoidSchema = z.object({ reason: requiredText(500) });
 
 export const depositSearchSchema = z
   .object({
@@ -313,7 +297,7 @@ export type ContractMoveInInput = z.input<typeof contractMoveInSchema>;
 
 /** A reason is one required line of at most 500 characters. */
 export const contractCancelSchema = z.object({
-  reason: text(500),
+  reason: requiredText(500),
   version: versionSchema,
 });
 export type ContractCancelInput = z.input<typeof contractCancelSchema>;
@@ -327,7 +311,7 @@ export const roomTargetValues = ['available', 'inactive'] as const;
 export const contractCloseSchema = z.object({
   actualEndDate: pastOrToday,
   roomTarget: z.enum(roomTargetValues),
-  reason: text(500),
+  reason: requiredText(500),
   version: versionSchema,
   readings: z.array(handoverReadingSchema).optional(),
 });
