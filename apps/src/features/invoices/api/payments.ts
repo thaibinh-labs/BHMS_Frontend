@@ -7,6 +7,8 @@ import { parseInvoiceResponse } from './invoice-contracts';
 import {
   debtPageSchema,
   debtSearchSchema,
+  debtTotalsRequestSchema,
+  debtTotalsSchema,
   paymentAllocateSchema,
   paymentChangedSchema,
   paymentPageSchema,
@@ -93,6 +95,19 @@ export const paymentsApi = {
       await api.post<unknown>(
         apiRoutes.debt.search(propertyOf(propertyId)),
         debtSearchSchema.parse(input),
+        { signal, lossless: true },
+      ),
+    ),
+  debtTotals: async (
+    propertyId: string,
+    input: Omit<DebtSearchInput, 'page' | 'pageSize'>,
+    signal?: AbortSignal,
+  ) =>
+    parseInvoiceResponse(
+      debtTotalsSchema,
+      await api.post<unknown>(
+        apiRoutes.debt.totals(propertyOf(propertyId)),
+        debtTotalsRequestSchema.parse(input),
         { signal, lossless: true },
       ),
     ),

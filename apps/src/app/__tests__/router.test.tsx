@@ -57,6 +57,7 @@ test('registers all P1 module entries from the route catalogue', () => {
                       'invoices/:invoiceId/edit',
                       'invoices/payments',
                       'invoices/payments/:paymentId',
+                      'invoices/debt',
                     ]
                   : route.id === 'users'
                     ? ['users', 'users/new', 'users/:userId']

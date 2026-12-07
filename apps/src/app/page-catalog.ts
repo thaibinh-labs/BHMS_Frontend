@@ -262,6 +262,12 @@ export const appPageCatalog = [
     () => import('./routes/app/invoices/payment'),
   ),
   page(
+    'debt',
+    'invoice-payment-debt',
+    { pattern: 'list', titleKey: 'invoices:debt', width: 'fluid' },
+    () => import('./routes/app/invoices/debt'),
+  ),
+  page(
     'users',
     'users',
     { pattern: 'list', width: 'fluid' },

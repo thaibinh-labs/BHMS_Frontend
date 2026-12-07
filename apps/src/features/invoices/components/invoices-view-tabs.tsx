@@ -2,9 +2,9 @@ import { ModuleViewTabs } from '@/components/layouts';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 
-import { invoicesHref, paymentsHref } from '../lib/invoice-links';
+import { debtHref, invoicesHref, paymentsHref } from '../lib/invoice-links';
 
-export type InvoicesView = 'invoices' | 'payments';
+export type InvoicesView = 'invoices' | 'payments' | 'debt';
 
 /** The views of the module; Payments shows only to those who can record one. */
 export const InvoicesViewTabs = ({
@@ -17,8 +17,6 @@ export const InvoicesViewTabs = ({
   const t = useTranslate();
   const { can } = usePropertyContext();
 
-  if (!can('payment.record')) return null;
-
   return (
     <ModuleViewTabs
       label={t('invoices:invoiceViews')}
@@ -29,10 +27,19 @@ export const InvoicesViewTabs = ({
           label: t('invoices:invoices'),
           href: invoicesHref(propertyId),
         },
+        ...(can('payment.record')
+          ? [
+              {
+                value: 'payments' as const,
+                label: t('invoices:payments'),
+                href: paymentsHref(propertyId),
+              },
+            ]
+          : []),
         {
-          value: 'payments',
-          label: t('invoices:payments'),
-          href: paymentsHref(propertyId),
+          value: 'debt',
+          label: t('invoices:debt'),
+          href: debtHref(propertyId),
         },
       ]}
     />

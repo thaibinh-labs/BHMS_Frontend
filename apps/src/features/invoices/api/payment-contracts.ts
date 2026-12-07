@@ -209,18 +209,54 @@ export const paymentChangedSchema = z.object({
   version: versionSchema,
 });
 
-/** Debt search, read here for the invoices a payment can go to. */
-export const debtSearchSchema = z.object({
+const debtFilters = {
   contractId: optional(uuidSchema),
   roomCode: optional(requiredText(64)),
   overdueOnly: z.boolean().nullable().default(null),
   recipient: optional(requiredText(200)),
   dueFrom: optional(dateOnlySchema),
   dueTo: optional(dateOnlySchema),
-  minOutstanding: z.number().nullable().default(null),
-  maxOutstanding: z.number().nullable().default(null),
-  page: z.number().int().min(1).default(1),
-  pageSize: z.number().int().min(1).max(100).default(20),
+  minOutstanding: optional(moneyInput),
+  maxOutstanding: optional(moneyInput),
+};
+const debtRanges = <T extends z.ZodType<DebtRange>>(schema: T) =>
+  schema
+    .refine(
+      (value) => !value.dueFrom || !value.dueTo || value.dueTo >= value.dueFrom,
+      { path: ['dueTo'], params: { validationKey: 'invoices:toBeforeFrom' } },
+    )
+    .refine(
+      (value) =>
+        value.minOutstanding === null ||
+        value.maxOutstanding === null ||
+        value.maxOutstanding >= value.minOutstanding,
+      {
+        path: ['maxOutstanding'],
+        params: { validationKey: 'invoices:maxBelowMin' },
+      },
+    );
+type DebtRange = {
+  dueFrom: string | null;
+  dueTo: string | null;
+  minOutstanding: number | null;
+  maxOutstanding: number | null;
+};
+
+/** Issued invoices that still owe money; also read for the invoices a payment can go to. */
+export const debtSearchSchema = debtRanges(
+  z.object({
+    ...debtFilters,
+    page: z.number().int().min(1).default(1),
+    pageSize: z.number().int().min(1).max(100).default(20),
+  }),
+);
+
+export const debtTotalsRequestSchema = debtRanges(z.object(debtFilters));
+
+export const debtTotalsSchema = z.object({
+  invoiceCount: integerSchema,
+  outstanding: amountSchema,
+  overdue: amountSchema,
 });
 
 export const debtRowSchema = z.object({
@@ -265,6 +301,12 @@ export type PaymentSearchInput = {
 export type DebtSearchInput = {
   contractId?: string | null;
   roomCode?: string | null;
+  overdueOnly?: boolean | null;
+  recipient?: string | null;
+  dueFrom?: string | null;
+  dueTo?: string | null;
+  minOutstanding?: string | null;
+  maxOutstanding?: string | null;
   page?: number;
   pageSize?: number;
 };

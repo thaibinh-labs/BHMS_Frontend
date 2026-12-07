@@ -12,6 +12,7 @@ import {
 } from '@/features/invoices/api/invoice-contracts';
 import {
   debtSearchSchema,
+  debtTotalsRequestSchema,
   paymentAllocateSchema,
   paymentRecordSchema,
   paymentSearchSchema,
@@ -339,6 +340,45 @@ export const createInvoiceHandlers = (
     }
   };
 
+  /** Issued invoices that still owe money, oldest due date first. */
+  const owing = (
+    propertyId: string,
+    input: {
+      contractId: string | null;
+      roomCode: string | null;
+      overdueOnly: boolean | null;
+      recipient: string | null;
+      dueFrom: string | null;
+      dueTo: string | null;
+      minOutstanding: number | null;
+      maxOutstanding: number | null;
+    },
+  ) =>
+    mockInvoices
+      .filter((invoice) => {
+        const row = summary(invoice);
+
+        return (
+          invoice.propertyId === propertyId &&
+          invoice.status === 'issued' &&
+          row.outstanding > 0 &&
+          (!input.contractId || invoice.contractId === input.contractId) &&
+          (!input.roomCode || invoice.roomCode.includes(input.roomCode)) &&
+          (!input.recipient ||
+            invoice.recipientName
+              .toUpperCase()
+              .includes(input.recipient.toUpperCase())) &&
+          (!input.overdueOnly || row.overdue) &&
+          (!input.dueFrom || invoice.dueDate >= input.dueFrom) &&
+          (!input.dueTo || invoice.dueDate <= input.dueTo) &&
+          (input.minOutstanding === null ||
+            row.outstanding >= input.minOutstanding) &&
+          (input.maxOutstanding === null ||
+            row.outstanding <= input.maxOutstanding)
+        );
+      })
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+
   const paymentsMatching = (
     propertyId: string,
     input: {
@@ -521,13 +561,14 @@ export const createInvoiceHandlers = (
     const post = (
       route: string,
       answer: (propertyId: string, body: unknown) => unknown,
+      capability: CapabilityKey = 'payment.record',
     ) =>
       http.post(`*${route}`, async ({ request, params }) => {
         const body: unknown = await request.json();
 
         return execute(() => {
           const propertyId = String(params.propertyId);
-          authorize(request, propertyId, 'payment.record');
+          authorize(request, propertyId, capability);
 
           return answer(propertyId, body);
         });
@@ -635,39 +676,42 @@ export const createInvoiceHandlers = (
           });
         },
       ),
-      http.post(
-        `*${apiRoutes.debt.search(':propertyId')}`,
-        async ({ request, params }) => {
-          const body: unknown = await request.json();
+      post(
+        apiRoutes.debt.search(':propertyId'),
+        (propertyId, body) => {
+          const input = validate(debtSearchSchema, body);
+          const rows = owing(propertyId, input).map((invoice) => ({
+            ...summary(invoice),
+            invoiceId: invoice.id,
+          }));
+          const start = (input.page - 1) * input.pageSize;
 
-          return execute(() => {
-            const propertyId = String(params.propertyId);
-            authorize(request, propertyId, 'payment.record');
-            const input = validate(debtSearchSchema, body);
-            const rows = mockInvoices
-              .filter(
-                (invoice) =>
-                  invoice.propertyId === propertyId &&
-                  invoice.status === 'issued' &&
-                  invoice.total > invoice.paid &&
-                  (!input.contractId ||
-                    invoice.contractId === input.contractId),
-              )
-              .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
-              .map((invoice) => ({
-                ...summary(invoice),
-                invoiceId: invoice.id,
-              }));
-            const start = (input.page - 1) * input.pageSize;
-
-            return {
-              items: rows.slice(start, start + input.pageSize),
-              totalCount: rows.length,
-              page: input.page,
-              pageSize: input.pageSize,
-            };
-          });
+          return {
+            items: rows.slice(start, start + input.pageSize),
+            totalCount: rows.length,
+            page: input.page,
+            pageSize: input.pageSize,
+          };
         },
+        'invoice.read',
+      ),
+      post(
+        apiRoutes.debt.totals(':propertyId'),
+        (propertyId, body) => {
+          const rows = owing(
+            propertyId,
+            validate(debtTotalsRequestSchema, body),
+          ).map(summary);
+
+          return {
+            invoiceCount: rows.length,
+            outstanding: rows.reduce((sum, row) => sum + row.outstanding, 0),
+            overdue: rows
+              .filter((row) => row.overdue)
+              .reduce((sum, row) => sum + row.outstanding, 0),
+          };
+        },
+        'invoice.read',
       ),
     ];
   }

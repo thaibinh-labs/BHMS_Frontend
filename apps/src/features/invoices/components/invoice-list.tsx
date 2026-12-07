@@ -32,6 +32,7 @@ import {
 } from '../api/invoice-contracts';
 import { invoiceKeys } from '../api/invoice-keys';
 import { invoicesApi } from '../api/invoices';
+import { usePrivateFilter } from '../hooks/use-private-filter';
 import {
   invoiceStatusLabel,
   invoiceStatusTone,
@@ -44,9 +45,6 @@ import { DraftsDialog } from './drafts-dialog';
 import { InvoicesViewTabs } from './invoices-view-tabs';
 
 const pageSize = 20;
-
-// Opaque id per submitted recipient name: the query key must not carry the name itself.
-let submissions = 0;
 
 /** The filters that live in the URL. The recipient name is personal data and does not. */
 const urlFilters = [
@@ -78,17 +76,12 @@ export const InvoiceList = ({ propertyId }: { propertyId: string }) => {
     empty,
     setPage,
   } = useUrlFilters(urlFilters);
-  // The recipient name stays in memory only: never in the URL or the key.
-  const [recipientDraft, setRecipientDraft] = React.useState('');
-  const [recipient, setRecipient] = React.useState<{
-    id: 'none' | number;
-    name: string;
-  }>({ id: 'none', name: '' });
+  const recipient = usePrivateFilter();
   const [error, setError] = React.useState<string>();
 
   const parsed = invoiceSearchSchema.safeParse({
     ...applied,
-    recipient: recipient.name,
+    recipient: recipient.applied.text,
     page,
     pageSize,
   });
@@ -99,7 +92,7 @@ export const InvoiceList = ({ propertyId }: { propertyId: string }) => {
   const query = useQuery({
     queryKey: invoiceKeys.search(actor, propertyId, {
       criteria: key,
-      recipient: recipient.id,
+      recipient: recipient.applied.id,
       page,
     }),
     queryFn: ({ signal }) =>
@@ -116,15 +109,11 @@ export const InvoiceList = ({ propertyId }: { propertyId: string }) => {
     );
     if (!check.success) return;
 
-    setRecipient(
-      name.trim()
-        ? { id: (submissions += 1), name: name.trim() }
-        : { id: 'none', name: '' },
-    );
+    recipient.apply(name);
     write(next);
   };
 
-  const filtered = active || recipient.id !== 'none';
+  const filtered = active || recipient.applied.id !== 'none';
   const money = (amount: string) => (
     <span className="block text-right tabular-nums">
       {formatMoney(amount, language)}
@@ -266,7 +255,7 @@ export const InvoiceList = ({ propertyId }: { propertyId: string }) => {
             className="grid min-w-0 items-start gap-form sm:grid-cols-2 lg:grid-cols-4"
             onSubmit={(event) => {
               event.preventDefault();
-              apply(draft, recipientDraft);
+              apply(draft, recipient.draft);
             }}
           >
             {text('code', t('invoices:code'))}
@@ -277,8 +266,8 @@ export const InvoiceList = ({ propertyId }: { propertyId: string }) => {
                 className="min-h-11"
                 maxLength={200}
                 autoComplete="off"
-                value={recipientDraft}
-                onChange={(event) => setRecipientDraft(event.target.value)}
+                value={recipient.draft}
+                onChange={(event) => recipient.setDraft(event.target.value)}
               />
             </label>
             <MonthSelect
@@ -312,7 +301,7 @@ export const InvoiceList = ({ propertyId }: { propertyId: string }) => {
                   type="button"
                   onClick={() => {
                     setDraft(empty);
-                    setRecipientDraft('');
+                    recipient.setDraft('');
                     apply(empty, '');
                   }}
                 />

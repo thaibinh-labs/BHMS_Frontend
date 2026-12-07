@@ -15,6 +15,8 @@ import {
 import {
   debtPageSchema,
   debtSearchSchema,
+  debtTotalsRequestSchema,
+  debtTotalsSchema,
   paymentAllocateSchema,
   paymentChangedSchema,
   paymentPageSchema,
@@ -66,6 +68,7 @@ describeOpenApiContract('invoices', {
     ['SearchPaymentsRequest', paymentSearchSchema],
     ['PaymentTotalsRequest', paymentTotalsRequestSchema],
     ['SearchDebtRequest', debtSearchSchema],
+    ['DebtTotalsRequest', debtTotalsRequestSchema],
   ],
   responses: [
     ['InvoiceDraftsResponse', draftsResponseSchema],
@@ -77,5 +80,6 @@ describeOpenApiContract('invoices', {
     ['PaymentResponse', paymentSchema],
     ['PaymentChangedResponse', paymentChangedSchema],
     ['PageResponseOfDebtRowResponse', debtPageSchema],
+    ['DebtTotalsResponse', debtTotalsSchema],
   ],
 });

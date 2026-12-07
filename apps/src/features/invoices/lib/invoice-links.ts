@@ -15,3 +15,6 @@ export const paymentsHref = (propertyId: string) =>
 
 export const paymentDetailHref = (propertyId: string, paymentId: string) =>
   appHref('payment', { paymentId }, { propertyId });
+
+export const debtHref = (propertyId: string) =>
+  appHref('debt', {}, { propertyId });

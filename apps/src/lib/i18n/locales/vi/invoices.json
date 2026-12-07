@@ -155,5 +155,20 @@
   "allocatedAboveAmount": "Tổng phân bổ vượt quá số tiền thanh toán.",
   "enterAnAllocation": "Nhập số tiền cho ít nhất một hóa đơn.",
   "allocatedAboveUnallocated": "Tổng phân bổ vượt quá số tiền chưa phân bổ.",
-  "toBeforeFrom": "Ngày kết thúc phải sau ngày bắt đầu."
+  "toBeforeFrom": "Ngày kết thúc phải sau ngày bắt đầu.",
+  "debt": "Công nợ",
+  "searchDebt": "Tìm công nợ",
+  "debtList": "Danh sách công nợ",
+  "overdueOnly": "Chỉ quá hạn",
+  "owedFrom": "Còn nợ từ",
+  "owedTo": "Còn nợ đến",
+  "invoicesOwing": "Hóa đơn còn nợ",
+  "overdueAmount": "Quá hạn",
+  "noMatchingDebt": "Không có khoản nợ phù hợp",
+  "nothingOwedYet": "Không có hóa đơn nào còn nợ",
+  "recordPaymentFor": "Ghi nhận thanh toán cho {{code}}",
+  "maxBelowMin": "Mức tối đa phải không nhỏ hơn mức tối thiểu.",
+  "invoicesTab": "Hóa đơn",
+  "contractInvoices": "Hóa đơn của hợp đồng",
+  "noContractInvoices": "Hợp đồng chưa có hóa đơn"
 }

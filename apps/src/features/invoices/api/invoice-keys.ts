@@ -54,6 +54,41 @@ export const invoiceKeys = {
       propertyId,
       paymentId,
     }),
+  /** Debt filters; the recipient name is personal data, so only an opaque id stands for it. */
+  debt: (
+    actor: QueryActor,
+    propertyId: string,
+    input: { criteria: string; recipient: 'none' | number; page: number },
+  ) => actorQueryKey(actor, { ...own, resource: 'debt', propertyId }, input),
+  debtTotals: (
+    actor: QueryActor,
+    propertyId: string,
+    input: { criteria: string; recipient: 'none' | number },
+  ) =>
+    actorQueryKey(
+      actor,
+      { ...own, resource: 'debt-totals', propertyId },
+      input,
+    ),
+  /** One Contract's invoices, for its tab on the Contract page. */
+  contractInvoices: (
+    actor: QueryActor,
+    propertyId: string,
+    contractId: string,
+    page: number,
+  ) =>
+    actorQueryKey(
+      actor,
+      { ...own, resource: 'contract-invoices', propertyId, contractId },
+      { page },
+    ),
+  contractDebt: (actor: QueryActor, propertyId: string, contractId: string) =>
+    actorQueryKey(actor, {
+      ...own,
+      resource: 'contract-debt',
+      propertyId,
+      contractId,
+    }),
   /** Invoices a payment can go to: one Contract's, or the Property's. */
   owed: (actor: QueryActor, propertyId: string, contractId: string | null) =>
     actorQueryKey(

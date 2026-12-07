@@ -50,6 +50,7 @@ export const appPagePaths = {
   invoices: 'invoices',
   payments: 'invoices/payments',
   payment: 'invoices/payments/:paymentId',
+  debt: 'invoices/debt',
   invoice: 'invoices/:invoiceId',
   invoiceEdit: 'invoices/:invoiceId/edit',
   users: 'users',
