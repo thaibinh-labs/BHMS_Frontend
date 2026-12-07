@@ -102,12 +102,20 @@ describe('the month by contract', () => {
   });
 
   test('tells the reading window with the days left, not the whole-month dates', async () => {
-    arrange();
-    await mount(detail);
+    // Last month's window closes on the 5th, so the test runs on the 3rd.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-03T03:00:00Z'));
 
-    expect(await screen.findByText('Ghi chỉ số')).toBeInTheDocument();
-    expect(screen.getByText(/còn \d+ ngày/)).toBeInTheDocument();
-    expect(screen.queryByText('Thời gian')).not.toBeInTheDocument();
+    try {
+      arrange();
+      await mount(detail);
+
+      expect(await screen.findByText('Ghi chỉ số')).toBeInTheDocument();
+      expect(screen.getByText(/còn 3 ngày/)).toBeInTheDocument();
+      expect(screen.queryByText('Thời gian')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test("enters a Room's readings and quantity in its dialog", async () => {
