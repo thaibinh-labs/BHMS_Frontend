@@ -1,7 +1,11 @@
 import type { StatusTone } from '@/components/data-display';
 import type { Translate } from '@/lib/i18n/resources';
 
-import type { InvoiceStatus, SettlementStatus } from '../api/invoice-contracts';
+import type {
+  InvoiceStatus,
+  LineKind,
+  SettlementStatus,
+} from '../api/invoice-contracts';
 
 // API values stay canonical and are never shown raw; each maps to a translated label.
 export const invoiceStatusLabel = (status: InvoiceStatus, t: Translate) => {
