@@ -20,19 +20,22 @@ const ContractDetailPage = () => {
 
   const related: ContractRelated = can('billing.read')
     ? {
-        servicesTab: {
-          label: t('billing:servicesTab'),
-          render: (contract) => (
-            <ContractServicesTab
-              propertyId={propertyId}
-              contractId={contract.id}
-              startDate={contract.startDate}
-              editable={
-                contract.status !== 'ended' && contract.status !== 'cancelled'
-              }
-            />
-          ),
-        },
+        tabs: [
+          {
+            value: 'dich-vu',
+            label: t('billing:servicesTab'),
+            render: (contract) => (
+              <ContractServicesTab
+                propertyId={propertyId}
+                contractId={contract.id}
+                startDate={contract.startDate}
+                editable={
+                  contract.status !== 'ended' && contract.status !== 'cancelled'
+                }
+              />
+            ),
+          },
+        ],
         overview: (contract) =>
           contract.status === 'ended' && contract.actualEndDate ? (
             <ContractSettlement
