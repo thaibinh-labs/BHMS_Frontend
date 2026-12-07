@@ -71,27 +71,92 @@ const allocationsInput = z
 const allocated = (rows: readonly { amount: number }[]) =>
   rows.reduce((sum, row) => sum + row.amount, 0);
 
-export const paymentRecordSchema = z
-  .object({
-    contractId: optional(uuidSchema),
-    amount: positive,
-    paymentDate: pastOrToday,
-    method: z.enum(paymentMethodValues),
-    reference: optional(requiredText(100)),
-    note: optionalText(500),
-    allocations: allocationsInput,
-  })
-  .refine(
-    (value) => value.method !== 'bank_transfer' || value.reference !== null,
-    {
-      path: ['reference'],
-      params: { validationKey: 'invoices:transferNeedsReference' },
-    },
-  )
-  .refine((value) => allocated(value.allocations) <= value.amount, {
-    path: ['allocations'],
-    params: { validationKey: 'invoices:allocatedAboveAmount' },
-  });
+const paymentFields = {
+  amount: positive,
+  paymentDate: pastOrToday,
+  method: z.enum(paymentMethodValues),
+  reference: optional(requiredText(100)),
+  note: optionalText(500),
+  allocations: allocationsInput,
+};
+type PaymentChecked = {
+  amount: number;
+  method: PaymentMethod;
+  reference: string | null;
+  allocations: { amount: number }[];
+};
+const paymentChecks = <T extends z.ZodType<PaymentChecked>>(schema: T) =>
+  schema
+    .refine(
+      (value) => value.method !== 'bank_transfer' || value.reference !== null,
+      {
+        path: ['reference'],
+        params: { validationKey: 'invoices:transferNeedsReference' },
+      },
+    )
+    .refine((value) => allocated(value.allocations) <= value.amount, {
+      path: ['allocations'],
+      params: { validationKey: 'invoices:allocatedAboveAmount' },
+    });
+
+export const paymentRecordSchema = paymentChecks(
+  z.object({ contractId: optional(uuidSchema), ...paymentFields }),
+);
+
+/** A payment recorded in place of a voided one; it keeps that payment's Contract. */
+export const replacementSchema = paymentChecks(z.object(paymentFields));
+
+const correctionReason = requiredText(500, true);
+
+export const reverseAllocationSchema = z.object({
+  reason: correctionReason,
+  version: versionSchema,
+});
+
+/** Voids a payment, with or without a payment recorded in its place. */
+export const voidPaymentSchema = z.object({
+  reason: correctionReason,
+  version: versionSchema,
+  replacement: replacementSchema.nullable(),
+});
+
+/** The void as typed: the replacement fields are checked only when one is made. */
+export const voidFormSchema = z.discriminatedUnion('replace', [
+  z.object({
+    replace: z.literal(false),
+    reason: correctionReason,
+    version: versionSchema,
+  }),
+  z.object({
+    replace: z.literal(true),
+    reason: correctionReason,
+    version: versionSchema,
+    replacement: replacementSchema,
+  }),
+]);
+
+/** Pays back part of what a payment still holds; `unallocated` is the most it can be. */
+export const refundSchema = (unallocated: number) =>
+  z
+    .object({
+      amount: positive,
+      refundDate: pastOrToday,
+      method: z.enum(paymentMethodValues),
+      reference: optional(requiredText(100)),
+      reason: correctionReason,
+      version: versionSchema,
+    })
+    .refine((value) => value.amount <= unallocated, {
+      path: ['amount'],
+      params: { validationKey: 'invoices:refundAboveUnallocated' },
+    })
+    .refine(
+      (value) => value.method !== 'bank_transfer' || value.reference !== null,
+      {
+        path: ['reference'],
+        params: { validationKey: 'invoices:transferNeedsReference' },
+      },
+    );
 
 /** Allocates part of what a payment still holds; `unallocated` is the most it can give. */
 export const paymentAllocateSchema = (unallocated: number) =>
@@ -277,14 +342,29 @@ export const debtRowSchema = z.object({
 
 export const debtPageSchema = pageSchema(debtRowSchema);
 
-export type PaymentRecordValues = {
-  contractId: string;
+/** The payment fields as typed, shared by recording and by a replacement. */
+export type PaymentFieldValues = {
   amount: string;
   paymentDate: string;
   method: PaymentMethod;
   reference: string;
   note: string;
   allocations: { invoiceId: string; amount: string }[];
+};
+export type PaymentRecordValues = PaymentFieldValues & { contractId: string };
+export type VoidValues = {
+  replace: boolean;
+  reason: string;
+  version: number;
+  replacement: PaymentFieldValues;
+};
+export type RefundValues = {
+  amount: string;
+  refundDate: string;
+  method: PaymentMethod;
+  reference: string;
+  reason: string;
+  version: number;
 };
 // Written out: preprocessed fields would otherwise infer as required `unknown`.
 export type PaymentSearchInput = {

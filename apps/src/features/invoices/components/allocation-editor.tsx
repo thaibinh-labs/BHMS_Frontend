@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useFormContext, useFormState } from 'react-hook-form';
+import { get, useFormContext, useFormState } from 'react-hook-form';
 
 import { DialogControl } from '@/components/ui/form';
 import { MoneyInput } from '@/components/ui/input';
@@ -9,41 +9,43 @@ import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 
 import type { DebtRow } from '../api/payment-contracts';
 
-type Allocations = { allocations: { invoiceId: string; amount: string }[] };
+type Allocation = { invoiceId: string; amount: string };
 
 const digits = (amount: string) => (/^\d+$/.test(amount) ? BigInt(amount) : 0n);
 const sum = (rows: readonly { amount: string }[]) =>
   rows.reduce((total, row) => total + digits(row.amount), 0n);
 
 /**
- * One amount per invoice that still owes money, inside a dialog form whose `allocations`
- * field it fills. A blank amount leaves the invoice out. `available` is the most the
+ * One amount per invoice that still owes money, inside a dialog form whose `name` field
+ * (`allocations` by default) it fills. A blank amount leaves the invoice out. `available` is the most the
  * amounts can add up to, shown with what is left as the amounts are typed.
  */
 export const AllocationEditor = ({
   rows,
   available,
   initial = {},
+  name = 'allocations',
 }: {
   rows: readonly DebtRow[];
   /** Digits, as typed or as the API gives them. */
   available: string;
   /** Amounts to start with, by invoice id. */
   initial?: Record<string, string>;
+  name?: string;
 }) => {
   const t = useTranslate();
   const language = useLanguage();
-  const { setValue, watch, control } = useFormContext<Allocations>();
-  const allocations = watch('allocations');
+  const { setValue, watch, control } = useFormContext();
+  const allocations = (watch(name) as Allocation[] | undefined) ?? [];
   // With its rows registered, an error of the whole list sits under `root`.
-  const { errors } = useFormState({ control, name: 'allocations' });
-  const error =
-    errors.allocations?.root?.message ?? errors.allocations?.message;
+  const { errors } = useFormState({ control, name });
+  const error = (get(errors, `${name}.root.message`) ??
+    get(errors, `${name}.message`)) as string | undefined;
 
   // A new list of invoices replaces the rows; the amounts typed for the old ones go.
   React.useEffect(() => {
     setValue(
-      'allocations',
+      name,
       rows.map((row) => ({
         invoiceId: row.invoiceId,
         amount: initial[row.invoiceId] ?? '',
@@ -51,7 +53,7 @@ export const AllocationEditor = ({
     );
     // `initial` only seeds the first rows.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, setValue]);
+  }, [rows, setValue, name]);
 
   const allocated = sum(allocations);
   const left = digits(available) - allocated;
@@ -91,7 +93,7 @@ export const AllocationEditor = ({
                 )}
               </p>
             </div>
-            <DialogControl name={`allocations.${index}.amount`}>
+            <DialogControl name={`${name}.${index}.amount`}>
               {(field, fieldError) => (
                 <div className="space-y-1">
                   <MoneyInput

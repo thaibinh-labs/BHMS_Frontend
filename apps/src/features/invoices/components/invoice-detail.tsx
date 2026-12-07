@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Ban, HandCoins, Pencil, Send } from 'lucide-react';
+import { Ban, HandCoins, Pencil, Scale, Send, XCircle } from 'lucide-react';
 import * as React from 'react';
 import { Link } from 'react-router';
 
@@ -40,10 +40,11 @@ import {
   paymentDetailHref,
 } from '../lib/invoice-links';
 
+import { AdjustDialog, CancelIssuedDialog } from './correction-dialogs';
 import { CancelDraftDialog, IssueDialog } from './invoice-draft-dialogs';
 import { RecordPaymentDialog } from './record-payment-dialog';
 
-type Dialog = 'issue' | 'cancel' | 'pay';
+type Dialog = 'issue' | 'cancel' | 'pay' | 'adjust' | 'cancel-issued';
 
 const linkClass = 'text-primary underline-offset-4 hover:underline';
 
@@ -80,6 +81,7 @@ export const InvoiceDetail = ({
     can('payment.record') &&
     invoice?.status === 'issued' &&
     BigInt(invoice.outstanding) > 0n;
+  const canCorrect = can('invoice.correct') && invoice?.status === 'issued';
 
   const lines = invoice
     ? [...invoice.lines].sort(
@@ -193,6 +195,32 @@ export const InvoiceDetail = ({
                 priority: 'primary' as const,
                 onSelect: () => setDialog('pay'),
               },
+            ]
+          : []),
+        ...(canCorrect
+          ? [
+              {
+                id: 'adjust',
+                kind: 'command' as const,
+                label: t('invoices:adjustInvoice'),
+                icon: <Scale aria-hidden="true" />,
+                placement: 'overflow' as const,
+                onSelect: () => setDialog('adjust'),
+              },
+              // Only an invoice with nothing paid and no adjustment can be cancelled.
+              ...(BigInt(invoice.paid) === 0n && !invoice.adjustments.length
+                ? [
+                    {
+                      id: 'cancel-issued',
+                      kind: 'command' as const,
+                      label: t('invoices:cancelInvoice'),
+                      icon: <XCircle aria-hidden="true" />,
+                      tone: 'destructive' as const,
+                      placement: 'overflow' as const,
+                      onSelect: () => setDialog('cancel-issued'),
+                    },
+                  ]
+                : []),
             ]
           : []),
       ]}
@@ -407,6 +435,20 @@ export const InvoiceDetail = ({
           propertyId={propertyId}
           invoice={invoice}
           onRecorded={() => setDialog(undefined)}
+          close={() => setDialog(undefined)}
+        />
+      )}
+      {invoice && dialog === 'adjust' && (
+        <AdjustDialog
+          propertyId={propertyId}
+          invoice={invoice}
+          close={() => setDialog(undefined)}
+        />
+      )}
+      {invoice && dialog === 'cancel-issued' && (
+        <CancelIssuedDialog
+          propertyId={propertyId}
+          invoice={invoice}
           close={() => setDialog(undefined)}
         />
       )}

@@ -4,6 +4,9 @@ import { apiRoutes } from '@/lib/api-routes';
 import { sendCreate } from '@/lib/idempotency';
 
 import {
+  adjustFormSchema,
+  adjustInvoiceSchema,
+  cancelIssuedSchema,
   draftCancelSchema,
   draftSaveSchema,
   draftsRequestSchema,
@@ -14,6 +17,7 @@ import {
   invoicePageSchema,
   invoiceSearchSchema,
   parseInvoiceResponse,
+  type AdjustValues,
   type DraftCancelInput,
   type DraftSaveInput,
   type DraftsRequest,
@@ -81,5 +85,22 @@ export const invoicesApi = {
     change(
       apiRoutes.invoices.cancel(propertyOf(propertyId), idOf(id)),
       draftCancelSchema.parse(input),
+    ),
+  /** The direction typed in the dialog becomes the sign of the amount. */
+  adjust: (propertyId: string, id: string, input: AdjustValues) => {
+    const { direction, amount, ...rest } = adjustFormSchema.parse(input);
+
+    return change(
+      apiRoutes.invoices.adjustments(propertyOf(propertyId), idOf(id)),
+      adjustInvoiceSchema.parse({
+        ...rest,
+        amount: direction === 'decrease' ? -amount : amount,
+      }),
+    );
+  },
+  cancelIssued: (propertyId: string, id: string, input: DraftCancelInput) =>
+    change(
+      apiRoutes.invoices.cancelIssued(propertyOf(propertyId), idOf(id)),
+      cancelIssuedSchema.parse(input),
     ),
 };

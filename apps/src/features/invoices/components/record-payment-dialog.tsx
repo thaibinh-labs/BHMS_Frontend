@@ -5,19 +5,15 @@ import { PickerField } from '@/components/data-display';
 import { QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { buttonIcons } from '@/components/ui/button/button-actions';
-import { DatePicker } from '@/components/ui/date-time-picker';
 import { FormDialogBody } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import {
-  ChoiceSelect,
   DialogButtons,
-  DialogControl,
   DialogField,
   DialogForm,
   WriteProblem,
   useDialogForm,
 } from '@/components/ui/form';
-import { Input, MoneyInput } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { businessToday } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
@@ -26,17 +22,15 @@ import { useSession } from '@/lib/session/session-provider';
 import { invoiceKeys } from '../api/invoice-keys';
 import {
   maxAllocations,
-  paymentMethodValues,
   paymentRecordSchema,
-  type PaymentMethod,
   type PaymentRecordValues,
 } from '../api/payment-contracts';
 import { paymentsApi } from '../api/payments';
 import { useInvoiceCreateCommand } from '../hooks/use-invoice-command';
-import { paymentMethodLabel } from '../lib/invoice-labels';
 
 import { AllocationEditor } from './allocation-editor';
 import { ContractPickerDialog } from './contract-picker';
+import { PaymentFields } from './payment-fields';
 
 const serverFields = {
   ContractId: 'contractId',
@@ -91,7 +85,7 @@ export const RecordPaymentDialog = ({
     error: command.error,
     serverFields,
   });
-  const { contractId, amount, method } = form.watch();
+  const { contractId, amount } = form.watch();
 
   // shortcut: shows the first 100 invoices the Contract owes, the most one payment takes; page when a Contract owes more.
   const owed = useQuery({
@@ -133,61 +127,7 @@ export const RecordPaymentDialog = ({
               disabled={Boolean(invoice) || command.locked}
               onOpen={() => setPicking(true)}
             />
-            <div className="grid gap-form sm:grid-cols-2">
-              <DialogField name="amount" label={t('invoices:amount')}>
-                {(field) => (
-                  <MoneyInput
-                    maxLength={20}
-                    className="min-h-11"
-                    value={field.value as string}
-                    onValueChange={field.onChange}
-                  />
-                )}
-              </DialogField>
-              <DialogControl name="paymentDate">
-                {(field, error) => (
-                  <DatePicker
-                    label={t('invoices:paymentDate')}
-                    name={field.name}
-                    value={field.value as string}
-                    timeZone="Asia/Ho_Chi_Minh"
-                    error={error}
-                    onValueChange={field.onChange}
-                  />
-                )}
-              </DialogControl>
-              <DialogControl name="method">
-                {(field, error) => (
-                  <ChoiceSelect
-                    label={t('invoices:method')}
-                    value={field.value as PaymentMethod}
-                    error={error}
-                    onChange={field.onChange}
-                    options={paymentMethodValues.map((value) => ({
-                      value,
-                      label: paymentMethodLabel(value, t),
-                    }))}
-                  />
-                )}
-              </DialogControl>
-              <DialogField
-                name="reference"
-                label={
-                  method === 'bank_transfer'
-                    ? t('invoices:reference')
-                    : t('invoices:referenceOptional')
-                }
-              >
-                {(field) => (
-                  <Input
-                    className="min-h-11"
-                    maxLength={100}
-                    autoComplete="off"
-                    {...field}
-                  />
-                )}
-              </DialogField>
-            </div>
+            <PaymentFields />
             <DialogField name="note" label={t('invoices:noteOptional')}>
               {(field) => <Textarea maxLength={500} rows={2} {...field} />}
             </DialogField>

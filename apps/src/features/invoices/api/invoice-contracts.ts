@@ -228,6 +228,45 @@ export const draftCancelSchema = z.object({
   version: versionSchema,
 });
 
+/** Cancelling an issued invoice asks the same as cancelling a draft. */
+export const cancelIssuedSchema = draftCancelSchema;
+
+export const adjustDirectionValues = ['increase', 'decrease'] as const;
+export type AdjustDirection = (typeof adjustDirectionValues)[number];
+
+const adjustText = {
+  description: requiredText(200),
+  reason: requiredText(500, true),
+  version: versionSchema,
+};
+
+/** The adjustment as typed: a direction and a positive amount. */
+export const adjustFormSchema = z.object({
+  direction: z.enum(adjustDirectionValues),
+  amount: moneyInput.refine(
+    (value) => value > 0,
+    validationIssue('invoices:amountAboveZero'),
+  ),
+  ...adjustText,
+});
+
+/** The adjustment as sent: one signed amount, never zero. */
+export const adjustInvoiceSchema = z.object({
+  amount: z
+    .number()
+    .int()
+    .refine((value) => value !== 0),
+  ...adjustText,
+});
+
+export type AdjustValues = {
+  direction: AdjustDirection;
+  amount: string;
+  description: string;
+  reason: string;
+  version: number;
+};
+
 export type DraftsRequest = z.input<typeof draftsRequestSchema>;
 export type DraftResult = z.output<typeof draftResultSchema>;
 // Written out: preprocessed fields would otherwise infer as required `unknown`.

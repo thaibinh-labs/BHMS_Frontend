@@ -1,9 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
-import { Split } from 'lucide-react';
+import { Ban, Split, Undo2, Wallet } from 'lucide-react';
 import * as React from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 
-import { DataTable, Fact, StatusBadge } from '@/components/data-display';
+import {
+  DataTable,
+  Fact,
+  StatusBadge,
+  TableActionButton,
+} from '@/components/data-display';
 import { PageShell, backToListAction } from '@/components/layouts';
 import { ForbiddenState, QueryState } from '@/components/states';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -28,6 +33,18 @@ import {
 } from '../lib/invoice-links';
 
 import { AllocateDialog } from './allocate-dialog';
+import {
+  RefundDialog,
+  ReverseAllocationDialog,
+  VoidPaymentDialog,
+} from './correction-dialogs';
+
+type Dialog =
+  | { kind: 'allocate' | 'void' | 'refund' }
+  | {
+      kind: 'reverse';
+      allocation: { id: string; invoiceCode: string | null; amount: string };
+    };
 
 const linkClass = 'text-primary underline-offset-4 hover:underline';
 
@@ -47,7 +64,9 @@ export const PaymentDetail = ({
   const { actor } = useSession();
   const { can } = usePropertyContext();
   const allowed = can('payment.record');
-  const [allocating, setAllocating] = React.useState(false);
+  const navigate = useNavigate();
+  const [dialog, setDialog] = React.useState<Dialog>();
+  const close = () => setDialog(undefined);
 
   const query = useQuery({
     queryKey: invoiceKeys.payment(actor, propertyId, paymentId),
@@ -59,10 +78,9 @@ export const PaymentDetail = ({
   const amount = (value: string) => (
     <span className="block text-right tabular-nums">{money(value)}</span>
   );
-  const canAllocate =
-    payment !== undefined &&
-    payment.status !== 'voided' &&
-    BigInt(payment.unallocated) > 0n;
+  const open = payment !== undefined && payment.status !== 'voided';
+  const holds = open && BigInt(payment.unallocated) > 0n;
+  const canCorrect = can('payment.correct') && open;
 
   const title = payment?.code ?? t('invoices:paymentDetails');
   const paymentLink = (id: string) => (
@@ -91,7 +109,7 @@ export const PaymentDetail = ({
       ]}
       actions={[
         backToListAction(paymentsHref(propertyId), t),
-        ...(allowed && canAllocate
+        ...(allowed && holds
           ? [
               {
                 id: 'allocate',
@@ -100,7 +118,33 @@ export const PaymentDetail = ({
                 shortLabel: t('invoices:allocate'),
                 icon: <Split aria-hidden="true" />,
                 priority: 'primary' as const,
-                onSelect: () => setAllocating(true),
+                onSelect: () => setDialog({ kind: 'allocate' }),
+              },
+            ]
+          : []),
+        ...(canCorrect && holds
+          ? [
+              {
+                id: 'refund',
+                kind: 'command' as const,
+                label: t('invoices:refund'),
+                icon: <Wallet aria-hidden="true" />,
+                placement: 'overflow' as const,
+                onSelect: () => setDialog({ kind: 'refund' }),
+              },
+            ]
+          : []),
+        // A refunded payment cannot be voided.
+        ...(canCorrect && BigInt(payment.refunded) === 0n
+          ? [
+              {
+                id: 'void',
+                kind: 'command' as const,
+                label: t('invoices:voidPaymentAction'),
+                icon: <Ban aria-hidden="true" />,
+                tone: 'destructive' as const,
+                placement: 'overflow' as const,
+                onSelect: () => setDialog({ kind: 'void' }),
               },
             ]
           : []),
@@ -196,6 +240,21 @@ export const PaymentDetail = ({
                 label={t('invoices:allocations')}
                 data={payment.allocations}
                 getRowId={(allocation) => allocation.id}
+                rowActions={(allocation) =>
+                  canCorrect &&
+                  !allocation.reversed &&
+                  !allocation.reversesAllocationId ? (
+                    <TableActionButton
+                      icon={Undo2}
+                      tone="destructive"
+                      label={t('invoices:reverseAllocationOf', {
+                        code: allocation.invoiceCode ?? t('invoices:invoice'),
+                      })}
+                      tooltip={t('invoices:reverseAllocation')}
+                      onClick={() => setDialog({ kind: 'reverse', allocation })}
+                    />
+                  ) : null
+                }
                 columns={[
                   {
                     id: 'when',
@@ -290,11 +349,33 @@ export const PaymentDetail = ({
           )}
         </div>
       )}
-      {payment && allocating && (
+      {payment && dialog?.kind === 'allocate' && (
         <AllocateDialog
           propertyId={propertyId}
           payment={payment}
-          close={() => setAllocating(false)}
+          close={close}
+        />
+      )}
+      {payment && dialog?.kind === 'refund' && (
+        <RefundDialog propertyId={propertyId} payment={payment} close={close} />
+      )}
+      {payment && dialog?.kind === 'void' && (
+        <VoidPaymentDialog
+          propertyId={propertyId}
+          payment={payment}
+          onReplaced={(id) => {
+            close();
+            navigate(paymentDetailHref(propertyId, id));
+          }}
+          close={close}
+        />
+      )}
+      {payment && dialog?.kind === 'reverse' && (
+        <ReverseAllocationDialog
+          propertyId={propertyId}
+          payment={payment}
+          allocation={dialog.allocation}
+          close={close}
         />
       )}
     </PageShell>

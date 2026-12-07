@@ -1,6 +1,8 @@
 import { http, type JsonBodyType } from 'msw';
 
 import {
+  adjustInvoiceSchema,
+  cancelIssuedSchema,
   draftCancelSchema,
   draftSaveSchema,
   draftsRequestSchema,
@@ -15,6 +17,9 @@ import {
   debtTotalsRequestSchema,
   paymentAllocateSchema,
   paymentRecordSchema,
+  refundSchema,
+  reverseAllocationSchema,
+  voidPaymentSchema,
   paymentSearchSchema,
   paymentTotalsRequestSchema,
   type PaymentMethod,
@@ -55,6 +60,12 @@ export type StoredInvoice = {
   lines?: StoredLine[];
   note?: string | null;
   cancelReason?: string | null;
+  adjustments?: {
+    id: string;
+    amount: number;
+    description: string;
+    reason: string;
+  }[];
 };
 
 export type StoredLine = {
@@ -79,7 +90,19 @@ export type StoredPayment = {
   reference: string | null;
   note: string | null;
   version: number;
-  allocations: { id: string; invoiceId: string; amount: number }[];
+  allocations: StoredAllocation[];
+  refunds?: { id: string; amount: number; reason: string }[];
+  voidReason?: string;
+  replacesPaymentId?: string;
+  replacedByPaymentId?: string;
+};
+
+export type StoredAllocation = {
+  id: string;
+  invoiceId: string;
+  amount: number;
+  reversesAllocationId?: string;
+  reason?: string;
 };
 
 export let mockInvoices: StoredInvoice[] = [];
@@ -149,6 +172,15 @@ export const createInvoiceHandlers = (
     return invoice;
   };
 
+  /** A correction: only an issued invoice at the version the caller read. */
+  const issuedOf = (propertyId: string, invoiceId: string, version: number) => {
+    const invoice = invoiceOf(propertyId, invoiceId);
+    if (invoice.status !== 'issued') fail(409, 'lifecycle_conflict');
+    if (invoice.version !== version) fail(409, 'concurrency_conflict');
+
+    return invoice;
+  };
+
   const changed = (invoice: StoredInvoice) => {
     invoice.version += 1;
 
@@ -178,18 +210,17 @@ export const createInvoiceHandlers = (
       finalizedChargeId: null,
       ...line,
     })),
-    adjustments: [],
+    adjustments: (invoice.adjustments ?? []).map((adjustment) => ({
+      ...adjustment,
+      createdAt: '2026-11-25T03:00:00Z',
+    })),
     allocations: mockPayments.flatMap((payment) =>
       payment.allocations
         .filter((row) => row.invoiceId === invoice.id)
         .map((row) => ({
-          ...row,
+          ...allocationOf(payment, row),
           paymentId: payment.id,
           paymentCode: payment.code,
-          reversesAllocationId: null,
-          reversed: false,
-          reason: null,
-          createdAt: '2026-11-20T03:00:00Z',
         })),
     ),
     warnings: [],
@@ -276,37 +307,136 @@ export const createInvoiceHandlers = (
 
   const allocatedOf = (payment: StoredPayment) =>
     payment.allocations.reduce((sum, row) => sum + row.amount, 0);
+  const refundedOf = (payment: StoredPayment) =>
+    (payment.refunds ?? []).reduce((sum, row) => sum + row.amount, 0);
+  const unallocatedOf = (payment: StoredPayment) =>
+    payment.voidReason
+      ? 0
+      : payment.amount - allocatedOf(payment) - refundedOf(payment);
 
-  const paymentSummary = (payment: StoredPayment) => ({
-    ...payment,
-    unallocated: payment.amount - allocatedOf(payment),
-    status: 'recorded',
+  const allocationOf = (payment: StoredPayment, row: StoredAllocation) => ({
+    ...row,
+    reversesAllocationId: row.reversesAllocationId ?? null,
+    reversed: payment.allocations.some(
+      (other) => other.reversesAllocationId === row.id,
+    ),
+    reason: row.reason ?? null,
+    createdAt: '2026-11-20T03:00:00Z',
   });
+
+  const paymentSummary = (payment: StoredPayment) => {
+    const refunded = refundedOf(payment);
+
+    return {
+      ...payment,
+      unallocated: unallocatedOf(payment),
+      status: payment.voidReason
+        ? 'voided'
+        : refunded === 0
+          ? 'recorded'
+          : refunded >= payment.amount - allocatedOf(payment)
+            ? 'refunded'
+            : 'partially_refunded',
+    };
+  };
 
   const paymentDetail = (payment: StoredPayment) => ({
     ...paymentSummary(payment),
     allocated: allocatedOf(payment),
-    refunded: 0,
-    voidedAt: null,
-    voidReason: null,
-    replacesPaymentId: null,
-    replacedByPaymentId: null,
+    refunded: refundedOf(payment),
+    voidedAt: payment.voidReason ? '2026-11-26T03:00:00Z' : null,
+    voidReason: payment.voidReason ?? null,
+    replacesPaymentId: payment.replacesPaymentId ?? null,
+    replacedByPaymentId: payment.replacedByPaymentId ?? null,
     allocations: payment.allocations.map((row) => {
       const invoice = mockInvoices.find((item) => item.id === row.invoiceId);
 
       return {
-        ...row,
+        ...allocationOf(payment, row),
         invoiceCode: invoice?.code ?? null,
         roomCode: invoice?.roomCode ?? '',
-        reversesAllocationId: null,
-        reversed: false,
-        reason: null,
-        createdAt: '2026-11-20T03:00:00Z',
       };
     }),
-    refunds: [],
+    refunds: (payment.refunds ?? []).map((refund) => ({
+      ...refund,
+      refundDate: '2026-11-26',
+      method: payment.method,
+      reference: null,
+      createdAt: '2026-11-26T03:00:00Z',
+    })),
     created: '2026-11-20T03:00:00Z',
   });
+
+  /** A payment write: only an open payment at the version the caller read. */
+  const openPayment = (
+    propertyId: string,
+    paymentId: string,
+    version: number,
+  ) => {
+    const payment = paymentOf(propertyId, paymentId);
+    if (payment.voidReason) fail(409, 'lifecycle_conflict');
+    if (payment.version !== version) fail(409, 'concurrency_conflict');
+
+    return payment;
+  };
+
+  /** Takes an allocation back, so the invoice owes that money again. */
+  const reverse = (
+    payment: StoredPayment,
+    row: StoredAllocation,
+    reason: string,
+  ) => {
+    const invoice = mockInvoices.find((item) => item.id === row.invoiceId);
+
+    if (invoice) {
+      invoice.paid -= row.amount;
+      invoice.settlementStatus = invoice.paid > 0 ? 'partially_paid' : 'unpaid';
+      invoice.version += 1;
+    }
+
+    payment.allocations.push({
+      id: crypto.randomUUID(),
+      invoiceId: row.invoiceId,
+      amount: -row.amount,
+      reversesAllocationId: row.id,
+      reason,
+    });
+  };
+
+  const record = (
+    propertyId: string,
+    input: {
+      amount: number;
+      paymentDate: string;
+      method: PaymentMethod;
+      reference: string | null;
+      note: string | null;
+      allocations: { invoiceId: string; amount: number }[];
+    },
+    contractId: string | null,
+  ) => {
+    const contract = mockContracts.find(
+      (item) => item.id === contractId && item.propertyId === propertyId,
+    );
+    const payment: StoredPayment = {
+      id: crypto.randomUUID(),
+      propertyId,
+      code: `PAY-TRO01-${mockPayments.length + 1}`,
+      contractId: contract?.id ?? null,
+      contractCode: contract?.code ?? null,
+      amount: input.amount,
+      paymentDate: input.paymentDate,
+      method: input.method,
+      reference: input.reference,
+      note: input.note,
+      version: 1,
+      allocations: [],
+    };
+    allocate(payment, input.allocations);
+    mockPayments.push(payment);
+
+    return payment;
+  };
 
   const paymentOf = (propertyId: string, paymentId: string) =>
     mockPayments.find(
@@ -485,6 +615,50 @@ export const createInvoiceHandlers = (
     ),
     one(
       'post',
+      apiRoutes.invoices.adjustments(':propertyId', ':invoiceId'),
+      'invoice.correct',
+      (invoiceId, propertyId, body) => {
+        const input = validate(adjustInvoiceSchema, body);
+        const invoice = issuedOf(propertyId, invoiceId, input.version);
+        if (invoice.total + input.amount < invoice.paid)
+          fail(400, 'validation_failed', {
+            Amount: ['Tổng sau điều chỉnh thấp hơn số đã thanh toán.'],
+          });
+        invoice.total += input.amount;
+        (invoice.adjustments ??= []).push({
+          id: crypto.randomUUID(),
+          amount: input.amount,
+          description: input.description,
+          reason: input.reason,
+        });
+        invoice.settlementStatus =
+          invoice.paid >= invoice.total
+            ? 'paid'
+            : invoice.paid > 0
+              ? 'partially_paid'
+              : 'unpaid';
+
+        return changed(invoice);
+      },
+    ),
+    one(
+      'post',
+      apiRoutes.invoices.cancelIssued(':propertyId', ':invoiceId'),
+      'invoice.correct',
+      (invoiceId, propertyId, body) => {
+        const input = validate(cancelIssuedSchema, body);
+        const invoice = issuedOf(propertyId, invoiceId, input.version);
+        if (invoice.paid > 0 || invoice.adjustments?.length)
+          fail(409, 'lifecycle_conflict');
+        invoice.status = 'cancelled';
+        invoice.settlementStatus = null;
+        invoice.cancelReason = input.reason;
+
+        return changed(invoice);
+      },
+    ),
+    one(
+      'post',
       apiRoutes.invoices.cancel(':propertyId', ':invoiceId'),
       'invoice.manage',
       (invoiceId, propertyId, body) => {
@@ -560,7 +734,11 @@ export const createInvoiceHandlers = (
   function paymentHandlers() {
     const post = (
       route: string,
-      answer: (propertyId: string, body: unknown) => unknown,
+      answer: (
+        propertyId: string,
+        body: unknown,
+        params: Record<string, unknown>,
+      ) => unknown,
       capability: CapabilityKey = 'payment.record',
     ) =>
       http.post(`*${route}`, async ({ request, params }) => {
@@ -570,7 +748,7 @@ export const createInvoiceHandlers = (
           const propertyId = String(params.propertyId);
           authorize(request, propertyId, capability);
 
-          return answer(propertyId, body);
+          return answer(propertyId, body, params);
         });
       });
 
@@ -627,27 +805,7 @@ export const createInvoiceHandlers = (
 
             return once(request, text, () => {
               const input = validate(paymentRecordSchema, JSON.parse(text));
-              const contract = mockContracts.find(
-                (item) =>
-                  item.id === input.contractId &&
-                  item.propertyId === propertyId,
-              );
-              const payment: StoredPayment = {
-                id: crypto.randomUUID(),
-                propertyId,
-                code: `PAY-TRO01-${mockPayments.length + 1}`,
-                contractId: contract?.id ?? null,
-                contractCode: contract?.code ?? null,
-                amount: input.amount,
-                paymentDate: input.paymentDate,
-                method: input.method,
-                reference: input.reference,
-                note: input.note,
-                version: 1,
-                allocations: [],
-              };
-              allocate(payment, input.allocations);
-              mockPayments.push(payment);
+              const payment = record(propertyId, input, input.contractId);
 
               return { id: payment.id, version: payment.version };
             });
@@ -664,7 +822,7 @@ export const createInvoiceHandlers = (
             authorize(request, propertyId, 'payment.record');
             const payment = paymentOf(propertyId, String(params.paymentId));
             const input = validate(
-              paymentAllocateSchema(payment.amount - allocatedOf(payment)),
+              paymentAllocateSchema(unallocatedOf(payment)),
               body,
             );
             if (input.version !== payment.version)
@@ -675,6 +833,89 @@ export const createInvoiceHandlers = (
             return { id: payment.id, version: payment.version };
           });
         },
+      ),
+      post(
+        apiRoutes.payments.reverseAllocation(
+          ':propertyId',
+          ':paymentId',
+          ':allocationId',
+        ),
+        (propertyId, body, params) => {
+          const input = validate(reverseAllocationSchema, body);
+          const payment = openPayment(
+            propertyId,
+            String(params.paymentId),
+            input.version,
+          );
+          const row = payment.allocations.find(
+            (item) => item.id === params.allocationId,
+          );
+          if (
+            !row ||
+            row.reversesAllocationId ||
+            payment.allocations.some(
+              (other) => other.reversesAllocationId === row.id,
+            )
+          )
+            return fail(409, 'lifecycle_conflict');
+          reverse(payment, row, input.reason);
+          payment.version += 1;
+
+          return { id: payment.id, version: payment.version };
+        },
+        'payment.correct',
+      ),
+      post(
+        apiRoutes.payments.void(':propertyId', ':paymentId'),
+        (propertyId, body, params) => {
+          const input = validate(voidPaymentSchema, body);
+          const payment = openPayment(
+            propertyId,
+            String(params.paymentId),
+            input.version,
+          );
+          if (refundedOf(payment) > 0) return fail(409, 'lifecycle_conflict');
+          for (const row of [...payment.allocations])
+            if (
+              !row.reversesAllocationId &&
+              !payment.allocations.some(
+                (other) => other.reversesAllocationId === row.id,
+              )
+            )
+              reverse(payment, row, input.reason);
+          payment.voidReason = input.reason;
+          payment.version += 1;
+          if (!input.replacement)
+            return { id: payment.id, version: payment.version };
+
+          const replacement = record(
+            propertyId,
+            input.replacement,
+            payment.contractId,
+          );
+          replacement.replacesPaymentId = payment.id;
+          payment.replacedByPaymentId = replacement.id;
+
+          return { id: replacement.id, version: replacement.version };
+        },
+        'payment.correct',
+      ),
+      post(
+        apiRoutes.payments.refunds(':propertyId', ':paymentId'),
+        (propertyId, body, params) => {
+          const payment = paymentOf(propertyId, String(params.paymentId));
+          const input = validate(refundSchema(unallocatedOf(payment)), body);
+          openPayment(propertyId, payment.id, input.version);
+          (payment.refunds ??= []).push({
+            id: crypto.randomUUID(),
+            amount: input.amount,
+            reason: input.reason,
+          });
+          payment.version += 1;
+
+          return { id: payment.id, version: payment.version };
+        },
+        'payment.correct',
       ),
       post(
         apiRoutes.debt.search(':propertyId'),

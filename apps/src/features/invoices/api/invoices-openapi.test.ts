@@ -2,6 +2,8 @@ import { apiRoutes as routes } from '@/lib/api-routes';
 import { describeOpenApiContract } from '@/testing/openapi-contract';
 
 import {
+  adjustInvoiceSchema,
+  cancelIssuedSchema,
   draftCancelSchema,
   draftSaveSchema,
   draftsRequestSchema,
@@ -25,6 +27,10 @@ import {
   paymentSearchSchema,
   paymentTotalsRequestSchema,
   paymentTotalsSchema,
+  refundSchema,
+  replacementSchema,
+  reverseAllocationSchema,
+  voidPaymentSchema,
 } from './payment-contracts';
 
 const property = '{propertyId}',
@@ -63,6 +69,12 @@ describeOpenApiContract('invoices', {
     ['SaveInvoiceDraftRequest', draftSaveSchema],
     ['ContractVersionRequest', versionOnlySchema],
     ['CancelInvoiceDraftRequest', draftCancelSchema],
+    ['AdjustInvoiceRequest', adjustInvoiceSchema],
+    ['CancelIssuedInvoiceRequest', cancelIssuedSchema],
+    ['ReversePaymentAllocationRequest', reverseAllocationSchema],
+    ['VoidPaymentRequest', voidPaymentSchema],
+    ['ReplacementPaymentRequest', replacementSchema],
+    ['RefundPaymentRequest', refundSchema(0)],
     ['RecordPaymentRequest', paymentRecordSchema],
     ['AllocatePaymentRequest', paymentAllocateSchema(0)],
     ['SearchPaymentsRequest', paymentSearchSchema],

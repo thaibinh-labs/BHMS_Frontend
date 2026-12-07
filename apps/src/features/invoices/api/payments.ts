@@ -10,6 +10,10 @@ import {
   debtTotalsRequestSchema,
   debtTotalsSchema,
   paymentAllocateSchema,
+  refundSchema,
+  reverseAllocationSchema,
+  voidFormSchema,
+  voidPaymentSchema,
   paymentChangedSchema,
   paymentPageSchema,
   paymentRecordSchema,
@@ -20,10 +24,19 @@ import {
   type DebtSearchInput,
   type PaymentRecordValues,
   type PaymentSearchInput,
+  type RefundValues,
+  type VoidValues,
 } from './payment-contracts';
 
 const propertyOf = (propertyId: string) => uuidSchema.parse(propertyId);
 const idOf = (id: string) => uuidSchema.parse(id);
+
+/** A write on one payment. The `version` in the body makes a repeat a stale conflict. */
+const change = async (path: string, body: unknown) =>
+  parseInvoiceResponse(
+    paymentChangedSchema,
+    await api.post<unknown>(path, body, { lossless: true }),
+  );
 
 export const paymentsApi = {
   search: async (
@@ -110,5 +123,42 @@ export const paymentsApi = {
         debtTotalsRequestSchema.parse(input),
         { signal, lossless: true },
       ),
+    ),
+  reverseAllocation: (
+    propertyId: string,
+    id: string,
+    allocationId: string,
+    input: { reason: string; version: number },
+  ) =>
+    change(
+      apiRoutes.payments.reverseAllocation(
+        propertyOf(propertyId),
+        idOf(id),
+        idOf(allocationId),
+      ),
+      reverseAllocationSchema.parse(input),
+    ),
+  /** Answers with the replacement's id when one is made, else the voided payment's. */
+  void: (propertyId: string, id: string, input: VoidValues) => {
+    const parsed = voidFormSchema.parse(input);
+
+    return change(
+      apiRoutes.payments.void(propertyOf(propertyId), idOf(id)),
+      voidPaymentSchema.parse({
+        reason: parsed.reason,
+        version: parsed.version,
+        replacement: parsed.replace ? parsed.replacement : null,
+      }),
+    );
+  },
+  refund: (
+    propertyId: string,
+    id: string,
+    unallocated: number,
+    input: RefundValues,
+  ) =>
+    change(
+      apiRoutes.payments.refunds(propertyOf(propertyId), idOf(id)),
+      refundSchema(unallocated).parse(input),
     ),
 };
