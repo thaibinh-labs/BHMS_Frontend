@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import {
+  dateOnlySchema,
   integerSchema,
   pageSchema,
   requiredText,
@@ -61,8 +62,6 @@ export type ReadingRow = z.input<
 >['readings'][number];
 export type ReadingCorrect = z.input<typeof readingCorrectSchema>;
 
-const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-
 /** An index arrives as a lossless numeric string, so a large value is never rounded. */
 const reading = z.union([
   z.string().regex(/^-?\d+$/),
@@ -73,11 +72,11 @@ export const periodSchema = z.object({
   id: uuidSchema,
   propertyId: uuidSchema,
   code: z.string().regex(/^\d{4}-\d{2}$/),
-  startDate: dateOnly,
-  endDate: dateOnly,
+  startDate: dateOnlySchema,
+  endDate: dateOnlySchema,
   status: z.enum(periodStatusValues),
-  readingWindowStart: dateOnly,
-  readingWindowEnd: dateOnly,
+  readingWindowStart: dateOnlySchema,
+  readingWindowEnd: dateOnlySchema,
   version: versionSchema,
 });
 
@@ -91,10 +90,10 @@ export const sheetRowSchema = z.object({
   roomId: uuidSchema,
   roomCode: z.string(),
   required: z.boolean(),
-  previousReadingDate: dateOnly.nullable(),
+  previousReadingDate: dateOnlySchema.nullable(),
   previousValue: reading.nullable(),
   readingId: uuidSchema.nullable(),
-  readingDate: dateOnly.nullable(),
+  readingDate: dateOnlySchema.nullable(),
   value: reading.nullable(),
   consumption: reading.nullable(),
 });
@@ -121,7 +120,7 @@ export const meterReadingRowSchema = z.object({
   meterId: uuidSchema,
   meterCode: z.string(),
   context: z.string(),
-  readingDate: dateOnly,
+  readingDate: dateOnlySchema,
   value: reading,
   status: z.enum(['official', 'superseded']),
   billingPeriodId: uuidSchema.nullable(),

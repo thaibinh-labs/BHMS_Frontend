@@ -1,8 +1,6 @@
 {
   "contracts": "Hợp đồng",
   "controlCharactersAreNotAllowed": "Không được dùng ký tự điều khiển.",
-  "enterAWholeAmount": "Nhập số tiền là số nguyên, đơn vị đồng.",
-  "amountIsTooLarge": "Số tiền quá lớn.",
   "billingDayRange": "Ngày thu tiền phải từ 1 đến 31.",
   "plannedEndBeforeStart": "Ngày kết thúc dự kiến không được trước ngày bắt đầu.",
   "endDateBeforeStartDate": "Ngày kết thúc không được trước ngày bắt đầu.",

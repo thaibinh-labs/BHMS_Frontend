@@ -10,5 +10,7 @@
   "format": "Enter a valid format.",
   "selection": "Select a valid value.",
   "controlCharacters": "Control characters are not allowed.",
-  "month": "Choose a month."
+  "month": "Choose a month.",
+  "wholeAmount": "Enter a whole amount in dong.",
+  "amountTooLarge": "The amount is too large."
 }

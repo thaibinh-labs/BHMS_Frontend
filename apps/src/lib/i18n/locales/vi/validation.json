@@ -10,5 +10,7 @@
   "format": "Nhập đúng định dạng.",
   "selection": "Chọn giá trị hợp lệ.",
   "controlCharacters": "Không được dùng ký tự điều khiển.",
-  "month": "Chọn một tháng."
+  "month": "Chọn một tháng.",
+  "wholeAmount": "Nhập số tiền là số nguyên, đơn vị đồng.",
+  "amountTooLarge": "Số tiền quá lớn."
 }

@@ -1,7 +1,9 @@
 import { z } from 'zod';
 
 import {
+  amountSchema,
   blank,
+  moneyInput,
   monthSchema,
   optionalText,
   requiredText,
@@ -65,34 +67,6 @@ export const priceOf = (method: CalculationMethod) =>
       ? 'fixedAmount'
       : null;
 
-/**
- * VND is a whole number. Grouping separators typed by the user are dropped, and a value
- * beyond the safe integer range is refused instead of being rounded.
- */
-const priceInput = z.preprocess(
-  (value) =>
-    typeof value === 'number'
-      ? String(value)
-      : typeof value === 'string'
-        ? value.replace(/[\s.,]/g, '')
-        : value,
-  z
-    .string()
-    .refine(
-      (value) => /^\d+$/.test(value),
-      validationIssue('billing:enterAWholeAmount'),
-    )
-    .transform(Number)
-    .pipe(
-      z
-        .number()
-        .refine(
-          Number.isSafeInteger,
-          validationIssue('billing:amountIsTooLarge'),
-        ),
-    ),
-);
-
 export const serviceRenameSchema = z.object({
   name: requiredText(100),
   version: versionSchema,
@@ -110,7 +84,7 @@ export const versionOnlySchema = z.object({ version: versionSchema });
 
 const price = z.preprocess(
   (value) => (blank(value) ? null : value),
-  priceInput.nullable(),
+  moneyInput.nullable(),
 );
 
 const versionFields = {
@@ -142,7 +116,7 @@ const withPrice = <T extends z.ZodRawShape>(schema: z.ZodObject<T>) =>
         context.addIssue({
           code: 'custom',
           path: [taken],
-          ...validationIssue('billing:enterAWholeAmount'),
+          ...validationIssue('validation:wholeAmount'),
         });
     }),
   );
@@ -183,18 +157,12 @@ export type ServiceCreate = z.input<typeof serviceCreateSchema>;
 export type VersionCreate = z.input<typeof versionCreateSchema>;
 export type VersionUpdate = z.input<typeof versionUpdateSchema>;
 
-/** Money arrives as a lossless numeric string, so a large amount is never rounded. */
-const money = z.union([
-  z.string().regex(/^\d+$/),
-  z.number().refine(Number.isSafeInteger).transform(String),
-]);
-
 export const policyVersionSchema = z.object({
   id: uuidSchema,
   startMonth: monthSchema,
   method: z.enum(calculationMethodValues),
-  unitPrice: money.nullable(),
-  fixedAmount: money.nullable(),
+  unitPrice: amountSchema.nullable(),
+  fixedAmount: amountSchema.nullable(),
   note: z.string().nullable(),
   status: z.enum(versionStatusValues),
   version: versionSchema,

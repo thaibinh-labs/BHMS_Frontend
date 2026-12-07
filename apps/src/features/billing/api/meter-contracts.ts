@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import {
   blank,
+  dateOnlySchema,
   optionalText,
   pageSchema,
   requiredText,
@@ -120,8 +121,6 @@ export type MeterUpdate = z.input<typeof meterUpdateSchema>;
 export type MeterReplace = z.input<typeof meterReplaceSchema>;
 export type MeterSearch = z.input<typeof meterSearchSchema>;
 
-const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-
 /** An index arrives as a lossless numeric string, so a large value is never rounded. */
 const reading = z.union([
   z.string().regex(/^\d+$/),
@@ -145,7 +144,7 @@ export const meterSummarySchema = z.object({
   status: z.enum(meterStatusValues),
   roomId: uuidSchema,
   roomCode: z.string(),
-  latestReadingDate: dateOnly.nullable(),
+  latestReadingDate: dateOnlySchema.nullable(),
   latestReadingValue: reading.nullable(),
   version: versionSchema,
 });
@@ -155,7 +154,7 @@ export const meterPageSchema = pageSchema(meterSummarySchema);
 export const meterReadingSchema = z.object({
   id: uuidSchema,
   context: z.enum(readingContextValues),
-  readingDate: dateOnly,
+  readingDate: dateOnlySchema,
   value: reading,
   status: z.enum(readingStatusValues),
   recordedAt: z.string(),

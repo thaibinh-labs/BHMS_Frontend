@@ -1,8 +1,6 @@
 {
   "contracts": "Contracts",
   "controlCharactersAreNotAllowed": "Control characters are not allowed.",
-  "enterAWholeAmount": "Enter a whole amount in dong.",
-  "amountIsTooLarge": "The amount is too large.",
   "billingDayRange": "The rent due day must be from 1 to 31.",
   "plannedEndBeforeStart": "The planned end date cannot be before the start date.",
   "endDateBeforeStartDate": "The end date cannot be before the start date.",

@@ -51,6 +51,49 @@ export const monthSchema = z
     validationIssue('validation:month'),
   );
 
+/** A day as `YYYY-MM-DD`, kept as text so no time zone shifts it. */
+export const dateOnlySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/** Money arrives as a lossless numeric string, so a large amount is never rounded. */
+export const amountSchema = z.union([
+  z.string().regex(/^\d+$/),
+  z.number().refine(Number.isSafeInteger).transform(String),
+]);
+
+/** A whole number that may be negative, such as a decrease, as a lossless string. */
+export const signedAmountSchema = z.union([
+  z.string().regex(/^-?\d+$/),
+  z.number().refine(Number.isSafeInteger).transform(String),
+]);
+
+/**
+ * VND typed by the user is a whole number. Grouping separators are dropped, and a value
+ * beyond the safe integer range is refused instead of being rounded.
+ */
+export const moneyInput = z.preprocess(
+  (value) =>
+    typeof value === 'number'
+      ? String(value)
+      : typeof value === 'string'
+        ? value.replace(/[\s.,]/g, '')
+        : value,
+  z
+    .string()
+    .refine(
+      (value) => /^\d+$/.test(value),
+      validationIssue('validation:wholeAmount'),
+    )
+    .transform(Number)
+    .pipe(
+      z
+        .number()
+        .refine(
+          Number.isSafeInteger,
+          validationIssue('validation:amountTooLarge'),
+        ),
+    ),
+);
+
 export const pageSchema = <T extends z.ZodType>(item: T) =>
   z.object({
     items: z.array(item),
