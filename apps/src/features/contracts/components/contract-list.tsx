@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import * as React from 'react';
-import { useSearchParams } from 'react-router';
 
 import {
   DataTable,
@@ -26,6 +25,7 @@ import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { formatValidationIssue } from '@/lib/i18n/validation';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
+import { useUrlFilters } from '@/lib/use-url-filters';
 
 import {
   contractSearchSchema,
@@ -61,22 +61,22 @@ const urlFilters = [
 type UrlFilter = (typeof urlFilters)[number];
 type Draft = Record<UrlFilter, string>;
 
-const draftFrom = (params: URLSearchParams): Draft =>
-  Object.fromEntries(
-    urlFilters.map((name) => [name, params.get(name) ?? '']),
-  ) as Draft;
-
 export const ContractList = ({ propertyId }: { propertyId: string }) => {
   const t = useTranslate();
   const language = useLanguage();
   const { actor } = useSession();
   const context = usePropertyContext();
   const canManage = context.can('contract.manage');
-  const [params, setParams] = useSearchParams();
-
-  const page = Math.max(1, Number(params.get('page')) || 1);
-  const applied = draftFrom(params);
-  const [draft, setDraft] = React.useState(applied);
+  const {
+    page,
+    applied,
+    criteria: key,
+    draft,
+    setDraft,
+    apply: write,
+    empty,
+    setPage,
+  } = useUrlFilters(urlFilters);
   // The holder name stays in memory only: never in the URL, the query string or the key.
   const [holderDraft, setHolderDraft] = React.useState('');
   const [holder, setHolder] = React.useState<{
@@ -97,7 +97,7 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
 
   const query = useQuery({
     queryKey: contractKeys.search(actor, propertyId, {
-      criteria: urlFilters.map((name) => applied[name]).join('|'),
+      criteria: key,
       holder: holder.id,
       page,
     }),
@@ -123,31 +123,8 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
         ? { id: (submissions += 1), name: name.trim() }
         : { id: 'none', name: '' },
     );
-    setParams(
-      (current) => {
-        const copy = new URLSearchParams(current);
-        for (const key of urlFilters)
-          if (next[key]) copy.set(key, next[key]);
-          else copy.delete(key);
-        copy.delete('page');
-
-        return copy;
-      },
-      { replace: true },
-    );
+    write(next);
   };
-
-  const setPage = (next: number) =>
-    setParams(
-      (current) => {
-        const copy = new URLSearchParams(current);
-        if (next > 1) copy.set('page', String(next));
-        else copy.delete('page');
-
-        return copy;
-      },
-      { replace: true },
-    );
 
   const filtered =
     holder.id !== 'none' ||
@@ -353,7 +330,7 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
                   action="clearFilters"
                   type="button"
                   onClick={() => {
-                    const blank = draftFrom(new URLSearchParams());
+                    const blank = empty;
                     setDraft(blank);
                     setHolderDraft('');
                     apply(blank, '');

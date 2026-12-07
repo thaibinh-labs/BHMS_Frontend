@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import * as React from 'react';
-import { useSearchParams } from 'react-router';
 
 import {
   DataTable,
@@ -24,6 +23,7 @@ import {
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
+import { useUrlFilters } from '@/lib/use-url-filters';
 
 import { billingKeys } from '../api/billing-keys';
 import {
@@ -49,13 +49,6 @@ const pageSize = 20;
 
 /** Meter filters are not personal data, so all of them live in the URL. */
 const filters = ['code', 'roomId', 'utility', 'status'] as const;
-type Filter = (typeof filters)[number];
-type Draft = Record<Filter, string>;
-
-const draftFrom = (params: URLSearchParams): Draft =>
-  Object.fromEntries(
-    filters.map((name) => [name, params.get(name) ?? '']),
-  ) as Draft;
 
 /** The Meters of one Property with their latest reading, by code. */
 export const MeterList = ({ propertyId }: { propertyId: string }) => {
@@ -63,18 +56,24 @@ export const MeterList = ({ propertyId }: { propertyId: string }) => {
   const format = useBillingFormat();
   const { actor } = useSession();
   const { can } = usePropertyContext();
-  const [params, setParams] = useSearchParams();
   const [creating, setCreating] = React.useState(false);
   const canManage = can('billing.manage');
 
-  const page = Math.max(1, Number(params.get('page')) || 1);
-  const applied = draftFrom(params);
-  const [draft, setDraft] = React.useState(applied);
-  const filtered = filters.some((name) => applied[name]);
+  const {
+    page,
+    applied,
+    criteria,
+    active: filtered,
+    draft,
+    setDraft,
+    apply,
+    clear,
+    setPage,
+  } = useUrlFilters(filters);
 
   const query = useQuery({
     queryKey: billingKeys.meterSearch(actor, propertyId, {
-      criteria: filters.map((name) => applied[name]).join('|'),
+      criteria,
       page,
     }),
     queryFn: ({ signal }) =>
@@ -96,32 +95,6 @@ export const MeterList = ({ propertyId }: { propertyId: string }) => {
       ),
     enabled: can('billing.read'),
   });
-
-  const apply = (next: Draft) =>
-    setParams(
-      (current) => {
-        const copy = new URLSearchParams(current);
-        for (const key of filters)
-          if (next[key]) copy.set(key, next[key]);
-          else copy.delete(key);
-        copy.delete('page');
-
-        return copy;
-      },
-      { replace: true },
-    );
-
-  const setPage = (next: number) =>
-    setParams(
-      (current) => {
-        const copy = new URLSearchParams(current);
-        if (next > 1) copy.set('page', String(next));
-        else copy.delete('page');
-
-        return copy;
-      },
-      { replace: true },
-    );
 
   const columns: DataTableColumn<MeterSummary>[] = [
     {
@@ -292,15 +265,7 @@ export const MeterList = ({ propertyId }: { propertyId: string }) => {
             <div className="flex min-w-0 flex-wrap gap-toolbar lg:col-span-4">
               <Button action="search" type="submit" className="min-h-11" />
               {filtered && (
-                <Button
-                  action="clearFilters"
-                  type="button"
-                  onClick={() => {
-                    const blank = draftFrom(new URLSearchParams());
-                    setDraft(blank);
-                    apply(blank);
-                  }}
-                />
+                <Button action="clearFilters" type="button" onClick={clear} />
               )}
             </div>
           </form>

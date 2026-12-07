@@ -114,6 +114,7 @@ and the move changes no screen. Each move migrates its current callers in the sa
 | 5.5 | `BillingViewTabs` and `ContractsViewTabs` are the same navigating tab bar; this would be the third | `components/layouts/module-view-tabs.tsx` taking `{ value, label, href }[]` | Billing, Contracts, here |
 | 5.6 | `RecordPickerDialog` and `PickerField` are generic over the row type but live in Contracts. Recording a payment from the Payment list needs a Contract picker | Move them to `components/data-display` | Contracts, here |
 | 5.7 | `blank`, `optional` and `text` are copied in the Billing, Contracts and Tenants schemas, each with its own control-character message; `monthSchema` sits in Billing. This module would be the fourth copy | `blank`, `optional`, `requiredText`, `optionalText` and `monthSchema` in `lib/api-contracts.ts`, with the messages in `validation` | Billing, Contracts, Tenants, here |
+| 5.8 | The Meter, Contract and Deposit lists each copy the same URL filter code: read the draft from the URL, write it back, reset the page. This module adds three lists | `useUrlFilters` in `lib/use-url-filters.ts`; checking the draft and personal-data filters stay with the list | Meters, Contracts, Deposits, here |
 
 Kept local, because only this module uses them:
 
@@ -185,7 +186,7 @@ Each slice is one commit on `feat/invoice-payment-debt`, with its own tests, in 
 
 | Slice | Scope | Needs |
 | --- | --- | --- |
-| F0 | Shared extractions 5.1 to 5.7 with Billing and Contracts migrated; no visible change | — |
+| F0 | Shared extractions 5.1 to 5.8 with Billing and Contracts migrated; no visible change | — |
 | F1 | Module available: routes, snapshot and drift test, schemas, keys, command hook, namespace, mocks, view tabs; invoice list; draft dialog with per-Contract results | F0 |
 | F2 | Invoice detail; draft edit page; issue; cancel draft | F1 |
 | F3 | Record payment (from invoice, Debt and Payment list); payment list with totals; payment detail; allocate later | F2, G1 |
