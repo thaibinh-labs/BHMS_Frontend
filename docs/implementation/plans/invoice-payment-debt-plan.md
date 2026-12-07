@@ -3,10 +3,10 @@
 | Metadata | Value |
 | --- | --- |
 | Type | plan |
-| Status | proposed; owner questions in section 10 |
+| Status | approved 2026-12-07 with the defaults of section 10 |
 | Owner | Binh Vo |
 | Authority | [New module standard](../../architecture/new-module.md), [module boundaries](../../architecture/module-boundaries.md), [page-pattern handbook](../../ui/page-pattern-handbook.md), [Billing UI design](../../ui/billing-ui-design.md); backend [invoice](../../../../BHMS_Backend/docs/integration/billing/invoice-contract.md) and [payment](../../../../BHMS_Backend/docs/integration/billing/payment-contract.md) contracts; MG-05 sections 5 to 9 and 13, DEC-094 and DEC-095 in BHMS_Specifications |
-| Last reviewed | 2026-12-07 (written against the backend branch with invoices, payments, debt, owner corrections and the move-out settlement; nothing built) |
+| Last reviewed | 2026-12-07 (approved by the owner with the defaults of section 10; nothing built) |
 
 The backend now serves invoices, payments, debt, owner corrections and the move-out settlement. The
 route catalog still shows **Hóa đơn, thanh toán và công nợ** as a placeholder. This plan builds that
@@ -176,7 +176,7 @@ Money is never updated optimistically.
 | --- | --- | --- | --- |
 | G1 | The invoice detail has no allocations, and the payment search cannot filter by invoice | SF-40 cannot say which payments paid the invoice | Add `allocations` (`paymentId`, payment code, `amount`, `reversed`, date) to the invoice detail, as an additive field |
 
-Settled in the backend before slice F3, as Billing did with its gaps.
+Fixed in the backend before slice F3 (O4), as Billing did with its gaps.
 
 ## 9. Slices
 
@@ -201,9 +201,11 @@ Tests per slice:
 - Page tests through `app/__tests__/invoice-harness.tsx`.
 - F0 re-runs the Billing and Contracts page tests that use the moved parts.
 
-## 10. Owner questions
+## 10. Owner decisions
 
-| # | Question | Proposed default |
+The owner approved these defaults on 2026-12-07.
+
+| # | Question | Decision |
 | --- | --- | --- |
 | O1 | Draft edit as a page with a sticky footer, or a drawer? | Page, like the Contract terms edit; a draft has many lines |
 | O2 | Draft dialog: tick every active Contract by default? | Yes, with select all and clear |
