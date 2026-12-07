@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router';
 
 import {
   DataTable,
+  Fact,
   StatusBadge,
   type DataTableColumn,
 } from '@/components/data-display';
@@ -34,19 +35,6 @@ import { ReplaceMeterDialog } from './meter-replace-dialog';
 import { MeterStatusDialog } from './meter-status-dialog';
 
 type Dialog = 'edit' | 'replace' | 'status';
-
-const Fact = ({
-  term,
-  children,
-}: {
-  term: string;
-  children: React.ReactNode;
-}) => (
-  <div className="min-w-0 space-y-1">
-    <dt className="text-metadata text-muted-foreground">{term}</dt>
-    <dd className="break-words text-body">{children}</dd>
-  </div>
-);
 
 /**
  * One Meter: what it is, where it hangs, and every reading it took, oldest first. A
@@ -202,7 +190,7 @@ export const MeterDetail = ({
         <div className="space-y-section">
           <Card className="p-4">
             <dl className="grid gap-form sm:grid-cols-2 lg:grid-cols-3">
-              <Fact term={t('billing:room')}>
+              <Fact label={t('billing:room')}>
                 <Link
                   className="text-primary underline-offset-4 hover:underline"
                   to={appHref('room', { propertyId, roomId: meter.roomId })}
@@ -210,17 +198,17 @@ export const MeterDetail = ({
                   {meter.roomCode}
                 </Link>
               </Fact>
-              <Fact term={t('billing:utility')}>
+              <Fact label={t('billing:utility')}>
                 {utilityLabel(meter.utility, t)} ({unit})
               </Fact>
-              <Fact term={t('billing:serial')}>{meter.serial ?? '—'}</Fact>
-              <Fact term={t('billing:latestReading')}>
+              <Fact label={t('billing:serial')}>{meter.serial ?? '—'}</Fact>
+              <Fact label={t('billing:latestReading')}>
                 {latest
                   ? `${format.reading(latest.value)} ${unit} · ${format.date(latest.readingDate)}`
                   : '—'}
               </Fact>
               {meter.replacesMeterId && (
-                <Fact term={t('billing:replacesMeter')}>
+                <Fact label={t('billing:replacesMeter')}>
                   <Link
                     className="text-primary underline-offset-4 hover:underline"
                     to={meterDetailHref(propertyId, meter.replacesMeterId)}
@@ -230,7 +218,7 @@ export const MeterDetail = ({
                 </Fact>
               )}
               {meter.replacedByMeterId && (
-                <Fact term={t('billing:replacedBy')}>
+                <Fact label={t('billing:replacedBy')}>
                   <Link
                     className="text-primary underline-offset-4 hover:underline"
                     to={meterDetailHref(propertyId, meter.replacedByMeterId)}
@@ -239,7 +227,9 @@ export const MeterDetail = ({
                   </Link>
                 </Fact>
               )}
-              {meter.note && <Fact term={t('billing:note')}>{meter.note}</Fact>}
+              {meter.note && (
+                <Fact label={t('billing:note')}>{meter.note}</Fact>
+              )}
             </dl>
           </Card>
           <section className="space-y-form">

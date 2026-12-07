@@ -1,7 +1,7 @@
 import { Lock, Pencil } from 'lucide-react';
 import * as React from 'react';
 
-import { StatusBadge } from '@/components/data-display';
+import { Fact, StatusBadge } from '@/components/data-display';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useTranslate } from '@/lib/i18n/instance';
@@ -14,30 +14,6 @@ import {
   depositStateTone,
 } from '../lib/contract-labels';
 import { useContractFormat } from '../lib/use-contract-format';
-
-const Item = ({
-  label,
-  children,
-  hint,
-  wide,
-}: {
-  label: string;
-  children: React.ReactNode;
-  hint?: React.ReactNode;
-  wide?: boolean;
-}) => (
-  <div
-    className={wide ? 'min-w-0 space-y-1 sm:col-span-2' : 'min-w-0 space-y-1'}
-  >
-    <dt className="text-metadata text-muted-foreground">{label}</dt>
-    <dd className="min-w-0 whitespace-pre-line text-body font-medium [overflow-wrap:anywhere]">
-      {children}
-    </dd>
-    {hint && (
-      <p className="text-metadata font-normal text-muted-foreground">{hint}</p>
-    )}
-  </div>
-);
 
 const Card2 = ({
   title,
@@ -125,20 +101,20 @@ export const ContractTermsView = ({
       <div className="grid items-start gap-section xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="min-w-0 space-y-form">
           <Card2 title={t('contracts:rentAndBilling')} aside={locked}>
-            <Item label={t('contracts:rentAmount')}>
+            <Fact label={t('contracts:rentAmount')}>
               <span className="text-section-title tabular-nums">
                 {format.money(terms.rentAmount)}
               </span>{' '}
               <span className="text-metadata font-normal text-muted-foreground">
                 {t('contracts:perMonth')}
               </span>
-            </Item>
-            <Item label={t('contracts:billingDay')}>
+            </Fact>
+            <Fact label={t('contracts:billingDay')}>
               {terms.billingDay === null
                 ? missing
                 : t('contracts:dayNumberValue', { v0: terms.billingDay })}
-            </Item>
-            <Item
+            </Fact>
+            <Fact
               label={t('contracts:chargeStartBasis')}
               hint={
                 terms.chargeStartBasis
@@ -152,31 +128,31 @@ export const ContractTermsView = ({
               {terms.chargeStartBasis
                 ? chargeStartBasisLabel(terms.chargeStartBasis, t)
                 : missing}
-            </Item>
+            </Fact>
           </Card2>
           <Card2 title={t('contracts:textTerms')}>
-            <Item label={t('contracts:textTerms')} wide>
+            <Fact label={t('contracts:textTerms')} wide>
               {terms.textTerms ?? (
                 <span className="font-normal text-muted-foreground">
                   {t('contracts:notProvided')}
                 </span>
               )}
-            </Item>
-            <Item label={t('contracts:note')} wide>
+            </Fact>
+            <Fact label={t('contracts:note')} wide>
               {terms.note ?? (
                 <span className="font-normal text-muted-foreground">
                   {t('contracts:notProvided')}
                 </span>
               )}
-            </Item>
+            </Fact>
           </Card2>
         </div>
         <div className="min-w-0">
           <Card2 title={t('contracts:period')}>
-            <Item label={t('contracts:startDate')}>
+            <Fact label={t('contracts:startDate')}>
               {format.date(contract.startDate)}
-            </Item>
-            <Item
+            </Fact>
+            <Fact
               label={t('contracts:plannedEndDate')}
               hint={duration ?? undefined}
             >
@@ -187,8 +163,8 @@ export const ContractTermsView = ({
                   {t('contracts:openEnded')}
                 </span>
               )}
-            </Item>
-            <Item
+            </Fact>
+            <Fact
               label={t('contracts:agreedDeposit')}
               hint={
                 ratio
@@ -210,7 +186,7 @@ export const ContractTermsView = ({
                   />
                 </span>
               )}
-            </Item>
+            </Fact>
           </Card2>
         </div>
       </div>
