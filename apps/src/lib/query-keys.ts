@@ -30,6 +30,7 @@ export type QueryDescriptor = {
   meterId?: string;
   periodId?: string;
   invoiceId?: string;
+  paymentId?: string;
   userId?: string;
   eventId?: string;
 };

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Ban, Pencil, Send } from 'lucide-react';
+import { Ban, HandCoins, Pencil, Send } from 'lucide-react';
 import * as React from 'react';
 import { Link } from 'react-router';
 
@@ -34,11 +34,16 @@ import {
   settlementStatusLabel,
   settlementStatusTone,
 } from '../lib/invoice-labels';
-import { invoiceEditHref, invoicesHref } from '../lib/invoice-links';
+import {
+  invoiceEditHref,
+  invoicesHref,
+  paymentDetailHref,
+} from '../lib/invoice-links';
 
 import { CancelDraftDialog, IssueDialog } from './invoice-draft-dialogs';
+import { RecordPaymentDialog } from './record-payment-dialog';
 
-type Dialog = 'issue' | 'cancel';
+type Dialog = 'issue' | 'cancel' | 'pay';
 
 const linkClass = 'text-primary underline-offset-4 hover:underline';
 
@@ -71,6 +76,10 @@ export const InvoiceDetail = ({
   );
   const draft = invoice?.status === 'draft';
   const canManage = can('invoice.manage');
+  const canPay =
+    can('payment.record') &&
+    invoice?.status === 'issued' &&
+    BigInt(invoice.outstanding) > 0n;
 
   const lines = invoice
     ? [...invoice.lines].sort(
@@ -170,6 +179,19 @@ export const InvoiceDetail = ({
                 tone: 'destructive' as const,
                 placement: 'overflow' as const,
                 onSelect: () => setDialog('cancel'),
+              },
+            ]
+          : []),
+        ...(canPay
+          ? [
+              {
+                id: 'record-payment',
+                kind: 'command' as const,
+                label: t('invoices:recordPayment'),
+                shortLabel: t('invoices:recordPayment'),
+                icon: <HandCoins aria-hidden="true" />,
+                priority: 'primary' as const,
+                onSelect: () => setDialog('pay'),
               },
             ]
           : []),
@@ -340,7 +362,19 @@ export const InvoiceDetail = ({
                               : undefined
                           }
                         >
-                          {allocation.paymentCode}
+                          {can('payment.record') ? (
+                            <Link
+                              className={linkClass}
+                              to={paymentDetailHref(
+                                propertyId,
+                                allocation.paymentId,
+                              )}
+                            >
+                              {allocation.paymentCode}
+                            </Link>
+                          ) : (
+                            allocation.paymentCode
+                          )}
                         </p>
                         {allocation.reason && (
                           <p className="text-metadata text-muted-foreground">
@@ -365,6 +399,14 @@ export const InvoiceDetail = ({
         <IssueDialog
           propertyId={propertyId}
           invoice={invoice}
+          close={() => setDialog(undefined)}
+        />
+      )}
+      {invoice && dialog === 'pay' && (
+        <RecordPaymentDialog
+          propertyId={propertyId}
+          invoice={invoice}
+          onRecorded={() => setDialog(undefined)}
           close={() => setDialog(undefined)}
         />
       )}

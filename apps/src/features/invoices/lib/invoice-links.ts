@@ -9,3 +9,9 @@ export const invoiceDetailHref = (propertyId: string, invoiceId: string) =>
 
 export const invoiceEditHref = (propertyId: string, invoiceId: string) =>
   appHref('invoiceEdit', { invoiceId }, { propertyId });
+
+export const paymentsHref = (propertyId: string) =>
+  appHref('payments', {}, { propertyId });
+
+export const paymentDetailHref = (propertyId: string, paymentId: string) =>
+  appHref('payment', { paymentId }, { propertyId });

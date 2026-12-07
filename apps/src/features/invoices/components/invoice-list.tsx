@@ -41,6 +41,7 @@ import {
 import { invoiceDetailHref } from '../lib/invoice-links';
 
 import { DraftsDialog } from './drafts-dialog';
+import { InvoicesViewTabs } from './invoices-view-tabs';
 
 const pageSize = 20;
 
@@ -256,6 +257,7 @@ export const InvoiceList = ({ propertyId }: { propertyId: string }) => {
           : []
       }
     >
+      <InvoicesViewTabs propertyId={propertyId} view="invoices" />
       <PageContent
         toolbar={
           <form

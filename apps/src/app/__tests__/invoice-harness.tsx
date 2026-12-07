@@ -14,8 +14,10 @@ import {
 import { resetMockSession } from '@/testing/mocks/handlers';
 import {
   mockInvoices,
+  mockPayments,
   resetInvoiceFixtures,
   type StoredInvoice,
+  type StoredPayment,
 } from '@/testing/mocks/invoice-handlers';
 import { server } from '@/testing/mocks/server';
 import { resetTenantFixtures } from '@/testing/mocks/tenant-handlers';
@@ -27,6 +29,7 @@ import { setupWorkflowTests } from './workflow-setup';
 export const P = fixtureIds.propertyA;
 
 export const list = `/app/invoices?propertyId=${P}`;
+export const payments = `/app/invoices/payments?propertyId=${P}`;
 
 export let unmount: (() => void) | undefined;
 
@@ -130,4 +133,25 @@ export const seedInvoice = (overrides: Partial<StoredInvoice> = {}) => {
   mockInvoices.push(invoice);
 
   return invoice;
+};
+
+export const seedPayment = (overrides: Partial<StoredPayment> = {}) => {
+  const payment: StoredPayment = {
+    id: crypto.randomUUID(),
+    propertyId: P,
+    code: `PAY-TRO01-${mockPayments.length + 1}`,
+    contractId: '70000000-0000-4000-8000-000000000001',
+    contractCode: 'HD-TRO01-0001',
+    amount: 3000000,
+    paymentDate: '2026-11-20',
+    method: 'cash',
+    reference: null,
+    note: null,
+    version: 1,
+    allocations: [],
+    ...overrides,
+  };
+  mockPayments.push(payment);
+
+  return payment;
 };

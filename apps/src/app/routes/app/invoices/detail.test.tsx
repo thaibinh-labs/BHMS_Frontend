@@ -1,6 +1,11 @@
 import { within } from '@testing-library/react';
 
-import { P, mount, seedInvoice } from '@/app/__tests__/invoice-harness';
+import {
+  P,
+  mount,
+  seedContract,
+  seedInvoice,
+} from '@/app/__tests__/invoice-harness';
 import { mockInvoices } from '@/testing/mocks/invoice-handlers';
 import { screen } from '@/testing/test-utils';
 
@@ -62,15 +67,44 @@ describe('invoice detail', () => {
     expect(mockInvoices[0]?.status).toBe('cancelled');
   });
 
-  test('offers nothing to change on an issued invoice', async () => {
+  test('records a payment for what an issued invoice still owes', async () => {
+    seedContract(1);
     const invoice = seedInvoice();
-    await mount(detail(invoice.id));
+    const { user } = await mount(detail(invoice.id));
+
+    await screen.findByRole('heading', { name: 'INV-TRO01-1' });
+    await user.click(
+      screen.getAllByRole('button', { name: /^Ghi nhận thanh toán/ })[0]!,
+    );
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(
+      await dialog.findByLabelText('Số tiền phân bổ cho INV-TRO01-1'),
+    ).toHaveValue('2 000 000');
+    await user.click(
+      dialog.getByRole('button', { name: 'Ghi nhận thanh toán' }),
+    );
+
+    expect(
+      await screen.findByRole('link', { name: 'PAY-TRO01-1' }),
+    ).toBeInTheDocument();
+    expect(mockInvoices[0]?.settlementStatus).toBe('paid');
+  });
+
+  test('offers no draft changes on an issued invoice', async () => {
+    const invoice = seedInvoice();
+    const { user } = await mount(detail(invoice.id));
 
     await screen.findByRole('heading', { name: 'INV-TRO01-1' });
     expect(screen.getByText('Thanh toán một phần')).toBeInTheDocument();
     expect(screen.getByText('Quá hạn', { selector: '*' })).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: /Thêm thao tác|Khác/ }),
+      screen.queryByRole('button', { name: /^Phát hành/ }),
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: /Thêm thao tác|Khác/ }),
+    );
+    expect(
+      screen.queryByRole('menuitem', { name: 'Hủy nháp' }),
     ).not.toBeInTheDocument();
   });
 

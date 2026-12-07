@@ -12,6 +12,18 @@ import {
   invoicePageSchema,
   invoiceSearchSchema,
 } from './invoice-contracts';
+import {
+  debtPageSchema,
+  debtSearchSchema,
+  paymentAllocateSchema,
+  paymentChangedSchema,
+  paymentPageSchema,
+  paymentRecordSchema,
+  paymentSchema,
+  paymentSearchSchema,
+  paymentTotalsRequestSchema,
+  paymentTotalsSchema,
+} from './payment-contracts';
 
 const property = '{propertyId}',
   invoice = '{invoiceId}',
@@ -49,11 +61,21 @@ describeOpenApiContract('invoices', {
     ['SaveInvoiceDraftRequest', draftSaveSchema],
     ['ContractVersionRequest', versionOnlySchema],
     ['CancelInvoiceDraftRequest', draftCancelSchema],
+    ['RecordPaymentRequest', paymentRecordSchema],
+    ['AllocatePaymentRequest', paymentAllocateSchema(0)],
+    ['SearchPaymentsRequest', paymentSearchSchema],
+    ['PaymentTotalsRequest', paymentTotalsRequestSchema],
+    ['SearchDebtRequest', debtSearchSchema],
   ],
   responses: [
     ['InvoiceDraftsResponse', draftsResponseSchema],
     ['PageResponseOfInvoiceSummaryResponse', invoicePageSchema],
     ['InvoiceResponse', invoiceSchema],
     ['InvoiceChangedResponse', invoiceChangedSchema],
+    ['PageResponseOfPaymentSummaryResponse', paymentPageSchema],
+    ['PaymentTotalsResponse', paymentTotalsSchema],
+    ['PaymentResponse', paymentSchema],
+    ['PaymentChangedResponse', paymentChangedSchema],
+    ['PageResponseOfDebtRowResponse', debtPageSchema],
   ],
 });

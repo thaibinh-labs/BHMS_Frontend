@@ -30,6 +30,37 @@ export const invoiceKeys = {
       propertyId,
       invoiceId,
     }),
+  /** Payment filters are not personal data, so the criteria sit in the key. */
+  paymentSearch: (
+    actor: QueryActor,
+    propertyId: string,
+    input: { criteria: string; page: number },
+  ) =>
+    actorQueryKey(
+      actor,
+      { ...own, resource: 'payment-search', propertyId },
+      input,
+    ),
+  paymentTotals: (actor: QueryActor, propertyId: string, criteria: string) =>
+    actorQueryKey(
+      actor,
+      { ...own, resource: 'payment-totals', propertyId },
+      { criteria },
+    ),
+  payment: (actor: QueryActor, propertyId: string, paymentId: string) =>
+    actorQueryKey(actor, {
+      ...own,
+      resource: 'payment',
+      propertyId,
+      paymentId,
+    }),
+  /** Invoices a payment can go to: one Contract's, or the Property's. */
+  owed: (actor: QueryActor, propertyId: string, contractId: string | null) =>
+    actorQueryKey(
+      actor,
+      { ...own, resource: 'owed-invoices', propertyId },
+      { contractId },
+    ),
   /** The active Contracts a month's drafts can be made for. */
   draftContracts: (actor: QueryActor, propertyId: string) =>
     actorQueryKey(actor, { ...own, resource: 'draft-contracts', propertyId }),

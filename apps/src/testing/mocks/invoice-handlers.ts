@@ -10,6 +10,14 @@ import {
   type LineKind,
   type SettlementStatus,
 } from '@/features/invoices/api/invoice-contracts';
+import {
+  debtSearchSchema,
+  paymentAllocateSchema,
+  paymentRecordSchema,
+  paymentSearchSchema,
+  paymentTotalsRequestSchema,
+  type PaymentMethod,
+} from '@/features/invoices/api/payment-contracts';
 import { apiRoutes } from '@/lib/api-routes';
 import { businessToday } from '@/lib/business-date';
 import type { CapabilityKey } from '@/lib/capabilities';
@@ -58,11 +66,28 @@ export type StoredLine = {
   amount: number;
 };
 
+export type StoredPayment = {
+  id: string;
+  propertyId: string;
+  code: string;
+  contractId: string | null;
+  contractCode: string | null;
+  amount: number;
+  paymentDate: string;
+  method: PaymentMethod;
+  reference: string | null;
+  note: string | null;
+  version: number;
+  allocations: { id: string; invoiceId: string; amount: number }[];
+};
+
 export let mockInvoices: StoredInvoice[] = [];
+export let mockPayments: StoredPayment[] = [];
 let receipts = new Map<string, { body: string; response: JsonBodyType }>();
 
 export const resetInvoiceFixtures = () => {
   mockInvoices = [];
+  mockPayments = [];
   receipts = new Map();
 };
 
@@ -153,7 +178,19 @@ export const createInvoiceHandlers = (
       ...line,
     })),
     adjustments: [],
-    allocations: [],
+    allocations: mockPayments.flatMap((payment) =>
+      payment.allocations
+        .filter((row) => row.invoiceId === invoice.id)
+        .map((row) => ({
+          ...row,
+          paymentId: payment.id,
+          paymentCode: payment.code,
+          reversesAllocationId: null,
+          reversed: false,
+          reason: null,
+          createdAt: '2026-11-20T03:00:00Z',
+        })),
+    ),
     warnings: [],
     created: '2026-11-01T03:00:00Z',
     lastModified: '2026-11-01T03:00:00Z',
@@ -217,6 +254,115 @@ export const createInvoiceHandlers = (
       failure: null,
     };
   };
+
+  /** A create keyed by its Idempotency-Key: the same body answers the same again. */
+  const once = (request: Request, text: string, work: () => JsonBodyType) => {
+    const key = request.headers.get('Idempotency-Key');
+    if (!key) return fail(400, 'validation_failed');
+    const replay = receipts.get(key);
+
+    if (replay) {
+      if (replay.body !== text) return fail(409, 'idempotency_key_conflict');
+
+      return replay.response;
+    }
+
+    const response = work();
+    receipts.set(key, { body: text, response });
+
+    return response;
+  };
+
+  const allocatedOf = (payment: StoredPayment) =>
+    payment.allocations.reduce((sum, row) => sum + row.amount, 0);
+
+  const paymentSummary = (payment: StoredPayment) => ({
+    ...payment,
+    unallocated: payment.amount - allocatedOf(payment),
+    status: 'recorded',
+  });
+
+  const paymentDetail = (payment: StoredPayment) => ({
+    ...paymentSummary(payment),
+    allocated: allocatedOf(payment),
+    refunded: 0,
+    voidedAt: null,
+    voidReason: null,
+    replacesPaymentId: null,
+    replacedByPaymentId: null,
+    allocations: payment.allocations.map((row) => {
+      const invoice = mockInvoices.find((item) => item.id === row.invoiceId);
+
+      return {
+        ...row,
+        invoiceCode: invoice?.code ?? null,
+        roomCode: invoice?.roomCode ?? '',
+        reversesAllocationId: null,
+        reversed: false,
+        reason: null,
+        createdAt: '2026-11-20T03:00:00Z',
+      };
+    }),
+    refunds: [],
+    created: '2026-11-20T03:00:00Z',
+  });
+
+  const paymentOf = (propertyId: string, paymentId: string) =>
+    mockPayments.find(
+      (payment) =>
+        payment.id === paymentId && payment.propertyId === propertyId,
+    ) ?? fail(404, 'resource_not_found');
+
+  /** Adds allocations to a payment, paying down each invoice. */
+  const allocate = (
+    payment: StoredPayment,
+    rows: readonly { invoiceId: string; amount: number }[],
+  ) => {
+    for (const row of rows) {
+      const invoice = mockInvoices.find(
+        (item) =>
+          item.id === row.invoiceId && item.propertyId === payment.propertyId,
+      );
+      if (!invoice || invoice.status !== 'issued')
+        return fail(409, 'lifecycle_conflict');
+      if (payment.contractId && invoice.contractId !== payment.contractId)
+        return fail(409, 'allocation_contract_mismatch');
+      if (row.amount > invoice.total - invoice.paid)
+        return fail(400, 'validation_failed', {
+          Allocations: ['Số tiền phân bổ vượt quá số còn nợ.'],
+        });
+      invoice.paid += row.amount;
+      invoice.settlementStatus =
+        invoice.paid >= invoice.total ? 'paid' : 'partially_paid';
+      invoice.version += 1;
+      payment.allocations.push({ id: crypto.randomUUID(), ...row });
+    }
+  };
+
+  const paymentsMatching = (
+    propertyId: string,
+    input: {
+      contractId: string | null;
+      code: string | null;
+      from: string | null;
+      to: string | null;
+      method: PaymentMethod | null;
+      unallocatedOnly: boolean | null;
+    },
+  ) =>
+    mockPayments
+      .filter(
+        (payment) =>
+          payment.propertyId === propertyId &&
+          (!input.contractId || payment.contractId === input.contractId) &&
+          (!input.code ||
+            payment.code.toUpperCase().includes(input.code.toUpperCase())) &&
+          (!input.from || payment.paymentDate >= input.from) &&
+          (!input.to || payment.paymentDate <= input.to) &&
+          (!input.method || payment.method === input.method) &&
+          (!input.unallocatedOnly || payment.amount > allocatedOf(payment)),
+      )
+      .sort((a, b) => b.paymentDate.localeCompare(a.paymentDate));
 
   const one = (
     method: 'get' | 'put' | 'post',
@@ -355,28 +501,174 @@ export const createInvoiceHandlers = (
 
         return execute(() => {
           authorize(request, propertyId, 'invoice.manage');
-          const key = request.headers.get('Idempotency-Key');
-          if (!key) return fail(400, 'validation_failed');
-          const replay = receipts.get(key);
 
-          if (replay) {
-            if (replay.body !== text)
-              return fail(409, 'idempotency_key_conflict');
+          return once(request, text, () => {
+            const input = validate(draftsRequestSchema, JSON.parse(text));
 
-            return replay.response;
-          }
-
-          const input = validate(draftsRequestSchema, JSON.parse(text));
-          const response = {
-            results: input.contractIds.map((contractId) =>
-              draftFor(propertyId, input.month, contractId),
-            ),
-          };
-          receipts.set(key, { body: text, response });
-
-          return response;
+            return {
+              results: input.contractIds.map((contractId) =>
+                draftFor(propertyId, input.month, contractId),
+              ),
+            };
+          });
         });
       },
     ),
+    ...paymentHandlers(),
   ];
+
+  function paymentHandlers() {
+    const post = (
+      route: string,
+      answer: (propertyId: string, body: unknown) => unknown,
+    ) =>
+      http.post(`*${route}`, async ({ request, params }) => {
+        const body: unknown = await request.json();
+
+        return execute(() => {
+          const propertyId = String(params.propertyId);
+          authorize(request, propertyId, 'payment.record');
+
+          return answer(propertyId, body);
+        });
+      });
+
+    return [
+      post(apiRoutes.payments.search(':propertyId'), (propertyId, body) => {
+        const input = validate(paymentSearchSchema, body);
+        const rows = paymentsMatching(propertyId, input);
+        const start = (input.page - 1) * input.pageSize;
+
+        return {
+          items: rows.slice(start, start + input.pageSize).map(paymentSummary),
+          totalCount: rows.length,
+          page: input.page,
+          pageSize: input.pageSize,
+        };
+      }),
+      post(apiRoutes.payments.totals(':propertyId'), (propertyId, body) => {
+        const rows = paymentsMatching(
+          propertyId,
+          validate(paymentTotalsRequestSchema, body),
+        );
+        const of = (method?: PaymentMethod) =>
+          rows
+            .filter((row) => !method || row.method === method)
+            .reduce((sum, row) => sum + row.amount, 0);
+
+        return {
+          count: rows.length,
+          total: of(),
+          cash: of('cash'),
+          bankTransfer: of('bank_transfer'),
+        };
+      }),
+      http.get(
+        `*${apiRoutes.payments.detail(':propertyId', ':paymentId')}`,
+        ({ request, params }) =>
+          execute(() => {
+            const propertyId = String(params.propertyId);
+            authorize(request, propertyId, 'payment.record');
+
+            return paymentDetail(
+              paymentOf(propertyId, String(params.paymentId)),
+            );
+          }),
+      ),
+      http.post(
+        `*${apiRoutes.payments.collection(':propertyId')}`,
+        async ({ request, params }) => {
+          const propertyId = String(params.propertyId);
+          const text = await request.text();
+
+          return execute(() => {
+            authorize(request, propertyId, 'payment.record');
+
+            return once(request, text, () => {
+              const input = validate(paymentRecordSchema, JSON.parse(text));
+              const contract = mockContracts.find(
+                (item) =>
+                  item.id === input.contractId &&
+                  item.propertyId === propertyId,
+              );
+              const payment: StoredPayment = {
+                id: crypto.randomUUID(),
+                propertyId,
+                code: `PAY-TRO01-${mockPayments.length + 1}`,
+                contractId: contract?.id ?? null,
+                contractCode: contract?.code ?? null,
+                amount: input.amount,
+                paymentDate: input.paymentDate,
+                method: input.method,
+                reference: input.reference,
+                note: input.note,
+                version: 1,
+                allocations: [],
+              };
+              allocate(payment, input.allocations);
+              mockPayments.push(payment);
+
+              return { id: payment.id, version: payment.version };
+            });
+          }, 201);
+        },
+      ),
+      http.post(
+        `*${apiRoutes.payments.allocations(':propertyId', ':paymentId')}`,
+        async ({ request, params }) => {
+          const body: unknown = await request.json();
+
+          return execute(() => {
+            const propertyId = String(params.propertyId);
+            authorize(request, propertyId, 'payment.record');
+            const payment = paymentOf(propertyId, String(params.paymentId));
+            const input = validate(
+              paymentAllocateSchema(payment.amount - allocatedOf(payment)),
+              body,
+            );
+            if (input.version !== payment.version)
+              return fail(409, 'concurrency_conflict');
+            allocate(payment, input.allocations);
+            payment.version += 1;
+
+            return { id: payment.id, version: payment.version };
+          });
+        },
+      ),
+      http.post(
+        `*${apiRoutes.debt.search(':propertyId')}`,
+        async ({ request, params }) => {
+          const body: unknown = await request.json();
+
+          return execute(() => {
+            const propertyId = String(params.propertyId);
+            authorize(request, propertyId, 'payment.record');
+            const input = validate(debtSearchSchema, body);
+            const rows = mockInvoices
+              .filter(
+                (invoice) =>
+                  invoice.propertyId === propertyId &&
+                  invoice.status === 'issued' &&
+                  invoice.total > invoice.paid &&
+                  (!input.contractId ||
+                    invoice.contractId === input.contractId),
+              )
+              .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+              .map((invoice) => ({
+                ...summary(invoice),
+                invoiceId: invoice.id,
+              }));
+            const start = (input.page - 1) * input.pageSize;
+
+            return {
+              items: rows.slice(start, start + input.pageSize),
+              totalCount: rows.length,
+              page: input.page,
+              pageSize: input.pageSize,
+            };
+          });
+        },
+      ),
+    ];
+  }
 };

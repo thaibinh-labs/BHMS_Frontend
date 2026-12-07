@@ -250,6 +250,18 @@ export const appPageCatalog = [
     () => import('./routes/app/invoices/edit'),
   ),
   page(
+    'payments',
+    'invoice-payment-debt',
+    { pattern: 'list', titleKey: 'invoices:payments', width: 'fluid' },
+    () => import('./routes/app/invoices/payments'),
+  ),
+  page(
+    'payment',
+    'invoice-payment-debt',
+    { pattern: 'detail', titleKey: 'invoices:paymentDetails', width: 'wide' },
+    () => import('./routes/app/invoices/payment'),
+  ),
+  page(
     'users',
     'users',
     { pattern: 'list', width: 'fluid' },

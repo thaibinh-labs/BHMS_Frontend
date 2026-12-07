@@ -6,6 +6,7 @@ import type {
   LineKind,
   SettlementStatus,
 } from '../api/invoice-contracts';
+import type { PaymentMethod, PaymentStatus } from '../api/payment-contracts';
 
 // API values stay canonical and are never shown raw; each maps to a translated label.
 export const invoiceStatusLabel = (status: InvoiceStatus, t: Translate) => {
@@ -67,5 +68,34 @@ export const lineKindLabel = (kind: LineKind, t: Translate) => {
       return t('invoices:kindManualCharge');
     case 'manual_discount':
       return t('invoices:kindManualDiscount');
+  }
+};
+
+export const paymentMethodLabel = (method: PaymentMethod, t: Translate) =>
+  method === 'cash' ? t('invoices:methodCash') : t('invoices:methodTransfer');
+
+export const paymentStatusLabel = (status: PaymentStatus, t: Translate) => {
+  switch (status) {
+    case 'recorded':
+      return t('invoices:paymentRecorded');
+    case 'partially_refunded':
+      return t('invoices:partiallyRefunded');
+    case 'refunded':
+      return t('invoices:refunded');
+    case 'voided':
+      return t('invoices:voided');
+  }
+};
+
+export const paymentStatusTone = (status: PaymentStatus): StatusTone => {
+  switch (status) {
+    case 'recorded':
+      return 'success';
+    case 'partially_refunded':
+      return 'warning';
+    case 'refunded':
+      return 'secondary';
+    case 'voided':
+      return 'destructive';
   }
 };
