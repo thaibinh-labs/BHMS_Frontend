@@ -2,6 +2,14 @@ import { Button } from '@/components/ui/button';
 import { buttonIcons } from '@/components/ui/button/button-actions';
 import { FormDialogBody } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
+import {
+  DialogButtons,
+  DialogControl,
+  DialogField,
+  DialogForm,
+  WriteProblem,
+  useDialogForm,
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useTranslate } from '@/lib/i18n/instance';
@@ -16,14 +24,6 @@ import { servicesApi } from '../api/services';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
 import { timingHelp, timingLabel } from '../lib/billing-labels';
 
-import { DialogButtons, WriteProblem } from './billing-fields';
-import {
-  BillingControl,
-  BillingField,
-  BillingForm,
-  useBillingForm,
-} from './billing-form';
-
 /** Another price list of the same service; its timing never changes afterwards. */
 export const AddSeriesDialog = ({
   propertyId,
@@ -36,7 +36,7 @@ export const AddSeriesDialog = ({
 }) => {
   const t = useTranslate();
   const command = useBillingWriteCommand(propertyId);
-  const form = useBillingForm({
+  const form = useDialogForm({
     schema: seriesCreateSchema,
     defaultValues: { name: '', timing: 'arrears' as ChargeTiming },
     error: command.error,
@@ -57,12 +57,12 @@ export const AddSeriesDialog = ({
       busy={command.busy}
       close={close}
     >
-      <BillingForm form={form} onSubmit={submit}>
+      <DialogForm form={form} onSubmit={submit}>
         <FormDialogBody>
-          <BillingField name="name" label={t('billing:seriesName')}>
+          <DialogField name="name" label={t('billing:seriesName')}>
             {(field) => <Input maxLength={100} {...field} />}
-          </BillingField>
-          <BillingControl name="timing">
+          </DialogField>
+          <DialogControl name="timing">
             {(field, error) => (
               <SegmentedControl
                 legend={t('billing:chargeTiming')}
@@ -77,7 +77,7 @@ export const AddSeriesDialog = ({
                 }))}
               />
             )}
-          </BillingControl>
+          </DialogControl>
           <WriteProblem
             title={t('billing:changeNotSaved')}
             error={command.error}
@@ -94,7 +94,7 @@ export const AddSeriesDialog = ({
             {t('billing:addPriceSeries')}
           </Button>
         </DialogButtons>
-      </BillingForm>
+      </DialogForm>
     </FormDialog>
   );
 };

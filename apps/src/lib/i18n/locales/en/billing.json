@@ -347,8 +347,6 @@
   "setUpServiceOf": "Set up {{service}}",
   "viewServiceOf": "View {{service}}",
   "rejectMeterNotInPeriod": "The meter was installed after this period ended.",
-  "outcomeUnknownTitle": "Outcome unknown",
-  "outcomeUnknownHelp": "The network or server did not answer. Check again to resend the same request; nothing is created twice.",
   "nextChange": "From {{month}}: {{choice}}",
   "asOfMonth": "As of {{month}}",
   "standingCurrent": "In effect",

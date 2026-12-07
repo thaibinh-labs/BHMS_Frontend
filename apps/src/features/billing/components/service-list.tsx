@@ -18,6 +18,13 @@ import { Button } from '@/components/ui/button';
 import { buttonIcons } from '@/components/ui/button/button-actions';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
+import {
+  DialogControl,
+  DialogField,
+  DialogForm,
+  WriteProblem,
+  useDialogForm,
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { businessToday } from '@/lib/business-date';
@@ -46,13 +53,7 @@ import {
 } from '../lib/billing-labels';
 import { serviceDetailHref } from '../lib/billing-links';
 
-import { PriceFields, WriteProblem } from './billing-fields';
-import {
-  BillingControl,
-  BillingField,
-  BillingForm,
-  useBillingForm,
-} from './billing-form';
+import { PriceFields } from './billing-fields';
 import { BillingViewTabs } from './billing-view-tabs';
 import { ServicePrice } from './service-price';
 
@@ -110,7 +111,7 @@ const CreateServiceDialog = ({
     category === 'other'
       ? t('billing:addService')
       : t('billing:setUpServiceOf', { service: categoryLabel(category, t) });
-  const form = useBillingForm<CreateValues>({
+  const form = useDialogForm<CreateValues>({
     schema: serviceCreateSchema,
     defaultValues: {
       code: suggested[category]?.code ?? '',
@@ -154,17 +155,17 @@ const CreateServiceDialog = ({
 
   return (
     <FormDialog title={title} busy={command.busy} close={close} size="lg">
-      <BillingForm form={form} onSubmit={submit}>
+      <DialogForm form={form} onSubmit={submit}>
         <FormDialogBody>
           {/* Locked while a resend of the same request is pending. */}
           <fieldset disabled={command.locked} className="contents">
             <div className="grid gap-form sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-              <BillingField name="name" label={t('billing:serviceName')}>
+              <DialogField name="name" label={t('billing:serviceName')}>
                 {(field) => (
                   <Input maxLength={100} className="min-h-11" {...field} />
                 )}
-              </BillingField>
-              <BillingField
+              </DialogField>
+              <DialogField
                 name="code"
                 label={t('billing:serviceCode')}
                 hint={t('billing:serviceCodeHint')}
@@ -172,9 +173,9 @@ const CreateServiceDialog = ({
                 {(field) => (
                   <Input maxLength={32} className="min-h-11" {...field} />
                 )}
-              </BillingField>
+              </DialogField>
             </div>
-            <BillingControl name="timing">
+            <DialogControl name="timing">
               {(field, error) => (
                 <SegmentedControl
                   legend={t('billing:chargeTiming')}
@@ -189,7 +190,7 @@ const CreateServiceDialog = ({
                   }))}
                 />
               )}
-            </BillingControl>
+            </DialogControl>
             <section
               className="space-y-form border-t pt-form"
               aria-labelledby="first-price"
@@ -248,7 +249,7 @@ const CreateServiceDialog = ({
             {command.phase === 'uncertain' ? t('billing:checkAgain') : title}
           </Button>
         </FormDialogFooter>
-      </BillingForm>
+      </DialogForm>
     </FormDialog>
   );
 };

@@ -6,6 +6,13 @@ import { buttonIcons } from '@/components/ui/button/button-actions';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
+import {
+  DialogControl,
+  DialogField,
+  DialogForm,
+  WriteProblem,
+  useDialogForm,
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Textarea } from '@/components/ui/textarea';
@@ -23,13 +30,6 @@ import { metersApi } from '../api/meters';
 import { useBillingCreateCommand } from '../hooks/use-billing-command';
 import { readingUnit, utilityLabel } from '../lib/billing-labels';
 
-import { WriteProblem } from './billing-fields';
-import {
-  BillingControl,
-  BillingField,
-  BillingForm,
-  useBillingForm,
-} from './billing-form';
 import { RoomSelect } from './room-select';
 
 /** The usual code of a Room's Meter, so most installs need no typing. */
@@ -65,7 +65,7 @@ export const CreateMeterDialog = ({
   const { actor } = useSession();
   const command = useBillingCreateCommand(propertyId);
   const [roomCode, setRoomCode] = React.useState(room?.code ?? '');
-  const form = useBillingForm<CreateValues>({
+  const form = useDialogForm<CreateValues>({
     schema: meterCreateSchema,
     defaultValues: {
       roomId: room?.id ?? '',
@@ -169,7 +169,7 @@ export const CreateMeterDialog = ({
       close={close}
       size="lg"
     >
-      <BillingForm form={form} onSubmit={save}>
+      <DialogForm form={form} onSubmit={save}>
         <FormDialogBody>
           {/* Locked while a resend of the same request is pending. */}
           <fieldset disabled={command.locked} className="contents">
@@ -183,7 +183,7 @@ export const CreateMeterDialog = ({
                 {t('billing:roomIs', { room: room.code })}
               </p>
             ) : (
-              <BillingControl name="roomId">
+              <DialogControl name="roomId">
                 {(_, error) => (
                   <RoomSelect
                     propertyId={propertyId}
@@ -193,9 +193,9 @@ export const CreateMeterDialog = ({
                     onChange={pickRoom}
                   />
                 )}
-              </BillingControl>
+              </DialogControl>
             )}
-            <BillingControl name="utility">
+            <DialogControl name="utility">
               {(_, error) => (
                 <SegmentedControl
                   legend={t('billing:utility')}
@@ -212,19 +212,19 @@ export const CreateMeterDialog = ({
                   }))}
                 />
               )}
-            </BillingControl>
+            </DialogControl>
             <div className="grid gap-form sm:grid-cols-2">
-              <BillingField
+              <DialogField
                 name="code"
                 label={t('billing:meterCode')}
                 hint={t('billing:meterCodeHint')}
               >
                 {(field) => <Input maxLength={32} {...field} />}
-              </BillingField>
-              <BillingField name="serial" label={t('billing:serialOptional')}>
+              </DialogField>
+              <DialogField name="serial" label={t('billing:serialOptional')}>
                 {(field) => <Input maxLength={64} {...field} />}
-              </BillingField>
-              <BillingControl name="initialReadingDate">
+              </DialogField>
+              <DialogControl name="initialReadingDate">
                 {(field, error) => (
                   <DatePicker
                     label={t('billing:installedOn')}
@@ -236,8 +236,8 @@ export const CreateMeterDialog = ({
                     onValueChange={field.onChange}
                   />
                 )}
-              </BillingControl>
-              <BillingField
+              </DialogControl>
+              <DialogField
                 name="initialReadingValue"
                 label={t('billing:initialReadingIn', {
                   unit: readingUnit(utility),
@@ -255,11 +255,11 @@ export const CreateMeterDialog = ({
                     }}
                   />
                 )}
-              </BillingField>
+              </DialogField>
             </div>
-            <BillingField name="note" label={t('billing:noteOptional')}>
+            <DialogField name="note" label={t('billing:noteOptional')}>
               {(field) => <Textarea maxLength={500} rows={2} {...field} />}
-            </BillingField>
+            </DialogField>
           </fieldset>
           <WriteProblem
             title={t('billing:meterNotAdded')}
@@ -305,7 +305,7 @@ export const CreateMeterDialog = ({
               : t('billing:addMeter')}
           </Button>
         </FormDialogFooter>
-      </BillingForm>
+      </DialogForm>
     </FormDialog>
   );
 };

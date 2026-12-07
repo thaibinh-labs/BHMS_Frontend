@@ -237,5 +237,13 @@
   "reload": "Tải lại",
   "saveAndCreateAnother": "Lưu và tạo tiếp",
   "saveAndNext": "Lưu và sang tiếp",
-  "actionWithResource": "{{v0}} {{v1}}"
+  "actionWithResource": "{{v0}} {{v1}}",
+  "outcomeUnknownTitle": "Chưa rõ kết quả",
+  "outcomeUnknownHelp": "Mạng hoặc máy chủ không phản hồi. Bấm Kiểm tra lại để gửi lại đúng yêu cầu vừa rồi; hệ thống không tạo trùng.",
+  "listCouldNotBeLoaded": "Không tải được danh sách.",
+  "pickValue": "Chọn {{v0}}",
+  "pick": "Chọn",
+  "shownOfTotalValue": "Hiển thị {{v0}} / {{v1}}",
+  "showMore": "Xem thêm",
+  "change": "Đổi"
 }

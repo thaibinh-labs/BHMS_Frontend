@@ -1,6 +1,12 @@
 import { Button } from '@/components/ui/button';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
+import {
+  DialogField,
+  DialogForm,
+  WriteProblem,
+  useDialogForm,
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslate } from '@/lib/i18n/instance';
@@ -8,9 +14,6 @@ import { useTranslate } from '@/lib/i18n/instance';
 import { meterUpdateSchema, type Meter } from '../api/meter-contracts';
 import { metersApi } from '../api/meters';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
-
-import { WriteProblem } from './billing-fields';
-import { BillingField, BillingForm, useBillingForm } from './billing-form';
 
 /** Code, serial and note; the Room and utility never change. */
 export const EditMeterDialog = ({
@@ -24,7 +27,7 @@ export const EditMeterDialog = ({
 }) => {
   const t = useTranslate();
   const command = useBillingWriteCommand(propertyId);
-  const form = useBillingForm({
+  const form = useDialogForm({
     schema: meterUpdateSchema,
     defaultValues: {
       code: meter.code,
@@ -57,17 +60,17 @@ export const EditMeterDialog = ({
       busy={command.busy}
       close={close}
     >
-      <BillingForm form={form} onSubmit={submit}>
+      <DialogForm form={form} onSubmit={submit}>
         <FormDialogBody>
-          <BillingField name="code" label={t('billing:meterCode')}>
+          <DialogField name="code" label={t('billing:meterCode')}>
             {(field) => <Input maxLength={32} {...field} />}
-          </BillingField>
-          <BillingField name="serial" label={t('billing:serialOptional')}>
+          </DialogField>
+          <DialogField name="serial" label={t('billing:serialOptional')}>
             {(field) => <Input maxLength={64} {...field} />}
-          </BillingField>
-          <BillingField name="note" label={t('billing:noteOptional')}>
+          </DialogField>
+          <DialogField name="note" label={t('billing:noteOptional')}>
             {(field) => <Textarea maxLength={500} rows={2} {...field} />}
-          </BillingField>
+          </DialogField>
           <WriteProblem
             title={t('billing:changeNotSaved')}
             error={error?.kind === 'duplicate-conflict' ? undefined : error}
@@ -88,7 +91,7 @@ export const EditMeterDialog = ({
             disabled={command.busy || command.forbidden || unchanged}
           />
         </FormDialogFooter>
-      </BillingForm>
+      </DialogForm>
     </FormDialog>
   );
 };

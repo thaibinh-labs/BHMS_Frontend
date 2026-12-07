@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { createApiError, type ApiError } from '@/lib/api-error';
 import { screen, userEvent, view } from '@/testing/test-utils';
 
-import { BillingField, BillingForm, useBillingForm } from './billing-form';
+import { DialogField, DialogForm, useDialogForm } from '../dialog-form';
 
 const schema = z.object({
   code: z.string().trim().min(1, 'Code needed'),
@@ -19,7 +19,7 @@ const Harness = ({
   error?: ApiError;
   onSubmit: (values: { code: string; note: string }) => void;
 }) => {
-  const form = useBillingForm({
+  const form = useDialogForm({
     schema,
     defaultValues: { code: '', note: '' },
     error,
@@ -28,15 +28,15 @@ const Harness = ({
   });
 
   return (
-    <BillingForm form={form} onSubmit={onSubmit}>
-      <BillingField name="code" label="Code">
+    <DialogForm form={form} onSubmit={onSubmit}>
+      <DialogField name="code" label="Code">
         {(field) => <Input {...field} />}
-      </BillingField>
-      <BillingField name="note" label="Note">
+      </DialogField>
+      <DialogField name="note" label="Note">
         {(field) => <Input {...field} />}
-      </BillingField>
+      </DialogField>
       <Button type="submit">Save</Button>
-    </BillingForm>
+    </DialogForm>
   );
 };
 

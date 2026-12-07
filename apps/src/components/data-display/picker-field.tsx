@@ -49,7 +49,7 @@ export const PickerField = ({
           {value ?? placeholder}
         </span>
         <span className="inline-flex shrink-0 items-center gap-1 text-metadata text-primary">
-          {value && !disabled ? t('contracts:change') : null}
+          {value && !disabled ? t('common:change') : null}
           <ChevronRight aria-hidden="true" className="size-4" />
         </span>
       </button>

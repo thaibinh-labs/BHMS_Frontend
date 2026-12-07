@@ -1,5 +1,6 @@
 import { ImpactNote } from '@/components/data-display';
-import { formatRent } from '@/lib/i18n/format';
+import { monthLabel } from '@/lib/business-date';
+import { formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 
 import {
@@ -8,7 +9,7 @@ import {
   type PolicySeries,
   type Service,
 } from '../api/service-contracts';
-import { methodLabel, monthLabel, priceUnit } from '../lib/billing-labels';
+import { methodLabel, priceUnit } from '../lib/billing-labels';
 
 /** "From 12/2026 every Contract on this series pays 3.800 ₫ / kWh." */
 export const PublishEffect = ({
@@ -34,7 +35,7 @@ export const PublishEffect = ({
   )
     return null;
   const price = priceOf(method)
-    ? `${formatRent(digits, language)} ${priceUnit(method, service.category, t)}`
+    ? `${formatMoney(digits, language)} ${priceUnit(method, service.category, t)}`
     : methodLabel(method, t);
 
   return (

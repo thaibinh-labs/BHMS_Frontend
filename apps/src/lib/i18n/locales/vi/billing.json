@@ -341,8 +341,6 @@
   "setUpServiceOf": "Thiết lập {{service}}",
   "viewServiceOf": "Xem {{service}}",
   "rejectMeterNotInPeriod": "Đồng hồ được lắp sau khi kỳ này kết thúc.",
-  "outcomeUnknownTitle": "Chưa rõ kết quả",
-  "outcomeUnknownHelp": "Mạng hoặc máy chủ không phản hồi. Bấm Kiểm tra lại để gửi lại đúng yêu cầu vừa rồi; hệ thống không tạo trùng.",
   "nextChange": "Từ {{month}}: {{choice}}",
   "asOfMonth": "Theo tháng {{month}}",
   "standingCurrent": "Đang áp dụng",

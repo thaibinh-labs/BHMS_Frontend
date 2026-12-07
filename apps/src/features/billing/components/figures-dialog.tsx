@@ -9,6 +9,7 @@ import { buttonIcons } from '@/components/ui/button/button-actions';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
+import { DialogField, DialogForm, useDialogForm } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import {
   TableBody,
@@ -20,7 +21,7 @@ import {
 } from '@/components/ui/table';
 import { isApiError, type ApiError } from '@/lib/api-error';
 import { businessToday } from '@/lib/business-date';
-import { formatRent } from '@/lib/i18n/format';
+import { formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
 import { cn } from '@/utils/cn';
@@ -45,8 +46,6 @@ import {
   type QuantityRow,
 } from '../lib/month-figures';
 import { useBillingFormat } from '../lib/use-billing-format';
-
-import { BillingField, BillingForm, useBillingForm } from './billing-form';
 
 type FigureValues = {
   date: string;
@@ -209,7 +208,7 @@ export const FiguresDialog = ({
         problem(['reason'], t('billing:reasonNeeded'));
     });
 
-  const form = useBillingForm<FigureValues>({
+  const form = useDialogForm<FigureValues>({
     schema: figureSchema,
     defaultValues: {
       date:
@@ -467,7 +466,7 @@ export const FiguresDialog = ({
   /** How a charge was reached, in the words of its method: "45 kWh × 3.500 ₫". */
   const reached = (line: ChargeLine) => {
     const money = (value: string | null) =>
-      value === null ? '' : formatRent(value, language);
+      value === null ? '' : formatMoney(value, language);
 
     switch (line.method) {
       case 'metered_room':
@@ -573,7 +572,7 @@ export const FiguresDialog = ({
       close={close}
       size={charged ? 'xl' : 'lg'}
     >
-      <BillingForm form={form} onSubmit={submit}>
+      <DialogForm form={form} onSubmit={submit}>
         <FormDialogBody>
           {/* One grid with a header row, so both columns' headers share a height and their bodies start level. */}
           <div
@@ -656,7 +655,7 @@ export const FiguresDialog = ({
                 </TableElement>
               )}
               {corrections > 0 && (
-                <BillingField
+                <DialogField
                   name="reason"
                   label={t('billing:correctionReason')}
                   hint={t('billing:correctionReasonHint', {
@@ -664,7 +663,7 @@ export const FiguresDialog = ({
                   })}
                 >
                   {(field) => <Input maxLength={500} {...field} />}
-                </BillingField>
+                </DialogField>
               )}
             </div>
             {charged && (
@@ -711,7 +710,7 @@ export const FiguresDialog = ({
                             {reached(line)}
                           </td>
                           <td className="whitespace-nowrap py-2 text-right tabular-nums">
-                            {formatRent(line.amount, language)}
+                            {formatMoney(line.amount, language)}
                           </td>
                         </tr>
                       ))}
@@ -722,7 +721,7 @@ export const FiguresDialog = ({
                           {t('billing:total')}
                         </td>
                         <td className="whitespace-nowrap pt-3 text-right text-section-title tabular-nums">
-                          {formatRent(contract.total, language)}
+                          {formatMoney(contract.total, language)}
                         </td>
                       </tr>
                     </tfoot>
@@ -781,7 +780,7 @@ export const FiguresDialog = ({
             />
           )}
         </FormDialogFooter>
-      </BillingForm>
+      </DialogForm>
     </FormDialog>
   );
 };

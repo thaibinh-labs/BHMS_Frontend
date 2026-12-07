@@ -10,7 +10,7 @@ import {
 } from '@/components/data-display';
 import { QueryState } from '@/components/states';
 import { Badge } from '@/components/ui/badge';
-import { businessToday } from '@/lib/business-date';
+import { businessToday, monthLabel } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
 import type { Translate } from '@/lib/i18n/resources';
 import { usePropertyContext } from '@/lib/property-context';
@@ -22,7 +22,7 @@ import {
   type ResolvedService,
 } from '../api/contract-service-contracts';
 import { contractServicesApi } from '../api/contract-services';
-import { monthLabel, monthOf, timingLabel } from '../lib/billing-labels';
+import { monthOf, timingLabel } from '../lib/billing-labels';
 import { useBillingFormat } from '../lib/use-billing-format';
 
 import { ChangeDialog } from './contract-service-change-dialog';

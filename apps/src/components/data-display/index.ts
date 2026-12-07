@@ -8,3 +8,5 @@ export * from './table-detail-link';
 export * from './table-primary-link';
 export * from './table-action-button';
 export * from './summary-card';
+export * from './picker-field';
+export * from './record-picker-dialog';

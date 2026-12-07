@@ -1,4 +1,7 @@
-import type { DataTableColumn } from '@/components/data-display';
+import {
+  RecordPickerDialog,
+  type DataTableColumn,
+} from '@/components/data-display';
 import {
   searchTenants,
   type TenantSummary,
@@ -7,8 +10,6 @@ import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 
 import { tenantCriteria } from '../lib/contract-people';
-
-import { RecordPickerDialog } from './record-picker-dialog';
 
 /** What the form and the summary keep of the chosen primary holder. */
 export type HolderChoice = {

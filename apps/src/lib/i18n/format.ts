@@ -1,6 +1,6 @@
 import { locales, type Language } from './language';
 
-export const formatRent = (amount: string, language: Language) =>
+export const formatMoney = (amount: string, language: Language) =>
   new Intl.NumberFormat(locales[language], {
     style: 'currency',
     currency: 'VND',

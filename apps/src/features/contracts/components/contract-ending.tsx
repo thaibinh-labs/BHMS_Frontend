@@ -13,7 +13,7 @@ import {
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import { Input } from '@/components/ui/input';
 import { businessToday } from '@/lib/business-date';
-import { formatRent } from '@/lib/i18n/format';
+import { formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { formatValidationIssue } from '@/lib/i18n/validation';
 
@@ -385,7 +385,7 @@ export const CloseDialog = ({
                 held
                   ? {
                       label: t('contracts:heldDeposit'),
-                      value: formatRent(held.amount, language),
+                      value: formatMoney(held.amount, language),
                     }
                   : null,
                 t('contracts:theDepositIsNotRefundedOrDeducted'),

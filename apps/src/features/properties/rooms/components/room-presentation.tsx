@@ -1,6 +1,6 @@
 import { StatusBadge } from '@/components/data-display';
 import type { RoomRead } from '@/features/properties/api/room-contracts';
-import { formatRent } from '@/lib/i18n/format';
+import { formatMoney } from '@/lib/i18n/format';
 import { getLanguage, translate, useTranslate } from '@/lib/i18n/instance';
 import type { Language } from '@/lib/i18n/language';
 import type { Translate } from '@/lib/i18n/resources';
@@ -14,7 +14,7 @@ export const roomStatuses = (t: Translate = translate) =>
   }) as const;
 
 export const roomMoney = (amount: string, language: Language = getLanguage()) =>
-  formatRent(amount, language);
+  formatMoney(amount, language);
 
 export const roomLocation = (room: RoomRead, t: Translate = translate) =>
   [room.buildingName, room.floorName].filter(Boolean).join(' · ') ||

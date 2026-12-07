@@ -6,16 +6,15 @@ import { Button } from '@/components/ui/button';
 import { buttonIcons } from '@/components/ui/button/button-actions';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
-import { formatRent } from '@/lib/i18n/format';
+import { WriteProblem } from '@/components/ui/form';
+import { monthLabel } from '@/lib/business-date';
+import { formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 
 import type { ContractCharges, PeriodCharges } from '../api/charge-contracts';
 import { chargesApi } from '../api/charges';
 import type { Period } from '../api/period-contracts';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
-import { monthLabel } from '../lib/billing-labels';
-
-import { WriteProblem } from './billing-fields';
 
 /** Stores one ended Contract's charges now, so its settlement can be invoiced at once. */
 export const FinalizeContractDialog = ({
@@ -68,7 +67,7 @@ export const FinalizeContractDialog = ({
             ]}
             notices={[
               t('billing:finalizeContractTotal', {
-                total: formatRent(contract.total, language),
+                total: formatMoney(contract.total, language),
                 count: contract.charges.length,
               }),
               t('billing:finalizeContractEffect'),
@@ -175,7 +174,7 @@ export const FinalizePeriodDialog = ({
             notices={[
               t('billing:finalizePeriodTotal', {
                 count: remaining.length,
-                total: formatRent(
+                total: formatMoney(
                   String(
                     remaining.reduce(
                       (sum, contract) => sum + BigInt(contract.total),

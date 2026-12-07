@@ -5,8 +5,8 @@ import * as React from 'react';
 import { StatusBadge, SummaryCard } from '@/components/data-display';
 import { PageShell, backToListAction } from '@/components/layouts';
 import { QueryState } from '@/components/states';
-import { businessToday } from '@/lib/business-date';
-import { formatRent } from '@/lib/i18n/format';
+import { businessToday, monthLabel } from '@/lib/business-date';
+import { formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
@@ -19,7 +19,6 @@ import { servicesApi } from '../api/services';
 import {
   daysBetween,
   monthEnd,
-  monthLabel,
   nextDay,
   periodStatusLabel,
   periodStatusTone,
@@ -240,7 +239,7 @@ export const PeriodDetail = ({
             <div className="grid gap-form sm:grid-cols-3">
               <SummaryCard title={t('billing:totalCharges')}>
                 <p className={figure}>
-                  {formatRent(charges.data.total, language)}
+                  {formatMoney(charges.data.total, language)}
                 </p>
               </SummaryCard>
               <SummaryCard

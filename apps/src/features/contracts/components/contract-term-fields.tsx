@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useWatch, type UseFormReturn } from 'react-hook-form';
 
+import { PickerField } from '@/components/data-display';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -24,7 +25,6 @@ import type { ContractFormValues } from '../lib/contract-form-values';
 import { chargeStartBasisLabel } from '../lib/contract-labels';
 
 import { HolderPickerDialog, type HolderChoice } from './holder-picker';
-import { PickerField } from './picker-field';
 import {
   RoomContractsNote,
   RoomPickerDialog,

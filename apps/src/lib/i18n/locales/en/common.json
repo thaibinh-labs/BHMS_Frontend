@@ -239,5 +239,13 @@
   "reload": "Reload",
   "saveAndCreateAnother": "Save and create another",
   "saveAndNext": "Save and continue",
-  "actionWithResource": "{{v0}} {{v1}}"
+  "actionWithResource": "{{v0}} {{v1}}",
+  "outcomeUnknownTitle": "Outcome unknown",
+  "outcomeUnknownHelp": "The network or server did not answer. Check again to resend the same request; nothing is created twice.",
+  "listCouldNotBeLoaded": "The list could not be loaded.",
+  "pickValue": "Select {{v0}}",
+  "pick": "Select",
+  "shownOfTotalValue": "Showing {{v0}} / {{v1}}",
+  "showMore": "Show more",
+  "change": "Change"
 }
