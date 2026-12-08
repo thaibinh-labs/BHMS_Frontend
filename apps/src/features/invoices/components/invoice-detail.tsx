@@ -7,6 +7,7 @@ import {
   DataTable,
   Fact,
   StatusBadge,
+  SummaryCard,
   type DataTableColumn,
 } from '@/components/data-display';
 import { PageShell, backToListAction } from '@/components/layouts';
@@ -20,11 +21,7 @@ import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 
-import {
-  lineKindValues,
-  type Invoice,
-  type InvoiceLine,
-} from '../api/invoice-contracts';
+import { lineKindValues, type Invoice } from '../api/invoice-contracts';
 import { invoiceKeys } from '../api/invoice-keys';
 import { invoicesApi } from '../api/invoices';
 import {
@@ -46,11 +43,21 @@ import { RecordPaymentDialog } from './record-payment-dialog';
 
 type Dialog = 'issue' | 'cancel' | 'pay' | 'adjust' | 'cancel-issued';
 
+/** A line or a later adjustment, read in one table so its amounts add up to the total. */
+type Row = {
+  id: string;
+  kind: string;
+  description: React.ReactNode;
+  unit: React.ReactNode;
+  amount: string;
+};
+
 const linkClass = 'text-primary underline-offset-4 hover:underline';
 
 /**
- * One invoice: who it is for, its lines by kind, what was paid and every change after
- * issue. A draft can still be edited, issued or cancelled; an issued invoice never changes.
+ * One invoice: what it comes to and what is still owed first, then who it is for, its lines
+ * with every adjustment after issue, and what was paid. A draft can still be edited, issued
+ * or cancelled; an issued invoice never changes, it is only adjusted.
  */
 export const InvoiceDetail = ({
   propertyId,
@@ -83,59 +90,81 @@ export const InvoiceDetail = ({
     BigInt(invoice.outstanding) > 0n;
   const canCorrect = can('invoice.correct') && invoice?.status === 'issued';
 
-  const lines = invoice
-    ? [...invoice.lines].sort(
-        (a, b) =>
-          lineKindValues.indexOf(a.kind) - lineKindValues.indexOf(b.kind) ||
-          a.month.localeCompare(b.month),
-      )
+  const lines: Row[] = invoice
+    ? [...invoice.lines]
+        .sort(
+          (a, b) =>
+            lineKindValues.indexOf(a.kind) - lineKindValues.indexOf(b.kind) ||
+            a.month.localeCompare(b.month),
+        )
+        .map((line) => ({
+          id: line.id,
+          kind: lineKindLabel(line.kind, t),
+          description: (
+            <>
+              <p className="break-words">
+                {line.label ?? line.description ?? '—'}
+              </p>
+              <p className="text-metadata text-muted-foreground">
+                {line.chargeableDays !== null && line.daysInMonth !== null
+                  ? t('invoices:monthWithDays', {
+                      month: monthLabel(line.month),
+                      days: line.chargeableDays,
+                      total: line.daysInMonth,
+                    })
+                  : monthLabel(line.month)}
+              </p>
+              {line.reason && (
+                <p className="text-metadata text-muted-foreground">
+                  {line.reason}
+                </p>
+              )}
+            </>
+          ),
+          unit:
+            line.unitAmount === null ? (
+              '—'
+            ) : (
+              <span className="block text-right tabular-nums">
+                {line.quantity} × {money(line.unitAmount)}
+              </span>
+            ),
+          amount: line.amount,
+        }))
+        .concat(
+          invoice.adjustments.map((adjustment) => ({
+            id: adjustment.id,
+            kind: t('invoices:adjustments'),
+            description: (
+              <>
+                <p className="break-words">{adjustment.description}</p>
+                <p className="text-metadata text-muted-foreground">
+                  {adjustment.reason} · {formatInstant(adjustment.createdAt)}
+                </p>
+              </>
+            ),
+            unit: '—',
+            amount: adjustment.amount,
+          })),
+        )
     : [];
 
-  const lineColumns: DataTableColumn<InvoiceLine>[] = [
-    {
-      id: 'kind',
-      header: t('invoices:lineKind'),
-      cell: (line) => lineKindLabel(line.kind, t),
-    },
+  const lineColumns: DataTableColumn<Row>[] = [
+    { id: 'kind', header: t('invoices:lineKind'), cell: (row) => row.kind },
     {
       id: 'description',
       header: t('invoices:description'),
-      cell: (line) => (
-        <div className="min-w-0">
-          <p className="break-words">{line.label ?? line.description ?? '—'}</p>
-          <p className="text-metadata text-muted-foreground">
-            {line.chargeableDays !== null && line.daysInMonth !== null
-              ? t('invoices:monthWithDays', {
-                  month: monthLabel(line.month),
-                  days: line.chargeableDays,
-                  total: line.daysInMonth,
-                })
-              : monthLabel(line.month)}
-          </p>
-          {line.reason && (
-            <p className="text-metadata text-muted-foreground">{line.reason}</p>
-          )}
-        </div>
-      ),
+      cell: (row) => <div className="min-w-0">{row.description}</div>,
     },
-    {
-      id: 'unit',
-      header: t('invoices:unitAmount'),
-      cell: (line) =>
-        line.unitAmount === null ? (
-          '—'
-        ) : (
-          <span className="block text-right tabular-nums">
-            {line.quantity} × {money(line.unitAmount)}
-          </span>
-        ),
-    },
+    { id: 'unit', header: t('invoices:unitAmount'), cell: (row) => row.unit },
     {
       id: 'amount',
       header: t('invoices:amount'),
-      cell: (line) => amount(line.amount),
+      cell: (row) => amount(row.amount),
     },
   ];
+
+  const figure = 'text-section-title font-semibold tabular-nums';
 
   const title = invoice
     ? invoice.code ?? t('invoices:draftInvoice')
@@ -250,6 +279,37 @@ export const InvoiceDetail = ({
               <AlertDescription>{invoice.cancelReason}</AlertDescription>
             </Alert>
           )}
+          <div className="grid gap-form sm:grid-cols-2 lg:grid-cols-4">
+            <SummaryCard title={t('invoices:total')}>
+              <p className={figure}>{money(invoice.total)}</p>
+            </SummaryCard>
+            {invoice.status === 'issued' && (
+              <>
+                <SummaryCard title={t('invoices:paidAmount')}>
+                  <p className={figure}>{money(invoice.paid)}</p>
+                </SummaryCard>
+                <SummaryCard
+                  title={t('invoices:outstanding')}
+                  tone={
+                    invoice.overdue
+                      ? 'warning'
+                      : BigInt(invoice.outstanding) === 0n
+                        ? 'success'
+                        : undefined
+                  }
+                >
+                  <p className={figure}>{money(invoice.outstanding)}</p>
+                </SummaryCard>
+              </>
+            )}
+            <SummaryCard
+              title={t('invoices:dueDate')}
+              tone={invoice.overdue ? 'warning' : undefined}
+            >
+              <p className={figure}>{formatDay(invoice.dueDate)}</p>
+            </SummaryCard>
+          </div>
+
           <Card className="p-4">
             <dl className="grid gap-form sm:grid-cols-2 lg:grid-cols-3">
               <Fact label={t('invoices:recipient')}>
@@ -289,8 +349,11 @@ export const InvoiceDetail = ({
               <Fact label={t('invoices:issueDate')}>
                 {invoice.issueDate ? formatDay(invoice.issueDate) : '—'}
               </Fact>
-              <Fact label={t('invoices:dueDate')}>
-                {formatDay(invoice.dueDate)}
+              <Fact
+                label={t('invoices:priorOutstanding')}
+                hint={t('invoices:priorOutstandingHint')}
+              >
+                {money(invoice.priorOutstanding)}
               </Fact>
               {invoice.note && (
                 <Fact label={t('invoices:note')} wide>
@@ -309,61 +372,6 @@ export const InvoiceDetail = ({
               getRowId={(line) => line.id}
             />
           </section>
-
-          <Card className="p-4">
-            <dl className="grid gap-form sm:grid-cols-2 lg:grid-cols-4">
-              <Fact label={t('invoices:total')}>{money(invoice.total)}</Fact>
-              <Fact label={t('invoices:paidAmount')}>
-                {money(invoice.paid)}
-              </Fact>
-              <Fact label={t('invoices:outstanding')}>
-                {money(invoice.outstanding)}
-              </Fact>
-              <Fact
-                label={t('invoices:priorOutstanding')}
-                hint={t('invoices:priorOutstandingHint')}
-              >
-                {money(invoice.priorOutstanding)}
-              </Fact>
-            </dl>
-          </Card>
-
-          {invoice.adjustments.length > 0 && (
-            <section className="space-y-form">
-              <h2 className="text-section-title">
-                {t('invoices:adjustments')}
-              </h2>
-              <DataTable
-                label={t('invoices:adjustments')}
-                data={invoice.adjustments}
-                getRowId={(adjustment) => adjustment.id}
-                columns={[
-                  {
-                    id: 'when',
-                    header: t('invoices:recordedAt'),
-                    cell: (adjustment) => formatInstant(adjustment.createdAt),
-                  },
-                  {
-                    id: 'description',
-                    header: t('invoices:description'),
-                    cell: (adjustment) => (
-                      <div>
-                        <p>{adjustment.description}</p>
-                        <p className="text-metadata text-muted-foreground">
-                          {adjustment.reason}
-                        </p>
-                      </div>
-                    ),
-                  },
-                  {
-                    id: 'amount',
-                    header: t('invoices:amount'),
-                    cell: (adjustment) => amount(adjustment.amount),
-                  },
-                ]}
-              />
-            </section>
-          )}
 
           {invoice.allocations.length > 0 && (
             <section className="space-y-form">
