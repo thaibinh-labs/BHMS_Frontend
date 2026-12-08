@@ -419,7 +419,7 @@ for (const width of [375, 768, 1440]) {
     expectRoomFieldLayout(code!.y, type!.y, width);
     await expectWideRoomDialog(dialog, width);
     await expect(
-      dialog.getByRole('button', { name: 'Hủy', exact: true }),
+      dialog.getByRole('button', { name: 'Đóng', exact: true }),
     ).toBeInViewport();
     expect(
       await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth),
@@ -427,7 +427,7 @@ for (const width of [375, 768, 1440]) {
     await page.screenshot({
       path: info.outputPath(`room-create-${width}.png`),
     });
-    await dialog.getByRole('button', { name: 'Hủy', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Đóng', exact: true }).click();
   });
 }
 
@@ -451,7 +451,7 @@ test('embedded Floor creation retains one Sheet and restores Room draft focus', 
   await expect(page.getByRole('dialog')).toHaveCount(1);
   await expect(floor.getByLabel('Mã tầng', { exact: true })).toBeFocused();
   await floor.getByLabel('Mã tầng', { exact: true }).fill('DISCARD');
-  await floor.getByRole('button', { name: 'Hủy', exact: true }).click();
+  await floor.getByRole('button', { name: 'Đóng', exact: true }).click();
   await expect(editor.getByLabel('Loại phòng', { exact: true })).toHaveValue(
     'Kept draft',
   );
@@ -783,7 +783,7 @@ test('empty Buildings and filtered Floor misses present distinct actionable stat
   await expect(
     page.getByRole('dialog', { name: 'Tạo tầng', exact: true }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Hủy', exact: true }).click();
+  await page.getByRole('button', { name: 'Đóng', exact: true }).click();
   await page.evaluate(
     ({ b }) => {
       const url = new URL(location.href);

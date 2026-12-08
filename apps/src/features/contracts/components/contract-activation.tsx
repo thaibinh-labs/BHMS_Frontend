@@ -311,7 +311,7 @@ export const ActivateDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            action="cancel"
+            action="close"
             type="button"
             disabled={command.busy}
             onClick={close}
@@ -446,7 +446,7 @@ export const MoveInDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            action="cancel"
+            action="close"
             type="button"
             disabled={command.busy}
             onClick={close}
@@ -533,7 +533,7 @@ export const SubmitDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            action="cancel"
+            action="close"
             type="button"
             disabled={command.busy}
             onClick={close}

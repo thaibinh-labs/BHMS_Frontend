@@ -278,14 +278,11 @@ export const CreateMeterDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            icon={buttonIcons.cancel}
+            action="close"
             type="button"
-            variant="secondary"
             disabled={command.busy}
             onClick={close}
-          >
-            {added.length ? t('common:close') : t('common:cancel')}
-          </Button>
+          />
           <Button
             action="saveAndCreateAnother"
             type="submit"

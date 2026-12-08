@@ -199,19 +199,26 @@ export const WriteProblem = ({
   );
 };
 
-/** Cancel, then the dialog's own submit. */
+/**
+ * Đóng, then the dialog's own submit. Đóng never shares a verb with a business action such as
+ * Hủy nháp; `dismissLabel` replaces it where another word is clearer, such as Quay lại.
+ */
 export const DialogButtons = ({
   busy,
   close,
+  dismissLabel,
   children,
 }: {
   busy: boolean;
   close: () => void;
+  dismissLabel?: string;
   children: React.ReactNode;
 }) => {
   return (
     <FormDialogFooter>
-      <Button action="cancel" type="button" disabled={busy} onClick={close} />
+      <Button action="close" type="button" disabled={busy} onClick={close}>
+        {dismissLabel}
+      </Button>
       {children}
     </FormDialogFooter>
   );

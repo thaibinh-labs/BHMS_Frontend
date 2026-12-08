@@ -204,7 +204,7 @@ export const ReplaceMeterDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            action="cancel"
+            action="close"
             type="button"
             disabled={command.busy}
             onClick={close}

@@ -8,7 +8,7 @@ import {
   seedPayment,
 } from '@/app/__tests__/invoice-harness';
 import { mockInvoices, mockPayments } from '@/testing/mocks/invoice-handlers';
-import { screen } from '@/testing/test-utils';
+import { expectDistinctActions, screen } from '@/testing/test-utils';
 
 type User = Awaited<ReturnType<typeof mount>>['user'];
 
@@ -57,7 +57,8 @@ describe('owner corrections', () => {
 
     await screen.findByRole('heading', { name: 'INV-TRO01-1' });
     await choose(user, 'Hủy hóa đơn');
-    const dialog = within(await screen.findByRole('dialog'));
+    expectDistinctActions(await screen.findByRole('dialog'));
+    const dialog = within(screen.getByRole('dialog'));
     await user.type(dialog.getByLabelText('Lý do'), 'Lập nhầm');
     await user.click(dialog.getByRole('button', { name: 'Hủy hóa đơn' }));
 
@@ -105,7 +106,8 @@ describe('owner corrections', () => {
 
     await screen.findByRole('heading', { name: 'PAY-TRO01-1' });
     await choose(user, 'Hủy thanh toán');
-    const dialog = within(await screen.findByRole('dialog'));
+    expectDistinctActions(await screen.findByRole('dialog'));
+    const dialog = within(screen.getByRole('dialog'));
     await user.type(dialog.getByLabelText('Lý do'), 'Sai số tiền');
     await user.click(
       dialog.getByRole('checkbox', { name: 'Ghi nhận thanh toán thay thế' }),

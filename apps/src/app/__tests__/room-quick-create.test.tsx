@@ -236,7 +236,7 @@ test('embedded Floor creation uses the same Sheet and preserves the Room edit dr
   const floor = within(await screen.findByRole('dialog', { name: 'Tạo tầng' }));
   expect(screen.getAllByRole('dialog')).toHaveLength(1);
   await userEvent.type(floor.getByLabelText('Mã tầng'), 'DISCARD');
-  await userEvent.click(floor.getByRole('button', { name: 'Hủy' }));
+  await userEvent.click(floor.getByRole('button', { name: 'Đóng' }));
   expect(
     await screen.findByRole('textbox', { name: 'Loại phòng' }),
   ).toHaveValue('Kept draft');

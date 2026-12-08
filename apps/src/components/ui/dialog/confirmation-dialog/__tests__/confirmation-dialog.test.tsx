@@ -27,7 +27,7 @@ test('should handle confirmation flow', async () => {
 
   expect(screen.getByText(bodyText)).toBeInTheDocument();
 
-  await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Đóng' }));
 
   await waitFor(() =>
     expect(screen.queryByText(titleText)).not.toBeInTheDocument(),

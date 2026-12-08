@@ -213,7 +213,7 @@ test('own password locks dismissal while pending, clears secrets after failure, 
   await expect(confirm).toBeDisabled();
   await expect(confirm).toHaveAttribute('aria-busy', 'true');
   await expect(
-    page.getByRole('button', { name: 'Hủy', exact: true }),
+    page.getByRole('button', { name: 'Đóng', exact: true }),
   ).toBeDisabled();
   await expect(
     page.getByRole('button', { name: 'Đóng hộp thoại' }),
@@ -238,7 +238,7 @@ test('own password locks dismissal while pending, clears secrets after failure, 
   await expect(
     page.getByRole('button', { name: 'Tải lại dữ liệu' }),
   ).toHaveCount(0);
-  await page.getByRole('button', { name: 'Hủy', exact: true }).click();
+  await page.getByRole('button', { name: 'Đóng', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(account).toBeFocused();
   await expect(page.locator('html')).toHaveAttribute(
@@ -259,7 +259,7 @@ test('lifecycle cancel clears the draft; pending action keeps its label and bloc
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('Quản lý khu trọ');
   await page.getByRole('checkbox', { name: /Tôi xác nhận/ }).check();
-  await page.getByRole('button', { name: 'Hủy', exact: true }).click();
+  await page.getByRole('button', { name: 'Đóng', exact: true }).click();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
@@ -287,7 +287,7 @@ test('lifecycle cancel clears the draft; pending action keeps its label and bloc
   await expect(
     page.getByRole('button', { name: 'Tải lại dữ liệu' }),
   ).toHaveCount(0);
-  await page.getByRole('button', { name: 'Hủy', exact: true }).click();
+  await page.getByRole('button', { name: 'Đóng', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
 });

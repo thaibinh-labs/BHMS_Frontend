@@ -743,14 +743,11 @@ export const FiguresDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            icon={buttonIcons.cancel}
+            action="close"
             type="button"
-            variant="secondary"
             disabled={busy}
             onClick={close}
-          >
-            {editable ? t('common:cancel') : t('common:close')}
-          </Button>
+          />
           {canFinalize && (
             <Button
               icon={buttonIcons.confirm}

@@ -177,7 +177,7 @@ export const OwnPasswordDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            action="cancel"
+            action="close"
             type="button"
             disabled={command.busy}
             onClick={requestClose}

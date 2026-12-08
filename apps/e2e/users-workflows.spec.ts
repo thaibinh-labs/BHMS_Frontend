@@ -162,7 +162,7 @@ test('lifecycle and inactive-target password reset preserve account status and c
   await expect(page.getByLabel('Mật khẩu mới', { exact: true })).toHaveValue(
     '',
   );
-  await page.getByRole('button', { name: 'Hủy', exact: true }).click();
+  await page.getByRole('button', { name: 'Đóng', exact: true }).click();
   await page
     .getByRole('button', { name: 'Kích hoạt lại', exact: true })
     .click();
@@ -262,7 +262,7 @@ test('all active accounts can change own password, errors clear secrets, and 204
   await page
     .getByLabel('Mật khẩu mới', { exact: true })
     .fill('Synthetic-discard-123!');
-  await page.getByRole('button', { name: 'Hủy', exact: true }).click();
+  await page.getByRole('button', { name: 'Đóng', exact: true }).click();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button', { name: /Tài khoản:/ }).click();

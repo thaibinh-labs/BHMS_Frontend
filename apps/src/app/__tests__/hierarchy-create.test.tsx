@@ -56,7 +56,7 @@ test.each(createCases)(
     expect(await screen.findByLabelText(`Mã ${noun}`)).toHaveValue('');
     await userEvent.type(screen.getByLabelText(`Mã ${noun}`), 'Discard');
     await userEvent.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: 'Hủy' }),
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Đóng' }),
     );
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
@@ -105,7 +105,7 @@ test.each(createCases)(
     fireEvent.submit(dialog.getByRole('form'));
     expect(writes).toHaveBeenCalledTimes(1);
     failRefresh = false;
-    await userEvent.click(dialog.getByRole('button', { name: 'Hủy' }));
+    await userEvent.click(dialog.getByRole('button', { name: 'Đóng' }));
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
@@ -205,7 +205,7 @@ test.each(createCases)(
     expect(
       dialog.getByRole('button', { name: 'Đóng hộp thoại' }),
     ).toBeDisabled();
-    expect(dialog.getByRole('button', { name: 'Hủy' })).toBeDisabled();
+    expect(dialog.getByRole('button', { name: 'Đóng' })).toBeDisabled();
     await userEvent.keyboard('{Escape}');
     fireEvent.submit(dialog.getByRole('form'));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -251,7 +251,7 @@ test('Floor creation remains committed without recovery controls when the parent
   expect(dialog.getByLabelText('Mã tầng')).toHaveValue('PARENT-FAIL');
   expect(writes).toHaveBeenCalledTimes(1);
   failRefresh = false;
-  await userEvent.click(dialog.getByRole('button', { name: 'Hủy' }));
+  await userEvent.click(dialog.getByRole('button', { name: 'Đóng' }));
   await waitFor(() =>
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
   );

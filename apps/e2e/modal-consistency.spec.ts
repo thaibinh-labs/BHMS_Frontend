@@ -176,7 +176,7 @@ for (const kind of ['own', 'reset'] as const) {
     await save.click();
     await expect(save).toHaveAttribute('aria-busy', 'true');
     await expect(
-      dialog.getByRole('button', { name: 'Hủy', exact: true }),
+      dialog.getByRole('button', { name: 'Đóng', exact: true }),
     ).toBeDisabled();
     await expect(
       dialog.getByRole('button', { name: 'Đóng hộp thoại', exact: true }),
@@ -269,7 +269,7 @@ test('Access business confirmations dismiss consistently and retain the page dra
     const dialog = page.getByRole('alertdialog');
     await expect(dialog).toBeVisible();
     await expect(
-      dialog.getByRole('button', { name: 'Hủy', exact: true }),
+      dialog.getByRole('button', { name: 'Đóng', exact: true }),
     ).toBeFocused();
     await dismiss(page, exit, 'alertdialog');
     await expect(owner).toBeChecked();

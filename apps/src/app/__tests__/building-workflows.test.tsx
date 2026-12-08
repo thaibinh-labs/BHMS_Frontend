@@ -152,7 +152,7 @@ test('stale Building edit retains draft and immutable code without a recovery pa
   expect(
     dialog.queryByRole('button', { name: 'Tải lại dữ liệu' }),
   ).not.toBeInTheDocument();
-  await userEvent.click(dialog.getByRole('button', { name: 'Hủy' }));
+  await userEvent.click(dialog.getByRole('button', { name: 'Đóng' }));
   await waitFor(() =>
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
   );

@@ -126,7 +126,7 @@ test('own-password cancel immediately clears failed input and reopening starts c
   expect(
     screen.queryByRole('button', { name: 'Tải lại dữ liệu' }),
   ).not.toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Hủy' }));
+  await user.click(screen.getByRole('button', { name: 'Đóng' }));
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   await waitFor(() =>
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
@@ -176,7 +176,7 @@ test('closing a dirty own-password dialog immediately clears secrets and visibil
   await user.type(password, 'Synthetic-New-123!');
   await user.click(screen.getByRole('button', { name: 'Hiện mật khẩu mới' }));
   expect(password).toHaveAttribute('type', 'text');
-  await user.click(screen.getByRole('button', { name: 'Hủy' }));
+  await user.click(screen.getByRole('button', { name: 'Đóng' }));
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   await waitFor(() =>
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),

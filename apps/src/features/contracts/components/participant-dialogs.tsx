@@ -356,7 +356,7 @@ export const AddPeopleDialog = ({
           </p>
           <div className="flex gap-2">
             <Button
-              action="cancel"
+              action="close"
               type="button"
               disabled={command.busy}
               onClick={close}
@@ -567,7 +567,7 @@ export const EditPersonDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            action="cancel"
+            action="close"
             type="button"
             disabled={command.busy}
             onClick={close}
@@ -624,7 +624,7 @@ export const RemovePersonDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            action="cancel"
+            action="close"
             type="button"
             disabled={command.busy}
             onClick={close}

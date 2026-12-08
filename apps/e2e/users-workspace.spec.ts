@@ -492,7 +492,7 @@ test('pending Access preflight blocks sibling profile writes while tabs preserve
   ).toBeDisabled();
   const dialog = page.getByRole('alertdialog');
   await expect(
-    dialog.getByRole('button', { name: 'Hủy', exact: true }),
+    dialog.getByRole('button', { name: 'Đóng', exact: true }),
   ).toBeDisabled();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeVisible();
@@ -619,7 +619,7 @@ for (const width of [1440, 375]) {
     const dialog = page.getByRole('alertdialog');
     await expect(dialog).toHaveCount(1);
     await expect(
-      dialog.getByRole('button', { name: 'Hủy', exact: true }),
+      dialog.getByRole('button', { name: 'Đóng', exact: true }),
     ).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);

@@ -70,4 +70,23 @@ export const dayText = (label: string) =>
     .map((segment) => segment.textContent?.replace(/‎/g, ''))
     .join('/');
 
+/**
+ * Fails when two buttons of a dialog start with the same word, such as Hủy and Hủy nháp, so a
+ * reader cannot mistake the dismiss button for the action. The corner close button is left out.
+ */
+export const expectDistinctActions = (dialog: HTMLElement) => {
+  const words = within(dialog)
+    .getAllByRole('button')
+    .filter((button) => !button.hasAttribute('aria-label'))
+    .map((button) =>
+      (button.textContent ?? '').trim().split(/\s+/)[0].toLocaleLowerCase('vi'),
+    )
+    .filter(Boolean);
+  const repeated = words.filter((word, index) => words.indexOf(word) !== index);
+  if (repeated.length)
+    throw new Error(
+      `Dialog buttons share a first word: ${repeated.join(', ')} (${words.join(' | ')}).`,
+    );
+};
+
 export { screen, userEvent, waitFor, within };

@@ -189,7 +189,7 @@ export const AccountAction = ({
         </FormDialogBody>
         <FormDialogFooter className={confirmationFooterClassName}>
           <Button
-            action="cancel"
+            action="close"
             type="button"
             disabled={command.busy}
             onClick={requestClose}

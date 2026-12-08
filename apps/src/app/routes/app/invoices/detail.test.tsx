@@ -7,7 +7,7 @@ import {
   seedInvoice,
 } from '@/app/__tests__/invoice-harness';
 import { mockInvoices } from '@/testing/mocks/invoice-handlers';
-import { screen } from '@/testing/test-utils';
+import { expectDistinctActions, screen } from '@/testing/test-utils';
 
 const detail = (id: string) => `/app/invoices/${id}?propertyId=${P}`;
 
@@ -59,7 +59,9 @@ describe('invoice detail', () => {
 
     await screen.findByRole('heading', { name: 'Hóa đơn nháp' });
     await choose(user, 'Hủy nháp');
-    const dialog = within(await screen.findByRole('dialog'));
+    expectDistinctActions(await screen.findByRole('dialog'));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByRole('button', { name: 'Đóng' })).toBeInTheDocument();
     await user.type(dialog.getByLabelText('Lý do'), 'Lập nhầm tháng');
     await user.click(dialog.getByRole('button', { name: 'Hủy nháp' }));
 
