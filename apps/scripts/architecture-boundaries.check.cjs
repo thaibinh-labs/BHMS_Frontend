@@ -117,6 +117,18 @@ const cases = [
     true,
   ],
   [
+    'Invoices to Billing period reads',
+    'features/invoices/components',
+    '@/features/billing/period-reads',
+    true,
+  ],
+  [
+    'Invoices to Billing internals',
+    'features/invoices/components',
+    '@/features/billing/api/periods',
+    false,
+  ],
+  [
     'Invoices to Contract internals',
     'features/invoices/components',
     '@/features/contracts/api/contracts',

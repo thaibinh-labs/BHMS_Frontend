@@ -17,6 +17,7 @@ const collaboration = {
   'contracts:properties': ['./room-reads.ts'],
   'billing:properties': ['./room-reads.ts'],
   'invoices:contracts': ['./contract-reads.ts'],
+  'invoices:billing': ['./period-reads.ts'],
   'users:access': ['./permission-presentation.ts'],
 };
 

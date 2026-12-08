@@ -205,5 +205,14 @@
   "reducedAmount": "Đã giảm trừ",
   "reversedAllocations": "Phân bổ đã hoàn",
   "openSettlementDraft": "Mở hóa đơn quyết toán nháp",
-  "settlementNotMade": "Chưa lập được hóa đơn quyết toán"
+  "settlementNotMade": "Chưa lập được hóa đơn quyết toán",
+  "chosenOfContracts": "Đã chọn {{chosen}}/{{total}} hợp đồng",
+  "draftsForMonth": "Mỗi hợp đồng được chọn nhận một hóa đơn nháp tháng {{month}}.",
+  "previousPeriodNotFinalized": "Kỳ tính tiền tháng {{month}} chưa chốt, nên điện, nước và các dịch vụ thu sau của tháng đó chưa vào nháp. Chốt kỳ trước rồi lập nháp nếu cần các khoản này.",
+  "activeContractsList": "Hợp đồng đang hiệu lực",
+  "chooseAllContracts": "Chọn tất cả hợp đồng",
+  "chooseContract": "Chọn {{code}}",
+  "result": "Kết quả",
+  "voidReverses": "{{amount}} đã phân bổ vào {{codes}} được hoàn, và các hóa đơn đó nợ lại số này.",
+  "voidReversesNothing": "Thanh toán chưa phân bổ vào hóa đơn nào."
 }

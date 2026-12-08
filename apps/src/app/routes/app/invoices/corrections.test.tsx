@@ -108,6 +108,10 @@ describe('owner corrections', () => {
     await choose(user, 'Hủy thanh toán');
     expectDistinctActions(await screen.findByRole('dialog'));
     const dialog = within(screen.getByRole('dialog'));
+    // The void states what it does before it is confirmed.
+    expect(
+      dialog.getByRole('region', { name: 'Sau khi xác nhận' }),
+    ).toHaveTextContent(/Đã hủy/);
     await user.type(dialog.getByLabelText('Lý do'), 'Sai số tiền');
     await user.click(
       dialog.getByRole('checkbox', { name: 'Ghi nhận thanh toán thay thế' }),

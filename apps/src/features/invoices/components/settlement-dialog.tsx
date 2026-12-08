@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Link } from 'react-router';
 
-import { Fact } from '@/components/data-display';
+import { Fact, ImpactNote } from '@/components/data-display';
 import { Button } from '@/components/ui/button';
 import { buttonIcons } from '@/components/ui/button/button-actions';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
@@ -97,11 +97,13 @@ export const SettlementDialog = ({
         onSubmit={(event) => void submit(event)}
       >
         <FormDialogBody>
-          <ul className="list-inside list-disc space-y-1 text-body">
-            <li>{t('invoices:settlementCancelsDrafts')}</li>
-            <li>{t('invoices:settlementTakesOffDays')}</li>
-            <li>{t('invoices:settlementReturnsMoney')}</li>
-          </ul>
+          <ImpactNote
+            notices={[
+              t('invoices:settlementCancelsDrafts'),
+              t('invoices:settlementTakesOffDays'),
+              t('invoices:settlementReturnsMoney'),
+            ]}
+          />
           <WriteProblem
             title={t('invoices:settlementNotMade')}
             uncertain={command.phase === 'uncertain'}

@@ -70,7 +70,7 @@ export const AllocationEditor = ({
       <legend className="text-body font-medium">
         {t('invoices:allocateToInvoices')}
       </legend>
-      <ul className="max-h-80 divide-y overflow-y-auto">
+      <ul className="divide-y">
         {rows.map((row, index) => (
           <li
             key={row.invoiceId}

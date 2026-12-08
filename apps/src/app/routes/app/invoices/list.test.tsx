@@ -72,6 +72,11 @@ describe('invoice list', () => {
     expect(
       dialog.getByRole('checkbox', { name: /HD-TRO01-0002/ }),
     ).toBeChecked();
+    expect(dialog.getByText('Đã chọn 2/2 hợp đồng')).toBeInTheDocument();
+    // No billing period of the month before is finalized, so its arrears are missing.
+    expect(
+      await dialog.findByText(/Kỳ tính tiền tháng .* chưa chốt/),
+    ).toBeInTheDocument();
     await user.click(dialog.getByRole('button', { name: 'Lập nháp' }));
 
     expect(
@@ -89,9 +94,11 @@ describe('invoice list', () => {
       (await screen.findAllByRole('button', { name: 'Lập hóa đơn tháng' }))[0]!,
     );
     const dialog = within(await screen.findByRole('dialog'));
+    await dialog.findByRole('checkbox', { name: /HD-TRO01-0001/ });
     await user.click(
-      await dialog.findByRole('checkbox', { name: /HD-TRO01-0001/ }),
+      dialog.getByRole('checkbox', { name: 'Chọn tất cả hợp đồng' }),
     );
+    expect(dialog.getByText('Đã chọn 0/1 hợp đồng')).toBeInTheDocument();
     await user.click(dialog.getByRole('button', { name: 'Lập nháp' }));
 
     expect(

@@ -1,11 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { ImpactNote } from '@/components/data-display';
 import { QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { buttonIcons } from '@/components/ui/button/button-actions';
 import { Checkbox } from '@/components/ui/checkbox';
 import { FormDialogBody } from '@/components/ui/dialog';
-import { FormDialog } from '@/components/ui/dialog/form-dialog';
+import {
+  FormDialog,
+  FormDialogColumns,
+} from '@/components/ui/dialog/form-dialog';
 import {
   ChoiceSelect,
   DialogButtons,
@@ -44,6 +48,7 @@ import {
 } from '../api/payment-contracts';
 import { paymentsApi } from '../api/payments';
 import { useInvoiceWriteCommand } from '../hooks/use-invoice-command';
+import { paymentStatusLabel, paymentStatusTone } from '../lib/invoice-labels';
 
 import { AllocationEditor } from './allocation-editor';
 import { PaymentFields } from './payment-fields';
@@ -253,6 +258,7 @@ export const VoidPaymentDialog = ({
   close: Close;
 }) => {
   const t = useTranslate();
+  const language = useLanguage();
   const { actor } = useSession();
   const command = useInvoiceWriteCommand(propertyId);
   const form = useDialogForm<VoidValues>({
@@ -288,6 +294,15 @@ export const VoidPaymentDialog = ({
     enabled: replace && Boolean(payment.contractId),
   });
 
+  // The allocations still standing are the ones a void reverses.
+  const standing = payment.allocations.filter(
+    (row) => !row.reversed && row.reversesAllocationId === null,
+  );
+  const reversed = standing.reduce((sum, row) => sum + BigInt(row.amount), 0n);
+  const codes = [
+    ...new Set(standing.map((row) => row.invoiceCode ?? row.roomCode)),
+  ].join(', ');
+
   const save = async (values: VoidValues) => {
     const outcome = await command.exec('payment.correct', () =>
       paymentsApi.void(propertyId, payment.id, values),
@@ -307,30 +322,61 @@ export const VoidPaymentDialog = ({
     >
       <DialogForm form={form} onSubmit={save}>
         <FormDialogBody>
-          <DialogField name="reason" label={t('invoices:reason')}>
-            {(field) => <Textarea maxLength={500} rows={2} {...field} />}
-          </DialogField>
-          <DialogControl name="replace">
-            {(field) => (
-              <label className="flex items-start gap-2 text-body">
-                <Checkbox
-                  checked={field.value === true}
-                  onCheckedChange={(on) => field.onChange(on === true)}
-                />
-                {t('invoices:recordReplacement')}
-              </label>
-            )}
-          </DialogControl>
-          {replace && (
-            <>
-              <PaymentFields prefix="replacement." />
-              <DialogField
-                name="replacement.note"
-                label={t('invoices:noteOptional')}
-              >
+          <FormDialogColumns>
+            <div className="space-y-form">
+              <DialogField name="reason" label={t('invoices:reason')}>
                 {(field) => <Textarea maxLength={500} rows={2} {...field} />}
               </DialogField>
-              {payment.contractId && (
+              <DialogControl name="replace">
+                {(field) => (
+                  <label className="flex items-start gap-2 text-body">
+                    <Checkbox
+                      checked={field.value === true}
+                      onCheckedChange={(on) => field.onChange(on === true)}
+                    />
+                    {t('invoices:recordReplacement')}
+                  </label>
+                )}
+              </DialogControl>
+              {replace && (
+                <>
+                  <PaymentFields prefix="replacement." />
+                  <DialogField
+                    name="replacement.note"
+                    label={t('invoices:noteOptional')}
+                  >
+                    {(field) => (
+                      <Textarea maxLength={500} rows={2} {...field} />
+                    )}
+                  </DialogField>
+                </>
+              )}
+            </div>
+            <div className="min-w-0 space-y-form">
+              <ImpactNote
+                changes={[
+                  {
+                    subject: t('invoices:payment'),
+                    from: {
+                      label: paymentStatusLabel(payment.status, t),
+                      tone: paymentStatusTone(payment.status),
+                    },
+                    to: {
+                      label: paymentStatusLabel('voided', t),
+                      tone: paymentStatusTone('voided'),
+                    },
+                  },
+                ]}
+                notices={[
+                  standing.length
+                    ? t('invoices:voidReverses', {
+                        amount: formatMoney(String(reversed), language),
+                        codes,
+                      })
+                    : t('invoices:voidReversesNothing'),
+                ]}
+              />
+              {replace && payment.contractId && (
                 <>
                   <QueryState
                     pending={owed.isPending}
@@ -346,8 +392,8 @@ export const VoidPaymentDialog = ({
                   )}
                 </>
               )}
-            </>
-          )}
+            </div>
+          </FormDialogColumns>
           <WriteProblem
             title={t('invoices:paymentNotVoided')}
             error={command.error}

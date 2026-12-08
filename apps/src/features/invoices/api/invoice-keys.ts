@@ -99,6 +99,9 @@ export const invoiceKeys = {
   /** The active Contracts a month's drafts can be made for. */
   draftContracts: (actor: QueryActor, propertyId: string) =>
     actorQueryKey(actor, { ...own, resource: 'draft-contracts', propertyId }),
+  /** The latest billing periods, to warn when a month's arrears are not finalized yet. */
+  recentPeriods: (actor: QueryActor, propertyId: string) =>
+    actorQueryKey(actor, { ...own, resource: 'recent-periods', propertyId }),
 };
 
 /** Current-revision invoice, payment and Debt reads at one Property. */

@@ -6,7 +6,10 @@ import { QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { buttonIcons } from '@/components/ui/button/button-actions';
 import { FormDialogBody } from '@/components/ui/dialog';
-import { FormDialog } from '@/components/ui/dialog/form-dialog';
+import {
+  FormDialog,
+  FormDialogColumns,
+} from '@/components/ui/dialog/form-dialog';
 import {
   DialogButtons,
   DialogForm,
@@ -97,32 +100,38 @@ export const AllocateDialog = ({
       })}
       busy={command.busy}
       close={close}
-      size="lg"
+      size="xl"
     >
       <DialogForm form={form} onSubmit={save}>
         <FormDialogBody>
-          <PickerField
-            label={t('invoices:contract')}
-            value={contract?.code ?? null}
-            placeholder={t('invoices:pickContract')}
-            disabled={Boolean(payment.contractId)}
-            onOpen={() => setPicking(true)}
-          />
-          {contract && (
-            <>
-              <QueryState
-                pending={owed.isPending}
-                error={owed.error}
-                retry={() => void owed.refetch()}
+          <FormDialogColumns>
+            <div className="space-y-form">
+              <PickerField
+                label={t('invoices:contract')}
+                value={contract?.code ?? null}
+                placeholder={t('invoices:pickContract')}
+                disabled={Boolean(payment.contractId)}
+                onOpen={() => setPicking(true)}
               />
-              {owed.data && (
-                <AllocationEditor
-                  rows={owed.data.items}
-                  available={payment.unallocated}
-                />
+            </div>
+            <div className="min-w-0 space-y-form">
+              {contract && (
+                <>
+                  <QueryState
+                    pending={owed.isPending}
+                    error={owed.error}
+                    retry={() => void owed.refetch()}
+                  />
+                  {owed.data && (
+                    <AllocationEditor
+                      rows={owed.data.items}
+                      available={payment.unallocated}
+                    />
+                  )}
+                </>
               )}
-            </>
-          )}
+            </div>
+          </FormDialogColumns>
           <WriteProblem
             title={t('invoices:notAllocated')}
             error={command.error}

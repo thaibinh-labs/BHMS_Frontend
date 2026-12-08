@@ -6,7 +6,10 @@ import { QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { buttonIcons } from '@/components/ui/button/button-actions';
 import { FormDialogBody } from '@/components/ui/dialog';
-import { FormDialog } from '@/components/ui/dialog/form-dialog';
+import {
+  FormDialog,
+  FormDialogColumns,
+} from '@/components/ui/dialog/form-dialog';
 import {
   DialogButtons,
   DialogField,
@@ -114,45 +117,51 @@ export const RecordPaymentDialog = ({
       description={t('invoices:recordPaymentHelp')}
       busy={command.busy}
       close={close}
-      size="lg"
+      size="xl"
     >
       <DialogForm form={form} onSubmit={save}>
         <FormDialogBody>
           {/* Locked while a resend of the same request is pending. */}
           <fieldset disabled={command.locked} className="contents">
-            <PickerField
-              label={t('invoices:contractOptional')}
-              value={contractCode}
-              placeholder={t('invoices:noContract')}
-              disabled={Boolean(invoice) || command.locked}
-              onOpen={() => setPicking(true)}
-            />
-            <PaymentFields />
-            <DialogField name="note" label={t('invoices:noteOptional')}>
-              {(field) => <Textarea maxLength={500} rows={2} {...field} />}
-            </DialogField>
-            {contractId ? (
-              <>
-                <QueryState
-                  pending={owed.isPending}
-                  error={owed.error}
-                  retry={() => void owed.refetch()}
+            <FormDialogColumns>
+              <div className="space-y-form">
+                <PickerField
+                  label={t('invoices:contractOptional')}
+                  value={contractCode}
+                  placeholder={t('invoices:noContract')}
+                  disabled={Boolean(invoice) || command.locked}
+                  onOpen={() => setPicking(true)}
                 />
-                {owed.data && (
-                  <AllocationEditor
-                    rows={owed.data.items}
-                    available={amount}
-                    initial={
-                      invoice ? { [invoice.id]: invoice.outstanding } : {}
-                    }
-                  />
+                <PaymentFields />
+                <DialogField name="note" label={t('invoices:noteOptional')}>
+                  {(field) => <Textarea maxLength={500} rows={2} {...field} />}
+                </DialogField>
+              </div>
+              <div className="min-w-0 space-y-form">
+                {contractId ? (
+                  <>
+                    <QueryState
+                      pending={owed.isPending}
+                      error={owed.error}
+                      retry={() => void owed.refetch()}
+                    />
+                    {owed.data && (
+                      <AllocationEditor
+                        rows={owed.data.items}
+                        available={amount}
+                        initial={
+                          invoice ? { [invoice.id]: invoice.outstanding } : {}
+                        }
+                      />
+                    )}
+                  </>
+                ) : (
+                  <p className="text-body text-muted-foreground">
+                    {t('invoices:pickContractToAllocate')}
+                  </p>
                 )}
-              </>
-            ) : (
-              <p className="text-body text-muted-foreground">
-                {t('invoices:pickContractToAllocate')}
-              </p>
-            )}
+              </div>
+            </FormDialogColumns>
           </fieldset>
           <WriteProblem
             title={t('invoices:paymentNotRecorded')}
