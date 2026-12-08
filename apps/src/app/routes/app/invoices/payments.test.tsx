@@ -36,9 +36,26 @@ describe('payment list', () => {
     await user.click(
       dialog.getByRole('button', { name: 'Ghi nhận thanh toán' }),
     );
+    // The total line carries the error, and the amount it adds up is marked.
+    expect(dialog.getByText(/vượt 1\.999\.000/)).toBeInTheDocument();
     expect(
-      await dialog.findByText('Tổng phân bổ vượt quá số tiền thanh toán.'),
-    ).toBeInTheDocument();
+      dialog.getByLabelText('Số tiền phân bổ cho INV-TRO01-1'),
+    ).toHaveAttribute('aria-invalid', 'true');
+
+    // A row cannot take more than its invoice still owes.
+    await user.clear(dialog.getByLabelText('Số tiền'));
+    await user.type(dialog.getByLabelText('Số tiền'), '5000000');
+    await user.clear(dialog.getByLabelText('Số tiền phân bổ cho INV-TRO01-1'));
+    await user.type(
+      dialog.getByLabelText('Số tiền phân bổ cho INV-TRO01-1'),
+      '4000000',
+    );
+    expect(dialog.getByText('Vượt số còn nợ của hóa đơn.')).toBeInTheDocument();
+    await user.clear(dialog.getByLabelText('Số tiền phân bổ cho INV-TRO01-1'));
+    await user.type(
+      dialog.getByLabelText('Số tiền phân bổ cho INV-TRO01-1'),
+      '2000000',
+    );
 
     await user.clear(dialog.getByLabelText('Số tiền'));
     await user.type(dialog.getByLabelText('Số tiền'), '3000000');

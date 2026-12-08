@@ -2,10 +2,12 @@ import * as React from 'react';
 import { get, useFormContext, useFormState } from 'react-hook-form';
 
 import { DialogControl } from '@/components/ui/form';
+import { FieldError } from '@/components/ui/form/field-error';
 import { MoneyInput } from '@/components/ui/input';
 import { monthLabel } from '@/lib/business-date';
 import { formatDay, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
+import { cn } from '@/utils/cn';
 
 import type { DebtRow } from '../api/payment-contracts';
 
@@ -57,6 +59,7 @@ export const AllocationEditor = ({
 
   const allocated = sum(allocations);
   const left = digits(available) - allocated;
+  const over = left < 0n;
 
   if (!rows.length)
     return (
@@ -94,40 +97,56 @@ export const AllocationEditor = ({
               </p>
             </div>
             <DialogControl name={`${name}.${index}.amount`}>
-              {(field, fieldError) => (
-                <div className="space-y-1">
-                  <MoneyInput
-                    maxLength={20}
-                    className="min-h-11"
-                    aria-label={t('invoices:allocationFor', {
-                      code: row.code,
-                    })}
-                    aria-invalid={Boolean(fieldError) || undefined}
-                    value={(field.value as string | undefined) ?? ''}
-                    onValueChange={field.onChange}
-                  />
-                  {fieldError && (
-                    <p role="alert" className="text-metadata text-destructive">
-                      {fieldError}
-                    </p>
-                  )}
-                </div>
-              )}
+              {(field, fieldError) => {
+                const typed = digits((field.value as string | undefined) ?? '');
+                // The server refuses a row above what the invoice owes; this says so as it is typed.
+                const message =
+                  fieldError ??
+                  (typed > digits(row.outstanding)
+                    ? t('invoices:allocatedAboveOutstanding')
+                    : undefined);
+
+                return (
+                  <div className="space-y-1">
+                    <MoneyInput
+                      maxLength={20}
+                      className="min-h-11"
+                      aria-label={t('invoices:allocationFor', {
+                        code: row.code,
+                      })}
+                      aria-invalid={
+                        Boolean(message) || (over && typed > 0n) || undefined
+                      }
+                      value={(field.value as string | undefined) ?? ''}
+                      onValueChange={field.onChange}
+                    />
+                    <FieldError message={message} />
+                  </div>
+                );
+              }}
             </DialogControl>
           </li>
         ))}
       </ul>
-      <p className="text-body tabular-nums" aria-live="polite">
-        {t('invoices:allocatedAndLeft', {
-          allocated: formatMoney(String(allocated), language),
-          left: formatMoney(String(left > 0n ? left : 0n), language),
-        })}
+      {/* Over the amount, the total itself is the error, so it is not repeated below. */}
+      <p
+        className={cn(
+          'text-body tabular-nums',
+          over && 'font-medium text-destructive-text',
+        )}
+        aria-live="polite"
+      >
+        {over
+          ? t('invoices:allocatedAndOver', {
+              allocated: formatMoney(String(allocated), language),
+              over: formatMoney(String(-left), language),
+            })
+          : t('invoices:allocatedAndLeft', {
+              allocated: formatMoney(String(allocated), language),
+              left: formatMoney(String(left), language),
+            })}
       </p>
-      {error && (
-        <p role="alert" className="text-metadata text-destructive">
-          {error}
-        </p>
-      )}
+      {!over && <FieldError message={error} />}
     </fieldset>
   );
 };

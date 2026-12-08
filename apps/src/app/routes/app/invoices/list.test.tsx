@@ -74,9 +74,7 @@ describe('invoice list', () => {
     ).toBeChecked();
     expect(dialog.getByText('Đã chọn 2/2 hợp đồng')).toBeInTheDocument();
     // No billing period of the month before is finalized, so its arrears are missing.
-    expect(
-      await dialog.findByText(/Kỳ tính tiền tháng .* chưa chốt/),
-    ).toBeInTheDocument();
+    expect(await dialog.findByText(/Kỳ .* chưa chốt/)).toBeInTheDocument();
     await user.click(dialog.getByRole('button', { name: 'Lập nháp' }));
 
     expect(

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { TriangleAlert } from 'lucide-react';
 import * as React from 'react';
 
 import { StatusBadge } from '@/components/data-display';
@@ -8,11 +9,7 @@ import { Button } from '@/components/ui/button';
 import { buttonIcons } from '@/components/ui/button/button-actions';
 import { Checkbox } from '@/components/ui/checkbox';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
-import {
-  DialogAside,
-  FormDialog,
-  FormDialogColumns,
-} from '@/components/ui/dialog/form-dialog';
+import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import {
   DialogButtons,
   DialogControl,
@@ -21,6 +18,7 @@ import {
   WriteProblem,
   useDialogForm,
 } from '@/components/ui/form';
+import { FieldError } from '@/components/ui/form/field-error';
 import { InputField } from '@/components/ui/form/input-field';
 import {
   TableBody,
@@ -204,46 +202,53 @@ export const DraftsDialog = ({
       description={t('invoices:generateMonthlyInvoicesHelp')}
       busy={command.busy}
       close={close}
-      size="xl"
+      size="lg"
     >
       <DialogForm form={form} onSubmit={save}>
         <FormDialogBody>
           {/* Locked while a resend of the same request is pending. */}
           <fieldset disabled={command.locked} className="contents">
-            <FormDialogColumns className="lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-              <div className="space-y-form">
+            <div className="space-y-form">
+              <div className="flex flex-wrap items-end gap-form">
                 <DialogControl name="month">
                   {(field, error) => (
-                    <MonthStepper
-                      label={t('invoices:month')}
-                      value={field.value}
-                      min={shiftMonth(thisMonth, -12)}
-                      // An opening invoice may bill the coming month ahead.
-                      max={shiftMonth(thisMonth, 1)}
-                      error={error}
-                      onChange={field.onChange}
-                    />
+                    <div className="w-full sm:w-72">
+                      <MonthStepper
+                        label={t('invoices:month')}
+                        value={field.value}
+                        min={shiftMonth(thisMonth, -12)}
+                        // An opening invoice may bill the coming month ahead.
+                        max={shiftMonth(thisMonth, 1)}
+                        error={error}
+                        onChange={field.onChange}
+                      />
+                    </div>
                   )}
                 </DialogControl>
-                <DialogAside
-                  title={t('invoices:chosenOfContracts', {
-                    chosen: contractIds.length,
-                    total: loaded?.length ?? 0,
-                  })}
-                />
-                {unfinalized && (
-                  <Alert variant="warning">
-                    <AlertDescription>
-                      {t('invoices:previousPeriodNotFinalized', {
-                        month: monthLabel(previous),
-                      })}
-                    </AlertDescription>
-                  </Alert>
+                {loaded && loaded.length > searchFrom && (
+                  <div className="min-w-48 flex-1">
+                    <InputField
+                      label={t('invoices:searchByContractCode')}
+                      name="contractSearch"
+                      value={search}
+                      onChange={(event) => setSearch(event.target.value)}
+                    />
+                  </div>
                 )}
               </div>
+              {unfinalized && (
+                <Alert variant="warning" size="compact">
+                  <TriangleAlert aria-hidden="true" />
+                  <AlertDescription>
+                    {t('invoices:previousPeriodNotFinalized', {
+                      month: monthLabel(previous),
+                    })}
+                  </AlertDescription>
+                </Alert>
+              )}
               <DialogControl name="contractIds">
                 {(_, error) => (
-                  <div className="min-w-0 space-y-form">
+                  <div className="space-y-2">
                     <QueryState
                       pending={contracts.isPending}
                       error={contracts.error}
@@ -252,19 +257,16 @@ export const DraftsDialog = ({
                     {loaded &&
                       (loaded.length ? (
                         <>
-                          {loaded.length > searchFrom && (
-                            <InputField
-                              label={t('invoices:searchByContractCode')}
-                              name="contractSearch"
-                              value={search}
-                              onChange={(event) =>
-                                setSearch(event.target.value)
-                              }
-                            />
-                          )}
+                          <p
+                            className="text-metadata text-muted-foreground"
+                            aria-live="polite"
+                          >
+                            {t('invoices:chosenOfContracts', {
+                              chosen: contractIds.length,
+                              total: loaded.length,
+                            })}
+                          </p>
                           <TableElement
-                            // Three short columns fit beside the month without scrolling.
-                            className="min-w-96"
                             aria-label={t('invoices:activeContractsList')}
                           >
                             <TableHeader>
@@ -337,18 +339,11 @@ export const DraftsDialog = ({
                           {t('invoices:noActiveContracts')}
                         </p>
                       ))}
-                    {error && (
-                      <p
-                        role="alert"
-                        className="text-metadata text-destructive"
-                      >
-                        {error}
-                      </p>
-                    )}
+                    <FieldError message={error} />
                   </div>
                 )}
               </DialogControl>
-            </FormDialogColumns>
+            </div>
           </fieldset>
           <WriteProblem
             title={t('invoices:draftsNotMade')}
