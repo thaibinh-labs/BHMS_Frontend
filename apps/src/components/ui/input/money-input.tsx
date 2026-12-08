@@ -2,9 +2,9 @@ import * as React from 'react';
 
 import { Input, type InputProps } from './input';
 
-/** `1500000` as `1 500 000`. */
+/** `1500000` as `1.500.000`, the way amounts in VND are shown everywhere else. */
 export const groupDigits = (digits: string) =>
-  digits.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
 export type MoneyInputProps = Omit<
   InputProps,

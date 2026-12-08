@@ -49,7 +49,7 @@ test('successive creates retain defaults and reset identity without remounting t
   expect(screen.getByRole('dialog')).toBe(element);
   expect(dialog.getByLabelText('Mã phòng')).toHaveFocus();
   expect(dialog.getByLabelText('Giá thuê hiện tại (VND)')).toHaveValue(
-    '9 223 372 036 854 775 807',
+    '9.223.372.036.854.775.807',
   );
   await userEvent.type(dialog.getByLabelText('Mã phòng'), 'N2');
   await userEvent.click(

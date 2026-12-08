@@ -81,7 +81,7 @@ describe('invoice detail', () => {
     const dialog = within(await screen.findByRole('dialog'));
     expect(
       await dialog.findByLabelText('Số tiền phân bổ cho INV-TRO01-1'),
-    ).toHaveValue('2 000 000');
+    ).toHaveValue('2.000.000');
     await user.click(
       dialog.getByRole('button', { name: 'Ghi nhận thanh toán' }),
     );

@@ -24,8 +24,8 @@ describe('MoneyInput', () => {
   test('groups digits in threes with a space', () => {
     expect(groupDigits('0')).toBe('0');
     expect(groupDigits('999')).toBe('999');
-    expect(groupDigits('1000')).toBe('1 000');
-    expect(groupDigits('1500000')).toBe('1 500 000');
+    expect(groupDigits('1000')).toBe('1.000');
+    expect(groupDigits('1500000')).toBe('1.500.000');
   });
 
   test('shows groups but hands out plain digits, ignoring other characters', async () => {
@@ -36,7 +36,7 @@ describe('MoneyInput', () => {
     const input = screen.getByRole('textbox', { name: 'Amount' });
     await user.type(input, '1a5,0000');
 
-    expect(input).toHaveValue('150 000');
+    expect(input).toHaveValue('150.000');
     expect(seen.at(-1)).toBe('150000');
   });
 
@@ -51,7 +51,7 @@ describe('MoneyInput', () => {
     input.setSelectionRange(1, 1);
     await user.keyboard('2');
 
-    expect(input).toHaveValue('12 000');
+    expect(input).toHaveValue('12.000');
     expect(input.selectionStart).toBe(2);
   });
 
@@ -62,6 +62,6 @@ describe('MoneyInput', () => {
     const input = screen.getByRole('textbox', { name: 'Amount' });
     await user.type(input, '12345678901');
 
-    expect(input).toHaveValue('123 456 789');
+    expect(input).toHaveValue('123.456.789');
   });
 });

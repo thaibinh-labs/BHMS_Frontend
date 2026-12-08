@@ -108,7 +108,7 @@ test(
     await debt.getByRole('button', { name: /Ghi nhận thanh toán/ }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByLabel(/^Số tiền phân bổ cho INV-/)).toHaveValue(
-      '3 000 000',
+      '3.000.000',
     );
     await dialog.getByRole('button', { name: 'Ghi nhận thanh toán' }).click();
     await expect(dialog).toBeHidden();

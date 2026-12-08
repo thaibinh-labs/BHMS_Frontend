@@ -59,10 +59,10 @@ describe('create draft', () => {
     const { user, router } = await mount(`/app/contracts/new?propertyId=${P}`);
 
     await pickRoom(user);
-    expect(screen.getByLabelText('Tiền thuê (VND)')).toHaveValue('3 500 000');
+    expect(screen.getByLabelText('Tiền thuê (VND)')).toHaveValue('3.500.000');
     // The deposit starts as one month of rent.
     expect(screen.getByLabelText('Tiền cọc thỏa thuận (VND)')).toHaveValue(
-      '3 500 000',
+      '3.500.000',
     );
 
     await pickHolder(user);
@@ -138,12 +138,12 @@ describe('create draft', () => {
 
     const deposit = screen.getByLabelText('Tiền cọc thỏa thuận (VND)');
     await user.type(screen.getByLabelText('Tiền thuê (VND)'), '3200000');
-    expect(deposit).toHaveValue('3 200 000');
+    expect(deposit).toHaveValue('3.200.000');
     await user.click(screen.getByRole('button', { name: '2 tháng tiền thuê' }));
-    expect(deposit).toHaveValue('6 400 000');
+    expect(deposit).toHaveValue('6.400.000');
     await user.type(screen.getByLabelText('Tiền thuê (VND)'), '0');
     // Once set by hand, the deposit stays.
-    expect(deposit).toHaveValue('6 400 000');
+    expect(deposit).toHaveValue('6.400.000');
     await user.click(screen.getByRole('button', { name: 'Không cọc' }));
     expect(deposit).toHaveValue('0');
     expect(summary.getByText('Không cọc')).toBeInTheDocument();
