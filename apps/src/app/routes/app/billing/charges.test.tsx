@@ -188,6 +188,13 @@ describe('charges and finalization', () => {
     const quantity = dialog.getByLabelText(`Số lượng Giặt · ${row}`);
     await user.clear(quantity);
     await user.type(quantity, '2');
+    // The charge follows the typed quantity before anything is saved.
+    const charges = within(dialog.getByRole('table', { name: 'Phí tạm tính' }));
+    expect(charges.getByText(/^2 × 20\.000/)).toBeInTheDocument();
+    expect(charges.getByText(/^40\.000/)).toBeInTheDocument();
+    expect(
+      dialog.getByText('Theo số vừa nhập', { selector: 'p' }),
+    ).toBeInTheDocument();
     await user.type(dialog.getByLabelText(/^Lý do sửa/), 'Ghi nhầm');
     await user.click(dialog.getByRole('button', { name: 'Lưu' }));
 

@@ -547,9 +547,66 @@ export const FiguresDialog = ({
     return category === 'electricity' ? 0 : category === 'water' ? 1 : 2;
   };
 
-  const charges = [...(contract?.charges ?? [])].sort(
-    (a, b) => rank(a) - rank(b),
-  );
+  /**
+   * A metered or quantity charge as the typed figures would make it: their units times the
+   * saved unit price. Null when nothing typed changes it; the server's figure stays the one
+   * that counts once saved.
+   */
+  const estimate = (line: ChargeLine) => {
+    if (line.unitPrice === null || !whole(line.unitPrice)) return null;
+    let units: bigint;
+    if (line.method === 'metered_room') {
+      const utility = serviceOf(line.serviceId)?.category;
+      // Units run from where this Contract's segment of the Meter starts, else the last reading.
+      const used = sheetRows.flatMap((item) => {
+        const value = typedReading(item);
+        const from =
+          line.segments.find((segment) => segment.meterId === item.meterId)
+            ?.fromValue ?? item.previousValue;
+        if (item.utility !== utility || !whole(value) || from === null)
+          return [];
+
+        return [{ meterId: item.meterId, units: BigInt(value) - BigInt(from) }];
+      });
+      if (!used.length || used.some((item) => item.units < 0n)) return null;
+      const ids = new Set(used.map((item) => item.meterId));
+      // A Meter replaced during the month keeps the units of its earlier segment.
+      units =
+        line.segments
+          .filter((segment) => !ids.has(segment.meterId))
+          .reduce((sum, segment) => sum + BigInt(segment.units), 0n) +
+        used.reduce((sum, item) => sum + item.units, 0n);
+    } else if (line.method === 'quantity') {
+      const item = row.quantities.find(
+        (other) => other.line.serviceId === line.serviceId,
+      );
+      if (!item) return null;
+      const typed = typedQuantity(item);
+      units = whole(typed) ? BigInt(typed) : 0n;
+    } else return null;
+    if (units === BigInt(line.quantity)) return null;
+
+    return {
+      quantity: String(units),
+      amount: String(units * BigInt(line.unitPrice)),
+    };
+  };
+
+  const charges = [...(contract?.charges ?? [])]
+    .sort((a, b) => rank(a) - rank(b))
+    .map((line) => {
+      const typed = estimate(line);
+
+      return typed
+        ? { line: { ...line, ...typed }, estimated: true }
+        : { line, estimated: false };
+    });
+  const estimated = charges.some((charge) => charge.estimated);
+  const total = estimated
+    ? String(
+        charges.reduce((sum, charge) => sum + BigInt(charge.line.amount), 0n),
+      )
+    : contract?.total ?? '0';
 
   const shownKeys = new Set([
     ...sheetRows.map((item) => item.meterId),
@@ -677,11 +734,13 @@ export const FiguresDialog = ({
                     </h3>
                     {!contract.finalized && (
                       <p className="text-metadata text-muted-foreground">
-                        {t('billing:fromSavedFigures')}
+                        {estimated
+                          ? t('billing:fromTypedFigures')
+                          : t('billing:fromSavedFigures')}
                       </p>
                     )}
                   </div>
-                  {changes > 0 && (
+                  {changes > 0 && !estimated && (
                     <StatusBadge
                       label={t('billing:chargesStale')}
                       tone="warning"
@@ -701,10 +760,19 @@ export const FiguresDialog = ({
                       </tr>
                     </thead>
                     <tbody>
-                      {charges.map((line) => (
-                        <tr key={line.serviceId}>
+                      {charges.map(({ line, estimated: changed }) => (
+                        <tr
+                          key={line.serviceId}
+                          className={cn(changed && 'text-primary')}
+                        >
                           <td className="py-2 pr-form font-medium">
                             {nameOf(line)}
+                            {changed && (
+                              <span className="sr-only">
+                                {' '}
+                                {t('billing:fromTypedFigures')}
+                              </span>
+                            )}
                           </td>
                           <td className="py-2 pr-form tabular-nums text-muted-foreground">
                             {reached(line)}
@@ -721,7 +789,7 @@ export const FiguresDialog = ({
                           {t('billing:total')}
                         </td>
                         <td className="whitespace-nowrap pt-toolbar text-right text-section-title tabular-nums">
-                          {formatMoney(contract.total, language)}
+                          {formatMoney(total, language)}
                         </td>
                       </tr>
                     </tfoot>

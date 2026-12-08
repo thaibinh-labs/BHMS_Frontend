@@ -165,6 +165,23 @@ describe('the month by contract', () => {
     expect(mockMeters[1]!.readings).toHaveLength(1);
   });
 
+  test('the charge follows a reading as it is typed', async () => {
+    arrange();
+    const { user } = await mount(detail);
+
+    const dialog = within(await openRoom(user));
+    const charges = within(dialog.getByRole('table', { name: 'Phí tạm tính' }));
+    expect(charges.getByText(/^45 kWh × 3\.500/)).toBeInTheDocument();
+    await user.type(dialog.getByLabelText('Chỉ số mới Điện'), '150');
+
+    expect(charges.getByText(/^50 kWh × 3\.500/)).toBeInTheDocument();
+    // The line and the total, with laundry still at zero.
+    expect(charges.getAllByText(/^175\.000/)).toHaveLength(2);
+    expect(
+      dialog.getByText('Theo số vừa nhập', { selector: 'p' }),
+    ).toBeInTheDocument();
+  });
+
   test('keeps a rejected reading in the dialog while the rest is saved', async () => {
     arrange();
     const { user } = await mount(detail);

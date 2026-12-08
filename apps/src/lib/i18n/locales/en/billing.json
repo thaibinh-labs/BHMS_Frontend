@@ -327,6 +327,7 @@
   "used": "Used",
   "byQuantity": "By quantity",
   "fromSavedFigures": "From the saved figures",
+  "fromTypedFigures": "From the figures typed",
   "chargesStale": "Not updated yet",
   "readingsLeft": "Readings missing",
   "contractsFinalized": "Contracts finalized",
