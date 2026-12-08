@@ -295,6 +295,7 @@ export const PaymentList = ({ propertyId }: { propertyId: string }) => {
                   <Button
                     action="clearFilters"
                     type="button"
+                    className="min-h-11"
                     onClick={() => {
                       setDraft(empty);
                       apply(empty);

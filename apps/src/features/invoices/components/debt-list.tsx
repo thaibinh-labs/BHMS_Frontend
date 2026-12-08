@@ -272,6 +272,7 @@ export const DebtList = ({ propertyId }: { propertyId: string }) => {
                 <Button
                   action="clearFilters"
                   type="button"
+                  className="min-h-11"
                   onClick={() => {
                     setDraft(empty);
                     recipient.setDraft('');

@@ -308,6 +308,7 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
                 <Button
                   action="clearFilters"
                   type="button"
+                  className="min-h-11"
                   onClick={() => {
                     const blank = empty;
                     setDraft(blank);

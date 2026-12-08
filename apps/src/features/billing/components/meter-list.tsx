@@ -243,7 +243,12 @@ export const MeterList = ({ propertyId }: { propertyId: string }) => {
             <div className="flex min-w-0 flex-wrap gap-toolbar lg:col-span-4">
               <Button action="search" type="submit" className="min-h-11" />
               {filtered && (
-                <Button action="clearFilters" type="button" onClick={clear} />
+                <Button
+                  action="clearFilters"
+                  type="button"
+                  className="min-h-11"
+                  onClick={clear}
+                />
               )}
             </div>
           </form>
