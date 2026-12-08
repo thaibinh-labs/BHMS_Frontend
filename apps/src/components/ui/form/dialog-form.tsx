@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import * as React from 'react';
 import {
   FormProvider,
@@ -153,6 +154,76 @@ export const MonthSelect = ({
         </SelectContent>
       </Select>
     </FieldFrame>
+  );
+};
+
+/**
+ * One month as `YYYY-MM`, stepped back and forth from the value shown. A dialog that works on one
+ * month uses it instead of a long list; `min` and `max` bound the steps. Filters keep `MonthSelect`.
+ */
+export const MonthStepper = ({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+  error,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  min?: string;
+  max?: string;
+  error?: string;
+}) => {
+  const t = useTranslate();
+  const labelId = React.useId();
+  const before = shiftMonth(value, -1);
+  const after = shiftMonth(value, 1);
+
+  return (
+    <div className="space-y-1 text-body">
+      <span id={labelId} className="block font-medium">
+        {label}
+      </span>
+      <div
+        role="group"
+        aria-labelledby={labelId}
+        className="flex items-center gap-2"
+      >
+        <Button
+          type="button"
+          variant="secondary"
+          size="icon"
+          aria-label={t('common:previousMonth')}
+          disabled={min !== undefined && before < min}
+          onClick={() => onChange(before)}
+        >
+          <ChevronLeft aria-hidden="true" className="size-4" />
+        </Button>
+        <output
+          aria-live="polite"
+          className="flex min-h-11 min-w-32 flex-1 items-center justify-center rounded-control border bg-background font-medium tabular-nums"
+        >
+          {monthLabel(value)}
+        </output>
+        <Button
+          type="button"
+          variant="secondary"
+          size="icon"
+          aria-label={t('common:nextMonth')}
+          disabled={max !== undefined && after > max}
+          onClick={() => onChange(after)}
+        >
+          <ChevronRight aria-hidden="true" className="size-4" />
+        </Button>
+      </div>
+      {error && (
+        <p role="alert" className="text-metadata text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
   );
 };
 

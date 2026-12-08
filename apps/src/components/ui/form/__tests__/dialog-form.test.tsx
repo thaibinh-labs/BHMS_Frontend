@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { z } from 'zod';
 
 import { Button } from '@/components/ui/button';
@@ -5,7 +6,12 @@ import { Input } from '@/components/ui/input';
 import { createApiError, type ApiError } from '@/lib/api-error';
 import { screen, userEvent, view } from '@/testing/test-utils';
 
-import { DialogField, DialogForm, useDialogForm } from '../dialog-form';
+import {
+  DialogField,
+  DialogForm,
+  MonthStepper,
+  useDialogForm,
+} from '../dialog-form';
 
 const schema = z.object({
   code: z.string().trim().min(1, 'Code needed'),
@@ -84,4 +90,33 @@ describe('the billing form kit', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('Code taken');
   });
+});
+
+test('the month stepper moves one month at a time inside its bounds', async () => {
+  const Stepper = () => {
+    const [month, setMonth] = useState('2026-12');
+
+    return (
+      <MonthStepper
+        label="Tháng"
+        value={month}
+        min="2026-11"
+        max="2027-01"
+        onChange={setMonth}
+      />
+    );
+  };
+
+  view(<Stepper />);
+  const user = userEvent.setup();
+  const month = screen.getByRole('group', { name: 'Tháng' });
+
+  expect(month).toHaveTextContent('12/2026');
+  await user.click(screen.getByRole('button', { name: 'Tháng sau' }));
+  expect(month).toHaveTextContent('01/2027');
+  expect(screen.getByRole('button', { name: 'Tháng sau' })).toBeDisabled();
+  await user.click(screen.getByRole('button', { name: 'Tháng trước' }));
+  await user.click(screen.getByRole('button', { name: 'Tháng trước' }));
+  expect(month).toHaveTextContent('11/2026');
+  expect(screen.getByRole('button', { name: 'Tháng trước' })).toBeDisabled();
 });

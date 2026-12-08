@@ -1,5 +1,6 @@
-import { ChoiceSelect, FieldFrame, MonthSelect } from '@/components/ui/form';
+import { ChoiceSelect, FieldFrame, MonthStepper } from '@/components/ui/form';
 import { MoneyInput } from '@/components/ui/input';
+import { shiftMonth } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
 
 import {
@@ -73,10 +74,11 @@ export const PriceFields = ({
       ) : (
         <span aria-hidden="true" />
       )}
-      <MonthSelect
+      <MonthStepper
         label={t('billing:fromMonth')}
         value={startMonth}
-        around={aroundMonth}
+        min={shiftMonth(aroundMonth, -12)}
+        max={shiftMonth(aroundMonth, 12)}
         onChange={onStartMonth}
         error={errors.startMonth}
       />

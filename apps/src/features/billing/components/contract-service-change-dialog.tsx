@@ -9,11 +9,12 @@ import {
   DialogControl,
   DialogField,
   DialogForm,
-  MonthSelect,
+  MonthStepper,
   WriteProblem,
   useDialogForm,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { shiftMonth } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
 
@@ -124,10 +125,11 @@ export const ChangeDialog = ({
         <FormDialogBody>
           <DialogControl name="startMonth">
             {(field, error) => (
-              <MonthSelect
+              <MonthStepper
                 label={t('billing:fromMonth')}
                 value={field.value}
-                around={month}
+                min={shiftMonth(month, -12)}
+                max={shiftMonth(month, 12)}
                 onChange={field.onChange}
                 error={error}
               />
