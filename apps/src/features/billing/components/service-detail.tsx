@@ -13,6 +13,7 @@ import { EmptyState, QueryState } from '@/components/states';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { FieldError } from '@/components/ui/form/field-error';
 import { businessToday, monthLabel } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
@@ -166,9 +167,7 @@ const SeriesSection = ({
         )}
       </div>
       {command.error && (
-        <p role="alert" className="text-metadata text-destructive">
-          {command.error.detail ?? command.error.title}
-        </p>
+        <FieldError message={command.error.detail ?? command.error.title} />
       )}
       {series.versions.length ? (
         <DataTable

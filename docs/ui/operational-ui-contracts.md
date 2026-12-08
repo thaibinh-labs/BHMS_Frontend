@@ -513,7 +513,7 @@ the input, not by how many fields there are.
 | Form | `md` | One column in `FormDialogBody` | 1–4 fields and nothing that reacts to them |
 | Input + aside | `lg` | `FormDialogColumns`: inputs, then `DialogAside` | The input causes something to see: consequences, an estimate, a total |
 | Picker | `xl` | A searchable table | Choosing records |
-| Input + table | `xl` | `FormDialogColumns`: a short form, then a table | Bulk work over many rows |
+| Input + table | `lg` | One or two inputs in a row above the table; `FormDialogColumns` and `xl` only when the form needs a column of its own | Bulk work over many rows |
 
 The dismiss button reads **Đóng** (`DialogButtons`, `ConfirmationDialog`); `dismissLabel` changes it
 when another word is clearer, such as **Quay lại**. A dialog states the preconditions that would
@@ -524,7 +524,22 @@ two columns, has steps the user may leave and resume, or opens a second dialog w
 
 A shared dialog part is promoted from a feature once a second feature needs it.
 
+### Messages in forms and dialogs
+
+Each kind of message has one part and one place. No field reserves a blank line for an error; the
+error appears under the field when there is one (owner decision 2026-12-08).
+
+| Message | Part | Where |
+|---|---|---|
+| One field is wrong | `FieldError` (`FormMessage` and `FieldFrame` render it) | Under that field |
+| Several fields together are wrong, such as allocations above the amount | The running total turns into the error, and the fields it adds up are marked invalid | On the total line |
+| A precondition or a consequence | `ImpactNote` (`warnings` for what to check, `notices` for what follows), or `Alert size="compact"` when the dialog has no aside | Beside the inputs or above the table; one box per dialog |
+| The write failed | `WriteProblem` or a default `Alert` with a title | At the end of the body |
+
+A precondition notice says what is missing and what it affects in one or two lines. Money inputs
+group digits with dots, as amounts are shown everywhere else.
+
 Two checks run with the unit tests: `expectDistinctActions` (from `src/testing`) fails when two
 footer buttons start with the same word, and `dialog-layout.test.ts` fails on `max-w-*`, `max-h-*`
-or numeric spacing of 12px or more in a feature dialog. A line that needs one anyway carries
+or numeric spacing of 12px or more in a feature dialog, and on a hand-made `role="alert"`. A line that needs one anyway carries
 `// dialog-layout: <reason>`.

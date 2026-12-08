@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { buttonIcons } from '@/components/ui/button/button-actions';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
+import { FieldError } from '@/components/ui/form/field-error';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslate } from '@/lib/i18n/instance';
 
@@ -81,11 +82,7 @@ export const TenantUnlinkDialog = ({
               }}
             />
           </label>
-          {tooLong && (
-            <p role="alert" className="text-metadata text-destructive">
-              {t('tenants:reasonTooLong')}
-            </p>
-          )}
+          {tooLong && <FieldError message={t('tenants:reasonTooLong')} />}
           {error && (
             <Alert
               variant={error.kind === 'forbidden' ? 'destructive' : 'warning'}

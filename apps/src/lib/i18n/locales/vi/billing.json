@@ -286,7 +286,6 @@
   "serviceQuantities": "Số lượng dịch vụ",
   "enterAWholeQuantity": "Nhập số lượng là số nguyên không âm.",
   "finalizeNoCharges": "Không có khoản phí thu sau nào cho: {{rooms}}. Kiểm tra dịch vụ và giá trước khi chốt.",
-  "checkBeforeFinalizing": "Kiểm tra trước khi chốt",
   "monthFiguresTable": "Số liệu và phí theo hợp đồng",
   "roomFiguresTitle": "Số liệu phòng {{room}}",
   "enterFigures": "Nhập số liệu",

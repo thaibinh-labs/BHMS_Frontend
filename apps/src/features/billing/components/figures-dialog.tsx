@@ -10,6 +10,7 @@ import { DatePicker } from '@/components/ui/date-time-picker';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import { DialogField, DialogForm, useDialogForm } from '@/components/ui/form';
+import { FieldError } from '@/components/ui/form/field-error';
 import { Input } from '@/components/ui/input';
 import {
   TableBody,
@@ -675,7 +676,7 @@ export const FiguresDialog = ({
             </div>
             <div className="min-w-0 space-y-form lg:col-start-1 lg:row-start-2">
               {open && !metersOpen && sheetRows.length > 0 && (
-                <Alert>
+                <Alert size="compact">
                   <AlertDescription>
                     {t('billing:readingWindowOpensOn', {
                       date: format.date(period.readingWindowStart),
@@ -799,14 +800,10 @@ export const FiguresDialog = ({
             )}
           </div>
           {unshown.map(([key, error]) => (
-            <p key={key} role="alert" className="text-body text-destructive">
-              {error.message}
-            </p>
+            <FieldError key={key} message={error.message} />
           ))}
           {command.error && (
-            <p role="alert" className="text-body text-destructive">
-              {command.error.detail ?? command.error.title}
-            </p>
+            <FieldError message={command.error.detail ?? command.error.title} />
           )}
         </FormDialogBody>
         <FormDialogFooter>

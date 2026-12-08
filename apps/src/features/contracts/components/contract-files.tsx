@@ -11,6 +11,7 @@ import {
   FormDialogBody,
   FormDialogFooter,
 } from '@/components/ui/dialog/form-dialog';
+import { FieldError } from '@/components/ui/form/field-error';
 import { readAsDataUrl, saveFile } from '@/lib/files/file-io';
 import { isPreviewableImage, type FileProblem } from '@/lib/files/file-rules';
 import { formatFileSize } from '@/lib/files/format-file-size';
@@ -215,11 +216,7 @@ export const ContractFiles = ({
               : t('contracts:youCanOpenTheFilesButNotChangeThem')}
           </p>
         )}
-        {problem && (
-          <p role="alert" className="text-body text-destructive">
-            {problem}
-          </p>
-        )}
+        {problem && <FieldError message={problem} />}
         {files.length === 0 && !canWrite && (
           <p className="text-body text-muted-foreground">
             {t('contracts:noFilesYet')}

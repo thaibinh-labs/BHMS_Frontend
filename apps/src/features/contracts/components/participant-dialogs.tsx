@@ -12,6 +12,7 @@ import {
   FormDialogBody,
   FormDialogFooter,
 } from '@/components/ui/dialog/form-dialog';
+import { FieldError } from '@/components/ui/form/field-error';
 import { Input } from '@/components/ui/input';
 import {
   searchTenants,
@@ -533,12 +534,12 @@ export const EditPersonDialog = ({
               </p>
             )}
             {over && (
-              <p role="alert" className="text-body text-destructive">
-                {t('contracts:exceedsCapacityValueOfValue', {
+              <FieldError
+                message={t('contracts:exceedsCapacityValueOfValue', {
                   v0: count,
                   v1: contract.roomCapacity,
                 })}
-              </p>
+              />
             )}
             {lives && (
               <DatePicker

@@ -2,6 +2,7 @@ import { Meta, StoryObj } from '@storybook/react';
 import type { ReactNode } from 'react';
 
 import { ImpactNote } from '@/components/data-display/impact-note';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { buttonIcons } from '@/components/ui/button/button-actions';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -100,7 +101,7 @@ export const InputAndAside: Story = {
     >
       <FormDialogColumns>
         <div className="space-y-form">
-          <InputField label="Số tiền" name="amount" defaultValue="2 500 000" />
+          <InputField label="Số tiền" name="amount" defaultValue="2.500.000" />
           <InputField label="Ghi chú" name="note" />
         </div>
         <div className="space-y-form">
@@ -164,16 +165,21 @@ export const InputAndTable: Story = {
     <Recipe
       title="Lập hóa đơn tháng"
       description="Mỗi hợp đồng được chọn nhận một hóa đơn nháp cho tháng này."
-      size="xl"
+      size="lg"
       submit="Lập nháp"
     >
-      <FormDialogColumns className="lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div className="space-y-form">
-          <InputField label="Tháng" name="month" defaultValue="12/2026" />
-          <DialogAside title="Đã chọn 3/3 hợp đồng" />
-        </div>
-        <ContractTable pick />
-      </FormDialogColumns>
+      <div className="w-72">
+        <InputField label="Tháng" name="month" defaultValue="12/2026" />
+      </div>
+      <Alert variant="warning" size="compact">
+        <AlertDescription>
+          Kỳ 11/2026 chưa chốt: điện, nước và dịch vụ thu sau chưa vào nháp.
+        </AlertDescription>
+      </Alert>
+      <p className="text-metadata text-muted-foreground">
+        Đã chọn 3/3 hợp đồng
+      </p>
+      <ContractTable pick />
     </Recipe>
   ),
 };

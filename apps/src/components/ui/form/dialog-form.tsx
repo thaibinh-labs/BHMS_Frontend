@@ -31,6 +31,7 @@ import {
   useLocalizedFormErrors,
 } from '@/lib/i18n/validation';
 
+import { FieldError } from './field-error';
 import { FormField } from './form';
 
 /** A visible label above its control, with the error under it. */
@@ -54,11 +55,7 @@ export const FieldFrame = ({
     {hint && !error && (
       <p className="text-metadata text-muted-foreground">{hint}</p>
     )}
-    {error && (
-      <p role="alert" className="text-metadata text-destructive">
-        {error}
-      </p>
-    )}
+    {error && <FieldError message={error} />}
   </div>
 );
 
@@ -218,11 +215,7 @@ export const MonthStepper = ({
           <ChevronRight aria-hidden="true" className="size-4" />
         </Button>
       </div>
-      {error && (
-        <p role="alert" className="text-metadata text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <FieldError message={error} />}
     </div>
   );
 };

@@ -1,7 +1,6 @@
 import * as React from 'react';
 
 import { ImpactNote } from '@/components/data-display';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { buttonIcons } from '@/components/ui/button/button-actions';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
@@ -149,21 +148,18 @@ export const FinalizePeriodDialog = ({
         onSubmit={(event) => void submit(event)}
       >
         <FormDialogBody>
-          {empty.length > 0 && (
-            <Alert variant="warning">
-              <AlertTitle>{t('billing:checkBeforeFinalizing')}</AlertTitle>
-              <AlertDescription>
-                <p>
-                  {t('billing:finalizeNoCharges', {
-                    rooms: empty
-                      .map((contract) => contract.roomCode)
-                      .join(', '),
-                  })}
-                </p>
-              </AlertDescription>
-            </Alert>
-          )}
           <ImpactNote
+            warnings={
+              empty.length > 0
+                ? [
+                    t('billing:finalizeNoCharges', {
+                      rooms: empty
+                        .map((contract) => contract.roomCode)
+                        .join(', '),
+                    }),
+                  ]
+                : []
+            }
             changes={[
               {
                 subject: t('billing:period'),

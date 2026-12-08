@@ -26,6 +26,8 @@ promoting UI code.
 - **Recipe:** confirm / form / input + aside / picker / input + table, or why none fits.
 - **What reacts to the input** and where it shows.
 - **Preconditions** the dialog states before submitting.
+- **Messages:** field errors through `FieldError`, totals that show their own error, at most one
+  notice box.
 - **Footer:** the dismiss label, and that no two buttons start with the same word.
 
 ## Evidence

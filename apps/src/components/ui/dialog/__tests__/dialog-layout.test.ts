@@ -4,7 +4,8 @@ import { expectDistinctActions } from '@/testing/test-utils';
 
 /**
  * Feature dialogs leave the frame, the blocks and the scrolling to the shared dialog parts, so
- * their own classes stay inside a group: 4px and 8px. A line that needs more says why with a
+ * their own classes stay inside a group: 4px and 8px. Messages come from `FieldError`, `Alert`
+ * or `ImpactNote`, never a hand-made `role="alert"`. A line that needs otherwise says why with a
  * `dialog-layout: <reason>` comment on it or on the line above.
  */
 const sources = import.meta.glob<string>('/src/features/**/*dialog*.tsx', {
@@ -16,6 +17,8 @@ const sources = import.meta.glob<string>('/src/features/**/*dialog*.tsx', {
 const outOfScale =
   /(?<![\w-])(?:max-h-[\w.[\]%-]+|max-w-(?!full\b|none\b)[\w.[\]%-]+|(?:space-[xy]|gap(?:-[xy])?|[pm][trblxy]?)-(?:[3-9]|1\d|2\d|3\d|4\d)(?![\w.]))/g;
 
+const ownMessage = /role="alert"/g;
+
 const findLayoutProblems = (source: string) => {
   const lines = source.split('\n');
 
@@ -25,9 +28,12 @@ const findLayoutProblems = (source: string) => {
       /dialog-layout:/.test(lines[index - 1] ?? '')
     )
       return [];
-    const found = line.match(outOfScale);
+    const found = [
+      ...(line.match(outOfScale) ?? []),
+      ...(line.match(ownMessage) ?? []),
+    ];
 
-    return found ? [`${index + 1}: ${found.join(' ')}`] : [];
+    return found.length ? [`${index + 1}: ${found.join(' ')}`] : [];
   });
 };
 
@@ -44,6 +50,9 @@ describe('feature dialog layout', () => {
     expect(
       findLayoutProblems(`<div className="gap-form py-table-cell-y gap-1.5">`),
     ).toEqual([]);
+    expect(
+      findLayoutProblems(`<p role="alert" className="text-body">`),
+    ).toEqual(['1: role="alert"']);
   });
 
   test.each(Object.entries(sources))(

@@ -11,6 +11,7 @@ import {
   FormDialogFooter,
 } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
+import { FieldError } from '@/components/ui/form/field-error';
 import { Input } from '@/components/ui/input';
 import { businessToday } from '@/lib/business-date';
 import { formatMoney } from '@/lib/i18n/format';
@@ -65,11 +66,7 @@ const Reason = ({
         aria-invalid={Boolean(error) || undefined}
         onChange={(event) => onChange(event.target.value)}
       />
-      {error && (
-        <p role="alert" className="text-metadata text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <FieldError message={error} />}
     </label>
   );
 };
@@ -334,9 +331,7 @@ export const CloseDialog = ({
                   </p>
                 )}
                 {field('RoomTarget') && (
-                  <p role="alert" className="text-metadata text-destructive">
-                    {field('RoomTarget')}
-                  </p>
+                  <FieldError message={field('RoomTarget')} />
                 )}
               </fieldset>
               <Reason

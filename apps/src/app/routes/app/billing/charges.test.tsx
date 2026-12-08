@@ -275,10 +275,9 @@ describe('before finalizing', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Chốt kỳ' }));
     const dialog = within(await screen.findByRole('dialog'));
-    expect(dialog.getByText('Kiểm tra trước khi chốt')).toBeInTheDocument();
-    expect(
-      dialog.getByText(/Không có khoản phí thu sau nào cho: 102\./),
-    ).toBeInTheDocument();
+    expect(dialog.getByRole('alert')).toHaveTextContent(
+      /Không có khoản phí thu sau nào cho: 102\./,
+    );
     expect(dialog.queryByText(/số lượng chưa nhập/)).not.toBeInTheDocument();
   });
 });

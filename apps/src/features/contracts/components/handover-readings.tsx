@@ -1,5 +1,6 @@
 import * as React from 'react';
 
+import { FieldError } from '@/components/ui/form/field-error';
 import { Input } from '@/components/ui/input';
 import { useTranslate } from '@/lib/i18n/instance';
 
@@ -92,7 +93,7 @@ export const HandoverReadingFields = ({
             {error && (
               <span
                 role="alert"
-                className="block text-metadata text-destructive"
+                className="block text-metadata text-destructive-text"
               >
                 {error}
               </span>
@@ -100,11 +101,7 @@ export const HandoverReadingFields = ({
           </label>
         );
       })}
-      {serverError && (
-        <p role="alert" className="text-metadata text-destructive">
-          {serverError}
-        </p>
-      )}
+      {serverError && <FieldError message={serverError} />}
     </fieldset>
   );
 };

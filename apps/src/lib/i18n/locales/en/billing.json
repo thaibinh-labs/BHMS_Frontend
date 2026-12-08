@@ -289,7 +289,6 @@
   "serviceQuantities": "Service quantities",
   "enterAWholeQuantity": "Enter the quantity as a whole number, zero or more.",
   "finalizeNoCharges": "No arrears charge for: {{rooms}}. Check the services and prices before finalizing.",
-  "checkBeforeFinalizing": "Check before finalizing",
   "monthFiguresTable": "Figures and charges by contract",
   "roomFiguresTitle": "Room {{room}} figures",
   "enterFigures": "Enter figures",

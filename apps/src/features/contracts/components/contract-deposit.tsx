@@ -15,6 +15,7 @@ import { Card } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
+import { FieldError } from '@/components/ui/form/field-error';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -135,9 +136,7 @@ const RecordDialog = ({
               value={agreed}
             />
             {serverField('Amount') && (
-              <p role="alert" className="text-metadata text-destructive">
-                {serverField('Amount')}
-              </p>
+              <FieldError message={serverField('Amount')} />
             )}
           </FormLabelled>
           <DatePicker
@@ -182,9 +181,9 @@ const RecordDialog = ({
               onChange={(event) => setReference(event.target.value)}
             />
             {(errors.reference ?? serverField('Reference')) && (
-              <p role="alert" className="text-metadata text-destructive">
-                {errors.reference ?? serverField('Reference')}
-              </p>
+              <FieldError
+                message={errors.reference ?? serverField('Reference')}
+              />
             )}
           </FormLabelled>
           <ImpactNote
@@ -320,9 +319,7 @@ const VoidDialog = ({
             />
           </FormLabelled>
           {(problem ?? error?.fieldErrors.Reason?.[0]) && (
-            <p role="alert" className="text-metadata text-destructive">
-              {problem ?? error?.fieldErrors.Reason?.[0]}
-            </p>
+            <FieldError message={problem ?? error?.fieldErrors.Reason?.[0]} />
           )}
           <ImpactNote
             changes={[

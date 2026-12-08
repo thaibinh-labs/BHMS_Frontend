@@ -1,5 +1,6 @@
 import { useId } from 'react';
 
+import { FieldError } from '@/components/ui/form/field-error';
 import { cn } from '@/utils/cn';
 
 export type SegmentedOption<V extends string> = {
@@ -74,9 +75,7 @@ export const SegmentedControl = <V extends string>({
         ))}
       </div>
       {error ? (
-        <p id={noteId} role="alert" className="text-metadata text-destructive">
-          {error}
-        </p>
+        <FieldError id={noteId} message={error} />
       ) : (
         hint && (
           <p id={noteId} className="text-metadata text-muted-foreground">

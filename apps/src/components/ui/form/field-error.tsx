@@ -1,17 +1,21 @@
-/** Reserve one line so validation feedback does not shift nearby controls. */
+import { cn } from '@/utils/cn';
+
+/** The one way a dialog or form shows a validation message; nothing renders without one. */
 export const FieldError = ({
   message,
   id,
+  className,
 }: {
-  message?: string;
-  id: string;
-}) => (
-  <p
-    id={id}
-    className="min-h-5 text-body text-destructive-text"
-    role={message ? 'alert' : undefined}
-    aria-hidden={message ? undefined : true}
-  >
-    {message}
-  </p>
-);
+  message?: React.ReactNode;
+  id?: string;
+  className?: string;
+}) =>
+  message ? (
+    <p
+      id={id}
+      role="alert"
+      className={cn('text-metadata text-destructive-text', className)}
+    >
+      {message}
+    </p>
+  ) : null;

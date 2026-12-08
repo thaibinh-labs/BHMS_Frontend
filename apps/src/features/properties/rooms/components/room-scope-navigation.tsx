@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router';
 
 import { QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/form/field-error';
 import {
   useBuildingLocationPages,
   useFloorLocationPages,
@@ -101,9 +102,9 @@ export const RoomScopeNavigation = ({
         retry={() => void query.refetch()}
       />
       {query.data && query.isError && (
-        <p role="alert" className="text-sm text-destructive">
-          {t('properties:couldNotLoadMoreValue', { v0: label })}
-        </p>
+        <FieldError
+          message={t('properties:couldNotLoadMoreValue', { v0: label })}
+        />
       )}
       {(query.hasNextPage || (query.data && query.isError)) && (
         <Button
