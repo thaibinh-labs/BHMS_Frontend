@@ -82,7 +82,7 @@ export const UserCreateAccess = ({
         ))}
       </fieldset>
       {draft.owner ? (
-        <Alert role="note" variant="warning">
+        <Alert role="note" variant="warning" size="compact">
           <ShieldCheck aria-hidden="true" />
           <AlertDescription>
             {t(

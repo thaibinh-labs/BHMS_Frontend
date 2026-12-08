@@ -526,20 +526,21 @@ A shared dialog part is promoted from a feature once a second feature needs it.
 
 ### Messages in forms and dialogs
 
-Each kind of message has one part and one place. No field reserves a blank line for an error; the
+The same rules hold for page forms and page-level notices. Each kind of message has one part and
+one place. No field reserves a blank line for an error; the
 error appears under the field when there is one (owner decision 2026-12-08).
 
 | Message | Part | Where |
 |---|---|---|
 | One field is wrong | `FieldError` (`FormMessage` and `FieldFrame` render it) | Under that field |
 | Several fields together are wrong, such as allocations above the amount | The running total turns into the error, and the fields it adds up are marked invalid | On the total line |
-| A precondition or a consequence | `ImpactNote` (`warnings` for what to check, `notices` for what follows), or `Alert size="compact"` when the dialog has no aside | Beside the inputs or above the table; one box per dialog |
-| The write failed | `WriteProblem` or a default `Alert` with a title | At the end of the body |
+| A precondition or a consequence | `ImpactNote` (`warnings` for what to check, `notices` for what follows), or `Alert size="compact"` when the dialog has no aside or on a page form | Beside the inputs or above the table; one box per dialog |
+| The write failed, or a page cannot show its data until the user acts | `WriteProblem` or a default `Alert`, with the recovery button inside it | At the end of the body, or above the content it blocks |
 
 A precondition notice says what is missing and what it affects in one or two lines. Money inputs
 group digits with dots, as amounts are shown everywhere else.
 
 Two checks run with the unit tests: `expectDistinctActions` (from `src/testing`) fails when two
 footer buttons start with the same word, and `dialog-layout.test.ts` fails on `max-w-*`, `max-h-*`
-or numeric spacing of 12px or more in a feature dialog, and on a hand-made `role="alert"`. A line that needs one anyway carries
+or numeric spacing of 12px or more in a feature dialog, and on a hand-made `role="alert"` in any feature file. A line that needs one anyway carries
 `// dialog-layout: <reason>`.

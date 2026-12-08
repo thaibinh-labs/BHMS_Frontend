@@ -9,6 +9,7 @@ import {
 import * as React from 'react';
 import { z } from 'zod';
 
+import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
@@ -592,7 +593,11 @@ export const AuditFilters = ({
         </div>
       </Card>
       {metadataError && (
-        <div className="flex flex-wrap items-center gap-2 text-sm" role="alert">
+        <Alert
+          variant="destructive"
+          size="compact"
+          className="flex flex-wrap items-center gap-2"
+        >
           <p>
             {t('audit:suggestionsCouldNotBeLoadedReloadToSelectActionsAnd')}
           </p>
@@ -605,9 +610,9 @@ export const AuditFilters = ({
           >
             {t('audit:reloadSuggestions')}
           </Button>
-        </div>
+        </Alert>
       )}
-      {error('filters') && <p role="alert">{error('filters')}</p>}
+      <FieldError message={error('filters')} />
       {appliedFilters?.(editResourceId)}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
         <p role="status" className="text-sm text-muted-foreground">

@@ -310,13 +310,3 @@ export const UnavailableState = ({
     />
   );
 };
-
-export const InlineValidationState = ({
-  children,
-}: {
-  children: React.ReactNode;
-}) => (
-  <p className="mt-1 text-sm font-medium text-destructive-text" role="alert">
-    {children}
-  </p>
-);

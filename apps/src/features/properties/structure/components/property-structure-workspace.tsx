@@ -3,6 +3,7 @@ import * as React from 'react';
 import { useLocation } from 'react-router';
 
 import { ForbiddenState, QueryState } from '@/components/states';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { BuildingCreateDialog } from '@/features/properties/hierarchy/components/building-form';
 import { FloorCreateDialog } from '@/features/properties/hierarchy/components/floor-form';
@@ -95,7 +96,7 @@ export const PropertyStructureWorkspace = ({
       }}
     >
       {search.malformed ? (
-        <div role="alert" className="space-y-3">
+        <Alert variant="warning" className="space-y-2">
           <p>{t('properties:invalidStructureStatus')}</p>
           <Button
             action="clearFilters"
@@ -104,7 +105,7 @@ export const PropertyStructureWorkspace = ({
           >
             {t('properties:clearInvalidStructureStatus')}
           </Button>
-        </div>
+        </Alert>
       ) : !search.valid ? (
         <QueryState pending error={null} retry={() => undefined} />
       ) : (

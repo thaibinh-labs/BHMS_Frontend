@@ -3,6 +3,7 @@ import * as React from 'react';
 
 import { PageShell, PageContent, ContentActionBar } from '@/components/layouts';
 import { ApiErrorState, EmptyState, LoadingState } from '@/components/states';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { auditHref } from '@/config/audit-navigation';
 import { uuidSchema } from '@/lib/api-contracts';
@@ -352,7 +353,7 @@ export const AuditWorkspace = () => {
               </Button>
             </div>
             {history.cursorFailed ? (
-              <div role="alert" className="space-y-2 rounded-card border p-4">
+              <Alert variant="warning" className="space-y-2">
                 <p>
                   {t(
                     'audit:theInvestigationSessionHasExpiredKeepTheFiltersAndRestart',
@@ -361,7 +362,7 @@ export const AuditWorkspace = () => {
                 <Button action="reload" type="button" onClick={history.restart}>
                   {t('audit:restartInvestigation')}
                 </Button>
-              </div>
+              </Alert>
             ) : (
               history.error && (
                 <ApiErrorState

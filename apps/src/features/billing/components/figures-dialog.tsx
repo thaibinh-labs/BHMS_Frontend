@@ -362,14 +362,11 @@ export const FiguresDialog = ({
         value={value}
         onChange={(event) => change(event.target.value)}
       />
-      {problem && (
-        <p
-          id={`${key}-error`}
-          className="mt-1 text-right text-metadata text-destructive"
-        >
-          {problem}
-        </p>
-      )}
+      <FieldError
+        id={`${key}-error`}
+        message={problem}
+        className="mt-1 text-right"
+      />
     </>
   );
 
@@ -455,7 +452,7 @@ export const FiguresDialog = ({
         <TableCell
           className={cn(
             'whitespace-nowrap text-right tabular-nums',
-            used?.startsWith('-') && 'text-destructive',
+            used?.startsWith('-') && 'text-destructive-text',
           )}
         >
           {used === null ? '—' : `${format.reading(used)} ${unit}`}

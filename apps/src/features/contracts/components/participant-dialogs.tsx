@@ -342,7 +342,7 @@ export const AddPeopleDialog = ({
             role="status"
             className={cn(
               'text-body',
-              over ? 'text-destructive' : 'text-muted-foreground',
+              over ? 'text-destructive-text' : 'text-muted-foreground',
             )}
           >
             {over

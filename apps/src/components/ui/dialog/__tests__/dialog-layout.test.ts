@@ -5,7 +5,8 @@ import { expectDistinctActions } from '@/testing/test-utils';
 /**
  * Feature dialogs leave the frame, the blocks and the scrolling to the shared dialog parts, so
  * their own classes stay inside a group: 4px and 8px. Messages come from `FieldError`, `Alert`
- * or `ImpactNote`, never a hand-made `role="alert"`. A line that needs otherwise says why with a
+ * or `ImpactNote`, never a hand-made `role="alert"`; feature pages keep the same
+ * message rule. A line that needs otherwise says why with a
  * `dialog-layout: <reason>` comment on it or on the line above.
  */
 const sources = import.meta.glob<string>('/src/features/**/*dialog*.tsx', {
@@ -13,6 +14,12 @@ const sources = import.meta.glob<string>('/src/features/**/*dialog*.tsx', {
   import: 'default',
   eager: true,
 });
+
+// Pages follow the same message rule as dialogs.
+const featureSources = import.meta.glob<string>(
+  ['/src/features/**/*.tsx', '!**/*.test.tsx', '!**/*.stories.tsx'],
+  { query: '?raw', import: 'default', eager: true },
+);
 
 const outOfScale =
   /(?<![\w-])(?:max-h-[\w.[\]%-]+|max-w-(?!full\b|none\b)[\w.[\]%-]+|(?:space-[xy]|gap(?:-[xy])?|[pm][trblxy]?)-(?:[3-9]|1\d|2\d|3\d|4\d)(?![\w.]))/g;
@@ -62,6 +69,13 @@ describe('feature dialog layout', () => {
     },
   );
 });
+
+test.each(Object.entries(featureSources))(
+  '%s shows messages through the shared parts',
+  (_, source) => {
+    expect(source.match(/role="alert"/g)).toBeNull();
+  },
+);
 
 test('dialog buttons never share their first word', () => {
   const dialog = document.createElement('div');
