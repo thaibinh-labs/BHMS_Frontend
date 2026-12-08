@@ -140,16 +140,17 @@ test.describe('Mock access and application shell', () => {
     test(`${account} can view business placeholders without global grants`, async ({
       page,
     }) => {
-      await page.goto('/app/invoices');
+      await page.goto('/app');
       await signIn(page, account);
-      await expect(page).toHaveURL(/\/app\/invoices(?:\?|$)/);
+      await expect(page).toHaveURL(/\/app(?:\?|$)/);
       await expect(page.getByText('Chưa sẵn sàng')).toBeVisible();
       await expect(page.getByText('Không có quyền truy cập')).toHaveCount(0);
       await expect(
-        page.getByRole('link', { name: 'Hóa đơn, thanh toán và công nợ' }),
+        page.getByRole('link', { name: 'Tổng quan và báo cáo' }),
       ).toBeVisible();
+      // Audit can be granted per Property, so only the global-only links are absent.
       await expect(
-        page.getByRole('link', { name: /Người dùng|Phân quyền|Nhật ký/ }),
+        page.getByRole('link', { name: /Người dùng|Phân quyền/ }),
       ).toHaveCount(0);
       await page
         .getByRole('button', { name: `Tài khoản: ${displayName}` })

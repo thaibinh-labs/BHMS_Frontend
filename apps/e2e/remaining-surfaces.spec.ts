@@ -11,13 +11,6 @@ const signIn = async (page: Page, path = '/app', account = 'owner') => {
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
 };
 
-const nav = async (page: Page) => {
-  const trigger = page.getByRole('button', { name: 'Mở điều hướng' });
-  if (await trigger.isVisible()) await trigger.click();
-
-  return page.getByRole('navigation', { name: 'Điều hướng chính' });
-};
-
 const semantics = async (page: Page, title: string) => {
   await expect(page).toHaveTitle(`${title} | BHMS`);
   await expect(page.getByRole('main')).toHaveCount(1);
@@ -41,24 +34,16 @@ for (const width of [320, 768, 1440]) {
       if (path.startsWith('/api/'))
         requests.push(`${request.method()} ${path}`);
     });
+    // The dashboard is the module that is not built yet, and the cashier lands on it.
     await signIn(page, '/app', 'cashier');
     await semantics(page, 'Tổng quan và báo cáo');
-
-    for (const title of ['Hóa đơn, thanh toán và công nợ']) {
-      await (await nav(page))
-        .getByRole('link', { name: title, exact: true })
-        .click();
-      await semantics(page, title);
-      await expect(
-        page.getByText('Chưa sẵn sàng', { exact: true }),
-      ).toBeVisible();
-      const crumbs = page.getByRole('navigation', { name: 'Đường dẫn trang' });
-      await expect(crumbs.getByRole('button')).toHaveCount(0);
-      await expect(crumbs.getByRole('link', { name: 'Trang chủ' })).toHaveCount(
-        1,
-      );
-      await expect(page.getByRole('dialog')).toHaveCount(0);
-    }
+    await expect(
+      page.getByText('Chưa sẵn sàng', { exact: true }),
+    ).toBeVisible();
+    const crumbs = page.getByRole('navigation', { name: 'Đường dẫn trang' });
+    await expect(crumbs.getByRole('button')).toHaveCount(0);
+    await expect(crumbs.getByRole('link')).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
 
     for (const request of requests) {
       expect(
