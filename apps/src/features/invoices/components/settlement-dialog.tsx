@@ -97,7 +97,7 @@ export const SettlementDialog = ({
         onSubmit={(event) => void submit(event)}
       >
         <FormDialogBody>
-          <ul className="list-disc space-y-1 pl-5 text-body">
+          <ul className="list-inside list-disc space-y-1 text-body">
             <li>{t('invoices:settlementCancelsDrafts')}</li>
             <li>{t('invoices:settlementTakesOffDays')}</li>
             <li>{t('invoices:settlementReturnsMoney')}</li>

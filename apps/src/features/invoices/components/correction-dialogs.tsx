@@ -312,7 +312,7 @@ export const VoidPaymentDialog = ({
           </DialogField>
           <DialogControl name="replace">
             {(field) => (
-              <label className="flex items-start gap-3 text-body">
+              <label className="flex items-start gap-2 text-body">
                 <Checkbox
                   checked={field.value === true}
                   onCheckedChange={(on) => field.onChange(on === true)}

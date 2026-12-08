@@ -1,6 +1,7 @@
 import { ArrowRight, Info } from 'lucide-react';
 import * as React from 'react';
 
+import { DialogAside } from '@/components/ui/dialog/form-dialog';
 import { useTranslate } from '@/lib/i18n/instance';
 
 import { StatusBadge, type StatusTone } from './status-badge';
@@ -27,14 +28,11 @@ export const ImpactNote = ({
   notices?: readonly string[];
 }) => {
   const t = useTranslate();
-  const section = 'space-y-1.5 border-t pt-3 first:border-t-0 first:pt-0';
+  const section = 'space-y-1.5 border-t pt-toolbar first:border-t-0 first:pt-0';
   const heading = 'text-metadata font-medium text-muted-foreground';
 
   return (
-    <section
-      aria-label={t('common:afterConfirming')}
-      className="space-y-3 rounded-card border bg-muted/40 p-3 text-body"
-    >
+    <DialogAside label={t('common:afterConfirming')}>
       {changes.length > 0 && (
         <div className={section}>
           <h3 className={heading}>{t('common:afterConfirming')}</h3>
@@ -97,6 +95,6 @@ export const ImpactNote = ({
           ))}
         </ul>
       )}
-    </section>
+    </DialogAside>
   );
 };

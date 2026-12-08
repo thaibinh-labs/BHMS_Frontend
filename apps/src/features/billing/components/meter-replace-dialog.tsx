@@ -128,7 +128,7 @@ export const ReplaceMeterDialog = ({
             )}
           </DialogControl>
           <div className="grid gap-form sm:grid-cols-2">
-            <fieldset className="space-y-form rounded-card border p-3">
+            <fieldset className="space-y-form rounded-card border p-toolbar">
               <legend className="px-1 text-body font-medium">
                 {t('billing:oldMeter', { code: meter.code })}
               </legend>
@@ -149,7 +149,7 @@ export const ReplaceMeterDialog = ({
                 )}
               </DialogField>
             </fieldset>
-            <fieldset className="space-y-form rounded-card border p-3">
+            <fieldset className="space-y-form rounded-card border p-toolbar">
               <legend className="px-1 text-body font-medium">
                 {t('billing:newMeter')}
               </legend>

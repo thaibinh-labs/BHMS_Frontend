@@ -581,7 +581,7 @@ export const FiguresDialog = ({
               charged && 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]',
             )}
           >
-            <div className="flex min-w-0 flex-wrap items-start justify-between gap-form pb-form pt-3 lg:col-start-1 lg:row-start-1">
+            <div className="flex min-w-0 flex-wrap items-start justify-between gap-form pb-form pt-toolbar lg:col-start-1 lg:row-start-1">
               <div>
                 <h3 className="text-body font-medium">
                   {t('billing:monthFigures')}
@@ -668,7 +668,7 @@ export const FiguresDialog = ({
             </div>
             {charged && (
               <>
-                <div className="mt-section flex items-start justify-between gap-form rounded-t-card border-x border-t bg-muted/40 px-4 pb-form pt-3 lg:col-start-2 lg:row-start-1 lg:mt-0">
+                <div className="mt-section flex items-start justify-between gap-form rounded-t-card border-x border-t bg-muted/40 px-toolbar pb-form pt-toolbar lg:col-start-2 lg:row-start-1 lg:mt-0">
                   <div>
                     <h3 id="row-charges" className="text-body font-medium">
                       {contract.finalized
@@ -688,7 +688,7 @@ export const FiguresDialog = ({
                     />
                   )}
                 </div>
-                <div className="min-w-0 rounded-b-card border-x border-b bg-muted/40 px-4 pb-4 lg:col-start-2 lg:row-start-2">
+                <div className="min-w-0 rounded-b-card border-x border-b bg-muted/40 px-toolbar pb-toolbar lg:col-start-2 lg:row-start-2">
                   <table
                     className="w-full text-body"
                     aria-labelledby="row-charges"
@@ -717,10 +717,10 @@ export const FiguresDialog = ({
                     </tbody>
                     <tfoot>
                       <tr className="border-t border-foreground/20">
-                        <td colSpan={2} className="pt-3 font-medium">
+                        <td colSpan={2} className="pt-toolbar font-medium">
                           {t('billing:total')}
                         </td>
-                        <td className="whitespace-nowrap pt-3 text-right text-section-title tabular-nums">
+                        <td className="whitespace-nowrap pt-toolbar text-right text-section-title tabular-nums">
                           {formatMoney(contract.total, language)}
                         </td>
                       </tr>

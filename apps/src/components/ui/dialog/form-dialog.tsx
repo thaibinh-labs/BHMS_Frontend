@@ -148,3 +148,56 @@ export const FormDialogColumns = ({
     {...props}
   />
 );
+
+/**
+ * The muted panel beside a dialog's inputs: what they cause, an estimate or a running total.
+ * A title names it for screen readers; `status` sits beside the title.
+ */
+export const DialogAside = ({
+  title,
+  label,
+  description,
+  status,
+  className,
+  children,
+}: {
+  title?: ReactNode;
+  /** The accessible name when the panel shows no title. */
+  label?: string;
+  description?: ReactNode;
+  status?: ReactNode;
+  className?: string;
+  children?: ReactNode;
+}) => {
+  const titleId = useId();
+
+  return (
+    <section
+      aria-labelledby={title ? titleId : undefined}
+      aria-label={title ? undefined : label}
+      className={cn(
+        'min-w-0 space-y-toolbar rounded-card border bg-muted/40 p-toolbar text-body',
+        className,
+      )}
+    >
+      {(title || status) && (
+        <div className="flex items-start justify-between gap-form">
+          <div>
+            {title && (
+              <h3 id={titleId} className="text-body font-medium">
+                {title}
+              </h3>
+            )}
+            {description && (
+              <p className="text-metadata text-muted-foreground">
+                {description}
+              </p>
+            )}
+          </div>
+          {status}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+};

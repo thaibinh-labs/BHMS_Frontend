@@ -179,10 +179,10 @@ export const DraftsDialog = ({
                   />
                   {loaded &&
                     (loaded.length ? (
-                      <ul className="max-h-80 divide-y overflow-y-auto">
+                      <ul className="divide-y">
                         {loaded.map((contract) => (
                           <li key={contract.id}>
-                            <label className="flex items-start gap-3 py-2 text-body">
+                            <label className="flex items-start gap-2 py-2 text-body">
                               <Checkbox
                                 checked={contractIds.includes(contract.id)}
                                 onCheckedChange={(on) =>

@@ -475,7 +475,7 @@ export const EditPersonDialog = ({
                 <label
                   key={item.value}
                   className={cn(
-                    'flex cursor-pointer items-start gap-3 rounded-md border p-3',
+                    'flex cursor-pointer items-start gap-toolbar rounded-md border p-toolbar',
                     nextRole === item.value && 'border-primary bg-muted',
                   )}
                 >
