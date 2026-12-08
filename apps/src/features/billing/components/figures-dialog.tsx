@@ -153,9 +153,7 @@ export const FiguresDialog = ({
       item.previousValue !== null &&
       BigInt(value) < BigInt(item.previousValue)
     )
-      return t('billing:readingBelowPrevious', {
-        value: format.reading(item.previousValue),
-      });
+      return t('billing:readingBelowPrevious');
 
     return undefined;
   };

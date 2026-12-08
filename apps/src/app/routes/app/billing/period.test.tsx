@@ -156,9 +156,7 @@ describe('the month by contract', () => {
 
     const dialog = within(await openRoom(user));
     await user.type(dialog.getByLabelText('Chỉ số mới Nước'), '8');
-    expect(
-      dialog.getByText('Chỉ số không được nhỏ hơn chỉ số trước (10).'),
-    ).toBeInTheDocument();
+    expect(dialog.getByText('Nhỏ hơn số trước.')).toBeInTheDocument();
     await user.click(dialog.getByRole('button', { name: 'Lưu' }));
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
