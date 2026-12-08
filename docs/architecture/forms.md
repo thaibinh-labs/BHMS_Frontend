@@ -48,7 +48,7 @@ A dialog form uses the shared parts in `components/ui/form/dialog-form.tsx`:
 - `DialogField` and `DialogControl` bind the controls; `FieldFrame` draws a label and an
   error around any control.
 - `WriteProblem` shows a failure no field can show, or an unknown outcome.
-- `DialogButtons` puts Cancel before the submit.
+- `DialogButtons` puts the dismiss button (**Đóng**, or `dismissLabel`) before the submit.
 - `ChoiceSelect` and `MonthSelect` are the shared selects.
 
 A step that asks only for a reason uses `ReasonDialog` with the feature's schema and write.

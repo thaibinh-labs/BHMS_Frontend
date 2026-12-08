@@ -147,9 +147,11 @@ One `Button` (`components/ui/button/button.tsx`) serves the whole app. Owner dec
   Children replace the label and keep the icon, for a domain step such as "Ký và kích hoạt".
 - **Vocabulary:** Tạo makes a standalone record, Thêm adds a child to a parent, Sửa edits, Lưu
   saves, Xóa deletes data for good, Gỡ removes a link while the record stays, Đổi changes a value
-  in place. Hủy alone dismisses a dialog; cancelling a business object names it ("Hủy hợp đồng").
+  in place. Đóng dismisses a dialog; Hủy always names what it cancels ("Hủy hợp đồng", "Hủy nháp"),
+  because in Vietnamese Hủy reads as both dismiss and cancel (owner decision, 2026-12-08).
 - **Where the resource appears:** buttons that open a form or page carry it ("Tạo người thuê");
-  buttons inside a dialog or form footer do not, because the title names it ("Tạo", "Lưu", "Hủy").
+  buttons inside a dialog or form footer do not, because the title names it ("Tạo", "Lưu"), except a
+  cancel, which keeps its object so it cannot be read as dismissing.
   Recovery and clean-up buttons never carry it: "Tải lại" when data may be stale, "Thử lại" when a
   request failed, "Xóa bộ lọc". The message beside them says what is affected.
 - **Icons:** every button with text pairs an icon with it; the icon is decorative and the text names

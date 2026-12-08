@@ -498,4 +498,33 @@ the body scrolls, with the header and the footer fixed.
 | `xl` | 64rem | Picking from a table: Room, Tenant, participants, Room create |
 
 Features never set `max-w-*` on a dialog. From `lg`, `FormDialogColumns` puts the inputs on
-the left and the `ImpactNote` on the right, and stacks them below `lg`.
+the left and a `DialogAside` (an `ImpactNote`, an estimate, a running total) on the right, and
+stacks them below `lg`.
+
+## Dialog recipes
+
+A dialog is composed from the shared parts by one of these recipes; the Storybook stories under
+`UI/Dialog recipes` are the starting point for a new one. Two columns are chosen by what reacts to
+the input, not by how many fields there are.
+
+| Recipe | Size | Structure | Use when |
+|---|---|---|---|
+| Confirm | `sm` | One sentence, optional reason (`ReasonDialog`) | Issue, publish, a reason step |
+| Form | `md` | One column in `FormDialogBody` | 1–4 fields and nothing that reacts to them |
+| Input + aside | `lg` | `FormDialogColumns`: inputs, then `DialogAside` | The input causes something to see: consequences, an estimate, a total |
+| Picker | `xl` | A searchable table | Choosing records |
+| Input + table | `xl` | `FormDialogColumns`: a short form, then a table | Bulk work over many rows |
+
+The dismiss button reads **Đóng** (`DialogButtons`, `ConfirmationDialog`); `dismissLabel` changes it
+when another word is clearer, such as **Quay lại**. A dialog states the preconditions that would
+make its result partial before the user submits, such as a billing period that is not finalized.
+
+Work leaves a dialog for a page or a full-height panel when it needs more than one screen even in
+two columns, has steps the user may leave and resume, or opens a second dialog with its own form.
+
+A shared dialog part is promoted from a feature once a second feature needs it.
+
+Two checks run with the unit tests: `expectDistinctActions` (from `src/testing`) fails when two
+footer buttons start with the same word, and `dialog-layout.test.ts` fails on `max-w-*`, `max-h-*`
+or numeric spacing of 12px or more in a feature dialog. A line that needs one anyway carries
+`// dialog-layout: <reason>`.

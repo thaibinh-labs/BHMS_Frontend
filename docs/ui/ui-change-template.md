@@ -21,6 +21,13 @@ promoting UI code.
 - **Dependencies:** new package or vendor source, license and compatibility
   review when applicable.
 
+## Dialogs
+
+- **Recipe:** confirm / form / input + aside / picker / input + table, or why none fits.
+- **What reacts to the input** and where it shows.
+- **Preconditions** the dialog states before submitting.
+- **Footer:** the dismiss label, and that no two buttons start with the same word.
+
 ## Evidence
 
 - **Stories:** variants and meaningful states.
