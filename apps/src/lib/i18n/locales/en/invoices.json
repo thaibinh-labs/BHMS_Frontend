@@ -207,7 +207,6 @@
   "openSettlementDraft": "Open the settlement draft",
   "settlementNotMade": "The settlement invoice was not made",
   "chosenOfContracts": "{{chosen}} of {{total}} contracts chosen",
-  "draftsForMonth": "Each chosen contract gets a draft invoice for {{month}}.",
   "previousPeriodNotFinalized": "The billing period of {{month}} is not finalized, so its electricity, water and other arrears services are not in the drafts. Finalize that period first if the drafts need them.",
   "activeContractsList": "Active contracts",
   "chooseAllContracts": "Choose all contracts",

@@ -207,7 +207,6 @@
   "openSettlementDraft": "Mở hóa đơn quyết toán nháp",
   "settlementNotMade": "Chưa lập được hóa đơn quyết toán",
   "chosenOfContracts": "Đã chọn {{chosen}}/{{total}} hợp đồng",
-  "draftsForMonth": "Mỗi hợp đồng được chọn nhận một hóa đơn nháp tháng {{month}}.",
   "previousPeriodNotFinalized": "Kỳ tính tiền tháng {{month}} chưa chốt, nên điện, nước và các dịch vụ thu sau của tháng đó chưa vào nháp. Chốt kỳ trước rồi lập nháp nếu cần các khoản này.",
   "activeContractsList": "Hợp đồng đang hiệu lực",
   "chooseAllContracts": "Chọn tất cả hợp đồng",

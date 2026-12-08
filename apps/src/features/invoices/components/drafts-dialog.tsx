@@ -230,9 +230,6 @@ export const DraftsDialog = ({
                     chosen: contractIds.length,
                     total: loaded?.length ?? 0,
                   })}
-                  description={t('invoices:draftsForMonth', {
-                    month: monthLabel(month),
-                  })}
                 />
                 {unfinalized && (
                   <Alert variant="warning">
@@ -266,6 +263,8 @@ export const DraftsDialog = ({
                             />
                           )}
                           <TableElement
+                            // Three short columns fit beside the month without scrolling.
+                            className="min-w-96"
                             aria-label={t('invoices:activeContractsList')}
                           >
                             <TableHeader>
