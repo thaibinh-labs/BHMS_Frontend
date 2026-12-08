@@ -8,6 +8,7 @@ import {
   seedInvoice,
   seedPayment,
 } from '@/app/__tests__/invoice-harness';
+import { businessToday } from '@/lib/business-date';
 import { mockInvoices, mockPayments } from '@/testing/mocks/invoice-handlers';
 import { screen } from '@/testing/test-utils';
 
@@ -15,9 +16,13 @@ describe('payment list', () => {
   test('records a payment to a Contract and allocates part of it', async () => {
     seedContract(1);
     seedInvoice({ paid: 0, settlementStatus: 'unpaid' });
-    const { user } = await mount(payments);
+    const { user, router } = await mount(payments);
 
-    await screen.findByText('Chưa có thanh toán');
+    // The list opens on the payments of this month.
+    await screen.findByText('Không có thanh toán phù hợp');
+    expect(router.state.location.search).toContain(
+      `from=${businessToday().slice(0, 7)}-01`,
+    );
     await user.click(
       screen.getAllByRole('button', { name: /^Ghi nhận thanh toán/ })[0]!,
     );

@@ -103,23 +103,21 @@ export const ChoiceSelect = <V extends string>({
 );
 
 /**
- * A month as `YYYY-MM`, picked from a year before to a year after `around`. Prices and
- * assignments start on a month, never on a day, so a day picker would invite a wrong value.
+ * A month filter as `YYYY-MM`, picked from a year before to a year after `around`, laid out
+ * like the other list filters.
  */
 export const MonthSelect = ({
   label,
   value,
   around,
   onChange,
-  error,
   anyLabel,
 }: {
   label: string;
   value: string;
   around: string;
   onChange: (value: string) => void;
-  error?: string;
-  /** Offers no month at all, as `''`, for a filter. */
+  /** Offers no month at all, as `''`. */
   anyLabel?: string;
 }) => {
   const months = Array.from({ length: 25 }, (_, index) =>
@@ -129,7 +127,8 @@ export const MonthSelect = ({
   months.sort();
 
   return (
-    <FieldFrame label={label} error={error}>
+    <label className="grid min-w-0 gap-2 text-body font-medium">
+      {label}
       <Select
         value={value || (anyLabel ? SELECT_EMPTY_VALUE : value)}
         onValueChange={(next) =>
@@ -150,7 +149,7 @@ export const MonthSelect = ({
           ))}
         </SelectContent>
       </Select>
-    </FieldFrame>
+    </label>
   );
 };
 

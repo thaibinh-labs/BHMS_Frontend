@@ -46,6 +46,8 @@ import { InvoicesViewTabs } from './invoices-view-tabs';
 
 const pageSize = 20;
 
+const thisMonth = () => businessToday().slice(0, 7);
+
 /** The filters that live in the URL. The recipient name is personal data and does not. */
 const urlFilters = [
   'code',
@@ -57,7 +59,7 @@ const urlFilters = [
 ] as const;
 type Draft = Record<(typeof urlFilters)[number], string>;
 
-/** The invoices of one Property, newest month first. */
+/** The invoices of one Property, newest month first, opening on this month's. */
 export const InvoiceList = ({ propertyId }: { propertyId: string }) => {
   const t = useTranslate();
   const language = useLanguage();
@@ -75,7 +77,7 @@ export const InvoiceList = ({ propertyId }: { propertyId: string }) => {
     apply: write,
     empty,
     setPage,
-  } = useUrlFilters(urlFilters);
+  } = useUrlFilters(urlFilters, { month: thisMonth() });
   const recipient = usePrivateFilter();
   const [error, setError] = React.useState<string>();
 
@@ -273,7 +275,7 @@ export const InvoiceList = ({ propertyId }: { propertyId: string }) => {
             <MonthSelect
               label={t('invoices:month')}
               value={draft.month}
-              around={businessToday().slice(0, 7)}
+              around={thisMonth()}
               anyLabel={t('invoices:all')}
               onChange={(month) =>
                 setDraft((current) => ({ ...current, month }))
@@ -293,7 +295,7 @@ export const InvoiceList = ({ propertyId }: { propertyId: string }) => {
             />
             {date('dueFrom', t('invoices:dueFrom'))}
             {date('dueTo', t('invoices:dueTo'))}
-            <div className="flex min-w-0 flex-wrap gap-toolbar sm:pt-7">
+            <div className="flex min-w-0 flex-wrap gap-toolbar sm:self-end">
               <Button action="search" type="submit" className="min-h-11" />
               {filtered && (
                 <Button

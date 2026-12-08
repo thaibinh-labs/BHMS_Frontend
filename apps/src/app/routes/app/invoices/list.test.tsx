@@ -1,6 +1,7 @@
 import { within } from '@testing-library/react';
 
 import {
+  list,
   mount,
   seedContract,
   seedInvoice,
@@ -10,18 +11,39 @@ import { mockInvoices } from '@/testing/mocks/invoice-handlers';
 import { screen } from '@/testing/test-utils';
 
 describe('invoice list', () => {
+  test('opens on the invoices of this month', async () => {
+    seedInvoice();
+    seedInvoice({
+      code: null,
+      status: 'draft',
+      month: businessToday().slice(0, 7),
+      settlementStatus: null,
+      paid: 0,
+    });
+    const { router } = await mount();
+
+    const table = within(
+      await screen.findByRole('table', { name: 'Danh sách hóa đơn' }),
+    );
+    expect(table.getAllByText('Nháp')).toHaveLength(2);
+    expect(table.queryByText('INV-TRO01-1')).not.toBeInTheDocument();
+    expect(router.state.location.search).toContain(
+      `month=${businessToday().slice(0, 7)}`,
+    );
+    expect(screen.getByRole('button', { name: 'Xóa bộ lọc' })).toBeVisible();
+  });
+
   test('lists invoices by what is still owed, with drafts named as drafts', async () => {
     seedInvoice();
     seedInvoice({
       code: null,
       status: 'draft',
-      month: '2026-12',
       roomCode: '102',
       settlementStatus: null,
       paid: 0,
       dueDate: '2099-01-01',
     });
-    await mount();
+    await mount(`${list}&month=2026-11`);
 
     const table = within(
       await screen.findByRole('table', { name: 'Danh sách hóa đơn' }),
@@ -35,7 +57,7 @@ describe('invoice list', () => {
   test('keeps the recipient name out of the URL', async () => {
     seedInvoice();
     seedInvoice({ recipientName: 'Trần Thị Đào', code: 'INV-TRO01-2' });
-    const { user, router } = await mount();
+    const { user, router } = await mount(`${list}&month=2026-11`);
 
     await screen.findByText('INV-TRO01-2');
     await user.type(screen.getByLabelText('Người nhận'), 'Đào');
@@ -107,7 +129,7 @@ describe('invoice list', () => {
 
   test('offers no drafts to a Cashier', async () => {
     seedInvoice();
-    await mount(undefined, 'cashier');
+    await mount(`${list}&month=2026-11`, 'cashier');
 
     await screen.findByText('INV-TRO01-1');
     expect(

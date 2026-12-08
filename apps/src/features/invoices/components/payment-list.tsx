@@ -17,6 +17,7 @@ import { EmptyState, ForbiddenState, QueryList } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import { Input } from '@/components/ui/input';
+import { businessToday } from '@/lib/business-date';
 import { formatDay, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { formatValidationIssue } from '@/lib/i18n/validation';
@@ -61,7 +62,7 @@ const searchOf = (filters: Draft) => ({
   unallocatedOnly: filters.unallocatedOnly === 'true' ? true : null,
 });
 
-/** The payments of one Property, newest first, with their totals. */
+/** The payments of one Property, newest first, with their totals; opens on this month's. */
 export const PaymentList = ({ propertyId }: { propertyId: string }) => {
   const t = useTranslate();
   const language = useLanguage();
@@ -80,7 +81,9 @@ export const PaymentList = ({ propertyId }: { propertyId: string }) => {
     apply: write,
     empty,
     setPage,
-  } = useUrlFilters(urlFilters);
+  } = useUrlFilters(urlFilters, {
+    from: `${businessToday().slice(0, 7)}-01`,
+  });
   const [error, setError] = React.useState<string>();
 
   const parsed = paymentSearchSchema.safeParse({
@@ -286,7 +289,7 @@ export const PaymentList = ({ propertyId }: { propertyId: string }) => {
               {choice('unallocatedOnly', t('invoices:allocation'), [
                 { value: 'true', label: t('invoices:withUnallocated') },
               ])}
-              <div className="flex min-w-0 flex-wrap gap-toolbar sm:pt-7">
+              <div className="flex min-w-0 flex-wrap gap-toolbar sm:self-end">
                 <Button action="search" type="submit" className="min-h-11" />
                 {active && (
                   <Button
