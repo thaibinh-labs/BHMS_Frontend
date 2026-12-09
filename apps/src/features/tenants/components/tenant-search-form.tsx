@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { Button } from '@/components/ui/button';
+import { FilterBar, FilterField } from '@/components/data-display';
 import { Input } from '@/components/ui/input';
 import { useTranslate } from '@/lib/i18n/instance';
 
@@ -27,11 +27,7 @@ export const TenantSearchForm = ({
     maxLength: number,
     props: React.ComponentProps<typeof Input> = {},
   ) => (
-    <label
-      htmlFor={`tenant-search-${name}`}
-      className="grid min-w-0 flex-1 gap-2 text-sm sm:min-w-48"
-    >
-      {text}
+    <FilterField label={text}>
       <Input
         id={`tenant-search-${name}`}
         maxLength={maxLength}
@@ -40,19 +36,18 @@ export const TenantSearchForm = ({
         onChange={(event) => search.setField(name, event.target.value)}
         {...props}
       />
-    </label>
+    </FilterField>
   );
 
   return (
-    <form
-      role="search"
-      aria-label={label}
-      className="flex min-w-0 flex-wrap items-end gap-toolbar"
+    <FilterBar
+      label={label}
+      filtered={search.filtered}
+      error={search.phoneError}
+      errorId="tenant-search-phone-error"
       {...search.composition}
-      onSubmit={(event) => {
-        event.preventDefault();
-        search.submit();
-      }}
+      onSubmit={search.submit}
+      onClear={search.clear}
     >
       {field('fullName', t('tenants:fullName'), 200)}
       {field('phone', t('tenants:phone'), 50, {
@@ -62,24 +57,6 @@ export const TenantSearchForm = ({
       })}
       {canSearchDocument &&
         field('documentNumber', t('tenants:documentNumber'), 100)}
-      <Button action="search" type="submit" />
-      {search.filtered && (
-        <Button
-          action="clearFilters"
-          type="button"
-          variant="secondary"
-          onClick={search.clear}
-        >
-          {t('tenants:clearSearch')}
-        </Button>
-      )}
-      <p
-        id="tenant-search-phone-error"
-        role={search.phoneError ? 'alert' : undefined}
-        className="w-full text-body font-medium text-destructive-text empty:hidden"
-      >
-        {search.phoneError}
-      </p>
-    </form>
+    </FilterBar>
   );
 };

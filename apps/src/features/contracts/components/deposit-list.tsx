@@ -3,6 +3,8 @@ import * as React from 'react';
 
 import {
   DataTable,
+  FilterBar,
+  FilterRange,
   FilterSelect,
   StatusBadge,
   TablePrimaryLink,
@@ -186,14 +188,49 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
       <ContractsViewTabs propertyId={propertyId} view="deposits" />
       <PageContent
         toolbar={
-          <form
-            role="search"
-            aria-label={t('contracts:searchDeposits')}
-            className="grid min-w-0 items-start gap-form sm:grid-cols-2 lg:grid-cols-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              apply(draft);
+          <FilterBar
+            label={t('contracts:searchDeposits')}
+            filtered={filtered}
+            error={error}
+            advancedCount={applied.collectedFrom || applied.collectedTo ? 1 : 0}
+            onSubmit={() => apply(draft)}
+            onClear={() => {
+              const blank = empty;
+              setDraft(blank);
+              apply(blank);
             }}
+            advanced={
+              <FilterRange label={t('contracts:collectedDate')}>
+                <div className="min-w-0">
+                  <DatePicker
+                    label={t('contracts:collectedFrom')}
+                    name="collectedFrom"
+                    value={draft.collectedFrom}
+                    timeZone="Asia/Ho_Chi_Minh"
+                    onValueChange={(value) =>
+                      setDraft((current) => ({
+                        ...current,
+                        collectedFrom: value,
+                      }))
+                    }
+                  />
+                </div>
+                <div className="min-w-0">
+                  <DatePicker
+                    label={t('contracts:collectedTo')}
+                    name="collectedTo"
+                    value={draft.collectedTo}
+                    timeZone="Asia/Ho_Chi_Minh"
+                    onValueChange={(value) =>
+                      setDraft((current) => ({
+                        ...current,
+                        collectedTo: value,
+                      }))
+                    }
+                  />
+                </div>
+              </FilterRange>
+            }
           >
             <div className="min-w-0">
               <RoomPicker
@@ -225,50 +262,7 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
                 label: depositMethodLabel(value, t),
               })),
             )}
-            <div className="min-w-0">
-              <DatePicker
-                label={t('contracts:collectedFrom')}
-                name="collectedFrom"
-                value={draft.collectedFrom}
-                timeZone="Asia/Ho_Chi_Minh"
-                onValueChange={(value) =>
-                  setDraft((current) => ({ ...current, collectedFrom: value }))
-                }
-              />
-            </div>
-            <div className="min-w-0">
-              <DatePicker
-                label={t('contracts:collectedTo')}
-                name="collectedTo"
-                value={draft.collectedTo}
-                timeZone="Asia/Ho_Chi_Minh"
-                onValueChange={(value) =>
-                  setDraft((current) => ({ ...current, collectedTo: value }))
-                }
-              />
-            </div>
-            <div className="col-span-full flex min-w-0 flex-wrap gap-toolbar">
-              <Button action="search" type="submit" className="min-h-11" />
-              {filtered && (
-                <Button
-                  action="clearFilters"
-                  type="button"
-                  className="min-h-11"
-                  onClick={() => {
-                    const blank = empty;
-                    setDraft(blank);
-                    apply(blank);
-                  }}
-                />
-              )}
-            </div>
-            <p
-              role={error ? 'alert' : undefined}
-              className="text-body font-medium text-destructive-text empty:hidden sm:col-span-2 lg:col-span-4"
-            >
-              {error}
-            </p>
-          </form>
+          </FilterBar>
         }
       >
         <QueryList

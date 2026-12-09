@@ -4,6 +4,8 @@ import * as React from 'react';
 
 import {
   DataTable,
+  FilterBar,
+  FilterField,
   FilterSelect,
   StatusBadge,
   TablePrimaryLink,
@@ -190,19 +192,14 @@ export const MeterList = ({ propertyId }: { propertyId: string }) => {
       <BillingViewTabs propertyId={propertyId} view="meters" />
       <PageContent
         toolbar={
-          <form
-            role="search"
-            aria-label={t('billing:searchMeters')}
-            className="grid min-w-0 items-start gap-form sm:grid-cols-2 lg:grid-cols-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              apply(draft);
-            }}
+          <FilterBar
+            label={t('billing:searchMeters')}
+            filtered={filtered}
+            onSubmit={() => apply(draft)}
+            onClear={clear}
           >
-            <label className="grid min-w-0 gap-2 text-body font-medium">
-              {t('billing:meterCode')}
+            <FilterField label={t('billing:meterCode')}>
               <Input
-                className="min-h-11"
                 maxLength={32}
                 value={draft.code}
                 onChange={(event) =>
@@ -212,7 +209,7 @@ export const MeterList = ({ propertyId }: { propertyId: string }) => {
                   }))
                 }
               />
-            </label>
+            </FilterField>
             <div className="min-w-0">
               <RoomSelect
                 propertyId={propertyId}
@@ -240,18 +237,7 @@ export const MeterList = ({ propertyId }: { propertyId: string }) => {
                 label: meterStatusLabel(value, t),
               })),
             )}
-            <div className="flex min-w-0 flex-wrap gap-toolbar lg:col-span-4">
-              <Button action="search" type="submit" className="min-h-11" />
-              {filtered && (
-                <Button
-                  action="clearFilters"
-                  type="button"
-                  className="min-h-11"
-                  onClick={clear}
-                />
-              )}
-            </div>
-          </form>
+          </FilterBar>
         }
       >
         <QueryList

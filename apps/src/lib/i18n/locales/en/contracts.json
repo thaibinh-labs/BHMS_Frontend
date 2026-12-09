@@ -131,6 +131,7 @@
   "depositList": "Deposit list",
   "allMethods": "All methods",
   "collectedFrom": "Collected from",
+  "collectedDate": "Deposit collected",
   "collectedTo": "Collected until",
   "noDepositsYet": "No deposits yet",
   "noDepositsAtThisPropertyYet": "This property has no recorded deposits yet.",

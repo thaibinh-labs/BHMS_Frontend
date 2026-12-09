@@ -5,6 +5,9 @@ import { useNavigate } from 'react-router';
 
 import {
   DataTable,
+  FilterBar,
+  FilterField,
+  FilterRange,
   FilterSelect,
   StatusBadge,
   SummaryCard,
@@ -240,19 +243,36 @@ export const PaymentList = ({ propertyId }: { propertyId: string }) => {
       ) : (
         <PageContent
           toolbar={
-            <form
-              role="search"
-              aria-label={t('invoices:searchPayments')}
-              className="grid min-w-0 items-start gap-form sm:grid-cols-2 lg:grid-cols-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                apply(draft);
+            <FilterBar
+              label={t('invoices:searchPayments')}
+              filtered={active}
+              error={error}
+              advancedCount={
+                [applied.method, applied.unallocatedOnly].filter(Boolean).length
+              }
+              onSubmit={() => apply(draft)}
+              onClear={() => {
+                setDraft(empty);
+                apply(empty);
               }}
+              advanced={
+                <>
+                  {choice(
+                    'method',
+                    t('invoices:method'),
+                    paymentMethodValues.map((method) => ({
+                      value: method,
+                      label: paymentMethodLabel(method, t),
+                    })),
+                  )}
+                  {choice('unallocatedOnly', t('invoices:allocation'), [
+                    { value: 'true', label: t('invoices:withUnallocated') },
+                  ])}
+                </>
+              }
             >
-              <label className="grid min-w-0 gap-2 text-body font-medium">
-                {t('invoices:paymentCode')}
+              <FilterField label={t('invoices:paymentCode')}>
                 <Input
-                  className="min-h-11"
                   maxLength={64}
                   autoComplete="off"
                   value={draft.code}
@@ -263,17 +283,11 @@ export const PaymentList = ({ propertyId }: { propertyId: string }) => {
                     }))
                   }
                 />
-              </label>
-              {date('from', t('invoices:paidFrom'))}
-              {date('to', t('invoices:paidTo'))}
-              {choice(
-                'method',
-                t('invoices:method'),
-                paymentMethodValues.map((method) => ({
-                  value: method,
-                  label: paymentMethodLabel(method, t),
-                })),
-              )}
+              </FilterField>
+              <FilterRange label={t('invoices:paymentDate')}>
+                {date('from', t('invoices:paidFrom'))}
+                {date('to', t('invoices:paidTo'))}
+              </FilterRange>
               {choice(
                 'status',
                 t('common:status'),
@@ -282,30 +296,7 @@ export const PaymentList = ({ propertyId }: { propertyId: string }) => {
                   label: paymentStatusLabel(status, t),
                 })),
               )}
-              {choice('unallocatedOnly', t('invoices:allocation'), [
-                { value: 'true', label: t('invoices:withUnallocated') },
-              ])}
-              <div className="col-span-full flex min-w-0 flex-wrap gap-toolbar">
-                <Button action="search" type="submit" className="min-h-11" />
-                {active && (
-                  <Button
-                    action="clearFilters"
-                    type="button"
-                    className="min-h-11"
-                    onClick={() => {
-                      setDraft(empty);
-                      apply(empty);
-                    }}
-                  />
-                )}
-              </div>
-              <p
-                role={error ? 'alert' : undefined}
-                className="text-body font-medium text-destructive-text empty:hidden sm:col-span-2 lg:col-span-4"
-              >
-                {error}
-              </p>
-            </form>
+            </FilterBar>
           }
         >
           {totals.data && (

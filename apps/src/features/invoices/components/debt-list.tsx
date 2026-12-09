@@ -4,6 +4,9 @@ import * as React from 'react';
 
 import {
   DataTable,
+  FilterBar,
+  FilterField,
+  FilterRange,
   FilterSelect,
   SummaryCard,
   TableActionButton,
@@ -192,17 +195,15 @@ export const DebtList = ({ propertyId }: { propertyId: string }) => {
     </div>
   );
   const amount = (name: 'minOutstanding' | 'maxOutstanding', label: string) => (
-    <label className="grid min-w-0 gap-2 text-body font-medium">
-      {label}
+    <FilterField label={label}>
       <MoneyInput
-        className="min-h-11"
         maxLength={20}
         value={draft[name]}
         onValueChange={(value) =>
           setDraft((current) => ({ ...current, [name]: value }))
         }
       />
-    </label>
+    </FilterField>
   );
 
   return (
@@ -216,19 +217,37 @@ export const DebtList = ({ propertyId }: { propertyId: string }) => {
       <InvoicesViewTabs propertyId={propertyId} view="debt" />
       <PageContent
         toolbar={
-          <form
-            role="search"
-            aria-label={t('invoices:searchDebt')}
-            className="grid min-w-0 items-start gap-form sm:grid-cols-2 lg:grid-cols-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              apply(draft, recipient.draft);
+          <FilterBar
+            label={t('invoices:searchDebt')}
+            filtered={filtered}
+            error={error}
+            advancedCount={
+              [
+                applied.dueFrom || applied.dueTo,
+                applied.minOutstanding || applied.maxOutstanding,
+              ].filter(Boolean).length
+            }
+            onSubmit={() => apply(draft, recipient.draft)}
+            onClear={() => {
+              setDraft(empty);
+              recipient.setDraft('');
+              apply(empty, '');
             }}
+            advanced={
+              <>
+                <FilterRange label={t('invoices:dueDate')}>
+                  {date('dueFrom', t('invoices:dueFrom'))}
+                  {date('dueTo', t('invoices:dueTo'))}
+                </FilterRange>
+                <FilterRange label={t('invoices:outstanding')}>
+                  {amount('minOutstanding', t('invoices:owedFrom'))}
+                  {amount('maxOutstanding', t('invoices:owedTo'))}
+                </FilterRange>
+              </>
+            }
           >
-            <label className="grid min-w-0 gap-2 text-body font-medium">
-              {t('invoices:room')}
+            <FilterField label={t('invoices:room')}>
               <Input
-                className="min-h-11"
                 maxLength={64}
                 autoComplete="off"
                 value={draft.roomCode}
@@ -239,17 +258,15 @@ export const DebtList = ({ propertyId }: { propertyId: string }) => {
                   }))
                 }
               />
-            </label>
-            <label className="grid min-w-0 gap-2 text-body font-medium">
-              {t('invoices:recipient')}
+            </FilterField>
+            <FilterField label={t('invoices:recipient')}>
               <Input
-                className="min-h-11"
                 maxLength={200}
                 autoComplete="off"
                 value={recipient.draft}
                 onChange={(event) => recipient.setDraft(event.target.value)}
               />
-            </label>
+            </FilterField>
             <FilterSelect
               label={t('invoices:overdue')}
               value={draft.overdueOnly}
@@ -259,32 +276,7 @@ export const DebtList = ({ propertyId }: { propertyId: string }) => {
                 setDraft((current) => ({ ...current, overdueOnly }))
               }
             />
-            {date('dueFrom', t('invoices:dueFrom'))}
-            {date('dueTo', t('invoices:dueTo'))}
-            {amount('minOutstanding', t('invoices:owedFrom'))}
-            {amount('maxOutstanding', t('invoices:owedTo'))}
-            <div className="col-span-full flex min-w-0 flex-wrap gap-toolbar">
-              <Button action="search" type="submit" className="min-h-11" />
-              {filtered && (
-                <Button
-                  action="clearFilters"
-                  type="button"
-                  className="min-h-11"
-                  onClick={() => {
-                    setDraft(empty);
-                    recipient.setDraft('');
-                    apply(empty, '');
-                  }}
-                />
-              )}
-            </div>
-            <p
-              role={error ? 'alert' : undefined}
-              className="text-body font-medium text-destructive-text empty:hidden sm:col-span-2 lg:col-span-4"
-            >
-              {error}
-            </p>
-          </form>
+          </FilterBar>
         }
       >
         {totals.data && (

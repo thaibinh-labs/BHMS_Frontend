@@ -23,6 +23,8 @@ type FilterBarProps = Omit<
   advancedCount?: number;
   /** A validation message for the whole form. */
   error?: string;
+  /** The id of the error line, for a field's `aria-describedby`. */
+  errorId?: string;
 };
 
 // At most four columns, fewer when the content area is narrow: the sidebar changes that width, so
@@ -44,6 +46,7 @@ export const FilterBar = ({
   advanced,
   advancedCount = 0,
   error,
+  errorId,
   className,
   ...props
 }: FilterBarProps) => {
@@ -77,6 +80,7 @@ export const FilterBar = ({
         </div>
       </div>
       <p
+        id={errorId}
         role={error ? 'alert' : undefined}
         className="text-body font-medium text-destructive-text empty:hidden"
       >

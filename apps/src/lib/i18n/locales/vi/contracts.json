@@ -131,6 +131,7 @@
   "depositList": "Danh sách tiền cọc",
   "allMethods": "Tất cả hình thức",
   "collectedFrom": "Thu từ ngày",
+  "collectedDate": "Ngày thu cọc",
   "collectedTo": "Thu đến ngày",
   "noDepositsYet": "Chưa có tiền cọc",
   "noDepositsAtThisPropertyYet": "Khu trọ này chưa ghi nhận khoản cọc nào.",

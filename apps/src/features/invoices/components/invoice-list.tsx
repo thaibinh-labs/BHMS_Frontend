@@ -4,6 +4,9 @@ import * as React from 'react';
 
 import {
   DataTable,
+  FilterBar,
+  FilterField,
+  FilterRange,
   FilterSelect,
   StatusBadge,
   TableDetailLink,
@@ -195,10 +198,8 @@ export const InvoiceList = ({ propertyId }: { propertyId: string }) => {
   ];
 
   const text = (name: 'code' | 'roomCode', label: string) => (
-    <label className="grid min-w-0 gap-2 text-body font-medium">
-      {label}
+    <FilterField label={label}>
       <Input
-        className="min-h-11"
         maxLength={64}
         autoComplete="off"
         value={draft[name]}
@@ -206,7 +207,7 @@ export const InvoiceList = ({ propertyId }: { propertyId: string }) => {
           setDraft((current) => ({ ...current, [name]: event.target.value }))
         }
       />
-    </label>
+    </FilterField>
   );
 
   const date = (name: 'dueFrom' | 'dueTo', label: string) => (
@@ -249,27 +250,39 @@ export const InvoiceList = ({ propertyId }: { propertyId: string }) => {
       <InvoicesViewTabs propertyId={propertyId} view="invoices" />
       <PageContent
         toolbar={
-          <form
-            role="search"
-            aria-label={t('invoices:searchInvoices')}
-            className="grid min-w-0 items-start gap-form sm:grid-cols-2 lg:grid-cols-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              apply(draft, recipient.draft);
+          <FilterBar
+            label={t('invoices:searchInvoices')}
+            filtered={filtered}
+            error={error}
+            advancedCount={
+              [applied.code, applied.dueFrom || applied.dueTo].filter(Boolean)
+                .length
+            }
+            onSubmit={() => apply(draft, recipient.draft)}
+            onClear={() => {
+              setDraft(empty);
+              recipient.setDraft('');
+              apply(empty, '');
             }}
+            advanced={
+              <>
+                {text('code', t('invoices:code'))}
+                <FilterRange label={t('invoices:dueDate')}>
+                  {date('dueFrom', t('invoices:dueFrom'))}
+                  {date('dueTo', t('invoices:dueTo'))}
+                </FilterRange>
+              </>
+            }
           >
-            {text('code', t('invoices:code'))}
             {text('roomCode', t('invoices:room'))}
-            <label className="grid min-w-0 gap-2 text-body font-medium">
-              {t('invoices:recipient')}
+            <FilterField label={t('invoices:recipient')}>
               <Input
-                className="min-h-11"
                 maxLength={200}
                 autoComplete="off"
                 value={recipient.draft}
                 onChange={(event) => recipient.setDraft(event.target.value)}
               />
-            </label>
+            </FilterField>
             <MonthSelect
               label={t('invoices:month')}
               value={draft.month}
@@ -291,30 +304,7 @@ export const InvoiceList = ({ propertyId }: { propertyId: string }) => {
                 setDraft((current) => ({ ...current, status }))
               }
             />
-            {date('dueFrom', t('invoices:dueFrom'))}
-            {date('dueTo', t('invoices:dueTo'))}
-            <div className="col-span-full flex min-w-0 flex-wrap gap-toolbar">
-              <Button action="search" type="submit" className="min-h-11" />
-              {filtered && (
-                <Button
-                  action="clearFilters"
-                  type="button"
-                  className="min-h-11"
-                  onClick={() => {
-                    setDraft(empty);
-                    recipient.setDraft('');
-                    apply(empty, '');
-                  }}
-                />
-              )}
-            </div>
-            <p
-              role={error ? 'alert' : undefined}
-              className="text-body font-medium text-destructive-text empty:hidden sm:col-span-2 lg:col-span-4"
-            >
-              {error}
-            </p>
-          </form>
+          </FilterBar>
         }
       >
         <QueryList

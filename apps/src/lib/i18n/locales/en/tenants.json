@@ -22,7 +22,6 @@
   "phone": "Phone",
   "documentNumber": "Document number",
   "searchTenants": "Search tenants",
-  "clearSearch": "Clear search",
   "tenantList": "Tenant list",
   "noTenantsYet": "No tenants yet",
   "noTenantsAtThisPropertyYet": "This Property has no tenants yet.",

@@ -3,6 +3,9 @@ import * as React from 'react';
 
 import {
   DataTable,
+  FilterBar,
+  FilterField,
+  FilterRange,
   FilterSelect,
   StatusBadge,
   TableDetailLink,
@@ -185,14 +188,8 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
   ];
 
   const text = (name: 'code', label: string, maxLength: number) => (
-    <label
-      htmlFor={`contract-search-${name}`}
-      className="grid min-w-0 gap-2 text-body font-medium"
-    >
-      {label}
+    <FilterField label={label}>
       <Input
-        className="min-h-11"
-        id={`contract-search-${name}`}
         maxLength={maxLength}
         autoComplete="off"
         value={draft[name]}
@@ -200,7 +197,7 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
           setDraft((current) => ({ ...current, [name]: event.target.value }))
         }
       />
-    </label>
+    </FilterField>
   );
 
   return (
@@ -228,14 +225,44 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
       <ContractsViewTabs propertyId={propertyId} view="contracts" />
       <PageContent
         toolbar={
-          <form
-            role="search"
-            aria-label={t('contracts:searchContracts')}
-            className="grid min-w-0 items-start gap-form sm:grid-cols-2 lg:grid-cols-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              apply(draft, holderDraft);
+          <FilterBar
+            label={t('contracts:searchContracts')}
+            filtered={filtered}
+            error={error}
+            advancedCount={applied.startFrom || applied.startTo ? 1 : 0}
+            onSubmit={() => apply(draft, holderDraft)}
+            onClear={() => {
+              const blank = empty;
+              setDraft(blank);
+              setHolderDraft('');
+              apply(blank, '');
             }}
+            advanced={
+              <FilterRange label={t('contracts:startDate')}>
+                <div className="min-w-0">
+                  <DatePicker
+                    label={t('contracts:startFrom')}
+                    name="startFrom"
+                    value={draft.startFrom}
+                    timeZone="Asia/Ho_Chi_Minh"
+                    onValueChange={(value) =>
+                      setDraft((current) => ({ ...current, startFrom: value }))
+                    }
+                  />
+                </div>
+                <div className="min-w-0">
+                  <DatePicker
+                    label={t('contracts:startTo')}
+                    name="startTo"
+                    value={draft.startTo}
+                    timeZone="Asia/Ho_Chi_Minh"
+                    onValueChange={(value) =>
+                      setDraft((current) => ({ ...current, startTo: value }))
+                    }
+                  />
+                </div>
+              </FilterRange>
+            }
           >
             {text('code', t('contracts:code'), 50)}
             <div className="min-w-0">
@@ -262,67 +289,17 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
                 setDraft((current) => ({ ...current, status }))
               }
             />
-            <div className="min-w-0">
-              <DatePicker
-                label={t('contracts:startFrom')}
-                name="startFrom"
-                value={draft.startFrom}
-                timeZone="Asia/Ho_Chi_Minh"
-                onValueChange={(value) =>
-                  setDraft((current) => ({ ...current, startFrom: value }))
-                }
-              />
-            </div>
-            <div className="min-w-0">
-              <DatePicker
-                label={t('contracts:startTo')}
-                name="startTo"
-                value={draft.startTo}
-                timeZone="Asia/Ho_Chi_Minh"
-                onValueChange={(value) =>
-                  setDraft((current) => ({ ...current, startTo: value }))
-                }
-              />
-            </div>
             {canManage && (
-              <label
-                htmlFor="contract-search-holder"
-                className="grid min-w-0 gap-2 text-body font-medium"
-              >
-                {t('contracts:holderName')}
+              <FilterField label={t('contracts:holderName')}>
                 <Input
-                  className="min-h-11"
-                  id="contract-search-holder"
                   maxLength={200}
                   autoComplete="off"
                   value={holderDraft}
                   onChange={(event) => setHolderDraft(event.target.value)}
                 />
-              </label>
+              </FilterField>
             )}
-            <div className="col-span-full flex min-w-0 flex-wrap gap-toolbar">
-              <Button action="search" type="submit" className="min-h-11" />
-              {filtered && (
-                <Button
-                  action="clearFilters"
-                  type="button"
-                  className="min-h-11"
-                  onClick={() => {
-                    const blank = empty;
-                    setDraft(blank);
-                    setHolderDraft('');
-                    apply(blank, '');
-                  }}
-                />
-              )}
-            </div>
-            <p
-              role={error ? 'alert' : undefined}
-              className="text-body font-medium text-destructive-text empty:hidden sm:col-span-2 lg:col-span-4"
-            >
-              {error}
-            </p>
-          </form>
+          </FilterBar>
         }
       >
         <QueryList
