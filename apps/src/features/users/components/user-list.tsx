@@ -131,7 +131,7 @@ export const UserList = () => {
               onCompositionStart={searchBox.onCompositionStart}
               onCompositionEnd={searchBox.onCompositionEnd}
             />
-            <div className="grid min-w-0 gap-2 text-sm sm:w-72">
+            <div className="grid min-w-0 gap-2 text-body font-medium sm:w-72">
               <label htmlFor="user-property">{t('common:property')}</label>
               <PropertyPicker
                 id="user-property"

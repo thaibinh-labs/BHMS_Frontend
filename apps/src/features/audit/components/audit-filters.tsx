@@ -92,7 +92,7 @@ const Choice = ({
   error?: string;
 }) => (
   <div className="grid min-w-0 content-start gap-2">
-    <label htmlFor={`audit-${name}`} className="text-sm font-medium">
+    <label htmlFor={`audit-${name}`} className="text-body font-medium">
       {label}
     </label>
     <Select

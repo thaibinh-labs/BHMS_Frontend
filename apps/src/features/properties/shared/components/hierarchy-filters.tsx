@@ -30,7 +30,7 @@ export const HierarchyFilters = ({
 
   const status = (
     <label
-      className="grid min-w-0 gap-2 text-sm sm:w-56"
+      className="grid min-w-0 gap-2 text-body font-medium sm:w-56"
       htmlFor={`${id}-status`}
     >
       <span className={compact ? 'sr-only' : undefined}>
@@ -112,7 +112,7 @@ export const HierarchyFilters = ({
       className="grid gap-3 sm:flex sm:flex-wrap sm:items-end"
     >
       <label
-        className="grid min-w-0 gap-2 text-sm sm:w-72"
+        className="grid min-w-0 gap-2 text-body font-medium sm:w-72"
         htmlFor={`${id}-search`}
       >
         {t('properties:findValue', { v0: label })}
