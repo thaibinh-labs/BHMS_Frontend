@@ -18,6 +18,7 @@ import { formatDay, formatInstant, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
+import { cn } from '@/utils/cn';
 
 import { invoiceKeys } from '../api/invoice-keys';
 import { paymentsApi } from '../api/payments';
@@ -170,16 +171,47 @@ export const PaymentDetail = ({
               </AlertDescription>
             </Alert>
           )}
-          <Card className="p-4">
-            <dl className="grid gap-form sm:grid-cols-2 lg:grid-cols-3">
+          <Card className="grid gap-section p-card lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+            {/* What can still be acted on comes first: the money not yet allocated. */}
+            <div className="min-w-0 space-y-3">
+              <p className="text-metadata font-medium text-muted-foreground">
+                {holds ? t('invoices:unallocated') : t('invoices:amount')}
+              </p>
+              <p
+                className={cn(
+                  'text-page-title tabular-nums',
+                  payment.status === 'voided' &&
+                    'text-muted-foreground line-through',
+                )}
+              >
+                {money(holds ? payment.unallocated : payment.amount)}
+              </p>
+              <dl className="grid grid-cols-2 gap-form border-t pt-3 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
+                {holds && (
+                  <Fact label={t('invoices:amount')}>
+                    {money(payment.amount)}
+                  </Fact>
+                )}
+                <Fact label={t('invoices:allocated')}>
+                  {money(payment.allocated)}
+                </Fact>
+                <Fact label={t('invoices:refundedAmount')}>
+                  {money(payment.refunded)}
+                </Fact>
+              </dl>
+            </div>
+
+            <dl className="grid min-w-0 content-start gap-form border-t pt-section sm:grid-cols-2 lg:border-l lg:border-t-0 lg:pl-section lg:pt-0">
               <Fact label={t('invoices:paymentDate')}>
                 {formatDay(payment.paymentDate)}
               </Fact>
               <Fact label={t('invoices:method')}>
                 {paymentMethodLabel(payment.method, t)}
-              </Fact>
-              <Fact label={t('invoices:reference')}>
-                {payment.reference ?? '—'}
+                {payment.reference && (
+                  <span className="block text-metadata font-normal text-muted-foreground">
+                    {payment.reference}
+                  </span>
+                )}
               </Fact>
               <Fact label={t('invoices:contract')}>
                 {payment.contractId ? (
@@ -215,21 +247,6 @@ export const PaymentDetail = ({
                   {payment.note}
                 </Fact>
               )}
-            </dl>
-          </Card>
-
-          <Card className="p-4">
-            <dl className="grid gap-form sm:grid-cols-2 lg:grid-cols-4">
-              <Fact label={t('invoices:amount')}>{money(payment.amount)}</Fact>
-              <Fact label={t('invoices:allocated')}>
-                {money(payment.allocated)}
-              </Fact>
-              <Fact label={t('invoices:refundedAmount')}>
-                {money(payment.refunded)}
-              </Fact>
-              <Fact label={t('invoices:unallocated')}>
-                {money(payment.unallocated)}
-              </Fact>
             </dl>
           </Card>
 
