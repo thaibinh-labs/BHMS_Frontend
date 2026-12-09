@@ -121,7 +121,7 @@ export const StructureBuildingAccordion = ({
         hidden={!expanded}
       >
         {expanded && (
-          <div className="min-w-0 border-t pt-3">
+          <div className="min-w-0 border-t pt-3 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-1">
             <QueryState
               pending={building.isPending}
               error={building.error}
