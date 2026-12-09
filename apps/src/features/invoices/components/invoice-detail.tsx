@@ -6,20 +6,19 @@ import { Link } from 'react-router';
 import {
   DataTable,
   Fact,
+  OverviewCard,
   StatusBadge,
   type DataTableColumn,
 } from '@/components/data-display';
 import { PageShell, backToListAction } from '@/components/layouts';
 import { QueryState } from '@/components/states';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Card } from '@/components/ui/card';
 import { appHref } from '@/config/paths';
 import { monthLabel } from '@/lib/business-date';
 import { formatDay, formatInstant, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
-import { cn } from '@/utils/cn';
 
 import { lineKindValues, type Invoice } from '../api/invoice-contracts';
 import { invoiceKeys } from '../api/invoice-keys';
@@ -278,21 +277,17 @@ export const InvoiceDetail = ({
               <AlertDescription>{invoice.cancelReason}</AlertDescription>
             </Alert>
           )}
-          <Card className="grid gap-section p-card lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            {/* What is owed comes first: the one figure the user acts on, then its due date. */}
-            <div className="min-w-0 space-y-3">
-              <p className="text-metadata font-medium text-muted-foreground">
-                {issued ? t('invoices:outstanding') : t('invoices:total')}
-              </p>
-              <p
-                className={cn(
-                  'text-page-title tabular-nums',
-                  invoice.overdue && 'text-warning',
-                  issued && settled && 'text-success',
-                )}
-              >
-                {money(issued ? invoice.outstanding : invoice.total)}
-              </p>
+          <OverviewCard
+            label={issued ? t('invoices:outstanding') : t('invoices:total')}
+            value={money(issued ? invoice.outstanding : invoice.total)}
+            tone={
+              invoice.overdue
+                ? 'warning'
+                : issued && settled
+                  ? 'success'
+                  : undefined
+            }
+            note={
               <p className="text-body">
                 {t('invoices:dueDate')}:{' '}
                 <span className="font-medium">
@@ -305,17 +300,21 @@ export const InvoiceDetail = ({
                   </span>
                 )}
               </p>
-              {issued && (
-                <dl className="grid grid-cols-2 gap-form border-t pt-3">
+            }
+            stats={
+              issued && (
+                <>
                   <Fact label={t('invoices:total')}>
                     {money(invoice.total)}
                   </Fact>
                   <Fact label={t('invoices:paidAmount')}>
                     {money(invoice.paid)}
                   </Fact>
-                </dl>
-              )}
-              {BigInt(invoice.priorOutstanding) > 0n && (
+                </>
+              )
+            }
+            footnote={
+              BigInt(invoice.priorOutstanding) > 0n && (
                 <p className="text-metadata text-muted-foreground">
                   {t('invoices:priorOutstanding')}:{' '}
                   <span className="font-medium text-foreground">
@@ -323,57 +322,55 @@ export const InvoiceDetail = ({
                   </span>
                   . {t('invoices:priorOutstandingHint')}
                 </p>
+              )
+            }
+          >
+            <Fact label={t('invoices:recipient')}>
+              {invoice.recipient.name}
+              {(invoice.recipient.phone || invoice.recipient.email) && (
+                <span className="block text-metadata font-normal text-muted-foreground">
+                  {[invoice.recipient.phone, invoice.recipient.email]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
               )}
-            </div>
-
-            <dl className="grid min-w-0 content-start gap-form border-t pt-section sm:grid-cols-2 lg:border-l lg:border-t-0 lg:pl-section lg:pt-0">
-              <Fact label={t('invoices:recipient')}>
-                {invoice.recipient.name}
-                {(invoice.recipient.phone || invoice.recipient.email) && (
-                  <span className="block text-metadata font-normal text-muted-foreground">
-                    {[invoice.recipient.phone, invoice.recipient.email]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </span>
+            </Fact>
+            <Fact label={t('invoices:month')}>
+              {invoice.isSettlement
+                ? t('invoices:settlement')
+                : monthLabel(invoice.month)}
+            </Fact>
+            <Fact label={t('invoices:room')}>
+              <Link
+                className={linkClass}
+                to={appHref('room', { propertyId, roomId: invoice.roomId })}
+              >
+                {invoice.roomCode}
+              </Link>
+            </Fact>
+            <Fact label={t('invoices:contract')}>
+              <Link
+                className={linkClass}
+                to={appHref(
+                  'contract',
+                  { contractId: invoice.contractId },
+                  { propertyId },
                 )}
+              >
+                {invoice.contractCode}
+              </Link>
+            </Fact>
+            {invoice.issueDate && (
+              <Fact label={t('invoices:issueDate')}>
+                {formatDay(invoice.issueDate)}
               </Fact>
-              <Fact label={t('invoices:month')}>
-                {invoice.isSettlement
-                  ? t('invoices:settlement')
-                  : monthLabel(invoice.month)}
+            )}
+            {invoice.note && (
+              <Fact label={t('invoices:note')} wide>
+                {invoice.note}
               </Fact>
-              <Fact label={t('invoices:room')}>
-                <Link
-                  className={linkClass}
-                  to={appHref('room', { propertyId, roomId: invoice.roomId })}
-                >
-                  {invoice.roomCode}
-                </Link>
-              </Fact>
-              <Fact label={t('invoices:contract')}>
-                <Link
-                  className={linkClass}
-                  to={appHref(
-                    'contract',
-                    { contractId: invoice.contractId },
-                    { propertyId },
-                  )}
-                >
-                  {invoice.contractCode}
-                </Link>
-              </Fact>
-              {invoice.issueDate && (
-                <Fact label={t('invoices:issueDate')}>
-                  {formatDay(invoice.issueDate)}
-                </Fact>
-              )}
-              {invoice.note && (
-                <Fact label={t('invoices:note')} wide>
-                  {invoice.note}
-                </Fact>
-              )}
-            </dl>
-          </Card>
+            )}
+          </OverviewCard>
 
           <section className="space-y-form">
             <h2 className="text-section-title">{t('invoices:lines')}</h2>

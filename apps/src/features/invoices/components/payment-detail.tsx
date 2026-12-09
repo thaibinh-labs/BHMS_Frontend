@@ -6,19 +6,18 @@ import { Link, useNavigate } from 'react-router';
 import {
   DataTable,
   Fact,
+  OverviewCard,
   StatusBadge,
   TableActionButton,
 } from '@/components/data-display';
 import { PageShell, backToListAction } from '@/components/layouts';
 import { ForbiddenState, QueryState } from '@/components/states';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Card } from '@/components/ui/card';
 import { appHref } from '@/config/paths';
 import { formatDay, formatInstant, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
-import { cn } from '@/utils/cn';
 
 import { invoiceKeys } from '../api/invoice-keys';
 import { paymentsApi } from '../api/payments';
@@ -168,22 +167,12 @@ export const PaymentDetail = ({
               </AlertDescription>
             </Alert>
           )}
-          <Card className="grid gap-section p-card lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            {/* What can still be acted on comes first: the money not yet allocated. */}
-            <div className="min-w-0 space-y-3">
-              <p className="text-metadata font-medium text-muted-foreground">
-                {holds ? t('invoices:unallocated') : t('invoices:amount')}
-              </p>
-              <p
-                className={cn(
-                  'text-page-title tabular-nums',
-                  payment.status === 'voided' &&
-                    'text-muted-foreground line-through',
-                )}
-              >
-                {money(holds ? payment.unallocated : payment.amount)}
-              </p>
-              <dl className="grid grid-cols-2 gap-form border-t pt-3 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
+          <OverviewCard
+            label={holds ? t('invoices:unallocated') : t('invoices:amount')}
+            value={money(holds ? payment.unallocated : payment.amount)}
+            tone={payment.status === 'voided' ? 'void' : undefined}
+            stats={
+              <>
                 {holds && (
                   <Fact label={t('invoices:amount')}>
                     {money(payment.amount)}
@@ -195,57 +184,55 @@ export const PaymentDetail = ({
                 <Fact label={t('invoices:refundedAmount')}>
                   {money(payment.refunded)}
                 </Fact>
-              </dl>
-            </div>
-
-            <dl className="grid min-w-0 content-start gap-form border-t pt-section sm:grid-cols-2 lg:border-l lg:border-t-0 lg:pl-section lg:pt-0">
-              <Fact label={t('invoices:paymentDate')}>
-                {formatDay(payment.paymentDate)}
-              </Fact>
-              <Fact label={t('invoices:method')}>
-                {paymentMethodLabel(payment.method, t)}
-                {payment.reference && (
-                  <span className="block text-metadata font-normal text-muted-foreground">
-                    {payment.reference}
-                  </span>
-                )}
-              </Fact>
-              <Fact label={t('invoices:contract')}>
-                {payment.contractId ? (
-                  <Link
-                    className={linkClass}
-                    to={appHref(
-                      'contract',
-                      { contractId: payment.contractId },
-                      { propertyId },
-                    )}
-                  >
-                    {payment.contractCode}
-                  </Link>
-                ) : (
-                  '—'
-                )}
-              </Fact>
-              <Fact label={t('invoices:recordedAt')}>
-                {formatInstant(payment.created)}
-              </Fact>
-              {payment.replacesPaymentId && (
-                <Fact label={t('invoices:replacesPayment')}>
-                  {paymentLink(payment.replacesPaymentId)}
-                </Fact>
+              </>
+            }
+          >
+            <Fact label={t('invoices:paymentDate')}>
+              {formatDay(payment.paymentDate)}
+            </Fact>
+            <Fact label={t('invoices:method')}>
+              {paymentMethodLabel(payment.method, t)}
+              {payment.reference && (
+                <span className="block text-metadata font-normal text-muted-foreground">
+                  {payment.reference}
+                </span>
               )}
-              {payment.replacedByPaymentId && (
-                <Fact label={t('invoices:replacedByPayment')}>
-                  {paymentLink(payment.replacedByPaymentId)}
-                </Fact>
+            </Fact>
+            <Fact label={t('invoices:contract')}>
+              {payment.contractId ? (
+                <Link
+                  className={linkClass}
+                  to={appHref(
+                    'contract',
+                    { contractId: payment.contractId },
+                    { propertyId },
+                  )}
+                >
+                  {payment.contractCode}
+                </Link>
+              ) : (
+                '—'
               )}
-              {payment.note && (
-                <Fact label={t('invoices:note')} wide>
-                  {payment.note}
-                </Fact>
-              )}
-            </dl>
-          </Card>
+            </Fact>
+            <Fact label={t('invoices:recordedAt')}>
+              {formatInstant(payment.created)}
+            </Fact>
+            {payment.replacesPaymentId && (
+              <Fact label={t('invoices:replacesPayment')}>
+                {paymentLink(payment.replacesPaymentId)}
+              </Fact>
+            )}
+            {payment.replacedByPaymentId && (
+              <Fact label={t('invoices:replacedByPayment')}>
+                {paymentLink(payment.replacedByPaymentId)}
+              </Fact>
+            )}
+            {payment.note && (
+              <Fact label={t('invoices:note')} wide>
+                {payment.note}
+              </Fact>
+            )}
+          </OverviewCard>
 
           <section className="space-y-form">
             <h2 className="text-section-title">{t('invoices:allocations')}</h2>

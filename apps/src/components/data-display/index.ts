@@ -12,3 +12,4 @@ export * from './picker-field';
 export * from './record-picker-dialog';
 export * from './fact';
 export * from './filter-select';
+export * from './overview-card';
