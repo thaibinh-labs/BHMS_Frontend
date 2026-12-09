@@ -144,6 +144,28 @@ export const useDialogForm = <V extends FieldValues>({
   return form;
 };
 
+const formLayout = 'flex min-h-0 flex-1 flex-col';
+
+/** The form of a dialog that asks nothing, only a confirmation. */
+export const ConfirmForm = ({
+  onSubmit,
+  children,
+}: {
+  onSubmit: () => void | Promise<void>;
+  children: React.ReactNode;
+}) => (
+  <form
+    noValidate
+    className={formLayout}
+    onSubmit={(event) => {
+      event.preventDefault();
+      void onSubmit();
+    }}
+  >
+    {children}
+  </form>
+);
+
 /**
  * Wraps a dialog's body and footer in one form. A valid submit hands over the values as
  * typed, since the API layer parses them again.
@@ -172,7 +194,7 @@ export const DialogForm = <V extends FieldValues>({
     <FormProvider {...form}>
       <form
         noValidate
-        className="flex min-h-0 flex-1 flex-col"
+        className={formLayout}
         onSubmit={(event) => {
           if (skip?.when) {
             event.preventDefault();

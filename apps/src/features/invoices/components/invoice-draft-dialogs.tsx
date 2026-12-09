@@ -1,11 +1,10 @@
-import * as React from 'react';
-
 import { Fact } from '@/components/data-display';
 import { Button } from '@/components/ui/button';
 import { buttonIcons } from '@/components/ui/button/button-actions';
 import { FormDialogBody } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import {
+  ConfirmForm,
   DialogButtons,
   ReasonDialog,
   WriteProblem,
@@ -31,8 +30,7 @@ export const IssueDialog = ({
   const language = useLanguage();
   const command = useInvoiceWriteCommand(propertyId);
 
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const issue = async () => {
     const outcome = await command.exec('invoice.manage', () =>
       invoicesApi.issue(propertyId, invoice.id, invoice.version),
     );
@@ -47,11 +45,7 @@ export const IssueDialog = ({
       close={close}
       size="sm"
     >
-      <form
-        noValidate
-        className="flex min-h-0 flex-1 flex-col"
-        onSubmit={(event) => void submit(event)}
-      >
+      <ConfirmForm onSubmit={issue}>
         <FormDialogBody>
           <dl className="grid gap-form sm:grid-cols-2">
             <Fact label={t('invoices:total')}>
@@ -77,7 +71,7 @@ export const IssueDialog = ({
             {t('invoices:issueInvoice')}
           </Button>
         </DialogButtons>
-      </form>
+      </ConfirmForm>
     </FormDialog>
   );
 };

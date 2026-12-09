@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { buttonIcons } from '@/components/ui/button/button-actions';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
-import { DialogButtons, WriteProblem } from '@/components/ui/form';
+import { ConfirmForm, DialogButtons, WriteProblem } from '@/components/ui/form';
 import { formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 
@@ -34,8 +34,7 @@ export const SettlementDialog = ({
   const command = useInvoiceCreateCommand(propertyId, 'property');
   const [result, setResult] = React.useState<SettlementResult>();
 
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const settle = async () => {
     const outcome = command.locked
       ? await command.resend<SettlementResult>()
       : await command.create('invoice.manage', () =>
@@ -91,11 +90,7 @@ export const SettlementDialog = ({
       busy={command.busy}
       close={close}
     >
-      <form
-        noValidate
-        className="flex min-h-0 flex-1 flex-col"
-        onSubmit={(event) => void submit(event)}
-      >
+      <ConfirmForm onSubmit={settle}>
         <FormDialogBody>
           <ImpactNote
             notices={[
@@ -123,7 +118,7 @@ export const SettlementDialog = ({
               : t('invoices:makeSettlement')}
           </Button>
         </DialogButtons>
-      </form>
+      </ConfirmForm>
     </FormDialog>
   );
 };
