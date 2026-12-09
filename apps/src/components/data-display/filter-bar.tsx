@@ -27,6 +27,15 @@ type FilterBarProps = Omit<
   errorId?: string;
 };
 
+/** The fields as a flat list, so a Fragment of fields counts as its fields and not as one. */
+const fieldsOf = (children: React.ReactNode): React.ReactNode[] =>
+  React.Children.toArray(children).flatMap((child) =>
+    React.isValidElement<{ children?: React.ReactNode }>(child) &&
+    child.type === React.Fragment
+      ? fieldsOf(child.props.children)
+      : [child],
+  );
+
 // At most four columns, fewer when the content area is narrow: the sidebar changes that width, so
 // the grid follows its own width and not the window's.
 const columns =
@@ -58,7 +67,7 @@ export const FilterBar = ({
     if (advancedCount > 0) setOpen(true);
   }, [advancedCount]);
 
-  const [first, ...rest] = React.Children.toArray(children);
+  const [first, ...rest] = fieldsOf(children);
   const hasToggle = Boolean(advanced) || rest.length > 0;
 
   return (

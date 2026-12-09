@@ -129,3 +129,28 @@ test('shows a form error as an alert', () => {
     'Số điện thoại không hợp lệ',
   );
 });
+
+test('treats the fields of a Fragment as separate fields', () => {
+  view(
+    <FilterBar
+      label="Tìm hóa đơn"
+      onSubmit={() => undefined}
+      onClear={() => undefined}
+    >
+      <>
+        <FilterField label="Phòng">
+          <input />
+        </FilterField>
+        <FilterField label="Người nhận">
+          <input />
+        </FilterField>
+      </>
+    </FilterBar>,
+  );
+
+  const hidden = (label: string) =>
+    screen.getByLabelText(label).closest('[class~="max-sm:hidden"]');
+
+  expect(hidden('Phòng')).toBeNull();
+  expect(hidden('Người nhận')).not.toBeNull();
+});
