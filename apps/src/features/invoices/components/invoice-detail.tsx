@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import { Ban, HandCoins, Pencil, Scale, Send, XCircle } from 'lucide-react';
 import * as React from 'react';
 import { Link } from 'react-router';
@@ -18,11 +17,9 @@ import { monthLabel } from '@/lib/business-date';
 import { formatDay, formatInstant, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
-import { useSession } from '@/lib/session/session-provider';
 
 import { lineKindValues, type Invoice } from '../api/invoice-contracts';
-import { invoiceKeys } from '../api/invoice-keys';
-import { invoicesApi } from '../api/invoices';
+import { useInvoiceQuery } from '../hooks/use-invoice-query';
 import {
   invoiceStatusLabel,
   invoiceStatusTone,
@@ -67,15 +64,10 @@ export const InvoiceDetail = ({
 }) => {
   const t = useTranslate();
   const language = useLanguage();
-  const { actor } = useSession();
   const { can } = usePropertyContext();
   const [dialog, setDialog] = React.useState<Dialog>();
 
-  const query = useQuery({
-    queryKey: invoiceKeys.invoice(actor, propertyId, invoiceId),
-    queryFn: ({ signal }) => invoicesApi.detail(propertyId, invoiceId, signal),
-    enabled: can('invoice.read'),
-  });
+  const query = useInvoiceQuery(propertyId, invoiceId);
   const invoice = query.data;
   const money = (amount: string) => formatMoney(amount, language);
   const draft = invoice?.status === 'draft';

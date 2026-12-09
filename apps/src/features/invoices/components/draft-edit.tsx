@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import { useFieldArray, type Path } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 
@@ -30,7 +29,6 @@ import { handleSubmitWithFeedback } from '@/lib/form-feedback';
 import { formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
-import { useSession } from '@/lib/session/session-provider';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 
 import {
@@ -41,9 +39,9 @@ import {
   type InvoiceLine,
   type ManualKind,
 } from '../api/invoice-contracts';
-import { invoiceKeys } from '../api/invoice-keys';
 import { invoicesApi } from '../api/invoices';
 import { useInvoiceWriteCommand } from '../hooks/use-invoice-command';
+import { useInvoiceQuery } from '../hooks/use-invoice-query';
 import { lineKindLabel } from '../lib/invoice-labels';
 import { invoiceDetailHref, invoicesHref } from '../lib/invoice-links';
 
@@ -326,13 +324,8 @@ export const DraftEdit = ({
   invoiceId: string;
 }) => {
   const t = useTranslate();
-  const { actor } = useSession();
   const { can } = usePropertyContext();
-  const query = useQuery({
-    queryKey: invoiceKeys.invoice(actor, propertyId, invoiceId),
-    queryFn: ({ signal }) => invoicesApi.detail(propertyId, invoiceId, signal),
-    enabled: can('invoice.read'),
-  });
+  const query = useInvoiceQuery(propertyId, invoiceId);
   const invoice = query.isError ? undefined : query.data;
   const detail = invoiceDetailHref(propertyId, invoiceId);
 

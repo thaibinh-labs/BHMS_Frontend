@@ -1,7 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
-
 import { ImpactNote } from '@/components/data-display';
-import { QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { buttonIcons } from '@/components/ui/button/button-actions';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -22,11 +19,9 @@ import {
 } from '@/components/ui/form';
 import { Input, MoneyInput } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { debtApi } from '@/features/invoices/api/debt';
 import { businessToday } from '@/lib/business-date';
 import { formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
-import { useSession } from '@/lib/session/session-provider';
 
 import {
   adjustDirectionValues,
@@ -36,10 +31,8 @@ import {
   type AdjustValues,
   type Invoice,
 } from '../api/invoice-contracts';
-import { invoiceKeys } from '../api/invoice-keys';
 import { invoicesApi } from '../api/invoices';
 import {
-  maxAllocations,
   refundSchema,
   reverseAllocationSchema,
   voidFormSchema,
@@ -51,7 +44,7 @@ import { paymentsApi } from '../api/payments';
 import { useInvoiceWriteCommand } from '../hooks/use-invoice-command';
 import { paymentStatusLabel, paymentStatusTone } from '../lib/invoice-labels';
 
-import { AllocationEditor } from './allocation-editor';
+import { OwedAllocations } from './owed-allocations';
 import { PaymentFields } from './payment-fields';
 
 type Close = () => void;
@@ -260,7 +253,6 @@ export const VoidPaymentDialog = ({
 }) => {
   const t = useTranslate();
   const language = useLanguage();
-  const { actor } = useSession();
   const command = useInvoiceWriteCommand(propertyId);
   const form = useDialogForm<VoidValues>({
     schema: voidFormSchema,
@@ -282,18 +274,6 @@ export const VoidPaymentDialog = ({
   });
   const replace = form.watch('replace');
   const amount = form.watch('replacement.amount');
-
-  // shortcut: shows the first 100 invoices the Contract owes, the most one payment takes; page when a Contract owes more.
-  const owed = useQuery({
-    queryKey: invoiceKeys.owed(actor, propertyId, payment.contractId),
-    queryFn: ({ signal }) =>
-      debtApi.search(
-        propertyId,
-        { contractId: payment.contractId, page: 1, pageSize: maxAllocations },
-        signal,
-      ),
-    enabled: replace && Boolean(payment.contractId),
-  });
 
   // The allocations still standing are the ones a void reverses.
   const standing = payment.allocations.filter(
@@ -378,20 +358,12 @@ export const VoidPaymentDialog = ({
                 ]}
               />
               {replace && payment.contractId && (
-                <>
-                  <QueryState
-                    pending={owed.isPending}
-                    error={owed.error}
-                    retry={() => void owed.refetch()}
-                  />
-                  {owed.data && (
-                    <AllocationEditor
-                      name="replacement.allocations"
-                      rows={owed.data.items}
-                      available={amount}
-                    />
-                  )}
-                </>
+                <OwedAllocations
+                  name="replacement.allocations"
+                  propertyId={propertyId}
+                  contractId={payment.contractId}
+                  available={amount}
+                />
               )}
             </div>
           </FormDialogColumns>

@@ -37,25 +37,30 @@ export const AllocationEditor = ({
 }) => {
   const t = useTranslate();
   const language = useLanguage();
-  const { setValue, watch, control } = useFormContext();
+  const { setValue, getValues, watch, control } = useFormContext();
   const allocations = (watch(name) as Allocation[] | undefined) ?? [];
   // With its rows registered, an error of the whole list sits under `root`.
   const { errors } = useFormState({ control, name });
   const error = (get(errors, `${name}.root.message`) ??
     get(errors, `${name}.message`)) as string | undefined;
 
-  // A new list of invoices replaces the rows; the amounts typed for the old ones go.
+  // A new list of invoices replaces the rows; an amount already typed for an invoice stays.
+  const seed = React.useRef(initial);
   React.useEffect(() => {
+    const typed = new Map(
+      ((getValues(name) as Allocation[] | undefined) ?? []).map((row) => [
+        row.invoiceId,
+        row.amount,
+      ]),
+    );
     setValue(
       name,
       rows.map((row) => ({
         invoiceId: row.invoiceId,
-        amount: initial[row.invoiceId] ?? '',
+        amount: typed.get(row.invoiceId) ?? seed.current[row.invoiceId] ?? '',
       })),
     );
-    // `initial` only seeds the first rows.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, setValue, name]);
+  }, [rows, setValue, getValues, name]);
 
   const allocated = sum(allocations);
   const left = digits(available) - allocated;

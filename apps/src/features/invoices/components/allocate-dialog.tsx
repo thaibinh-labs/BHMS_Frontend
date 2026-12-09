@@ -1,8 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
 import * as React from 'react';
 
 import { PickerField } from '@/components/data-display';
-import { QueryState } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { buttonIcons } from '@/components/ui/button/button-actions';
 import { FormDialogBody } from '@/components/ui/dialog';
@@ -16,22 +14,15 @@ import {
   WriteProblem,
   useDialogForm,
 } from '@/components/ui/form';
-import { debtApi } from '@/features/invoices/api/debt';
 import { formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
-import { useSession } from '@/lib/session/session-provider';
 
-import { invoiceKeys } from '../api/invoice-keys';
-import {
-  maxAllocations,
-  paymentAllocateSchema,
-  type Payment,
-} from '../api/payment-contracts';
+import { paymentAllocateSchema, type Payment } from '../api/payment-contracts';
 import { paymentsApi } from '../api/payments';
 import { useInvoiceWriteCommand } from '../hooks/use-invoice-command';
 
-import { AllocationEditor } from './allocation-editor';
 import { ContractPickerDialog } from './contract-picker';
+import { OwedAllocations } from './owed-allocations';
 
 type Values = {
   allocations: { invoiceId: string; amount: string }[];
@@ -53,7 +44,6 @@ export const AllocateDialog = ({
 }) => {
   const t = useTranslate();
   const language = useLanguage();
-  const { actor } = useSession();
   const command = useInvoiceWriteCommand(propertyId);
   const [picking, setPicking] = React.useState(false);
   const [contract, setContract] = React.useState(
@@ -67,18 +57,6 @@ export const AllocateDialog = ({
     defaultValues: { allocations: [], version: payment.version },
     error: command.error,
     serverFields: { Allocations: 'allocations' },
-  });
-
-  // shortcut: shows the first 100 invoices the Contract owes, the most one request takes; page when a Contract owes more.
-  const owed = useQuery({
-    queryKey: invoiceKeys.owed(actor, propertyId, contract?.id ?? null),
-    queryFn: ({ signal }) =>
-      debtApi.search(
-        propertyId,
-        { contractId: contract?.id, page: 1, pageSize: maxAllocations },
-        signal,
-      ),
-    enabled: Boolean(contract),
   });
 
   const save = async (values: Values) => {
@@ -112,19 +90,11 @@ export const AllocateDialog = ({
             </div>
             <div className="min-w-0 space-y-form">
               {contract && (
-                <>
-                  <QueryState
-                    pending={owed.isPending}
-                    error={owed.error}
-                    retry={() => void owed.refetch()}
-                  />
-                  {owed.data && (
-                    <AllocationEditor
-                      rows={owed.data.items}
-                      available={payment.unallocated}
-                    />
-                  )}
-                </>
+                <OwedAllocations
+                  propertyId={propertyId}
+                  contractId={contract.id}
+                  available={payment.unallocated}
+                />
               )}
             </div>
           </FormDialogColumns>
