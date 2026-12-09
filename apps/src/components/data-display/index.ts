@@ -15,3 +15,5 @@ export * from './overview-card';
 export * from './filter-field';
 export * from './filter-range';
 export * from './filter-bar';
+export * from './filter-date';
+export * from './filter-text';

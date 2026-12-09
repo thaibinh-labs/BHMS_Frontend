@@ -1,13 +1,15 @@
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import { HandCoins } from 'lucide-react';
 import * as React from 'react';
 
 import {
   DataTable,
   FilterBar,
+  FilterDate,
   FilterField,
   FilterRange,
   FilterSelect,
+  FilterText,
   SummaryCard,
   TableActionButton,
   TableDetailLink,
@@ -17,15 +19,14 @@ import {
 import { PageContent, PageShell } from '@/components/layouts';
 import { EmptyState, QueryList } from '@/components/states';
 import { Button } from '@/components/ui/button';
-import { DatePicker } from '@/components/ui/date-time-picker';
-import { Input, MoneyInput } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/input';
 import { debtApi } from '@/features/invoices/api/debt';
-import { businessTimeZone, monthLabel } from '@/lib/business-date';
+import { monthLabel } from '@/lib/business-date';
 import { formatDay, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
-import { formatValidationIssue } from '@/lib/i18n/validation';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
+import { useFilterCheck } from '@/lib/use-filter-check';
 import { useUrlFilters } from '@/lib/use-url-filters';
 
 import {
@@ -73,12 +74,13 @@ export const DebtList = ({ propertyId }: { propertyId: string }) => {
     active,
     draft,
     setDraft,
+    change,
     apply: write,
     empty,
     setPage,
   } = useUrlFilters(urlFilters);
   const recipient = usePrivateFilter();
-  const [error, setError] = React.useState<string>();
+  const { error, check } = useFilterCheck();
 
   const parsed = debtSearchSchema.safeParse({
     ...searchOf(applied, recipient.applied.text),
@@ -88,7 +90,7 @@ export const DebtList = ({ propertyId }: { propertyId: string }) => {
   const criteria: DebtSearchInput | undefined = parsed.success
     ? searchOf(applied, recipient.applied.text)
     : undefined;
-  const enabled = can('invoice.read') && Boolean(criteria);
+  const search = can('invoice.read') ? criteria : undefined;
 
   const query = useQuery({
     queryKey: invoiceKeys.debt(actor, propertyId, {
@@ -96,28 +98,23 @@ export const DebtList = ({ propertyId }: { propertyId: string }) => {
       recipient: recipient.applied.id,
       page,
     }),
-    queryFn: ({ signal }) =>
-      debtApi.search(propertyId, { ...criteria, page, pageSize }, signal),
-    enabled,
+    queryFn: search
+      ? ({ signal }) =>
+          debtApi.search(propertyId, { ...search, page, pageSize }, signal)
+      : skipToken,
   });
   const totals = useQuery({
     queryKey: invoiceKeys.debtTotals(actor, propertyId, {
       criteria: key,
       recipient: recipient.applied.id,
     }),
-    queryFn: ({ signal }) =>
-      debtApi.totals(propertyId, criteria as DebtSearchInput, signal),
-    enabled,
+    queryFn: search
+      ? ({ signal }) => debtApi.totals(propertyId, search, signal)
+      : skipToken,
   });
 
   const apply = (next: Draft, name: string) => {
-    const check = debtSearchSchema.safeParse(searchOf(next, name));
-    setError(
-      check.success
-        ? undefined
-        : formatValidationIssue(check.error.issues[0], t),
-    );
-    if (!check.success) return;
+    if (!check(debtSearchSchema.safeParse(searchOf(next, name)))) return;
 
     recipient.apply(name);
     write(next);
@@ -181,27 +178,12 @@ export const DebtList = ({ propertyId }: { propertyId: string }) => {
     },
   ];
 
-  const date = (name: 'dueFrom' | 'dueTo', label: string) => (
-    <div className="min-w-0">
-      <DatePicker
-        label={label}
-        name={name}
-        value={draft[name]}
-        timeZone={businessTimeZone}
-        onValueChange={(value) =>
-          setDraft((current) => ({ ...current, [name]: value }))
-        }
-      />
-    </div>
-  );
   const amount = (name: 'minOutstanding' | 'maxOutstanding', label: string) => (
     <FilterField label={label}>
       <MoneyInput
         maxLength={20}
         value={draft[name]}
-        onValueChange={(value) =>
-          setDraft((current) => ({ ...current, [name]: value }))
-        }
+        onValueChange={(value) => change(name, value)}
       />
     </FilterField>
   );
@@ -236,8 +218,18 @@ export const DebtList = ({ propertyId }: { propertyId: string }) => {
             advanced={
               <>
                 <FilterRange label={t('invoices:dueDate')}>
-                  {date('dueFrom', t('invoices:dueFrom'))}
-                  {date('dueTo', t('invoices:dueTo'))}
+                  <FilterDate
+                    label={t('invoices:dueFrom')}
+                    name="dueFrom"
+                    value={draft.dueFrom}
+                    onChange={(value) => change('dueFrom', value)}
+                  />
+                  <FilterDate
+                    label={t('invoices:dueTo')}
+                    name="dueTo"
+                    value={draft.dueTo}
+                    onChange={(value) => change('dueTo', value)}
+                  />
                 </FilterRange>
                 <FilterRange label={t('invoices:outstanding')}>
                   {amount('minOutstanding', t('invoices:owedFrom'))}
@@ -246,35 +238,24 @@ export const DebtList = ({ propertyId }: { propertyId: string }) => {
               </>
             }
           >
-            <FilterField label={t('invoices:room')}>
-              <Input
-                maxLength={64}
-                autoComplete="off"
-                value={draft.roomCode}
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    roomCode: event.target.value,
-                  }))
-                }
-              />
-            </FilterField>
-            <FilterField label={t('invoices:recipient')}>
-              <Input
-                maxLength={200}
-                autoComplete="off"
-                value={recipient.draft}
-                onChange={(event) => recipient.setDraft(event.target.value)}
-              />
-            </FilterField>
+            <FilterText
+              label={t('invoices:room')}
+              maxLength={64}
+              value={draft.roomCode}
+              onChange={(value) => change('roomCode', value)}
+            />
+            <FilterText
+              label={t('invoices:recipient')}
+              maxLength={200}
+              value={recipient.draft}
+              onChange={recipient.setDraft}
+            />
             <FilterSelect
               label={t('invoices:overdue')}
               value={draft.overdueOnly}
               anyLabel={t('invoices:all')}
               options={[{ value: 'true', label: t('invoices:overdueOnly') }]}
-              onChange={(overdueOnly) =>
-                setDraft((current) => ({ ...current, overdueOnly }))
-              }
+              onChange={(overdueOnly) => change('overdueOnly', overdueOnly)}
             />
           </FilterBar>
         }

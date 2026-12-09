@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import * as React from 'react';
 import { useNavigate } from 'react-router';
@@ -6,9 +6,10 @@ import { useNavigate } from 'react-router';
 import {
   DataTable,
   FilterBar,
-  FilterField,
+  FilterDate,
   FilterRange,
   FilterSelect,
+  FilterText,
   StatusBadge,
   SummaryCard,
   TableDetailLink,
@@ -18,14 +19,12 @@ import {
 import { PageContent, PageShell } from '@/components/layouts';
 import { EmptyState, ForbiddenState, QueryList } from '@/components/states';
 import { Button } from '@/components/ui/button';
-import { DatePicker } from '@/components/ui/date-time-picker';
-import { Input } from '@/components/ui/input';
-import { businessTimeZone, businessToday } from '@/lib/business-date';
+import { businessToday } from '@/lib/business-date';
 import { formatDay, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
-import { formatValidationIssue } from '@/lib/i18n/validation';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
+import { useFilterCheck } from '@/lib/use-filter-check';
 import { useUrlFilters } from '@/lib/use-url-filters';
 
 import { invoiceKeys } from '../api/invoice-keys';
@@ -81,13 +80,14 @@ export const PaymentList = ({ propertyId }: { propertyId: string }) => {
     active,
     draft,
     setDraft,
+    change,
     apply: write,
     empty,
     setPage,
   } = useUrlFilters(urlFilters, {
     from: `${businessToday().slice(0, 7)}-01`,
   });
-  const [error, setError] = React.useState<string>();
+  const { error, check } = useFilterCheck();
 
   const parsed = paymentSearchSchema.safeParse({
     ...searchOf(applied),
@@ -103,26 +103,22 @@ export const PaymentList = ({ propertyId }: { propertyId: string }) => {
       criteria: key,
       page,
     }),
-    queryFn: ({ signal }) =>
-      paymentsApi.search(propertyId, criteria as PaymentSearchInput, signal),
-    enabled: allowed && Boolean(criteria),
+    queryFn:
+      criteria && allowed
+        ? ({ signal }) => paymentsApi.search(propertyId, criteria, signal)
+        : skipToken,
   });
   const totals = useQuery({
     queryKey: invoiceKeys.paymentTotals(actor, propertyId, key),
-    queryFn: ({ signal }) =>
-      // The schema drops the page fields the totals do not take.
-      paymentsApi.totals(propertyId, criteria as PaymentSearchInput, signal),
-    enabled: allowed && Boolean(criteria),
+    // The schema drops the page fields the totals do not take.
+    queryFn:
+      criteria && allowed
+        ? ({ signal }) => paymentsApi.totals(propertyId, criteria, signal)
+        : skipToken,
   });
 
   const apply = (next: Draft) => {
-    const check = paymentSearchSchema.safeParse(searchOf(next));
-    setError(
-      check.success
-        ? undefined
-        : formatValidationIssue(check.error.issues[0], t),
-    );
-    if (check.success) write(next);
+    if (check(paymentSearchSchema.safeParse(searchOf(next)))) write(next);
   };
 
   const money = (amount: string) => formatMoney(amount, language);
@@ -185,35 +181,6 @@ export const PaymentList = ({ propertyId }: { propertyId: string }) => {
     },
   ];
 
-  const date = (name: 'from' | 'to', label: string) => (
-    <div className="min-w-0">
-      <DatePicker
-        label={label}
-        name={name}
-        value={draft[name]}
-        timeZone={businessTimeZone}
-        onValueChange={(value) =>
-          setDraft((current) => ({ ...current, [name]: value }))
-        }
-      />
-    </div>
-  );
-  const choice = (
-    name: 'method' | 'status' | 'unallocatedOnly',
-    label: string,
-    options: readonly { value: string; label: string }[],
-  ) => (
-    <FilterSelect
-      label={label}
-      value={draft[name]}
-      anyLabel={t('invoices:all')}
-      options={options}
-      onChange={(value) =>
-        setDraft((current) => ({ ...current, [name]: value }))
-      }
-    />
-  );
-
   return (
     <PageShell
       title={t('invoices:payments')}
@@ -257,45 +224,58 @@ export const PaymentList = ({ propertyId }: { propertyId: string }) => {
               }}
               advanced={
                 <>
-                  {choice(
-                    'method',
-                    t('invoices:method'),
-                    paymentMethodValues.map((method) => ({
+                  <FilterSelect
+                    label={t('invoices:method')}
+                    value={draft.method}
+                    anyLabel={t('invoices:all')}
+                    options={paymentMethodValues.map((method) => ({
                       value: method,
                       label: paymentMethodLabel(method, t),
-                    })),
-                  )}
-                  {choice('unallocatedOnly', t('invoices:allocation'), [
-                    { value: 'true', label: t('invoices:withUnallocated') },
-                  ])}
+                    }))}
+                    onChange={(value) => change('method', value)}
+                  />
+                  <FilterSelect
+                    label={t('invoices:allocation')}
+                    value={draft.unallocatedOnly}
+                    anyLabel={t('invoices:all')}
+                    options={[
+                      { value: 'true', label: t('invoices:withUnallocated') },
+                    ]}
+                    onChange={(value) => change('unallocatedOnly', value)}
+                  />
                 </>
               }
             >
-              <FilterField label={t('invoices:paymentCode')}>
-                <Input
-                  maxLength={64}
-                  autoComplete="off"
-                  value={draft.code}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      code: event.target.value,
-                    }))
-                  }
-                />
-              </FilterField>
+              <FilterText
+                label={t('invoices:paymentCode')}
+                maxLength={64}
+                value={draft.code}
+                onChange={(value) => change('code', value)}
+              />
               <FilterRange label={t('invoices:paymentDate')}>
-                {date('from', t('invoices:paidFrom'))}
-                {date('to', t('invoices:paidTo'))}
+                <FilterDate
+                  label={t('invoices:paidFrom')}
+                  name="from"
+                  value={draft.from}
+                  onChange={(value) => change('from', value)}
+                />
+                <FilterDate
+                  label={t('invoices:paidTo')}
+                  name="to"
+                  value={draft.to}
+                  onChange={(value) => change('to', value)}
+                />
               </FilterRange>
-              {choice(
-                'status',
-                t('common:status'),
-                paymentStatusValues.map((status) => ({
+              <FilterSelect
+                label={t('common:status')}
+                value={draft.status}
+                anyLabel={t('invoices:all')}
+                options={paymentStatusValues.map((status) => ({
                   value: status,
                   label: paymentStatusLabel(status, t),
-                })),
-              )}
+                }))}
+                onChange={(value) => change('status', value)}
+              />
             </FilterBar>
           }
         >
