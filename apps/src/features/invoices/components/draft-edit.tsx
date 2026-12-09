@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import * as React from 'react';
-import { useFieldArray, useForm, type Path } from 'react-hook-form';
+import { useFieldArray, type Path } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 
 import { DataTable, type DataTableColumn } from '@/components/data-display';
@@ -20,18 +19,16 @@ import {
   DialogField,
   FieldFrame,
   FormProvider,
+  WriteProblem,
+  useDialogForm,
 } from '@/components/ui/form';
 import { Input, MoneyInput } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { monthLabel } from '@/lib/business-date';
+import { businessTimeZone, monthLabel } from '@/lib/business-date';
 import { useRHFFormChanges } from '@/lib/form-changes';
 import { handleSubmitWithFeedback } from '@/lib/form-feedback';
 import { formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
-import {
-  localizedResolver,
-  useLocalizedFormErrors,
-} from '@/lib/i18n/validation';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 import { useDirtyForm, useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
@@ -63,14 +60,16 @@ type DraftValues = {
   version: number;
 };
 
-const isManual = (line: InvoiceLine) =>
+const isManual = (
+  line: InvoiceLine,
+): line is InvoiceLine & { kind: ManualKind } =>
   (manualKindValues as readonly string[]).includes(line.kind);
 
 const formValues = (invoice: Invoice): DraftValues => ({
   dueDate: invoice.dueDate,
   note: invoice.note ?? '',
   lines: invoice.lines.filter(isManual).map((line) => ({
-    kind: line.kind as ManualKind,
+    kind: line.kind,
     description: line.description ?? '',
     // A discount is stored negative; the form always takes a positive amount.
     amount: line.amount.replace('-', ''),
@@ -105,44 +104,28 @@ const DraftForm = ({
   const guard = useOptionalUnsavedChanges();
   const command = useInvoiceWriteCommand(propertyId);
 
-  const form = useForm<DraftValues>({
+  const form = useDialogForm<DraftValues>({
+    schema: draftSaveSchema,
     defaultValues: formValues(invoice),
-    resolver: localizedResolver(draftSaveSchema, t) as never,
+    error: command.error,
+    serverFields: fieldOf,
   });
-  useLocalizedFormErrors(form, draftSaveSchema);
   const lines = useFieldArray({ control: form.control, name: 'lines' });
   const changes = useRHFFormChanges(form, (values) => values);
   useDirtyForm(changes.changed && command.phase !== 'saved', command.busy);
-  const [formErrors, setFormErrors] = React.useState<string[]>([]);
 
   const back = () => navigate(invoiceDetailHref(propertyId, invoice.id));
 
   const save = async (values: DraftValues) => {
-    setFormErrors([]);
     const outcome = await command.exec('invoice.manage', () =>
       invoicesApi.saveDraft(propertyId, invoice.id, values),
     );
+    if (!outcome?.result) return;
 
-    if (outcome?.result) {
-      const go = () =>
-        navigate(invoiceDetailHref(propertyId, invoice.id), { replace: true });
-      if (guard) guard.approved(go);
-      else go();
-
-      return;
-    }
-
-    const error = outcome?.error;
-    if (!error) return;
-    const unmapped: string[] = [];
-
-    for (const [name, messages] of Object.entries(error.fieldErrors)) {
-      const path = fieldOf(name);
-      if (path) form.setError(path, { type: 'server', message: messages[0] });
-      else unmapped.push(...messages);
-    }
-
-    setFormErrors(unmapped);
+    const go = () =>
+      navigate(invoiceDetailHref(propertyId, invoice.id), { replace: true });
+    if (guard) guard.approved(go);
+    else go();
   };
 
   const generated = invoice.lines.filter((line) => !isManual(line));
@@ -286,7 +269,7 @@ const DraftForm = ({
                     label={t('invoices:dueDate')}
                     name={field.name}
                     value={field.value as string}
-                    timeZone="Asia/Ho_Chi_Minh"
+                    timeZone={businessTimeZone}
                     error={fieldError}
                     onValueChange={field.onChange}
                   />
@@ -317,18 +300,11 @@ const DraftForm = ({
             </AlertDescription>
           </Alert>
         )}
-        {formErrors.length > 0 && (
-          <Alert variant="destructive">
-            <AlertTitle>{t('invoices:draftNotSaved')}</AlertTitle>
-            <AlertDescription>
-              <ul className="list-disc space-y-1 pl-5">
-                {formErrors.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </AlertDescription>
-          </Alert>
-        )}
+        <WriteProblem
+          title={t('invoices:draftNotSaved')}
+          error={stale ? undefined : error}
+          fields={(name) => fieldOf(name) !== undefined}
+        />
 
         <FormActionBar
           submitLabel={t('invoices:saveDraft')}

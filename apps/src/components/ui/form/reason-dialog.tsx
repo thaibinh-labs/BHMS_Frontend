@@ -10,11 +10,11 @@ import type { ApiError } from '@/lib/api-error';
 
 import {
   DialogButtons,
-  DialogField,
   DialogForm,
   WriteProblem,
   useDialogForm,
 } from './dialog-form';
+import { DialogField } from './form-fields';
 
 /**
  * A lifecycle step that asks only for its reason, such as cancelling or reversing. The

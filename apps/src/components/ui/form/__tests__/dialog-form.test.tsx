@@ -6,12 +6,8 @@ import { Input } from '@/components/ui/input';
 import { createApiError, type ApiError } from '@/lib/api-error';
 import { screen, userEvent, view } from '@/testing/test-utils';
 
-import {
-  DialogField,
-  DialogForm,
-  MonthStepper,
-  useDialogForm,
-} from '../dialog-form';
+import { DialogForm, useDialogForm } from '../dialog-form';
+import { DialogField, MonthStepper } from '../form-fields';
 
 const schema = z.object({
   code: z.string().trim().min(1, 'Code needed'),
