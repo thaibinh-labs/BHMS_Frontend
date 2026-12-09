@@ -1,52 +1,29 @@
-import { Ban, HandCoins, Pencil, Scale, Send, XCircle } from 'lucide-react';
 import * as React from 'react';
 import { Link } from 'react-router';
 
-import {
-  DataTable,
-  Fact,
-  OverviewCard,
-  StatusBadge,
-  type DataTableColumn,
-} from '@/components/data-display';
+import { Fact, OverviewCard, StatusBadge } from '@/components/data-display';
 import { PageShell, backToListAction } from '@/components/layouts';
 import { QueryState } from '@/components/states';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { appHref } from '@/config/paths';
 import { monthLabel } from '@/lib/business-date';
-import { formatDay, formatInstant, formatMoney } from '@/lib/i18n/format';
+import { formatDay, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
-import { usePropertyContext } from '@/lib/property-context';
 
-import { lineKindValues, type Invoice } from '../api/invoice-contracts';
+import type { Invoice } from '../api/invoice-contracts';
+import { useInvoiceActions } from '../hooks/use-invoice-actions';
 import { useInvoiceQuery } from '../hooks/use-invoice-query';
 import {
   invoiceStatusLabel,
   invoiceStatusTone,
-  lineKindLabel,
   settlementStatusLabel,
   settlementStatusTone,
 } from '../lib/invoice-labels';
-import {
-  invoiceEditHref,
-  invoicesHref,
-  paymentDetailHref,
-} from '../lib/invoice-links';
+import { invoicesHref } from '../lib/invoice-links';
 
-import { AdjustDialog, CancelIssuedDialog } from './correction-dialogs';
-import { CancelDraftDialog, IssueDialog } from './invoice-draft-dialogs';
-import { RecordPaymentDialog } from './record-payment-dialog';
-
-type Dialog = 'issue' | 'cancel' | 'pay' | 'adjust' | 'cancel-issued';
-
-/** A line or a later adjustment, read in one table so its amounts add up to the total. */
-type Row = {
-  id: string;
-  kind: string;
-  description: React.ReactNode;
-  unit: React.ReactNode;
-  amount: string;
-};
+import { InvoiceDialogs, type InvoiceDialogKind } from './invoice-dialogs';
+import { InvoiceLinesTable } from './invoice-lines-table';
+import { InvoicePaymentsTable } from './invoice-payments-table';
 
 const linkClass = 'text-primary underline-offset-4 hover:underline';
 
@@ -64,97 +41,14 @@ export const InvoiceDetail = ({
 }) => {
   const t = useTranslate();
   const language = useLanguage();
-  const { can } = usePropertyContext();
-  const [dialog, setDialog] = React.useState<Dialog>();
+  const [dialog, setDialog] = React.useState<InvoiceDialogKind>();
 
   const query = useInvoiceQuery(propertyId, invoiceId);
   const invoice = query.data;
+  const actions = useInvoiceActions(propertyId, invoice, setDialog);
   const money = (amount: string) => formatMoney(amount, language);
-  const draft = invoice?.status === 'draft';
   const issued = invoice?.status === 'issued';
   const settled = invoice ? BigInt(invoice.outstanding) === 0n : false;
-  const canManage = can('invoice.manage');
-  const canPay =
-    can('payment.record') &&
-    invoice?.status === 'issued' &&
-    BigInt(invoice.outstanding) > 0n;
-  const canCorrect = can('invoice.correct') && invoice?.status === 'issued';
-
-  const lines: Row[] = invoice
-    ? [...invoice.lines]
-        .sort(
-          (a, b) =>
-            lineKindValues.indexOf(a.kind) - lineKindValues.indexOf(b.kind) ||
-            a.month.localeCompare(b.month),
-        )
-        .map((line) => ({
-          id: line.id,
-          kind: lineKindLabel(line.kind, t),
-          description: (
-            <>
-              <p className="break-words">
-                {line.label ?? line.description ?? '—'}
-              </p>
-              <p className="text-metadata text-muted-foreground">
-                {line.chargeableDays !== null && line.daysInMonth !== null
-                  ? t('invoices:monthWithDays', {
-                      month: monthLabel(line.month),
-                      days: line.chargeableDays,
-                      total: line.daysInMonth,
-                    })
-                  : monthLabel(line.month)}
-              </p>
-              {line.reason && (
-                <p className="text-metadata text-muted-foreground">
-                  {line.reason}
-                </p>
-              )}
-            </>
-          ),
-          unit:
-            line.unitAmount === null
-              ? '—'
-              : `${line.quantity} × ${money(line.unitAmount)}`,
-          amount: line.amount,
-        }))
-        .concat(
-          invoice.adjustments.map((adjustment) => ({
-            id: adjustment.id,
-            kind: t('invoices:adjustments'),
-            description: (
-              <>
-                <p className="break-words">{adjustment.description}</p>
-                <p className="text-metadata text-muted-foreground">
-                  {adjustment.reason} · {formatInstant(adjustment.createdAt)}
-                </p>
-              </>
-            ),
-            unit: '—',
-            amount: adjustment.amount,
-          })),
-        )
-    : [];
-
-  const lineColumns: DataTableColumn<Row>[] = [
-    { id: 'kind', header: t('invoices:lineKind'), cell: (row) => row.kind },
-    {
-      id: 'description',
-      header: t('invoices:description'),
-      cell: (row) => <div className="min-w-0">{row.description}</div>,
-    },
-    {
-      id: 'unit',
-      align: 'end',
-      header: t('invoices:unitAmount'),
-      cell: (row) => row.unit,
-    },
-    {
-      id: 'amount',
-      align: 'end',
-      header: t('invoices:amount'),
-      cell: (row) => money(row.amount),
-    },
-  ];
 
   const title = invoice
     ? invoice.code ?? t('invoices:draftInvoice')
@@ -171,78 +65,7 @@ export const InvoiceDetail = ({
         { label: t('invoices:invoices'), href: invoicesHref(propertyId) },
         { label: title },
       ]}
-      actions={[
-        backToListAction(invoicesHref(propertyId), t),
-        ...(invoice && draft && canManage
-          ? [
-              {
-                id: 'issue',
-                kind: 'command' as const,
-                label: t('invoices:issueInvoice'),
-                shortLabel: t('invoices:issue'),
-                icon: <Send aria-hidden="true" />,
-                priority: 'primary' as const,
-                onSelect: () => setDialog('issue'),
-              },
-              {
-                id: 'edit',
-                kind: 'link' as const,
-                label: t('invoices:editDraft'),
-                shortLabel: t('invoices:edit'),
-                icon: <Pencil aria-hidden="true" />,
-                to: invoiceEditHref(propertyId, invoice.id),
-              },
-              {
-                id: 'cancel',
-                kind: 'command' as const,
-                label: t('invoices:cancelDraft'),
-                icon: <Ban aria-hidden="true" />,
-                tone: 'destructive' as const,
-                placement: 'overflow' as const,
-                onSelect: () => setDialog('cancel'),
-              },
-            ]
-          : []),
-        ...(canPay
-          ? [
-              {
-                id: 'record-payment',
-                kind: 'command' as const,
-                label: t('invoices:recordPayment'),
-                shortLabel: t('invoices:recordPayment'),
-                icon: <HandCoins aria-hidden="true" />,
-                priority: 'primary' as const,
-                onSelect: () => setDialog('pay'),
-              },
-            ]
-          : []),
-        ...(canCorrect
-          ? [
-              {
-                id: 'adjust',
-                kind: 'command' as const,
-                label: t('invoices:adjustInvoice'),
-                icon: <Scale aria-hidden="true" />,
-                placement: 'overflow' as const,
-                onSelect: () => setDialog('adjust'),
-              },
-              // Only an invoice with nothing paid and no adjustment can be cancelled.
-              ...(BigInt(invoice.paid) === 0n && !invoice.adjustments.length
-                ? [
-                    {
-                      id: 'cancel-issued',
-                      kind: 'command' as const,
-                      label: t('invoices:cancelInvoice'),
-                      icon: <XCircle aria-hidden="true" />,
-                      tone: 'destructive' as const,
-                      placement: 'overflow' as const,
-                      onSelect: () => setDialog('cancel-issued'),
-                    },
-                  ]
-                : []),
-            ]
-          : []),
-      ]}
+      actions={[backToListAction(invoicesHref(propertyId), t), ...actions]}
     >
       <QueryState
         pending={query.isPending}
@@ -364,106 +187,13 @@ export const InvoiceDetail = ({
             )}
           </OverviewCard>
 
-          <section className="space-y-form">
-            <h2 className="text-section-title">{t('invoices:lines')}</h2>
-            <DataTable
-              label={t('invoices:lines')}
-              data={lines}
-              columns={lineColumns}
-              getRowId={(line) => line.id}
-            />
-          </section>
-
-          {invoice.allocations.length > 0 && (
-            <section className="space-y-form">
-              <h2 className="text-section-title">{t('invoices:payments')}</h2>
-              <DataTable
-                label={t('invoices:payments')}
-                data={invoice.allocations}
-                getRowId={(allocation) => allocation.id}
-                columns={[
-                  {
-                    id: 'when',
-                    header: t('invoices:recordedAt'),
-                    cell: (allocation) => formatInstant(allocation.createdAt),
-                  },
-                  {
-                    id: 'payment',
-                    header: t('invoices:payment'),
-                    cell: (allocation) => (
-                      <div>
-                        <p
-                          className={
-                            allocation.reversed
-                              ? 'text-muted-foreground line-through'
-                              : undefined
-                          }
-                        >
-                          {can('payment.record') ? (
-                            <Link
-                              className={linkClass}
-                              to={paymentDetailHref(
-                                propertyId,
-                                allocation.paymentId,
-                              )}
-                            >
-                              {allocation.paymentCode}
-                            </Link>
-                          ) : (
-                            allocation.paymentCode
-                          )}
-                        </p>
-                        {allocation.reason && (
-                          <p className="text-metadata text-muted-foreground">
-                            {allocation.reason}
-                          </p>
-                        )}
-                      </div>
-                    ),
-                  },
-                  {
-                    id: 'amount',
-                    align: 'end',
-                    header: t('invoices:amount'),
-                    cell: (allocation) => money(allocation.amount),
-                  },
-                ]}
-              />
-            </section>
-          )}
+          <InvoiceLinesTable invoice={invoice} />
+          <InvoicePaymentsTable propertyId={propertyId} invoice={invoice} />
         </div>
       )}
-      {invoice && dialog === 'issue' && (
-        <IssueDialog
-          propertyId={propertyId}
-          invoice={invoice}
-          close={() => setDialog(undefined)}
-        />
-      )}
-      {invoice && dialog === 'pay' && (
-        <RecordPaymentDialog
-          propertyId={propertyId}
-          invoice={invoice}
-          onRecorded={() => setDialog(undefined)}
-          close={() => setDialog(undefined)}
-        />
-      )}
-      {invoice && dialog === 'adjust' && (
-        <AdjustDialog
-          propertyId={propertyId}
-          invoice={invoice}
-          close={() => setDialog(undefined)}
-        />
-      )}
-      {invoice && dialog === 'cancel-issued' && (
-        <CancelIssuedDialog
-          propertyId={propertyId}
-          invoice={invoice}
-          close={() => setDialog(undefined)}
-        />
-      )}
-      {invoice && dialog === 'cancel' && (
-        <CancelDraftDialog
+      {invoice && (
+        <InvoiceDialogs
+          kind={dialog}
           propertyId={propertyId}
           invoice={invoice}
           close={() => setDialog(undefined)}

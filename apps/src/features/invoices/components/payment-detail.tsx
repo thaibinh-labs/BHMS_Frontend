@@ -31,13 +31,18 @@ import {
   paymentDetailHref,
   paymentsHref,
 } from '../lib/invoice-links';
+import {
+  paymentCanBeVoided,
+  paymentHoldsMoney,
+  paymentIsOpen,
+} from '../lib/invoice-rules';
 
 import { AllocateDialog } from './allocate-dialog';
 import {
   RefundDialog,
   ReverseAllocationDialog,
   VoidPaymentDialog,
-} from './correction-dialogs';
+} from './payment-corrections';
 
 type Dialog =
   | { kind: 'allocate' | 'void' | 'refund' }
@@ -75,9 +80,9 @@ export const PaymentDetail = ({
   });
   const payment = query.data;
   const money = (amount: string) => formatMoney(amount, language);
-  const open = payment !== undefined && payment.status !== 'voided';
-  const holds = open && BigInt(payment.unallocated) > 0n;
-  const canCorrect = can('payment.correct') && open;
+  const holds = payment !== undefined && paymentHoldsMoney(payment);
+  const canCorrect =
+    can('payment.correct') && payment !== undefined && paymentIsOpen(payment);
 
   const title = payment?.code ?? t('invoices:paymentDetails');
   const paymentLink = (id: string) => (
@@ -132,7 +137,7 @@ export const PaymentDetail = ({
             ]
           : []),
         // A refunded payment cannot be voided.
-        ...(canCorrect && BigInt(payment.refunded) === 0n
+        ...(canCorrect && paymentCanBeVoided(payment)
           ? [
               {
                 id: 'void',
