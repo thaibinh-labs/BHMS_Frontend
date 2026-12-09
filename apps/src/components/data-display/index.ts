@@ -13,3 +13,6 @@ export * from './record-picker-dialog';
 export * from './fact';
 export * from './filter-select';
 export * from './overview-card';
+export * from './filter-field';
+export * from './filter-range';
+export * from './filter-bar';

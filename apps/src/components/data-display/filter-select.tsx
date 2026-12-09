@@ -7,6 +7,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
+import { FilterField } from './filter-field';
+
 /** One choice in a list filter; an empty value means any, labelled by `anyLabel`. */
 export const FilterSelect = ({
   label,
@@ -21,15 +23,14 @@ export const FilterSelect = ({
   options: readonly { value: string; label: string }[];
   onChange: (value: string) => void;
 }) => (
-  <label className="grid min-w-0 gap-2 text-body font-medium">
-    {label}
+  <FilterField label={label}>
     <Select
       value={value || SELECT_EMPTY_VALUE}
       onValueChange={(next) =>
         onChange(next === SELECT_EMPTY_VALUE ? '' : next)
       }
     >
-      <SelectTrigger className="min-h-11">
+      <SelectTrigger>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -41,5 +42,5 @@ export const FilterSelect = ({
         ))}
       </SelectContent>
     </Select>
-  </label>
+  </FilterField>
 );
