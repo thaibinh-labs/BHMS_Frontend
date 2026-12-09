@@ -16,14 +16,15 @@ conflict. Existing API/domain contracts and DEC-074 remain authoritative for
 business behavior. Historical verification records describe the version tested;
 they do not override this contract or prove the new design is implemented.
 
-| Document                                             | Responsibility                                                              |
-| ---------------------------------------------------- | --------------------------------------------------------------------------- |
-| [DESIGN.md](../DESIGN.md)                            | Visual direction, semantic foundations, widths, hierarchy, responsive shell |
-| This handbook                                        | Page/action/form behavior and composition contracts                         |
-| [Surface manifest](page-surface-inventory.md)        | Current routes, branches, modes, exceptions and future destinations         |
-| [Page-system plan](../archive/plans/page-system-plan.md)              | Agreed scope, rollout checklist, gates and evidence ledger                  |
-| [Token reference](ui-token-reference.md)             | Runtime values versus target values during migration                        |
-| [Operational contracts](operational-ui-contracts.md) | URL filter ownership and screen-specific table decisions                    |
+| Document                                                 | Responsibility                                                              |
+| -------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [DESIGN.md](../DESIGN.md)                                | Visual direction, semantic foundations, widths, hierarchy, responsive shell |
+| This handbook                                            | Page/action/form behavior and composition contracts                         |
+| [Surface manifest](page-surface-inventory.md)            | Current routes, branches, modes, exceptions and future destinations         |
+| [Page-system plan](../archive/plans/page-system-plan.md) | Agreed scope, rollout checklist, gates and evidence ledger                  |
+| [Token reference](ui-token-reference.md)                 | Runtime values versus target values during migration                        |
+| [Operational contracts](operational-ui-contracts.md)     | URL filter ownership and screen-specific table decisions                    |
+| [Filter pattern](filter-pattern.md)                      | Filter layout, primary and secondary fields, apply modes                    |
 
 The original Page Layout & Action Guidelines v1.0 informs breadcrumb-first
 navigation and action scope. Its titleless framing is refined here: every content
@@ -100,13 +101,13 @@ presets: ArrowLeft + `Quay lại`, Plus + `Tạo`. The action's full `label`
 remains its accessible name and overflow-menu text; `shortLabel` controls only
 the visible direct button text. Keep task-specific names descriptive.
 
-| Scope   | Placement                                            | Ownership and examples                         |
-| ------- | ---------------------------------------------------- | ---------------------------------------------- |
-| Page    | Breadcrumb/action row                                | Create, supported entity task, task navigation |
-| Content | Adjacent to the affected results/section             | Search, filters, supported sort/refresh        |
-| Item    | Labelled row/entity action or menu                   | Open record, supported record command          |
-| Form    | Sticky footer on pages; pinned footer in dialogs     | Save/cancel or previous/continue/final submit  |
-| Bulk    | Selection bar shown only for a nonempty selection    | Count, clear, supported configured operation   |
+| Scope   | Placement                                         | Ownership and examples                         |
+| ------- | ------------------------------------------------- | ---------------------------------------------- |
+| Page    | Breadcrumb/action row                             | Create, supported entity task, task navigation |
+| Content | Adjacent to the affected results/section          | Search, filters, supported sort/refresh        |
+| Item    | Labelled row/entity action or menu                | Open record, supported record command          |
+| Form    | Sticky footer on pages; pinned footer in dialogs  | Save/cancel or previous/continue/final submit  |
+| Bulk    | Selection bar shown only for a nonempty selection | Count, clear, supported configured operation   |
 
 Do not put creation into the search/filter toolbar. At most one primary action
 per scope; a scope may have none. Use typed link and command descriptors so
@@ -132,6 +133,7 @@ submit at the right. Below 640px the buttons share one row in equal widths. Rese
 height including wrapped actions and safe-area padding; derive offsets from shared
 shell tokens. Focused fields, errors, anchors and last content must remain visible
 at narrow widths and 200% zoom. Do not duplicate Save at the top and bottom.
+
 ### Buttons
 
 One `Button` (`components/ui/button/button.tsx`) serves the whole app. Owner decision, 2026-12-03.
