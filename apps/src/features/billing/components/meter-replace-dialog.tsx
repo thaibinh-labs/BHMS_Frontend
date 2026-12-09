@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { businessToday } from '@/lib/business-date';
+import { businessTimeZone, businessToday } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
 
 import { meterReplaceSchema, type Meter } from '../api/meter-contracts';
@@ -121,7 +121,7 @@ export const ReplaceMeterDialog = ({
                 name={field.name}
                 value={field.value}
                 max={businessToday()}
-                timeZone="Asia/Ho_Chi_Minh"
+                timeZone={businessTimeZone}
                 error={error}
                 onValueChange={field.onChange}
               />

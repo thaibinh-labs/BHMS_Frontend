@@ -17,6 +17,7 @@ import { EmptyState, QueryList } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import { Input } from '@/components/ui/input';
+import { businessTimeZone } from '@/lib/business-date';
 import { formatDay, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { formatValidationIssue } from '@/lib/i18n/validation';
@@ -244,7 +245,7 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
                     label={t('contracts:startFrom')}
                     name="startFrom"
                     value={draft.startFrom}
-                    timeZone="Asia/Ho_Chi_Minh"
+                    timeZone={businessTimeZone}
                     onValueChange={(value) =>
                       setDraft((current) => ({ ...current, startFrom: value }))
                     }
@@ -255,7 +256,7 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
                     label={t('contracts:startTo')}
                     name="startTo"
                     value={draft.startTo}
-                    timeZone="Asia/Ho_Chi_Minh"
+                    timeZone={businessTimeZone}
                     onValueChange={(value) =>
                       setDraft((current) => ({ ...current, startTo: value }))
                     }

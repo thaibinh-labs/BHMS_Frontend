@@ -1,4 +1,4 @@
-const businessTimeZone = 'Asia/Ho_Chi_Minh';
+export const businessTimeZone = 'Asia/Ho_Chi_Minh';
 
 /** Today's calendar date in the business time zone, as `YYYY-MM-DD`. */
 export const businessToday = (now = new Date()) =>

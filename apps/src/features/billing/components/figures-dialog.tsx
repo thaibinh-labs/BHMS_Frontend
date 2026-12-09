@@ -21,7 +21,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { isApiError, type ApiError } from '@/lib/api-error';
-import { businessToday } from '@/lib/business-date';
+import { businessTimeZone, businessToday } from '@/lib/business-date';
 import { formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
@@ -658,7 +658,7 @@ export const FiguresDialog = ({
                         ? today
                         : period.readingWindowEnd
                     }
-                    timeZone="Asia/Ho_Chi_Minh"
+                    timeZone={businessTimeZone}
                     error={fieldErrors.date?.message}
                     onValueChange={(next) =>
                       form.setValue('date', next, {

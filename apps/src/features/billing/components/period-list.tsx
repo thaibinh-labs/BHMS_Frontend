@@ -24,7 +24,11 @@ import {
   WriteProblem,
   useDialogForm,
 } from '@/components/ui/form';
-import { businessToday, monthLabel } from '@/lib/business-date';
+import {
+  businessTimeZone,
+  businessToday,
+  monthLabel,
+} from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
@@ -128,7 +132,7 @@ const OpenPeriodDialog = ({
                       name={field.name}
                       value={field.value}
                       max={today}
-                      timeZone="Asia/Ho_Chi_Minh"
+                      timeZone={businessTimeZone}
                       description={t('billing:firstPeriodHelp')}
                       error={error}
                       onValueChange={field.onChange}

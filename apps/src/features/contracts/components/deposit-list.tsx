@@ -14,6 +14,7 @@ import { PageContent, PageShell } from '@/components/layouts';
 import { EmptyState, QueryList } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-time-picker';
+import { businessTimeZone } from '@/lib/business-date';
 import { formatDay, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { formatValidationIssue } from '@/lib/i18n/validation';
@@ -206,7 +207,7 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
                     label={t('contracts:collectedFrom')}
                     name="collectedFrom"
                     value={draft.collectedFrom}
-                    timeZone="Asia/Ho_Chi_Minh"
+                    timeZone={businessTimeZone}
                     onValueChange={(value) =>
                       setDraft((current) => ({
                         ...current,
@@ -220,7 +221,7 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
                     label={t('contracts:collectedTo')}
                     name="collectedTo"
                     value={draft.collectedTo}
-                    timeZone="Asia/Ho_Chi_Minh"
+                    timeZone={businessTimeZone}
                     onValueChange={(value) =>
                       setDraft((current) => ({
                         ...current,

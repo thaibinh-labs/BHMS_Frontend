@@ -13,7 +13,7 @@ import {
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
 import { FieldError } from '@/components/ui/form/field-error';
 import { Input } from '@/components/ui/input';
-import { businessToday } from '@/lib/business-date';
+import { businessTimeZone, businessToday } from '@/lib/business-date';
 import { formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { formatValidationIssue } from '@/lib/i18n/validation';
@@ -296,7 +296,7 @@ export const CloseDialog = ({
                 name="actualEndDate"
                 value={actualEndDate}
                 max={businessToday()}
-                timeZone="Asia/Ho_Chi_Minh"
+                timeZone={businessTimeZone}
                 error={errors.actualEndDate ?? field('ActualEndDate')}
                 onValueChange={setActualEndDate}
               />

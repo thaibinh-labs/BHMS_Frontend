@@ -24,7 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { businessToday } from '@/lib/business-date';
+import { businessTimeZone, businessToday } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
 import { formatValidationIssue } from '@/lib/i18n/validation';
 import { usePropertyContext } from '@/lib/property-context';
@@ -144,7 +144,7 @@ const RecordDialog = ({
             name="collectedOn"
             value={collectedOn}
             max={businessToday()}
-            timeZone="Asia/Ho_Chi_Minh"
+            timeZone={businessTimeZone}
             error={errors.collectedOn ?? serverField('CollectedOn')}
             onValueChange={setCollectedOn}
           />

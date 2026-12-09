@@ -19,7 +19,11 @@ import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import { MonthSelect } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { businessToday, monthLabel } from '@/lib/business-date';
+import {
+  businessTimeZone,
+  businessToday,
+  monthLabel,
+} from '@/lib/business-date';
 import { formatDay, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { formatValidationIssue } from '@/lib/i18n/validation';
@@ -216,7 +220,7 @@ export const InvoiceList = ({ propertyId }: { propertyId: string }) => {
         label={label}
         name={name}
         value={draft[name]}
-        timeZone="Asia/Ho_Chi_Minh"
+        timeZone={businessTimeZone}
         onValueChange={(value) =>
           setDraft((current) => ({ ...current, [name]: value }))
         }

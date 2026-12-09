@@ -3,6 +3,7 @@ import { useFormContext } from 'react-hook-form';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import { ChoiceSelect, DialogControl, DialogField } from '@/components/ui/form';
 import { Input, MoneyInput } from '@/components/ui/input';
+import { businessTimeZone } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
 
 import {
@@ -46,7 +47,7 @@ export const PaymentFields = ({
             label={t(date.label)}
             name={field.name}
             value={field.value as string}
-            timeZone="Asia/Ho_Chi_Minh"
+            timeZone={businessTimeZone}
             error={error}
             onValueChange={field.onChange}
           />

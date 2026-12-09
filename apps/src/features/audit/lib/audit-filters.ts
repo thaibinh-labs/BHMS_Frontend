@@ -2,11 +2,12 @@ import { z } from 'zod';
 
 import type { AuditLocation } from '@/config/audit-navigation';
 import { auditFiltersSchema, type AuditFilters } from '@/lib/audit-search';
+import { businessTimeZone } from '@/lib/business-date';
 import { formatInstant } from '@/lib/i18n/format';
 import { translate } from '@/lib/i18n/instance';
 import type { Translate } from '@/lib/i18n/resources';
 
-export const auditTimezone = 'Asia/Ho_Chi_Minh';
+export const auditTimezone = businessTimeZone;
 
 export const auditDate = (value: string) =>
   formatInstant(value, { seconds: true, timeZone: auditTimezone });

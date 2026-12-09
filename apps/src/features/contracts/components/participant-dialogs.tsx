@@ -19,6 +19,7 @@ import {
   type TenantSummary,
 } from '@/features/tenants/tenant-reads';
 import { isApiError } from '@/lib/api-error';
+import { businessTimeZone } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
 import { cn } from '@/utils/cn';
 
@@ -548,7 +549,7 @@ export const EditPersonDialog = ({
                 })}
                 name="person-start"
                 value={start}
-                timeZone="Asia/Ho_Chi_Minh"
+                timeZone={businessTimeZone}
                 error={
                   early
                     ? t('contracts:plannedStartBeforeContractStart')

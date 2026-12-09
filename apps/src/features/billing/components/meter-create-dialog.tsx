@@ -16,7 +16,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Textarea } from '@/components/ui/textarea';
-import { businessToday } from '@/lib/business-date';
+import { businessTimeZone, businessToday } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
 
@@ -231,7 +231,7 @@ export const CreateMeterDialog = ({
                     name={field.name}
                     value={field.value}
                     max={businessToday()}
-                    timeZone="Asia/Ho_Chi_Minh"
+                    timeZone={businessTimeZone}
                     error={error}
                     onValueChange={field.onChange}
                   />

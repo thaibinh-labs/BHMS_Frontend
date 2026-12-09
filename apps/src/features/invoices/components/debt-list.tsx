@@ -19,7 +19,7 @@ import { EmptyState, QueryList } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import { Input, MoneyInput } from '@/components/ui/input';
-import { monthLabel } from '@/lib/business-date';
+import { businessTimeZone, monthLabel } from '@/lib/business-date';
 import { formatDay, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { formatValidationIssue } from '@/lib/i18n/validation';
@@ -187,7 +187,7 @@ export const DebtList = ({ propertyId }: { propertyId: string }) => {
         label={label}
         name={name}
         value={draft[name]}
-        timeZone="Asia/Ho_Chi_Minh"
+        timeZone={businessTimeZone}
         onValueChange={(value) =>
           setDraft((current) => ({ ...current, [name]: value }))
         }

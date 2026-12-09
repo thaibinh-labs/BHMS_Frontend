@@ -9,6 +9,7 @@ import {
   uuidSchema,
   versionSchema,
 } from '@/lib/api-contracts';
+import { businessTimeZone } from '@/lib/business-date';
 import { checkFile, type FileRules } from '@/lib/files/file-rules';
 import { validationIssue } from '@/lib/i18n/validation-issue';
 import {
@@ -21,7 +22,7 @@ import {
 /** Today's calendar date in the business time zone, as `YYYY-MM-DD`. */
 export const businessToday = (now = new Date()) =>
   new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Ho_Chi_Minh',
+    timeZone: businessTimeZone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

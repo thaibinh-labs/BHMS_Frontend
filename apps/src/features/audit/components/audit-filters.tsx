@@ -26,6 +26,7 @@ import {
 import type { AuditLocation } from '@/config/audit-navigation';
 import { uuidSchema } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
+import { businessTimeZone } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
 import type { Translate } from '@/lib/i18n/resources';
 import { cn } from '@/utils/cn';
@@ -412,7 +413,7 @@ export const AuditFilters = ({
           className="grid gap-3 sm:grid-cols-2"
         >
           <DateTimePicker
-            timeZone="Asia/Ho_Chi_Minh"
+            timeZone={businessTimeZone}
             label={t('audit:fromTime')}
             name="from"
             value={draft.from}
@@ -420,7 +421,7 @@ export const AuditFilters = ({
             error={error('from') || error('fromUtc')}
           />
           <DateTimePicker
-            timeZone="Asia/Ho_Chi_Minh"
+            timeZone={businessTimeZone}
             label={t('audit:beforeTime')}
             name="until"
             value={draft.until}
