@@ -9,7 +9,7 @@ import { formatDay, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { cn } from '@/utils/cn';
 
-import type { DebtRow } from '../api/payment-contracts';
+import type { DebtRow } from '../api/debt-contracts';
 
 type Allocation = { invoiceId: string; amount: string };
 

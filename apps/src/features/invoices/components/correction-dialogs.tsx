@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/form';
 import { Input, MoneyInput } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { debtApi } from '@/features/invoices/api/debt';
 import { businessToday } from '@/lib/business-date';
 import { formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
@@ -286,7 +287,7 @@ export const VoidPaymentDialog = ({
   const owed = useQuery({
     queryKey: invoiceKeys.owed(actor, propertyId, payment.contractId),
     queryFn: ({ signal }) =>
-      paymentsApi.debt(
+      debtApi.search(
         propertyId,
         { contractId: payment.contractId, page: 1, pageSize: maxAllocations },
         signal,
@@ -429,9 +430,8 @@ export const RefundDialog = ({
   const t = useTranslate();
   const language = useLanguage();
   const command = useInvoiceWriteCommand(propertyId);
-  const unallocated = Number(payment.unallocated);
   const form = useDialogForm<RefundValues>({
-    schema: refundSchema(unallocated),
+    schema: refundSchema(payment.unallocated),
     defaultValues: {
       amount: payment.unallocated,
       refundDate: businessToday(),
@@ -452,7 +452,7 @@ export const RefundDialog = ({
 
   const save = async (values: RefundValues) => {
     const outcome = await command.exec('payment.correct', () =>
-      paymentsApi.refund(propertyId, payment.id, unallocated, values),
+      paymentsApi.refund(propertyId, payment.id, values),
     );
     if (outcome?.result) close();
   };

@@ -1,6 +1,10 @@
 import { http, type JsonBodyType } from 'msw';
 
 import {
+  debtSearchSchema,
+  debtTotalsRequestSchema,
+} from '@/features/invoices/api/debt-contracts';
+import {
   adjustInvoiceSchema,
   cancelIssuedSchema,
   draftCancelSchema,
@@ -14,8 +18,6 @@ import {
   type SettlementStatus,
 } from '@/features/invoices/api/invoice-contracts';
 import {
-  debtSearchSchema,
-  debtTotalsRequestSchema,
   paymentAllocateSchema,
   paymentRecordSchema,
   refundSchema,
@@ -883,7 +885,7 @@ export const createInvoiceHandlers = (
             authorize(request, propertyId, 'payment.record');
             const payment = paymentOf(propertyId, String(params.paymentId));
             const input = validate(
-              paymentAllocateSchema(unallocatedOf(payment)),
+              paymentAllocateSchema(String(unallocatedOf(payment))),
               body,
             );
             if (input.version !== payment.version)
@@ -965,7 +967,10 @@ export const createInvoiceHandlers = (
         apiRoutes.payments.refunds(':propertyId', ':paymentId'),
         (propertyId, body, params) => {
           const payment = paymentOf(propertyId, String(params.paymentId));
-          const input = validate(refundSchema(unallocatedOf(payment)), body);
+          const input = validate(
+            refundSchema(String(unallocatedOf(payment))),
+            body,
+          );
           openPayment(propertyId, payment.id, input.version);
           (payment.refunds ??= []).push({
             id: crypto.randomUUID(),

@@ -18,6 +18,7 @@ import {
   useDialogForm,
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
+import { debtApi } from '@/features/invoices/api/debt';
 import { businessToday } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
@@ -94,7 +95,7 @@ export const RecordPaymentDialog = ({
   const owed = useQuery({
     queryKey: invoiceKeys.owed(actor, propertyId, contractId || null),
     queryFn: ({ signal }) =>
-      paymentsApi.debt(
+      debtApi.search(
         propertyId,
         { contractId, page: 1, pageSize: maxAllocations },
         signal,

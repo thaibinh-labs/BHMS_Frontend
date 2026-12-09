@@ -19,6 +19,7 @@ import { EmptyState, QueryList } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import { Input, MoneyInput } from '@/components/ui/input';
+import { debtApi } from '@/features/invoices/api/debt';
 import { businessTimeZone, monthLabel } from '@/lib/business-date';
 import { formatDay, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
@@ -27,13 +28,12 @@ import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
 import { useUrlFilters } from '@/lib/use-url-filters';
 
-import { invoiceKeys } from '../api/invoice-keys';
 import {
   debtSearchSchema,
   type DebtRow,
   type DebtSearchInput,
-} from '../api/payment-contracts';
-import { paymentsApi } from '../api/payments';
+} from '../api/debt-contracts';
+import { invoiceKeys } from '../api/invoice-keys';
 import { usePrivateFilter } from '../hooks/use-private-filter';
 import { invoiceDetailHref } from '../lib/invoice-links';
 
@@ -97,7 +97,7 @@ export const DebtList = ({ propertyId }: { propertyId: string }) => {
       page,
     }),
     queryFn: ({ signal }) =>
-      paymentsApi.debt(propertyId, { ...criteria, page, pageSize }, signal),
+      debtApi.search(propertyId, { ...criteria, page, pageSize }, signal),
     enabled,
   });
   const totals = useQuery({
@@ -106,7 +106,7 @@ export const DebtList = ({ propertyId }: { propertyId: string }) => {
       recipient: recipient.applied.id,
     }),
     queryFn: ({ signal }) =>
-      paymentsApi.debtTotals(propertyId, criteria as DebtSearchInput, signal),
+      debtApi.totals(propertyId, criteria as DebtSearchInput, signal),
     enabled,
   });
 

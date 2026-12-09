@@ -16,8 +16,6 @@ import {
 import { businessToday, isCalendarDate } from '@/lib/business-date';
 import { validationIssue } from '@/lib/i18n/validation-issue';
 
-import { settlementStatusValues } from './invoice-contracts';
-
 export const paymentMethodValues = ['cash', 'bank_transfer'] as const;
 export const paymentStatusValues = [
   'recorded',
@@ -69,7 +67,7 @@ const allocationsInput = z
   );
 
 const allocated = (rows: readonly { amount: number }[]) =>
-  rows.reduce((sum, row) => sum + row.amount, 0);
+  rows.reduce((sum, row) => sum + BigInt(row.amount), 0n);
 
 const paymentFields = {
   amount: positive,
@@ -94,7 +92,7 @@ const paymentChecks = <T extends z.ZodType<PaymentChecked>>(schema: T) =>
         params: { validationKey: 'invoices:transferNeedsReference' },
       },
     )
-    .refine((value) => allocated(value.allocations) <= value.amount, {
+    .refine((value) => allocated(value.allocations) <= BigInt(value.amount), {
       path: ['allocations'],
       params: { validationKey: 'invoices:allocatedAboveAmount' },
     });
@@ -135,41 +133,50 @@ export const voidFormSchema = z.discriminatedUnion('replace', [
   }),
 ]);
 
-/** Pays back part of what a payment still holds; `unallocated` is the most it can be. */
-export const refundSchema = (unallocated: number) =>
-  z
-    .object({
-      amount: positive,
-      refundDate: pastOrToday,
-      method: z.enum(paymentMethodValues),
-      reference: optional(requiredText(100)),
-      reason: correctionReason,
-      version: versionSchema,
-    })
-    .refine((value) => value.amount <= unallocated, {
-      path: ['amount'],
-      params: { validationKey: 'invoices:refundAboveUnallocated' },
-    })
-    .refine(
-      (value) => value.method !== 'bank_transfer' || value.reference !== null,
-      {
-        path: ['reference'],
-        params: { validationKey: 'invoices:transferNeedsReference' },
-      },
-    );
+const refundRequest = z
+  .object({
+    amount: positive,
+    refundDate: pastOrToday,
+    method: z.enum(paymentMethodValues),
+    reference: optional(requiredText(100)),
+    reason: correctionReason,
+    version: versionSchema,
+  })
+  .refine(
+    (value) => value.method !== 'bank_transfer' || value.reference !== null,
+    {
+      path: ['reference'],
+      params: { validationKey: 'invoices:transferNeedsReference' },
+    },
+  );
 
-/** Allocates part of what a payment still holds; `unallocated` is the most it can give. */
-export const paymentAllocateSchema = (unallocated: number) =>
-  z
-    .object({ allocations: allocationsInput, version: versionSchema })
-    .refine((value) => value.allocations.length > 0, {
-      path: ['allocations'],
-      params: { validationKey: 'invoices:enterAnAllocation' },
-    })
-    .refine((value) => allocated(value.allocations) <= unallocated, {
+/** What the API takes to refund a payment; the server holds the ceiling. */
+export const refundRequestSchema = refundRequest;
+
+/** The refund as typed; `unallocated` (digits) is the most a payment can give back. */
+export const refundSchema = (unallocated: string) =>
+  refundRequest.refine((value) => BigInt(value.amount) <= BigInt(unallocated), {
+    path: ['amount'],
+    params: { validationKey: 'invoices:refundAboveUnallocated' },
+  });
+
+/** What the API takes to allocate a payment; the server holds the ceiling. */
+export const paymentAllocateRequestSchema = z
+  .object({ allocations: allocationsInput, version: versionSchema })
+  .refine((value) => value.allocations.length > 0, {
+    path: ['allocations'],
+    params: { validationKey: 'invoices:enterAnAllocation' },
+  });
+
+/** The allocation as typed; `unallocated` (digits) is the most a payment can give. */
+export const paymentAllocateSchema = (unallocated: string) =>
+  paymentAllocateRequestSchema.refine(
+    (value) => allocated(value.allocations) <= BigInt(unallocated),
+    {
       path: ['allocations'],
       params: { validationKey: 'invoices:allocatedAboveUnallocated' },
-    });
+    },
+  );
 
 const searchFilters = {
   contractId: optional(uuidSchema),
@@ -274,74 +281,6 @@ export const paymentChangedSchema = z.object({
   version: versionSchema,
 });
 
-const debtFilters = {
-  contractId: optional(uuidSchema),
-  roomCode: optional(requiredText(64)),
-  overdueOnly: z.boolean().nullable().default(null),
-  recipient: optional(requiredText(200)),
-  dueFrom: optional(dateOnlySchema),
-  dueTo: optional(dateOnlySchema),
-  minOutstanding: optional(moneyInput),
-  maxOutstanding: optional(moneyInput),
-};
-const debtRanges = <T extends z.ZodType<DebtRange>>(schema: T) =>
-  schema
-    .refine(
-      (value) => !value.dueFrom || !value.dueTo || value.dueTo >= value.dueFrom,
-      { path: ['dueTo'], params: { validationKey: 'invoices:toBeforeFrom' } },
-    )
-    .refine(
-      (value) =>
-        value.minOutstanding === null ||
-        value.maxOutstanding === null ||
-        value.maxOutstanding >= value.minOutstanding,
-      {
-        path: ['maxOutstanding'],
-        params: { validationKey: 'invoices:maxBelowMin' },
-      },
-    );
-type DebtRange = {
-  dueFrom: string | null;
-  dueTo: string | null;
-  minOutstanding: number | null;
-  maxOutstanding: number | null;
-};
-
-/** Issued invoices that still owe money; also read for the invoices a payment can go to. */
-export const debtSearchSchema = debtRanges(
-  z.object({
-    ...debtFilters,
-    page: z.number().int().min(1).default(1),
-    pageSize: z.number().int().min(1).max(100).default(20),
-  }),
-);
-
-export const debtTotalsRequestSchema = debtRanges(z.object(debtFilters));
-
-export const debtTotalsSchema = z.object({
-  invoiceCount: integerSchema,
-  outstanding: amountSchema,
-  overdue: amountSchema,
-});
-
-export const debtRowSchema = z.object({
-  invoiceId: uuidSchema,
-  code: z.string(),
-  contractId: uuidSchema,
-  contractCode: z.string(),
-  roomCode: z.string(),
-  recipientName: z.string(),
-  month: z.string(),
-  dueDate: dateOnlySchema,
-  total: amountSchema,
-  paid: amountSchema,
-  outstanding: amountSchema,
-  settlementStatus: z.enum(settlementStatusValues),
-  overdue: z.boolean(),
-});
-
-export const debtPageSchema = pageSchema(debtRowSchema);
-
 /** The payment fields as typed, shared by recording and by a replacement. */
 export type PaymentFieldValues = {
   amount: string;
@@ -378,18 +317,5 @@ export type PaymentSearchInput = {
   page?: number;
   pageSize?: number;
 };
-export type DebtSearchInput = {
-  contractId?: string | null;
-  roomCode?: string | null;
-  overdueOnly?: boolean | null;
-  recipient?: string | null;
-  dueFrom?: string | null;
-  dueTo?: string | null;
-  minOutstanding?: string | null;
-  maxOutstanding?: string | null;
-  page?: number;
-  pageSize?: number;
-};
 export type PaymentSummary = z.output<typeof paymentSummarySchema>;
 export type Payment = z.output<typeof paymentSchema>;
-export type DebtRow = z.output<typeof debtRowSchema>;

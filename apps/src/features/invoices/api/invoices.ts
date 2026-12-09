@@ -29,14 +29,14 @@ import {
 const propertyOf = (propertyId: string) => uuidSchema.parse(propertyId);
 const idOf = (id: string) => uuidSchema.parse(id);
 
+const parseChanged = (response: unknown) =>
+  parseInvoiceResponse(invoiceChangedSchema, response);
+
 /** A write on one invoice. The `version` in the body makes a repeat a stale conflict. */
-const change = async (path: string, body: unknown, put = false) =>
-  parseInvoiceResponse(
-    invoiceChangedSchema,
-    await (put ? api.put<unknown> : api.post<unknown>)(path, body, {
-      lossless: true,
-    }),
-  );
+const post = async (path: string, body: unknown) =>
+  parseChanged(await api.post<unknown>(path, body, { lossless: true }));
+const put = async (path: string, body: unknown) =>
+  parseChanged(await api.put<unknown>(path, body, { lossless: true }));
 
 export const invoicesApi = {
   /** POST keeps the recipient name out of URLs and access logs. */
@@ -83,18 +83,17 @@ export const invoicesApi = {
     ),
   /** A full replace of the draft's due date, note and manual lines. */
   saveDraft: (propertyId: string, id: string, input: DraftSaveInput) =>
-    change(
+    put(
       apiRoutes.invoices.detail(propertyOf(propertyId), idOf(id)),
       draftSaveSchema.parse(input),
-      true,
     ),
   issue: (propertyId: string, id: string, version: number) =>
-    change(
+    post(
       apiRoutes.invoices.issue(propertyOf(propertyId), idOf(id)),
       versionOnlySchema.parse({ version }),
     ),
   cancelDraft: (propertyId: string, id: string, input: DraftCancelInput) =>
-    change(
+    post(
       apiRoutes.invoices.cancel(propertyOf(propertyId), idOf(id)),
       draftCancelSchema.parse(input),
     ),
@@ -102,7 +101,7 @@ export const invoicesApi = {
   adjust: (propertyId: string, id: string, input: AdjustValues) => {
     const { direction, amount, ...rest } = adjustFormSchema.parse(input);
 
-    return change(
+    return post(
       apiRoutes.invoices.adjustments(propertyOf(propertyId), idOf(id)),
       adjustInvoiceSchema.parse({
         ...rest,
@@ -111,7 +110,7 @@ export const invoicesApi = {
     );
   },
   cancelIssued: (propertyId: string, id: string, input: DraftCancelInput) =>
-    change(
+    post(
       apiRoutes.invoices.cancelIssued(propertyOf(propertyId), idOf(id)),
       cancelIssuedSchema.parse(input),
     ),

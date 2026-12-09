@@ -2,6 +2,12 @@ import { apiRoutes as routes } from '@/lib/api-routes';
 import { describeOpenApiContract } from '@/testing/openapi-contract';
 
 import {
+  debtPageSchema,
+  debtSearchSchema,
+  debtTotalsRequestSchema,
+  debtTotalsSchema,
+} from './debt-contracts';
+import {
   adjustInvoiceSchema,
   cancelIssuedSchema,
   draftCancelSchema,
@@ -17,11 +23,7 @@ import {
   settlementResultSchema,
 } from './invoice-contracts';
 import {
-  debtPageSchema,
-  debtSearchSchema,
-  debtTotalsRequestSchema,
-  debtTotalsSchema,
-  paymentAllocateSchema,
+  paymentAllocateRequestSchema,
   paymentChangedSchema,
   paymentPageSchema,
   paymentRecordSchema,
@@ -29,7 +31,7 @@ import {
   paymentSearchSchema,
   paymentTotalsRequestSchema,
   paymentTotalsSchema,
-  refundSchema,
+  refundRequestSchema,
   replacementSchema,
   reverseAllocationSchema,
   voidPaymentSchema,
@@ -77,9 +79,9 @@ describeOpenApiContract('invoices', {
     ['ReversePaymentAllocationRequest', reverseAllocationSchema],
     ['VoidPaymentRequest', voidPaymentSchema],
     ['ReplacementPaymentRequest', replacementSchema],
-    ['RefundPaymentRequest', refundSchema(0)],
+    ['RefundPaymentRequest', refundRequestSchema],
     ['RecordPaymentRequest', paymentRecordSchema],
-    ['AllocatePaymentRequest', paymentAllocateSchema(0)],
+    ['AllocatePaymentRequest', paymentAllocateRequestSchema],
     ['SearchPaymentsRequest', paymentSearchSchema],
     ['PaymentTotalsRequest', paymentTotalsRequestSchema],
     ['SearchDebtRequest', debtSearchSchema],

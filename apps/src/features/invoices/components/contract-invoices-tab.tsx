@@ -10,6 +10,7 @@ import {
 } from '@/components/data-display';
 import { EmptyState, QueryList } from '@/components/states';
 import { Button } from '@/components/ui/button';
+import { debtApi } from '@/features/invoices/api/debt';
 import { monthLabel } from '@/lib/business-date';
 import { formatDay, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
@@ -19,7 +20,6 @@ import { useSession } from '@/lib/session/session-provider';
 import type { InvoiceSummary } from '../api/invoice-contracts';
 import { invoiceKeys } from '../api/invoice-keys';
 import { invoicesApi } from '../api/invoices';
-import { paymentsApi } from '../api/payments';
 import {
   invoiceStatusLabel,
   invoiceStatusTone,
@@ -54,8 +54,7 @@ export const ContractInvoicesTab = ({
 
   const debt = useQuery({
     queryKey: invoiceKeys.contractDebt(actor, propertyId, contractId),
-    queryFn: ({ signal }) =>
-      paymentsApi.debtTotals(propertyId, { contractId }, signal),
+    queryFn: ({ signal }) => debtApi.totals(propertyId, { contractId }, signal),
   });
   const query = useQuery({
     queryKey: invoiceKeys.contractInvoices(actor, propertyId, contractId, page),

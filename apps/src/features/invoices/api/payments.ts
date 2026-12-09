@@ -5,12 +5,8 @@ import { sendCreate } from '@/lib/idempotency';
 
 import { parseInvoiceResponse } from './invoice-contracts';
 import {
-  debtPageSchema,
-  debtSearchSchema,
-  debtTotalsRequestSchema,
-  debtTotalsSchema,
-  paymentAllocateSchema,
-  refundSchema,
+  paymentAllocateRequestSchema,
+  refundRequestSchema,
   reverseAllocationSchema,
   voidFormSchema,
   voidPaymentSchema,
@@ -21,7 +17,6 @@ import {
   paymentSearchSchema,
   paymentTotalsRequestSchema,
   paymentTotalsSchema,
-  type DebtSearchInput,
   type PaymentRecordValues,
   type PaymentSearchInput,
   type RefundValues,
@@ -86,42 +81,14 @@ export const paymentsApi = {
   allocate: async (
     propertyId: string,
     id: string,
-    unallocated: number,
     input: { allocations: PaymentRecordValues['allocations']; version: number },
   ) =>
     parseInvoiceResponse(
       paymentChangedSchema,
       await api.post<unknown>(
         apiRoutes.payments.allocations(propertyOf(propertyId), idOf(id)),
-        paymentAllocateSchema(unallocated).parse(input),
+        paymentAllocateRequestSchema.parse(input),
         { lossless: true },
-      ),
-    ),
-  /** Issued invoices that still owe money, oldest due date first. */
-  debt: async (
-    propertyId: string,
-    input: DebtSearchInput,
-    signal?: AbortSignal,
-  ) =>
-    parseInvoiceResponse(
-      debtPageSchema,
-      await api.post<unknown>(
-        apiRoutes.debt.search(propertyOf(propertyId)),
-        debtSearchSchema.parse(input),
-        { signal, lossless: true },
-      ),
-    ),
-  debtTotals: async (
-    propertyId: string,
-    input: Omit<DebtSearchInput, 'page' | 'pageSize'>,
-    signal?: AbortSignal,
-  ) =>
-    parseInvoiceResponse(
-      debtTotalsSchema,
-      await api.post<unknown>(
-        apiRoutes.debt.totals(propertyOf(propertyId)),
-        debtTotalsRequestSchema.parse(input),
-        { signal, lossless: true },
       ),
     ),
   reverseAllocation: (
@@ -151,14 +118,9 @@ export const paymentsApi = {
       }),
     );
   },
-  refund: (
-    propertyId: string,
-    id: string,
-    unallocated: number,
-    input: RefundValues,
-  ) =>
+  refund: (propertyId: string, id: string, input: RefundValues) =>
     change(
       apiRoutes.payments.refunds(propertyOf(propertyId), idOf(id)),
-      refundSchema(unallocated).parse(input),
+      refundRequestSchema.parse(input),
     ),
 };

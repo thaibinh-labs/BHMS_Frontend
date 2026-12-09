@@ -16,6 +16,7 @@ import {
   WriteProblem,
   useDialogForm,
 } from '@/components/ui/form';
+import { debtApi } from '@/features/invoices/api/debt';
 import { formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
@@ -62,7 +63,7 @@ export const AllocateDialog = ({
   );
 
   const form = useDialogForm<Values>({
-    schema: paymentAllocateSchema(Number(payment.unallocated)),
+    schema: paymentAllocateSchema(payment.unallocated),
     defaultValues: { allocations: [], version: payment.version },
     error: command.error,
     serverFields: { Allocations: 'allocations' },
@@ -72,7 +73,7 @@ export const AllocateDialog = ({
   const owed = useQuery({
     queryKey: invoiceKeys.owed(actor, propertyId, contract?.id ?? null),
     queryFn: ({ signal }) =>
-      paymentsApi.debt(
+      debtApi.search(
         propertyId,
         { contractId: contract?.id, page: 1, pageSize: maxAllocations },
         signal,
@@ -82,12 +83,7 @@ export const AllocateDialog = ({
 
   const save = async (values: Values) => {
     const outcome = await command.exec('payment.record', () =>
-      paymentsApi.allocate(
-        propertyId,
-        payment.id,
-        Number(payment.unallocated),
-        values,
-      ),
+      paymentsApi.allocate(propertyId, payment.id, values),
     );
     if (outcome?.result) close();
   };
