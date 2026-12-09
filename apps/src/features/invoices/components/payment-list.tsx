@@ -285,7 +285,7 @@ export const PaymentList = ({ propertyId }: { propertyId: string }) => {
               {choice('unallocatedOnly', t('invoices:allocation'), [
                 { value: 'true', label: t('invoices:withUnallocated') },
               ])}
-              <div className="flex min-w-0 flex-wrap gap-toolbar sm:self-end">
+              <div className="col-span-full flex min-w-0 flex-wrap gap-toolbar">
                 <Button action="search" type="submit" className="min-h-11" />
                 {active && (
                   <Button

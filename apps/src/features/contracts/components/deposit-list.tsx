@@ -247,7 +247,7 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
                 }
               />
             </div>
-            <div className="flex min-w-0 flex-wrap gap-toolbar sm:self-end">
+            <div className="col-span-full flex min-w-0 flex-wrap gap-toolbar">
               <Button action="search" type="submit" className="min-h-11" />
               {filtered && (
                 <Button
