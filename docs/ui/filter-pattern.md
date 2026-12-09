@@ -1,7 +1,7 @@
 # Filter pattern
 
-**Status:** Design agreed 2026-12-09. Not yet implemented; the current code is described under
-[Current state](#current-state).
+**Status:** Design agreed 2026-12-09 and applied to every list. [Current state](#current-state-before-the-change)
+records what the lists looked like before, and why.
 
 One contract for the filters of every list: which fields are always visible, how many columns they
 use, where the buttons go, and when a filter applies. It adds to the
@@ -21,7 +21,7 @@ sizes, control heights (40 or 44 px), clear-button labels and button positions r
 - A date or amount range takes two cells for one condition.
 - Only the audit log already has a collapsed section for rarely used fields, with a count badge.
 
-## Current state
+## Current state before the change
 
 | Screen               | Fields                                                            | Applies       | Layout                                  |
 | -------------------- | ----------------------------------------------------------------- | ------------- | --------------------------------------- |
@@ -29,7 +29,7 @@ sizes, control heights (40 or 44 px), clear-button labels and button positions r
 | Payments             | 6: code, paid from, paid to, method, status, allocation           | Search button | 4-column grid                           |
 | Debt                 | 7: room, recipient, overdue, due from, due to, owed from, owed to | Search button | 4-column grid                           |
 | Contracts            | 6: code, room, status, start from, start to, holder name          | Search button | 4-column grid                           |
-| Deposits             | 6: code, room, status, method, collected from, collected to       | Search button | 4-column grid                           |
+| Deposits             | 5: room, status, method, collected from, collected to             | Search button | 4-column grid                           |
 | Meters               | 4: code, room, utility, status                                    | Search button | 4-column grid, buttons on their own row |
 | Tenants, tenant link | 2 or 3: name, phone, document number                              | Search button | Wrapping flex row                       |
 | Users                | 2: search, property                                               | Instantly     | Flex group                              |
@@ -37,7 +37,7 @@ sizes, control heights (40 or 44 px), clear-button labels and button positions r
 | Rooms                | 3 and removable chips                                             | Instantly     | 5-column grid                           |
 | Audit log            | 3, and 5 under "Advanced filters"                                 | Instantly     | 4-column grid, collapsible section      |
 
-`OperationalFilters` is exported and has a story and a test, but no screen uses it.
+`OperationalFilters` was exported with a story and a test, but no screen used it; it is removed.
 
 ## Visibility
 
@@ -93,7 +93,7 @@ including a screen that has a default filter.
 | Payments             | Code, payment date range (two columns), status | Method, allocation                |
 | Debt                 | Room, recipient, overdue                       | Due date range, amount owed range |
 | Contracts            | Code, room, status, holder name                | Start date range                  |
-| Deposits             | Code, room, status                             | Method, collected date range      |
+| Deposits             | Room, status, method                           | Collected date range              |
 | Meters               | Code, room, utility, status                    | None                              |
 | Tenants, tenant link | Name, phone, document number                   | None                              |
 
@@ -114,18 +114,14 @@ badge, open when a hidden field has a value.
 
 ## Rules
 
-- A list uses `FilterBar`; it does not write `role="search"` itself. A layout test enforces this
+- A list uses `FilterBar`; it does not write `role="search"` itself. A usage test enforces this
   for `features/**`.
-- Instant-apply screens use `FilterField` for labels and height, and the same clear button.
-- Remove `OperationalFilters` with its story and test.
+- Instant-apply screens use the same label style and 44 px controls, and the same clear button
+  label.
+- The tenant search clears with "Clear filters" like the others; it searches by itself after a
+  pause as well as on submit.
 
 ## Rollout
 
-1. Build the three components with tests.
-2. Move the seven button-driven screens; their page tests stay as they are, except the tenant
-   clear-button label.
-3. Give the instant-apply screens `FilterField` and the common clear button.
-4. Remove `OperationalFilters`; add the layout test; update the
-   [contract and deposit UI design](contract-deposit-ui-design.md) filter paragraph.
-
-Each step is one commit.
+Done in four commits: the components; the seven button-driven screens; the label style of the
+instant-apply screens; removal of `OperationalFilters` with the usage test.
