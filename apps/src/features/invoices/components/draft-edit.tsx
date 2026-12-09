@@ -160,12 +160,9 @@ const DraftForm = ({
     },
     {
       id: 'amount',
+      align: 'end',
       header: t('invoices:amount'),
-      cell: (line) => (
-        <span className="block text-right tabular-nums">
-          {formatMoney(line.amount, language)}
-        </span>
-      ),
+      cell: (line) => formatMoney(line.amount, language),
     },
   ];
 

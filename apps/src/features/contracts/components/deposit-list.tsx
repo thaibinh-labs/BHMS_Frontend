@@ -6,6 +6,7 @@ import {
   FilterSelect,
   StatusBadge,
   TablePrimaryLink,
+  type DataTableColumn,
 } from '@/components/data-display';
 import { PageContent, PageShell } from '@/components/layouts';
 import { EmptyState, QueryList } from '@/components/states';
@@ -100,7 +101,7 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
   const filtered = criteria ? !isEmptyDepositSearch(criteria) : false;
   const date = (value: string) => formatDay(value);
 
-  const columns = [
+  const columns: DataTableColumn<DepositSummary>[] = [
     {
       id: 'collectedOn',
       header: t('contracts:collectedOn'),
@@ -126,12 +127,9 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
     },
     {
       id: 'amount',
+      align: 'end',
       header: t('contracts:amount'),
-      cell: (deposit: DepositSummary) => (
-        <span className="block text-right tabular-nums">
-          {formatMoney(deposit.amount, language)}
-        </span>
-      ),
+      cell: (deposit: DepositSummary) => formatMoney(deposit.amount, language),
     },
     {
       id: 'method',

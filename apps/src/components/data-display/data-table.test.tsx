@@ -21,6 +21,23 @@ test('renders server-driven rows without business filtering', () => {
   expect(screen.getByText('1 bản ghi')).toBeInTheDocument();
 });
 
+test('aligns the header and the cells of an amount column to the end', () => {
+  view(
+    <DataTable
+      data={[{ id: 'one', code: '1.000 ₫' }]}
+      columns={[{ ...columns[0]!, header: 'Số tiền', align: 'end' }]}
+      getRowId={(row) => row.id}
+    />,
+  );
+  expect(screen.getByRole('columnheader', { name: 'Số tiền' })).toHaveClass(
+    'text-right',
+  );
+  expect(screen.getByRole('cell', { name: '1.000 ₫' })).toHaveClass(
+    'text-right',
+    'tabular-nums',
+  );
+});
+
 test('falls back to the empty state instead of an empty table', () => {
   view(<DataTable data={[]} columns={columns} getRowId={(row) => row.id} />);
   expect(screen.getByText('Chưa có dữ liệu')).toBeInTheDocument();

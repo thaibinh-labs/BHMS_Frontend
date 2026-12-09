@@ -400,11 +400,9 @@ export const ContractDeposit = ({
     },
     {
       id: 'amount',
+      align: 'end',
       header: t('contracts:amount'),
-      cell: (deposit) => (
-        <span className="tabular-nums">{format.money(deposit.amount)}</span>
-      ),
-      className: 'text-right',
+      cell: (deposit) => format.money(deposit.amount),
     },
     {
       id: 'method',

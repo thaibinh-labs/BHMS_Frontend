@@ -79,9 +79,6 @@ export const InvoiceDetail = ({
   });
   const invoice = query.data;
   const money = (amount: string) => formatMoney(amount, language);
-  const amount = (value: string) => (
-    <span className="block text-right tabular-nums">{money(value)}</span>
-  );
   const draft = invoice?.status === 'draft';
   const issued = invoice?.status === 'issued';
   const settled = invoice ? BigInt(invoice.outstanding) === 0n : false;
@@ -124,13 +121,9 @@ export const InvoiceDetail = ({
             </>
           ),
           unit:
-            line.unitAmount === null ? (
-              '—'
-            ) : (
-              <span className="block text-right tabular-nums">
-                {line.quantity} × {money(line.unitAmount)}
-              </span>
-            ),
+            line.unitAmount === null
+              ? '—'
+              : `${line.quantity} × ${money(line.unitAmount)}`,
           amount: line.amount,
         }))
         .concat(
@@ -158,11 +151,17 @@ export const InvoiceDetail = ({
       header: t('invoices:description'),
       cell: (row) => <div className="min-w-0">{row.description}</div>,
     },
-    { id: 'unit', header: t('invoices:unitAmount'), cell: (row) => row.unit },
+    {
+      id: 'unit',
+      align: 'end',
+      header: t('invoices:unitAmount'),
+      cell: (row) => row.unit,
+    },
     {
       id: 'amount',
+      align: 'end',
       header: t('invoices:amount'),
-      cell: (row) => amount(row.amount),
+      cell: (row) => money(row.amount),
     },
   ];
 
@@ -435,8 +434,9 @@ export const InvoiceDetail = ({
                   },
                   {
                     id: 'amount',
+                    align: 'end',
                     header: t('invoices:amount'),
-                    cell: (allocation) => amount(allocation.amount),
+                    cell: (allocation) => money(allocation.amount),
                   },
                 ]}
               />

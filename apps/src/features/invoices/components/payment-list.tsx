@@ -122,11 +122,7 @@ export const PaymentList = ({ propertyId }: { propertyId: string }) => {
     if (check.success) write(next);
   };
 
-  const money = (amount: string) => (
-    <span className="block text-right tabular-nums">
-      {formatMoney(amount, language)}
-    </span>
-  );
+  const money = (amount: string) => formatMoney(amount, language);
 
   const columns: DataTableColumn<PaymentSummary>[] = [
     {
@@ -164,11 +160,13 @@ export const PaymentList = ({ propertyId }: { propertyId: string }) => {
     },
     {
       id: 'amount',
+      align: 'end',
       header: t('invoices:amount'),
       cell: (payment) => money(payment.amount),
     },
     {
       id: 'unallocated',
+      align: 'end',
       header: t('invoices:unallocated'),
       cell: (payment) => money(payment.unallocated),
     },

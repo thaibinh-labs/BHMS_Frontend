@@ -7,6 +7,7 @@ import {
   StatusBadge,
   TableDetailLink,
   TablePrimaryLink,
+  type DataTableColumn,
 } from '@/components/data-display';
 import { PageContent, PageShell, createPageAction } from '@/components/layouts';
 import { EmptyState, QueryList } from '@/components/states';
@@ -126,7 +127,7 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
   const money = (amount: string) => formatMoney(amount, language);
   const date = (value: string) => formatDay(value);
 
-  const columns = [
+  const columns: DataTableColumn<ContractSummary>[] = [
     {
       id: 'code',
       header: t('contracts:code'),
@@ -167,12 +168,9 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
     },
     {
       id: 'rent',
+      align: 'end',
       header: t('contracts:rentAmount'),
-      cell: (contract: ContractSummary) => (
-        <span className="block text-right tabular-nums">
-          {money(contract.rentAmount)}
-        </span>
-      ),
+      cell: (contract: ContractSummary) => money(contract.rentAmount),
     },
     {
       id: 'status',

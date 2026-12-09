@@ -121,11 +121,7 @@ export const DebtList = ({ propertyId }: { propertyId: string }) => {
   };
 
   const filtered = active || recipient.applied.id !== 'none';
-  const money = (amount: string) => (
-    <span className="block text-right tabular-nums">
-      {formatMoney(amount, language)}
-    </span>
-  );
+  const money = (amount: string) => formatMoney(amount, language);
 
   const columns: DataTableColumn<DebtRow>[] = [
     {
@@ -164,16 +160,19 @@ export const DebtList = ({ propertyId }: { propertyId: string }) => {
     },
     {
       id: 'total',
+      align: 'end',
       header: t('invoices:total'),
       cell: (row) => money(row.total),
     },
     {
       id: 'paid',
+      align: 'end',
       header: t('invoices:paidAmount'),
       cell: (row) => money(row.paid),
     },
     {
       id: 'outstanding',
+      align: 'end',
       header: t('invoices:outstanding'),
       cell: (row) => money(row.outstanding),
     },

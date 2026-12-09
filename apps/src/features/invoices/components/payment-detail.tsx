@@ -76,9 +76,6 @@ export const PaymentDetail = ({
   });
   const payment = query.data;
   const money = (amount: string) => formatMoney(amount, language);
-  const amount = (value: string) => (
-    <span className="block text-right tabular-nums">{money(value)}</span>
-  );
   const open = payment !== undefined && payment.status !== 'voided';
   const holds = open && BigInt(payment.unallocated) > 0n;
   const canCorrect = can('payment.correct') && open;
@@ -311,8 +308,9 @@ export const PaymentDetail = ({
                   },
                   {
                     id: 'amount',
+                    align: 'end',
                     header: t('invoices:amount'),
-                    cell: (allocation) => amount(allocation.amount),
+                    cell: (allocation) => money(allocation.amount),
                   },
                 ]}
               />
@@ -357,8 +355,9 @@ export const PaymentDetail = ({
                   },
                   {
                     id: 'amount',
+                    align: 'end',
                     header: t('invoices:amount'),
-                    cell: (refund) => amount(refund.amount),
+                    cell: (refund) => money(refund.amount),
                   },
                 ]}
               />

@@ -116,11 +116,7 @@ export const InvoiceList = ({ propertyId }: { propertyId: string }) => {
   };
 
   const filtered = active || recipient.applied.id !== 'none';
-  const money = (amount: string) => (
-    <span className="block text-right tabular-nums">
-      {formatMoney(amount, language)}
-    </span>
-  );
+  const money = (amount: string) => formatMoney(amount, language);
 
   const columns: DataTableColumn<InvoiceSummary>[] = [
     {
@@ -154,11 +150,13 @@ export const InvoiceList = ({ propertyId }: { propertyId: string }) => {
     },
     {
       id: 'total',
+      align: 'end',
       header: t('invoices:total'),
       cell: (invoice) => money(invoice.total),
     },
     {
       id: 'outstanding',
+      align: 'end',
       header: t('invoices:outstanding'),
       cell: (invoice) =>
         invoice.status === 'issued' ? money(invoice.outstanding) : '—',
