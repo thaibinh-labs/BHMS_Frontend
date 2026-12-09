@@ -9,7 +9,6 @@ import {
   FilterRange,
   FilterSelect,
   FilterText,
-  StatusBadge,
   TableDetailLink,
   TablePrimaryLink,
   type DataTableColumn,
@@ -18,7 +17,7 @@ import { PageContent, PageShell } from '@/components/layouts';
 import { EmptyState, QueryList } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { MonthSelect } from '@/components/ui/form';
-import { businessToday, monthLabel } from '@/lib/business-date';
+import { businessToday } from '@/lib/business-date';
 import { formatDay, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
@@ -35,15 +34,11 @@ import {
 import { invoiceKeys } from '../api/invoice-keys';
 import { invoicesApi } from '../api/invoices';
 import { usePrivateFilter } from '../hooks/use-private-filter';
-import {
-  invoiceStatusLabel,
-  invoiceStatusTone,
-  settlementStatusLabel,
-  settlementStatusTone,
-} from '../lib/invoice-labels';
+import { invoiceStatusLabel, invoiceMonthLabel } from '../lib/invoice-labels';
 import { invoiceDetailHref } from '../lib/invoice-links';
 
 import { DraftsDialog } from './drafts-dialog';
+import { InvoiceStatusCell } from './invoice-status-cell';
 import { InvoicesViewTabs } from './invoices-view-tabs';
 
 const pageSize = 20;
@@ -142,10 +137,7 @@ export const InvoiceList = ({ propertyId }: { propertyId: string }) => {
     {
       id: 'month',
       header: t('invoices:month'),
-      cell: (invoice) =>
-        invoice.isSettlement
-          ? t('invoices:settlement')
-          : monthLabel(invoice.month),
+      cell: (invoice) => invoiceMonthLabel(invoice, t),
     },
     {
       id: 'total',
@@ -177,19 +169,7 @@ export const InvoiceList = ({ propertyId }: { propertyId: string }) => {
     {
       id: 'status',
       header: t('common:status'),
-      // An issued invoice is read by what is still owed; the others by their own status.
-      cell: (invoice) =>
-        invoice.status === 'issued' && invoice.settlementStatus ? (
-          <StatusBadge
-            label={settlementStatusLabel(invoice.settlementStatus, t)}
-            tone={settlementStatusTone(invoice.settlementStatus)}
-          />
-        ) : (
-          <StatusBadge
-            label={invoiceStatusLabel(invoice.status, t)}
-            tone={invoiceStatusTone(invoice.status)}
-          />
-        ),
+      cell: (invoice) => <InvoiceStatusCell invoice={invoice} />,
     },
   ];
 

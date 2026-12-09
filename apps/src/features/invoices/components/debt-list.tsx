@@ -10,7 +10,6 @@ import {
   FilterRange,
   FilterSelect,
   FilterText,
-  SummaryCard,
   TableActionButton,
   TableDetailLink,
   TablePrimaryLink,
@@ -38,6 +37,7 @@ import { invoiceKeys } from '../api/invoice-keys';
 import { usePrivateFilter } from '../hooks/use-private-filter';
 import { invoiceDetailHref } from '../lib/invoice-links';
 
+import { DebtTotalsCards } from './debt-totals-cards';
 import { InvoicesViewTabs } from './invoices-view-tabs';
 import { RecordPaymentDialog } from './record-payment-dialog';
 
@@ -260,23 +260,7 @@ export const DebtList = ({ propertyId }: { propertyId: string }) => {
           </FilterBar>
         }
       >
-        {totals.data && (
-          <div className="grid gap-form sm:grid-cols-3">
-            <SummaryCard
-              title={t('invoices:invoicesOwing')}
-              value={totals.data.invoiceCount}
-            />
-            <SummaryCard
-              title={t('invoices:outstanding')}
-              value={formatMoney(totals.data.outstanding, language)}
-            />
-            <SummaryCard
-              title={t('invoices:overdueAmount')}
-              tone={BigInt(totals.data.overdue) > 0n ? 'warning' : undefined}
-              value={formatMoney(totals.data.overdue, language)}
-            />
-          </div>
-        )}
+        {totals.data && <DebtTotalsCards totals={totals.data} />}
         <QueryList
           query={query}
           items={(data) => data.items}

@@ -1,8 +1,10 @@
 import type { StatusTone } from '@/components/data-display';
+import { monthLabel } from '@/lib/business-date';
 import type { Translate } from '@/lib/i18n/resources';
 
 import type {
   InvoiceStatus,
+  InvoiceSummary,
   LineKind,
   SettlementStatus,
 } from '../api/invoice-contracts';
@@ -99,3 +101,10 @@ export const paymentStatusTone = (status: PaymentStatus): StatusTone => {
       return 'destructive';
   }
 };
+
+/** The month an invoice bills, or `Quyết toán` for a move-out settlement. */
+export const invoiceMonthLabel = (
+  invoice: Pick<InvoiceSummary, 'isSettlement' | 'month'>,
+  t: Translate,
+) =>
+  invoice.isSettlement ? t('invoices:settlement') : monthLabel(invoice.month);

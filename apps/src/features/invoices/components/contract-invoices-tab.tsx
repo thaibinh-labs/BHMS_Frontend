@@ -3,15 +3,12 @@ import * as React from 'react';
 
 import {
   DataTable,
-  StatusBadge,
-  SummaryCard,
   TablePrimaryLink,
   type DataTableColumn,
 } from '@/components/data-display';
 import { EmptyState, QueryList } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { debtApi } from '@/features/invoices/api/debt';
-import { monthLabel } from '@/lib/business-date';
 import { formatDay, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
@@ -20,14 +17,11 @@ import { useSession } from '@/lib/session/session-provider';
 import type { InvoiceSummary } from '../api/invoice-contracts';
 import { invoiceKeys } from '../api/invoice-keys';
 import { invoicesApi } from '../api/invoices';
-import {
-  invoiceStatusLabel,
-  invoiceStatusTone,
-  settlementStatusLabel,
-  settlementStatusTone,
-} from '../lib/invoice-labels';
+import { invoiceMonthLabel } from '../lib/invoice-labels';
 import { invoiceDetailHref } from '../lib/invoice-links';
 
+import { DebtTotalsCards } from './debt-totals-cards';
+import { InvoiceStatusCell } from './invoice-status-cell';
 import { SettlementDialog } from './settlement-dialog';
 
 const pageSize = 10;
@@ -79,10 +73,7 @@ export const ContractInvoicesTab = ({
     {
       id: 'month',
       header: t('invoices:month'),
-      cell: (invoice) =>
-        invoice.isSettlement
-          ? t('invoices:settlement')
-          : monthLabel(invoice.month),
+      cell: (invoice) => invoiceMonthLabel(invoice, t),
     },
     {
       id: 'dueDate',
@@ -105,18 +96,7 @@ export const ContractInvoicesTab = ({
     {
       id: 'status',
       header: t('common:status'),
-      cell: (invoice) =>
-        invoice.status === 'issued' && invoice.settlementStatus ? (
-          <StatusBadge
-            label={settlementStatusLabel(invoice.settlementStatus, t)}
-            tone={settlementStatusTone(invoice.settlementStatus)}
-          />
-        ) : (
-          <StatusBadge
-            label={invoiceStatusLabel(invoice.status, t)}
-            tone={invoiceStatusTone(invoice.status)}
-          />
-        ),
+      cell: (invoice) => <InvoiceStatusCell invoice={invoice} />,
     },
   ];
 
@@ -129,23 +109,7 @@ export const ContractInvoicesTab = ({
           </Button>
         </div>
       )}
-      {debt.data && (
-        <div className="grid gap-form sm:grid-cols-3">
-          <SummaryCard
-            title={t('invoices:invoicesOwing')}
-            value={debt.data.invoiceCount}
-          />
-          <SummaryCard
-            title={t('invoices:outstanding')}
-            value={formatMoney(debt.data.outstanding, language)}
-          />
-          <SummaryCard
-            title={t('invoices:overdueAmount')}
-            tone={BigInt(debt.data.overdue) > 0n ? 'warning' : undefined}
-            value={formatMoney(debt.data.overdue, language)}
-          />
-        </div>
-      )}
+      {debt.data && <DebtTotalsCards totals={debt.data} />}
       <QueryList
         query={query}
         items={(data) => data.items}

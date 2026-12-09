@@ -95,3 +95,4 @@ export type DebtSearchInput = {
   pageSize?: number;
 };
 export type DebtRow = z.output<typeof debtRowSchema>;
+export type DebtTotals = z.output<typeof debtTotalsSchema>;
