@@ -12,12 +12,15 @@ export const SummaryCard = ({
   title,
   action,
   tone,
+  value,
   children,
 }: {
   title: string;
   action?: ReactNode;
   tone?: 'warning' | 'success';
-  children: ReactNode;
+  /** The figure, in the one size every summary row uses. */
+  value?: ReactNode;
+  children?: ReactNode;
 }) => {
   const id = useId();
 
@@ -37,6 +40,9 @@ export const SummaryCard = ({
         </h3>
         {action}
       </div>
+      {value !== undefined && (
+        <p className="text-section-title font-semibold tabular-nums">{value}</p>
+      )}
       {children}
     </Card>
   );

@@ -64,7 +64,6 @@ export const ContractInvoicesTab = ({
   });
 
   const money = (amount: string) => formatMoney(amount, language);
-  const figure = 'text-section-title font-semibold tabular-nums';
 
   const columns: DataTableColumn<InvoiceSummary>[] = [
     {
@@ -133,20 +132,19 @@ export const ContractInvoicesTab = ({
       )}
       {debt.data && (
         <div className="grid gap-form sm:grid-cols-3">
-          <SummaryCard title={t('invoices:invoicesOwing')}>
-            <p className={figure}>{debt.data.invoiceCount}</p>
-          </SummaryCard>
-          <SummaryCard title={t('invoices:outstanding')}>
-            <p className={figure}>
-              {formatMoney(debt.data.outstanding, language)}
-            </p>
-          </SummaryCard>
+          <SummaryCard
+            title={t('invoices:invoicesOwing')}
+            value={debt.data.invoiceCount}
+          />
+          <SummaryCard
+            title={t('invoices:outstanding')}
+            value={formatMoney(debt.data.outstanding, language)}
+          />
           <SummaryCard
             title={t('invoices:overdueAmount')}
             tone={BigInt(debt.data.overdue) > 0n ? 'warning' : undefined}
-          >
-            <p className={figure}>{formatMoney(debt.data.overdue, language)}</p>
-          </SummaryCard>
+            value={formatMoney(debt.data.overdue, language)}
+          />
         </div>
       )}
       <QueryList

@@ -211,8 +211,6 @@ export const PaymentList = ({ propertyId }: { propertyId: string }) => {
     />
   );
 
-  const figure = 'text-section-title font-semibold tabular-nums';
-
   return (
     <PageShell
       title={t('invoices:payments')}
@@ -312,24 +310,22 @@ export const PaymentList = ({ propertyId }: { propertyId: string }) => {
         >
           {totals.data && (
             <div className="grid gap-form sm:grid-cols-2 lg:grid-cols-4">
-              <SummaryCard title={t('invoices:paymentCount')}>
-                <p className={figure}>{totals.data.count}</p>
-              </SummaryCard>
-              <SummaryCard title={t('invoices:totalCollected')}>
-                <p className={figure}>
-                  {formatMoney(totals.data.total, language)}
-                </p>
-              </SummaryCard>
-              <SummaryCard title={t('invoices:methodCash')}>
-                <p className={figure}>
-                  {formatMoney(totals.data.cash, language)}
-                </p>
-              </SummaryCard>
-              <SummaryCard title={t('invoices:methodTransfer')}>
-                <p className={figure}>
-                  {formatMoney(totals.data.bankTransfer, language)}
-                </p>
-              </SummaryCard>
+              <SummaryCard
+                title={t('invoices:paymentCount')}
+                value={totals.data.count}
+              />
+              <SummaryCard
+                title={t('invoices:totalCollected')}
+                value={formatMoney(totals.data.total, language)}
+              />
+              <SummaryCard
+                title={t('invoices:methodCash')}
+                value={formatMoney(totals.data.cash, language)}
+              />
+              <SummaryCard
+                title={t('invoices:methodTransfer')}
+                value={formatMoney(totals.data.bankTransfer, language)}
+              />
             </div>
           )}
           <QueryList

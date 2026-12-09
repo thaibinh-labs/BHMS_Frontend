@@ -205,8 +205,6 @@ export const DebtList = ({ propertyId }: { propertyId: string }) => {
     </label>
   );
 
-  const figure = 'text-section-title font-semibold tabular-nums';
-
   return (
     <PageShell
       title={t('invoices:debt')}
@@ -291,22 +289,19 @@ export const DebtList = ({ propertyId }: { propertyId: string }) => {
       >
         {totals.data && (
           <div className="grid gap-form sm:grid-cols-3">
-            <SummaryCard title={t('invoices:invoicesOwing')}>
-              <p className={figure}>{totals.data.invoiceCount}</p>
-            </SummaryCard>
-            <SummaryCard title={t('invoices:outstanding')}>
-              <p className={figure}>
-                {formatMoney(totals.data.outstanding, language)}
-              </p>
-            </SummaryCard>
+            <SummaryCard
+              title={t('invoices:invoicesOwing')}
+              value={totals.data.invoiceCount}
+            />
+            <SummaryCard
+              title={t('invoices:outstanding')}
+              value={formatMoney(totals.data.outstanding, language)}
+            />
             <SummaryCard
               title={t('invoices:overdueAmount')}
               tone={BigInt(totals.data.overdue) > 0n ? 'warning' : undefined}
-            >
-              <p className={figure}>
-                {formatMoney(totals.data.overdue, language)}
-              </p>
-            </SummaryCard>
+              value={formatMoney(totals.data.overdue, language)}
+            />
           </div>
         )}
         <QueryList
