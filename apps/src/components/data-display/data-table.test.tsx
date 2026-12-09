@@ -64,6 +64,25 @@ test('delegates pagination decisions to its consumer', async () => {
   expect(onPageChange).toHaveBeenNthCalledWith(2, 3);
 });
 
+test('counts the pages from the record count when the pages are not given', async () => {
+  const onPageChange = vi.fn();
+
+  view(
+    <DataTable
+      data={[{ id: 'one', code: 'P-101' }]}
+      columns={columns}
+      getRowId={(row) => row.id}
+      onPageChange={onPageChange}
+      pagination={{ page: 2, pageSize: 20, totalRecords: 41 }}
+    />,
+  );
+
+  await userEvent.click(screen.getByRole('link', { name: 'Trang sau' }));
+
+  expect(onPageChange).toHaveBeenCalledWith(3);
+  expect(screen.queryByRole('link', { name: '4' })).not.toBeInTheDocument();
+});
+
 test('row activation is opt-in and leaves nested controls independent', async () => {
   const onRowClick = vi.fn();
   view(

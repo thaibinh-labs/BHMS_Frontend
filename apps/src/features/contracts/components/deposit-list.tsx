@@ -303,7 +303,6 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
                 page,
                 pageSize,
                 totalRecords: data.totalCount,
-                totalPages: Math.max(1, Math.ceil(data.totalCount / pageSize)),
               }}
               onPageChange={setPage}
             />

@@ -62,9 +62,11 @@ export const DataTable = <Row,>({
   if (!data.length) return <EmptyState />;
   const totalPages = pagination
     ? pagination.totalPages ??
-      (data.length === pagination.pageSize
-        ? pagination.page + 1
-        : pagination.page)
+      (pagination.totalRecords !== undefined
+        ? Math.max(1, Math.ceil(pagination.totalRecords / pagination.pageSize))
+        : data.length === pagination.pageSize
+          ? pagination.page + 1
+          : pagination.page)
     : 1;
 
   return (
