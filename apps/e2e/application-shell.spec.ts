@@ -26,7 +26,9 @@ test.afterEach(({ page }) => {
   for (const request of requests)
     expect(
       allowedSessionRequests.includes(request) ||
-        /^GET \/api\/v1\/properties\/[a-f\d-]+(?:\/access)?$/.test(request),
+        /^GET \/api\/v1\/properties\/[a-f\d-]+(?:\/access)?$/.test(request) ||
+        // The dashboard loads its reports once signed in.
+        /^POST \/api\/v1\/reports\//.test(request),
     ).toBe(true);
 });
 

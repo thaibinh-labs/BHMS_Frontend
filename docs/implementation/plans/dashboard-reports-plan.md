@@ -3,13 +3,12 @@
 | Metadata | Value |
 | --- | --- |
 | Type | plan |
-| Status | active |
+| Status | complete for the frontend (mock and local runs); live backend run pending |
 | Owner | Binh Vo |
 | Authority | [New module standard](../architecture/new-module.md), [module boundaries](../architecture/module-boundaries.md), [page-pattern handbook](../ui/page-pattern-handbook.md) (`dashboard` pattern), [DESIGN](../DESIGN.md); backend [Stage 7 plan](../../../BHMS_Backend/docs/implementation/plans/stage-7-implementation-plan.md); MG-07 with section 4.1, DEC-096 (views, Accepted 2026-12-10), DEC-097 (Stage 7 authorized 2026-12-10) |
-| Last reviewed | 2026-12-10 (documentation and source review only; nothing built) |
+| Last reviewed | 2026-12-10 (built; see [verification record](../../evidence/dashboard-reports-verification.md)) |
 
-The Dashboard is the first page after sign-in. Today it is a placeholder (`dashboard` in
-`page-catalog.ts`, rendered by `module-entry`). This plan builds it, the report drilldown pages and
+The Dashboard is the first page after sign-in. This plan built it, the report drilldown pages and
 the global search. The browser never computes a total, a rate or a bucket: it shows what the backend
 returns, as the invoice module does.
 
@@ -146,15 +145,15 @@ Each derived value has a one-line tooltip with its formula (`10.3`), for example
 
 ## 7. Checkpoints
 
-| Order | Checkpoint | Scope | Done when |
-| --- | --- | --- | --- |
-| F1 | Foundation | ADR-009, `recharts`, chart tokens in `DESIGN.md`, `components/charts`, `useCountUp`, `formatVndCompact`, test setup, Storybook stories with mock data | Stories render every state; reduced motion verified; boundary rule added. Needs no backend |
-| F2 | Data layer | Routes, `ContractModule`, Zod schemas, adapters, keys and refresh policies, OpenAPI contract test, MSW handlers | Contract test lists every report operation; parsing rejects a malformed payload |
-| F3 | Page shell and filters | Dashboard page, header filters in the URL, freshness and refresh, region frames and states, capability-based regions | Cashier sees financial regions only; filters survive reload and Back |
-| F4 | Tiles and charts | Operational and financial regions with the motion of section 5 | Matches the layout; numbers equal the mock payloads exactly |
-| F5 | Drilldown | `reports/:report` pages, links from tiles, bars and the to-do list, breadcrumb back with the context, out-of-date refresh prompt | Totals on the page equal the tile that opened it |
-| F6 | Global search | Header search, grouped results, masked fields, states | `AC-MG07-006` against the mock and then the backend |
-| F7 | Verification | Playwright with axe, reduced-motion run, keyboard path, responsive checks at three widths, chunk size recorded | Evidence file written; no serious a11y violation |
+| Order | Checkpoint | Scope | Done when | Status |
+| --- | --- | --- | --- | --- |
+| F1 | Foundation | ADR-009, `recharts`, chart tokens in `DESIGN.md`, `components/charts`, `useCountUp`, `formatVndCompact`, test setup, Storybook stories with mock data | Stories render every state; reduced motion verified; boundary rule added. Needs no backend | Done |
+| F2 | Data layer | Routes, `ContractModule`, Zod schemas, adapters, keys and refresh policies, OpenAPI contract test, MSW handlers | Contract test lists every report operation; parsing rejects a malformed payload | Done, operational and financial |
+| F3 | Page shell and filters | Dashboard page, header filters in the URL, freshness and refresh, region frames and states, capability-based regions | Cashier sees financial regions only; filters survive reload and Back | Done |
+| F4 | Tiles and charts | Operational and financial regions with the motion of section 5 | Matches the layout; numbers equal the mock payloads exactly | Done, operational and financial |
+| F5 | Drilldown | `reports/:report` pages, links from tiles, bars and the to-do list, breadcrumb back with the context, out-of-date refresh prompt | Totals on the page equal the tile that opened it | Done, operational and financial |
+| F6 | Global search | Header search, grouped results, masked fields, states | `AC-MG07-006` against the mock and then the backend | Done against the mock; not run against the backend |
+| F7 | Verification | Playwright with axe, reduced-motion run, keyboard path, responsive checks at three widths, chunk size recorded | Evidence file written; no serious a11y violation | Done; no live backend run |
 
 F1 can start now with mock data. F2 starts when backend checkpoint 2 is done, F4's financial part
 when backend checkpoint 3 is.
