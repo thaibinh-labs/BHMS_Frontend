@@ -29,52 +29,54 @@ test('registers all P1 module entries from the route catalogue', () => {
   expect(pathRoutes(routes[2]?.children).map((route) => route.path)).toEqual(
     getAppRoutes()
       .flatMap((route) =>
-        route.id === 'audit'
-          ? ['audit', 'audit/:eventId']
-          : route.id === 'contract-deposit'
-            ? ['contracts', 'contracts/new', 'contracts/:contractId']
-            : route.id === 'meter-service'
-              ? [
-                  'billing',
-                  'billing/periods/:periodId',
-                  'billing/services',
-                  'billing/services/:serviceId',
-                  'billing/meters',
-                  'billing/meters/:meterId',
-                ]
-              : route.id === 'tenant-occupancy'
+        route.id === 'dashboard'
+          ? [route.path, 'reports/:report']
+          : route.id === 'audit'
+            ? ['audit', 'audit/:eventId']
+            : route.id === 'contract-deposit'
+              ? ['contracts', 'contracts/new', 'contracts/:contractId']
+              : route.id === 'meter-service'
                 ? [
-                    'tenants',
-                    'tenants/new',
-                    'tenants/link',
-                    'tenants/:tenantId',
-                    'tenants/:tenantId/edit',
+                    'billing',
+                    'billing/periods/:periodId',
+                    'billing/services',
+                    'billing/services/:serviceId',
+                    'billing/meters',
+                    'billing/meters/:meterId',
                   ]
-                : route.id === 'invoice-payment-debt'
+                : route.id === 'tenant-occupancy'
                   ? [
-                      'invoices',
-                      'invoices/:invoiceId',
-                      'invoices/:invoiceId/edit',
-                      'invoices/payments',
-                      'invoices/payments/:paymentId',
-                      'invoices/debt',
+                      'tenants',
+                      'tenants/new',
+                      'tenants/link',
+                      'tenants/:tenantId',
+                      'tenants/:tenantId/edit',
                     ]
-                  : route.id === 'users'
-                    ? ['users', 'users/new', 'users/:userId']
-                    : route.id === 'property-room'
-                      ? [
-                          'properties',
-                          'properties/new',
-                          'properties/:propertyId',
-                          'properties/:propertyId/rooms',
-                          'properties/:propertyId/rooms/new',
-                          'properties/:propertyId/rooms/:roomId',
-                          'properties/:propertyId/buildings/new',
-                          'properties/:propertyId/buildings/:buildingId',
-                          'properties/:propertyId/buildings/:buildingId/floors/new',
-                          'properties/:propertyId/buildings/:buildingId/floors/:floorId',
-                        ]
-                      : [route.path],
+                  : route.id === 'invoice-payment-debt'
+                    ? [
+                        'invoices',
+                        'invoices/:invoiceId',
+                        'invoices/:invoiceId/edit',
+                        'invoices/payments',
+                        'invoices/payments/:paymentId',
+                        'invoices/debt',
+                      ]
+                    : route.id === 'users'
+                      ? ['users', 'users/new', 'users/:userId']
+                      : route.id === 'property-room'
+                        ? [
+                            'properties',
+                            'properties/new',
+                            'properties/:propertyId',
+                            'properties/:propertyId/rooms',
+                            'properties/:propertyId/rooms/new',
+                            'properties/:propertyId/rooms/:roomId',
+                            'properties/:propertyId/buildings/new',
+                            'properties/:propertyId/buildings/:buildingId',
+                            'properties/:propertyId/buildings/:buildingId/floors/new',
+                            'properties/:propertyId/buildings/:buildingId/floors/:floorId',
+                          ]
+                        : [route.path],
       )
       .concat('*'),
   );
@@ -206,7 +208,10 @@ test('keeps every page of a module under the module path', () => {
       ({ routeId }) => routeId === route.id,
     ))
       expect(
-        page.path === route.path || page.path.startsWith(`${route.path}/`),
+        // The dashboard is the root module, so its other pages sit beside it.
+        !route.path ||
+          page.path === route.path ||
+          page.path.startsWith(`${route.path}/`),
       ).toBe(true);
 });
 
