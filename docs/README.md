@@ -113,6 +113,7 @@ Local engineering, testing, and deployment guidance.
 Work tracking and decisions; read each document status before implementation.
 
 - [frontend-implementation-strategy](implementation/plans/frontend-implementation-strategy.md)
+- [dashboard-reports-plan](implementation/plans/dashboard-reports-plan.md) — dashboard, report drilldown and global search: chart library, entry motion, layout, labels and checkpoints (draft)
 - [module-delivery-refactor-plan](implementation/plans/module-delivery-refactor-plan.md) — contract checks for every module, shared write mechanics, page-level routing, one-way feature dependencies, locale namespaces per module and smaller workflow tests; delivered 2026-11-29.
 
 ### Verification evidence — `evidence/`
