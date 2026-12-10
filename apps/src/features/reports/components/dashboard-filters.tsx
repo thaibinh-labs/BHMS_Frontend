@@ -1,4 +1,4 @@
-import { RefreshCw } from 'lucide-react';
+import { Building2, RefreshCw } from 'lucide-react';
 
 import { FilterDate } from '@/components/data-display';
 import { Button } from '@/components/ui/button';
@@ -69,14 +69,18 @@ export const DashboardFilters = ({
 
   return (
     <div
-      role="search"
+      role="group"
       aria-label={t('reports:reportFilters')}
       className="flex flex-wrap items-end gap-toolbar"
     >
       {properties.length > 1 && (
         <Popover>
           <PopoverTrigger asChild>
-            <Button variant="secondary" aria-label={t('reports:property')}>
+            <Button
+              variant="secondary"
+              icon={<Building2 aria-hidden="true" className="size-4" />}
+              aria-label={t('reports:property')}
+            >
               {summary}
             </Button>
           </PopoverTrigger>
