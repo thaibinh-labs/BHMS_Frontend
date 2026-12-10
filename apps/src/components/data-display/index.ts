@@ -17,3 +17,4 @@ export * from './filter-range';
 export * from './filter-bar';
 export * from './filter-date';
 export * from './filter-text';
+export * from './animated-number';
