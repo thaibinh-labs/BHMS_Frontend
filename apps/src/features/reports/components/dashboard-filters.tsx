@@ -79,7 +79,7 @@ export const DashboardFilters = ({
             <Button
               variant="secondary"
               icon={<Building2 aria-hidden="true" className="size-4" />}
-              aria-label={t('reports:property')}
+              aria-label={`${t('reports:property')}: ${summary}`}
             >
               {summary}
             </Button>

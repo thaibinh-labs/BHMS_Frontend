@@ -20,7 +20,7 @@ export const Reveal = ({
 }) => (
   <div
     className={cn(
-      'min-w-0 animate-in fade-in-0 slide-in-from-bottom-2 fill-mode-backwards duration-[240ms] motion-reduce:animate-none',
+      'min-w-0 animate-in fade-in-0 slide-in-from-bottom-2 fill-mode-backwards [animation-duration:240ms] motion-reduce:animate-none',
       className,
     )}
     style={{ animationDelay: `${Math.min(step, maxSteps) * stepMs}ms` }}

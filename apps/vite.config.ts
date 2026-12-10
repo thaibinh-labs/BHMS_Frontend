@@ -99,7 +99,13 @@ export default defineConfig({
   // Scan and transform every source file at startup, so parallel e2e workers don't
   // hit a cold server or a mid-test reload when Vite finds a new dependency.
   optimizeDeps: {
-    entries: ['index.html', 'src/**/*.tsx', '!src/**/*.{test,stories}.tsx'],
+    entries: [
+      'index.html',
+      'src/**/*.tsx',
+      '!src/**/*.{test,stories}.tsx',
+      // Test harnesses import msw/node, which has no browser build and fails the scan.
+      '!src/**/__tests__/**',
+    ],
   },
   server: {
     port: 3000,
