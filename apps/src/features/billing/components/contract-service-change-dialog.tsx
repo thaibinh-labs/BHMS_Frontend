@@ -4,7 +4,17 @@ import * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
+import {
+  ChoiceSelect,
+  DialogControl,
+  DialogField,
+  DialogForm,
+  MonthStepper,
+  WriteProblem,
+  useDialogForm,
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { shiftMonth } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
 
@@ -18,14 +28,6 @@ import { contractServicesApi } from '../api/contract-services';
 import { servicesApi } from '../api/services';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
 import { timingLabel } from '../lib/billing-labels';
-
-import { ChoiceSelect, MonthSelect, WriteProblem } from './billing-fields';
-import {
-  BillingControl,
-  BillingField,
-  BillingForm,
-  useBillingForm,
-} from './billing-form';
 
 type Choice = `series:${string}` | 'not_applicable' | 'default';
 
@@ -65,7 +67,7 @@ export const ChangeDialog = ({
   const { actor } = useSession();
   const command = useBillingWriteCommand(propertyId);
   const current = currentChoice(service);
-  const form = useBillingForm<ChangeValues>({
+  const form = useDialogForm<ChangeValues>({
     schema: assignmentSetSchema,
     defaultValues: {
       serviceId: service.serviceId,
@@ -111,7 +113,7 @@ export const ChangeDialog = ({
       busy={command.busy}
       close={close}
     >
-      <BillingForm
+      <DialogForm
         form={form}
         onSubmit={submit}
         // Nothing to record when the Contract already has this from this month.
@@ -121,17 +123,18 @@ export const ChangeDialog = ({
         }}
       >
         <FormDialogBody>
-          <BillingControl name="startMonth">
+          <DialogControl name="startMonth">
             {(field, error) => (
-              <MonthSelect
+              <MonthStepper
                 label={t('billing:fromMonth')}
                 value={field.value}
-                around={month}
+                min={shiftMonth(month, -12)}
+                max={shiftMonth(month, 12)}
                 onChange={field.onChange}
                 error={error}
               />
             )}
-          </BillingControl>
+          </DialogControl>
           <ChoiceSelect
             label={t('billing:chargeWith')}
             value={choice}
@@ -162,9 +165,9 @@ export const ChangeDialog = ({
               },
             ]}
           />
-          <BillingField name="reason" label={t('billing:reason')}>
+          <DialogField name="reason" label={t('billing:reason')}>
             {(field) => <Input maxLength={500} {...field} />}
-          </BillingField>
+          </DialogField>
           <WriteProblem
             title={t('billing:changeNotSaved')}
             error={command.error}
@@ -173,7 +176,7 @@ export const ChangeDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            action="cancel"
+            action="close"
             type="button"
             disabled={command.busy}
             onClick={close}
@@ -185,7 +188,7 @@ export const ChangeDialog = ({
             disabled={command.busy || command.forbidden}
           />
         </FormDialogFooter>
-      </BillingForm>
+      </DialogForm>
     </FormDialog>
   );
 };

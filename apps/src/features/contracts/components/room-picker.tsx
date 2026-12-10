@@ -5,6 +5,7 @@ import {
   StatusBadge,
   type DataTableColumn,
   StatusTone,
+  RecordPickerDialog,
 } from '@/components/data-display';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { SearchableSelect } from '@/components/ui/searchable-select';
@@ -16,8 +17,6 @@ import { contractKeys } from '../api/contract-keys';
 import { useRoomContracts } from '../hooks/use-room-contracts';
 import { roomStatusLabel } from '../lib/contract-labels';
 import { useContractFormat } from '../lib/use-contract-format';
-
-import { RecordPickerDialog } from './record-picker-dialog';
 
 const pageSize = 100;
 

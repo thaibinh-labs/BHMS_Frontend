@@ -296,9 +296,7 @@ export const SearchableSelect = (props: SearchableSelectProps) => {
             (props.remote.hasMore || props.remote.loadMoreError) && (
               <div className="space-y-2 border-t p-2">
                 {props.remote.loadMoreError && (
-                  <p role="alert" className="text-body text-destructive">
-                    {props.remote.loadMoreError}
-                  </p>
+                  <FieldError message={props.remote.loadMoreError} />
                 )}
                 <Button
                   type="button"

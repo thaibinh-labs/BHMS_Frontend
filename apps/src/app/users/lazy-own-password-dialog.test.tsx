@@ -82,7 +82,7 @@ test('loading is dismissible and restores focus without adopting a late download
     />,
   );
   expect(screen.getByRole('status')).toHaveTextContent('Đang tải…');
-  await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Đóng' }));
   expect(close).toHaveBeenCalledOnce();
   unmount();
   await waitFor(() => expect(restoreFocus).toHaveBeenCalledOnce());

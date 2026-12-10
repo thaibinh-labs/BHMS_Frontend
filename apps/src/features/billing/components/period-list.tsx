@@ -18,7 +18,17 @@ import { Card } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
-import { businessToday } from '@/lib/business-date';
+import {
+  DialogControl,
+  DialogForm,
+  WriteProblem,
+  useDialogForm,
+} from '@/components/ui/form';
+import {
+  businessTimeZone,
+  businessToday,
+  monthLabel,
+} from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
@@ -31,7 +41,6 @@ import { servicesApi } from '../api/services';
 import { useBillingCreateCommand } from '../hooks/use-billing-command';
 import {
   monthEnd,
-  monthLabel,
   nextDay,
   periodStatusLabel,
   periodStatusTone,
@@ -43,8 +52,6 @@ import {
 } from '../lib/billing-links';
 import { useBillingFormat } from '../lib/use-billing-format';
 
-import { WriteProblem } from './billing-fields';
-import { BillingControl, BillingForm, useBillingForm } from './billing-form';
 import { BillingViewTabs } from './billing-view-tabs';
 
 const pageSize = 12;
@@ -76,7 +83,7 @@ const OpenPeriodDialog = ({
   const navigate = useNavigate();
   const command = useBillingCreateCommand(propertyId);
   const today = businessToday();
-  const form = useBillingForm({
+  const form = useDialogForm({
     // The first period needs a day that has come; the later ones take no field.
     schema: next ? z.object({}) : periodFirstOpenSchema,
     defaultValues: { startDate: `${today.slice(0, 7)}-01` },
@@ -105,7 +112,7 @@ const OpenPeriodDialog = ({
       close={close}
       size="sm"
     >
-      <BillingForm form={form} onSubmit={submit}>
+      <DialogForm form={form} onSubmit={submit}>
         <FormDialogBody>
           {/* Locked while a resend of the same request is pending. */}
           <fieldset disabled={command.locked} className="contents">
@@ -118,20 +125,20 @@ const OpenPeriodDialog = ({
               </p>
             ) : (
               <>
-                <BillingControl name="startDate">
+                <DialogControl name="startDate">
                   {(field, error) => (
                     <DatePicker
                       label={t('billing:firstPeriodStart')}
                       name={field.name}
                       value={field.value}
                       max={today}
-                      timeZone="Asia/Ho_Chi_Minh"
+                      timeZone={businessTimeZone}
                       description={t('billing:firstPeriodHelp')}
                       error={error}
                       onValueChange={field.onChange}
                     />
                   )}
-                </BillingControl>
+                </DialogControl>
               </>
             )}
           </fieldset>
@@ -144,7 +151,7 @@ const OpenPeriodDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            action="cancel"
+            action="close"
             type="button"
             disabled={command.busy}
             onClick={close}
@@ -160,7 +167,7 @@ const OpenPeriodDialog = ({
               : t('billing:openPeriod')}
           </Button>
         </FormDialogFooter>
-      </BillingForm>
+      </DialogForm>
     </FormDialog>
   );
 };
@@ -446,10 +453,6 @@ export const PeriodList = ({ propertyId }: { propertyId: string }) => {
                   page,
                   pageSize,
                   totalRecords: data.totalCount,
-                  totalPages: Math.max(
-                    1,
-                    Math.ceil(data.totalCount / pageSize),
-                  ),
                 }}
                 onPageChange={(next) =>
                   setParams(

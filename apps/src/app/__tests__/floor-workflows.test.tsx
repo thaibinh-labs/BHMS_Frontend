@@ -160,7 +160,7 @@ test('Floor stale draft retains order without inline recovery', async () => {
   expect(
     dialog.queryByRole('button', { name: 'Tải lại dữ liệu' }),
   ).not.toBeInTheDocument();
-  await userEvent.click(dialog.getByRole('button', { name: 'Hủy' }));
+  await userEvent.click(dialog.getByRole('button', { name: 'Đóng' }));
   await waitFor(() =>
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
   );

@@ -64,7 +64,7 @@ describe('search list', () => {
       await screen.findByText('Không tìm thấy người thuê phù hợp'),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Xóa tìm kiếm' }));
+    await user.click(screen.getByRole('button', { name: 'Xóa bộ lọc' }));
     expect(
       within(await table()).getByText('Nguyễn Văn An'),
     ).toBeInTheDocument();

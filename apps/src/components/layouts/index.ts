@@ -5,3 +5,4 @@ export * from './page-breadcrumb';
 export * from './page-content';
 export * from './page-shell';
 export * from './page-types';
+export * from './module-view-tabs';

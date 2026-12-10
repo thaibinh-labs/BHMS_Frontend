@@ -1,5 +1,6 @@
 import * as React from 'react';
 
+import { FieldError } from '@/components/ui/form/field-error';
 import { Input } from '@/components/ui/input';
 import { useTranslate } from '@/lib/i18n/instance';
 
@@ -72,15 +73,19 @@ export const HandoverReadingFields = ({
         const error = errors[meter.meterId];
 
         return (
-          <label key={meter.meterId} className="block space-y-1 text-body">
-            <span>{label}</span>
-            <Input
-              inputMode="numeric"
-              aria-label={label}
-              value={values[meter.meterId] ?? ''}
-              aria-invalid={Boolean(error) || undefined}
-              onChange={(event) => onChange(meter.meterId, event.target.value)}
-            />
+          <div key={meter.meterId} className="space-y-1 text-body">
+            <label className="block space-y-1">
+              <span>{label}</span>
+              <Input
+                inputMode="numeric"
+                aria-label={label}
+                value={values[meter.meterId] ?? ''}
+                aria-invalid={Boolean(error) || undefined}
+                onChange={(event) =>
+                  onChange(meter.meterId, event.target.value)
+                }
+              />
+            </label>
             {meter.latestValue !== null && meter.latestReadingDate && (
               <span className="block text-metadata text-muted-foreground">
                 {t('contracts:latestMeterReading', {
@@ -89,22 +94,11 @@ export const HandoverReadingFields = ({
                 })}
               </span>
             )}
-            {error && (
-              <span
-                role="alert"
-                className="block text-metadata text-destructive"
-              >
-                {error}
-              </span>
-            )}
-          </label>
+            <FieldError message={error} />
+          </div>
         );
       })}
-      {serverError && (
-        <p role="alert" className="text-metadata text-destructive">
-          {serverError}
-        </p>
-      )}
+      {serverError && <FieldError message={serverError} />}
     </fieldset>
   );
 };

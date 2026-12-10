@@ -1,6 +1,8 @@
+import { businessTimeZone } from '../business-date';
+
 import { locales, type Language } from './language';
 
-export const formatRent = (amount: string, language: Language) =>
+export const formatMoney = (amount: string, language: Language) =>
   new Intl.NumberFormat(locales[language], {
     style: 'currency',
     currency: 'VND',
@@ -58,7 +60,7 @@ export const formatDay = (value: string, timeZone = 'UTC') =>
 /** An instant as `dd/MM/yyyy HH:mm` in the business time zone. */
 export const formatInstant = (
   value: string | number | Date,
-  { seconds = false, timeZone = 'Asia/Ho_Chi_Minh' } = {},
+  { seconds = false, timeZone = businessTimeZone } = {},
 ) => {
   const { day, time } = clockParts(value, timeZone, seconds);
 

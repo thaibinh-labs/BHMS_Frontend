@@ -1,29 +1,26 @@
 import { useQuery } from '@tanstack/react-query';
 import * as React from 'react';
-import { useSearchParams } from 'react-router';
 
 import {
   DataTable,
+  FilterBar,
+  FilterRange,
+  FilterSelect,
   StatusBadge,
   TablePrimaryLink,
+  type DataTableColumn,
 } from '@/components/data-display';
 import { PageContent, PageShell } from '@/components/layouts';
 import { EmptyState, QueryList } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-time-picker';
-import {
-  SELECT_EMPTY_VALUE,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { formatDay, formatRent } from '@/lib/i18n/format';
+import { businessTimeZone } from '@/lib/business-date';
+import { formatDay, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { formatValidationIssue } from '@/lib/i18n/validation';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
+import { useUrlFilters } from '@/lib/use-url-filters';
 
 import {
   depositMethodValues,
@@ -58,11 +55,6 @@ const filters = [
 type Filter = (typeof filters)[number];
 type Draft = Record<Filter, string>;
 
-const draftFrom = (params: URLSearchParams): Draft =>
-  Object.fromEntries(
-    filters.map((name) => [name, params.get(name) ?? '']),
-  ) as Draft;
-
 /**
  * The deposits of one Property for reconciliation. Voided and held records are shown and
  * marked. It is read only: the actions live on the Contract.
@@ -72,11 +64,16 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
   const language = useLanguage();
   const { actor } = useSession();
   const context = usePropertyContext();
-  const [params, setParams] = useSearchParams();
-
-  const page = Math.max(1, Number(params.get('page')) || 1);
-  const applied = draftFrom(params);
-  const [draft, setDraft] = React.useState(applied);
+  const {
+    page,
+    applied,
+    criteria: key,
+    draft,
+    setDraft,
+    apply: write,
+    empty,
+    setPage,
+  } = useUrlFilters(filters);
   const [error, setError] = React.useState<string>();
 
   const parsed = depositSearchSchema.safeParse({ ...applied, page, pageSize });
@@ -84,7 +81,7 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
 
   const query = useQuery({
     queryKey: contractKeys.deposits(actor, propertyId, {
-      criteria: filters.map((name) => applied[name]).join('|'),
+      criteria: key,
       page,
     }),
     queryFn: ({ signal }) =>
@@ -101,36 +98,13 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
     );
     if (!check.success) return;
 
-    setParams(
-      (current) => {
-        const copy = new URLSearchParams(current);
-        for (const key of filters)
-          if (next[key]) copy.set(key, next[key]);
-          else copy.delete(key);
-        copy.delete('page');
-
-        return copy;
-      },
-      { replace: true },
-    );
+    write(next);
   };
-
-  const setPage = (next: number) =>
-    setParams(
-      (current) => {
-        const copy = new URLSearchParams(current);
-        if (next > 1) copy.set('page', String(next));
-        else copy.delete('page');
-
-        return copy;
-      },
-      { replace: true },
-    );
 
   const filtered = criteria ? !isEmptyDepositSearch(criteria) : false;
   const date = (value: string) => formatDay(value);
 
-  const columns = [
+  const columns: DataTableColumn<DepositSummary>[] = [
     {
       id: 'collectedOn',
       header: t('contracts:collectedOn'),
@@ -156,12 +130,9 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
     },
     {
       id: 'amount',
+      align: 'end',
       header: t('contracts:amount'),
-      cell: (deposit: DepositSummary) => (
-        <span className="block text-right tabular-nums">
-          {formatRent(deposit.amount, language)}
-        </span>
-      ),
+      cell: (deposit: DepositSummary) => formatMoney(deposit.amount, language),
     },
     {
       id: 'method',
@@ -196,30 +167,15 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
     emptyLabel: string,
     options: readonly { value: string; label: string }[],
   ) => (
-    <label className="grid min-w-0 gap-2 text-body font-medium">
-      {label}
-      <Select
-        value={draft[name] || SELECT_EMPTY_VALUE}
-        onValueChange={(value) =>
-          setDraft((current) => ({
-            ...current,
-            [name]: value === SELECT_EMPTY_VALUE ? '' : value,
-          }))
-        }
-      >
-        <SelectTrigger className="min-h-11">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={SELECT_EMPTY_VALUE}>{emptyLabel}</SelectItem>
-          {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </label>
+    <FilterSelect
+      label={label}
+      value={draft[name]}
+      anyLabel={emptyLabel}
+      options={options}
+      onChange={(value) =>
+        setDraft((current) => ({ ...current, [name]: value }))
+      }
+    />
   );
 
   return (
@@ -233,14 +189,49 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
       <ContractsViewTabs propertyId={propertyId} view="deposits" />
       <PageContent
         toolbar={
-          <form
-            role="search"
-            aria-label={t('contracts:searchDeposits')}
-            className="grid min-w-0 items-start gap-form sm:grid-cols-2 lg:grid-cols-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              apply(draft);
+          <FilterBar
+            label={t('contracts:searchDeposits')}
+            filtered={filtered}
+            error={error}
+            advancedCount={applied.collectedFrom || applied.collectedTo ? 1 : 0}
+            onSubmit={() => apply(draft)}
+            onClear={() => {
+              const blank = empty;
+              setDraft(blank);
+              apply(blank);
             }}
+            advanced={
+              <FilterRange label={t('contracts:collectedDate')}>
+                <div className="min-w-0">
+                  <DatePicker
+                    label={t('contracts:collectedFrom')}
+                    name="collectedFrom"
+                    value={draft.collectedFrom}
+                    timeZone={businessTimeZone}
+                    onValueChange={(value) =>
+                      setDraft((current) => ({
+                        ...current,
+                        collectedFrom: value,
+                      }))
+                    }
+                  />
+                </div>
+                <div className="min-w-0">
+                  <DatePicker
+                    label={t('contracts:collectedTo')}
+                    name="collectedTo"
+                    value={draft.collectedTo}
+                    timeZone={businessTimeZone}
+                    onValueChange={(value) =>
+                      setDraft((current) => ({
+                        ...current,
+                        collectedTo: value,
+                      }))
+                    }
+                  />
+                </div>
+              </FilterRange>
+            }
           >
             <div className="min-w-0">
               <RoomPicker
@@ -272,49 +263,7 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
                 label: depositMethodLabel(value, t),
               })),
             )}
-            <div className="min-w-0">
-              <DatePicker
-                label={t('contracts:collectedFrom')}
-                name="collectedFrom"
-                value={draft.collectedFrom}
-                timeZone="Asia/Ho_Chi_Minh"
-                onValueChange={(value) =>
-                  setDraft((current) => ({ ...current, collectedFrom: value }))
-                }
-              />
-            </div>
-            <div className="min-w-0">
-              <DatePicker
-                label={t('contracts:collectedTo')}
-                name="collectedTo"
-                value={draft.collectedTo}
-                timeZone="Asia/Ho_Chi_Minh"
-                onValueChange={(value) =>
-                  setDraft((current) => ({ ...current, collectedTo: value }))
-                }
-              />
-            </div>
-            <div className="flex min-w-0 flex-wrap gap-toolbar sm:pt-7">
-              <Button action="search" type="submit" className="min-h-11" />
-              {filtered && (
-                <Button
-                  action="clearFilters"
-                  type="button"
-                  onClick={() => {
-                    const blank = draftFrom(new URLSearchParams());
-                    setDraft(blank);
-                    apply(blank);
-                  }}
-                />
-              )}
-            </div>
-            <p
-              role={error ? 'alert' : undefined}
-              className="text-body font-medium text-destructive-text empty:hidden sm:col-span-2 lg:col-span-4"
-            >
-              {error}
-            </p>
-          </form>
+          </FilterBar>
         }
       >
         <QueryList
@@ -354,7 +303,6 @@ export const DepositList = ({ propertyId }: { propertyId: string }) => {
                 page,
                 pageSize,
                 totalRecords: data.totalCount,
-                totalPages: Math.max(1, Math.ceil(data.totalCount / pageSize)),
               }}
               onPageChange={setPage}
             />

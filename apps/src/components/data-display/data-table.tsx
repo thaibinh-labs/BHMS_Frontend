@@ -10,6 +10,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useTranslate } from '@/lib/i18n/instance';
+import { cn } from '@/utils/cn';
 
 import DataTablePagination from './data-table-pagination';
 
@@ -17,8 +18,14 @@ export type DataTableColumn<Row> = {
   id: string;
   header: React.ReactNode;
   cell: (row: Row) => React.ReactNode;
+  /** `end` right-aligns the header and the cells of a number or an amount, with even digits. */
+  align?: 'end';
   className?: string;
 };
+const columnClass = (
+  column: Pick<DataTableColumn<never>, 'align' | 'className'>,
+) => cn(column.align === 'end' && 'text-right tabular-nums', column.className);
+
 export type PaginationMetadata = {
   page: number;
   pageSize: number;
@@ -55,9 +62,11 @@ export const DataTable = <Row,>({
   if (!data.length) return <EmptyState />;
   const totalPages = pagination
     ? pagination.totalPages ??
-      (data.length === pagination.pageSize
-        ? pagination.page + 1
-        : pagination.page)
+      (pagination.totalRecords !== undefined
+        ? Math.max(1, Math.ceil(pagination.totalRecords / pagination.pageSize))
+        : data.length === pagination.pageSize
+          ? pagination.page + 1
+          : pagination.page)
     : 1;
 
   return (
@@ -66,7 +75,7 @@ export const DataTable = <Row,>({
         <TableHeader>
           <TableRow>
             {columns.map((column) => (
-              <TableHead className={column.className} key={column.id}>
+              <TableHead className={columnClass(column)} key={column.id}>
                 {column.header}
               </TableHead>
             ))}
@@ -109,7 +118,7 @@ export const DataTable = <Row,>({
               }
             >
               {columns.map((column) => (
-                <TableCell className={column.className} key={column.id}>
+                <TableCell className={columnClass(column)} key={column.id}>
                   {column.cell(row)}
                 </TableCell>
               ))}

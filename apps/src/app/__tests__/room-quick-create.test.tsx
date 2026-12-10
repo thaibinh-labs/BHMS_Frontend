@@ -49,7 +49,7 @@ test('successive creates retain defaults and reset identity without remounting t
   expect(screen.getByRole('dialog')).toBe(element);
   expect(dialog.getByLabelText('Mã phòng')).toHaveFocus();
   expect(dialog.getByLabelText('Giá thuê hiện tại (VND)')).toHaveValue(
-    '9 223 372 036 854 775 807',
+    '9.223.372.036.854.775.807',
   );
   await userEvent.type(dialog.getByLabelText('Mã phòng'), 'N2');
   await userEvent.click(
@@ -236,7 +236,7 @@ test('embedded Floor creation uses the same Sheet and preserves the Room edit dr
   const floor = within(await screen.findByRole('dialog', { name: 'Tạo tầng' }));
   expect(screen.getAllByRole('dialog')).toHaveLength(1);
   await userEvent.type(floor.getByLabelText('Mã tầng'), 'DISCARD');
-  await userEvent.click(floor.getByRole('button', { name: 'Hủy' }));
+  await userEvent.click(floor.getByRole('button', { name: 'Đóng' }));
   expect(
     await screen.findByRole('textbox', { name: 'Loại phòng' }),
   ).toHaveValue('Kept draft');

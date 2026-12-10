@@ -1,14 +1,15 @@
 import { Check } from 'lucide-react';
 import * as React from 'react';
 
-import { DataTable, TableActionButton } from '@/components/data-display';
-import type { DataTableColumn } from '@/components/data-display';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { FormDialog, FormDialogBody } from '@/components/ui/dialog/form-dialog';
 import { Input } from '@/components/ui/input';
 import { isApiError } from '@/lib/api-error';
 import { useTranslate } from '@/lib/i18n/instance';
+
+import { DataTable, type DataTableColumn } from './data-table';
+import { TableActionButton } from './table-action-button';
 
 const pageSize = 10;
 const debounceMs = 300;
@@ -159,7 +160,7 @@ export const RecordPickerDialog = <Row,>({
         {state === 'error' ? (
           <Alert variant="destructive">
             <AlertDescription>
-              <p>{t('contracts:listCouldNotBeLoaded')}</p>
+              <p>{t('common:listCouldNotBeLoaded')}</p>
               <Button
                 action="retry"
                 type="button"
@@ -183,8 +184,8 @@ export const RecordPickerDialog = <Row,>({
                 pickable(row) ? (
                   <TableActionButton
                     icon={Check}
-                    label={t('contracts:pickValue', { v0: rowLabel(row) })}
-                    tooltip={t('contracts:pick')}
+                    label={t('common:pickValue', { v0: rowLabel(row) })}
+                    tooltip={t('common:pick')}
                     onClick={() => pick(row)}
                   />
                 ) : null
@@ -192,7 +193,7 @@ export const RecordPickerDialog = <Row,>({
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-metadata text-muted-foreground">
-                {t('contracts:shownOfTotalValue', {
+                {t('common:shownOfTotalValue', {
                   v0: items.length,
                   v1: total,
                 })}
@@ -209,7 +210,7 @@ export const RecordPickerDialog = <Row,>({
                     }))
                   }
                 >
-                  {t('contracts:showMore')}
+                  {t('common:showMore')}
                 </Button>
               )}
             </div>

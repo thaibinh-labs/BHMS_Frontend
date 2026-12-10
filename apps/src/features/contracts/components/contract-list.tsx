@@ -1,31 +1,29 @@
 import { useQuery } from '@tanstack/react-query';
 import * as React from 'react';
-import { useSearchParams } from 'react-router';
 
 import {
   DataTable,
+  FilterBar,
+  FilterField,
+  FilterRange,
+  FilterSelect,
   StatusBadge,
   TableDetailLink,
   TablePrimaryLink,
+  type DataTableColumn,
 } from '@/components/data-display';
 import { PageContent, PageShell, createPageAction } from '@/components/layouts';
 import { EmptyState, QueryList } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import { Input } from '@/components/ui/input';
-import {
-  SELECT_EMPTY_VALUE,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { formatDay, formatRent } from '@/lib/i18n/format';
+import { businessTimeZone } from '@/lib/business-date';
+import { formatDay, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { formatValidationIssue } from '@/lib/i18n/validation';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
+import { useUrlFilters } from '@/lib/use-url-filters';
 
 import {
   contractSearchSchema,
@@ -61,22 +59,22 @@ const urlFilters = [
 type UrlFilter = (typeof urlFilters)[number];
 type Draft = Record<UrlFilter, string>;
 
-const draftFrom = (params: URLSearchParams): Draft =>
-  Object.fromEntries(
-    urlFilters.map((name) => [name, params.get(name) ?? '']),
-  ) as Draft;
-
 export const ContractList = ({ propertyId }: { propertyId: string }) => {
   const t = useTranslate();
   const language = useLanguage();
   const { actor } = useSession();
   const context = usePropertyContext();
   const canManage = context.can('contract.manage');
-  const [params, setParams] = useSearchParams();
-
-  const page = Math.max(1, Number(params.get('page')) || 1);
-  const applied = draftFrom(params);
-  const [draft, setDraft] = React.useState(applied);
+  const {
+    page,
+    applied,
+    criteria: key,
+    draft,
+    setDraft,
+    apply: write,
+    empty,
+    setPage,
+  } = useUrlFilters(urlFilters);
   // The holder name stays in memory only: never in the URL, the query string or the key.
   const [holderDraft, setHolderDraft] = React.useState('');
   const [holder, setHolder] = React.useState<{
@@ -97,7 +95,7 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
 
   const query = useQuery({
     queryKey: contractKeys.search(actor, propertyId, {
-      criteria: urlFilters.map((name) => applied[name]).join('|'),
+      criteria: key,
       holder: holder.id,
       page,
     }),
@@ -123,40 +121,17 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
         ? { id: (submissions += 1), name: name.trim() }
         : { id: 'none', name: '' },
     );
-    setParams(
-      (current) => {
-        const copy = new URLSearchParams(current);
-        for (const key of urlFilters)
-          if (next[key]) copy.set(key, next[key]);
-          else copy.delete(key);
-        copy.delete('page');
-
-        return copy;
-      },
-      { replace: true },
-    );
+    write(next);
   };
-
-  const setPage = (next: number) =>
-    setParams(
-      (current) => {
-        const copy = new URLSearchParams(current);
-        if (next > 1) copy.set('page', String(next));
-        else copy.delete('page');
-
-        return copy;
-      },
-      { replace: true },
-    );
 
   const filtered =
     holder.id !== 'none' ||
     (criteria ? !isEmptySearch({ ...criteria, holderName: null }) : false);
 
-  const money = (amount: string) => formatRent(amount, language);
+  const money = (amount: string) => formatMoney(amount, language);
   const date = (value: string) => formatDay(value);
 
-  const columns = [
+  const columns: DataTableColumn<ContractSummary>[] = [
     {
       id: 'code',
       header: t('contracts:code'),
@@ -197,12 +172,9 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
     },
     {
       id: 'rent',
+      align: 'end',
       header: t('contracts:rentAmount'),
-      cell: (contract: ContractSummary) => (
-        <span className="block text-right tabular-nums">
-          {money(contract.rentAmount)}
-        </span>
-      ),
+      cell: (contract: ContractSummary) => money(contract.rentAmount),
     },
     {
       id: 'status',
@@ -217,14 +189,8 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
   ];
 
   const text = (name: 'code', label: string, maxLength: number) => (
-    <label
-      htmlFor={`contract-search-${name}`}
-      className="grid min-w-0 gap-2 text-body font-medium"
-    >
-      {label}
+    <FilterField label={label}>
       <Input
-        className="min-h-11"
-        id={`contract-search-${name}`}
         maxLength={maxLength}
         autoComplete="off"
         value={draft[name]}
@@ -232,7 +198,7 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
           setDraft((current) => ({ ...current, [name]: event.target.value }))
         }
       />
-    </label>
+    </FilterField>
   );
 
   return (
@@ -260,14 +226,44 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
       <ContractsViewTabs propertyId={propertyId} view="contracts" />
       <PageContent
         toolbar={
-          <form
-            role="search"
-            aria-label={t('contracts:searchContracts')}
-            className="grid min-w-0 items-start gap-form sm:grid-cols-2 lg:grid-cols-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              apply(draft, holderDraft);
+          <FilterBar
+            label={t('contracts:searchContracts')}
+            filtered={filtered}
+            error={error}
+            advancedCount={applied.startFrom || applied.startTo ? 1 : 0}
+            onSubmit={() => apply(draft, holderDraft)}
+            onClear={() => {
+              const blank = empty;
+              setDraft(blank);
+              setHolderDraft('');
+              apply(blank, '');
             }}
+            advanced={
+              <FilterRange label={t('contracts:startDate')}>
+                <div className="min-w-0">
+                  <DatePicker
+                    label={t('contracts:startFrom')}
+                    name="startFrom"
+                    value={draft.startFrom}
+                    timeZone={businessTimeZone}
+                    onValueChange={(value) =>
+                      setDraft((current) => ({ ...current, startFrom: value }))
+                    }
+                  />
+                </div>
+                <div className="min-w-0">
+                  <DatePicker
+                    label={t('contracts:startTo')}
+                    name="startTo"
+                    value={draft.startTo}
+                    timeZone={businessTimeZone}
+                    onValueChange={(value) =>
+                      setDraft((current) => ({ ...current, startTo: value }))
+                    }
+                  />
+                </div>
+              </FilterRange>
+            }
           >
             {text('code', t('contracts:code'), 50)}
             <div className="min-w-0">
@@ -282,92 +278,29 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
                 }
               />
             </div>
-            <label className="grid min-w-0 gap-2 text-body font-medium">
-              {t('common:status')}
-              <Select
-                value={draft.status || SELECT_EMPTY_VALUE}
-                onValueChange={(value) =>
-                  setDraft((current) => ({
-                    ...current,
-                    status: value === SELECT_EMPTY_VALUE ? '' : value,
-                  }))
-                }
-              >
-                <SelectTrigger className="min-h-11">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={SELECT_EMPTY_VALUE}>
-                    {t('contracts:allStatuses')}
-                  </SelectItem>
-                  {contractStatusValues.map((status) => (
-                    <SelectItem key={status} value={status}>
-                      {contractStatusLabel(status, t)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </label>
-            <div className="min-w-0">
-              <DatePicker
-                label={t('contracts:startFrom')}
-                name="startFrom"
-                value={draft.startFrom}
-                timeZone="Asia/Ho_Chi_Minh"
-                onValueChange={(value) =>
-                  setDraft((current) => ({ ...current, startFrom: value }))
-                }
-              />
-            </div>
-            <div className="min-w-0">
-              <DatePicker
-                label={t('contracts:startTo')}
-                name="startTo"
-                value={draft.startTo}
-                timeZone="Asia/Ho_Chi_Minh"
-                onValueChange={(value) =>
-                  setDraft((current) => ({ ...current, startTo: value }))
-                }
-              />
-            </div>
+            <FilterSelect
+              label={t('common:status')}
+              value={draft.status}
+              anyLabel={t('contracts:allStatuses')}
+              options={contractStatusValues.map((status) => ({
+                value: status,
+                label: contractStatusLabel(status, t),
+              }))}
+              onChange={(status) =>
+                setDraft((current) => ({ ...current, status }))
+              }
+            />
             {canManage && (
-              <label
-                htmlFor="contract-search-holder"
-                className="grid min-w-0 gap-2 text-body font-medium"
-              >
-                {t('contracts:holderName')}
+              <FilterField label={t('contracts:holderName')}>
                 <Input
-                  className="min-h-11"
-                  id="contract-search-holder"
                   maxLength={200}
                   autoComplete="off"
                   value={holderDraft}
                   onChange={(event) => setHolderDraft(event.target.value)}
                 />
-              </label>
+              </FilterField>
             )}
-            <div className="flex min-w-0 flex-wrap gap-toolbar sm:pt-7">
-              <Button action="search" type="submit" className="min-h-11" />
-              {filtered && (
-                <Button
-                  action="clearFilters"
-                  type="button"
-                  onClick={() => {
-                    const blank = draftFrom(new URLSearchParams());
-                    setDraft(blank);
-                    setHolderDraft('');
-                    apply(blank, '');
-                  }}
-                />
-              )}
-            </div>
-            <p
-              role={error ? 'alert' : undefined}
-              className="text-body font-medium text-destructive-text empty:hidden sm:col-span-2 lg:col-span-4"
-            >
-              {error}
-            </p>
-          </form>
+          </FilterBar>
         }
       >
         <QueryList
@@ -407,7 +340,6 @@ export const ContractList = ({ propertyId }: { propertyId: string }) => {
                 page,
                 pageSize,
                 totalRecords: data.totalCount,
-                totalPages: Math.max(1, Math.ceil(data.totalCount / pageSize)),
               }}
               onPageChange={setPage}
               rowActions={(contract) => (

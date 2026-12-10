@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { buttonIcons } from '@/components/ui/button/button-actions';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
+import { FieldError } from '@/components/ui/form/field-error';
 import { Input } from '@/components/ui/input';
 import { useTranslate } from '@/lib/i18n/instance';
 import { formatValidationIssue } from '@/lib/i18n/validation';
@@ -110,11 +111,7 @@ export const TenantStatusDialog = ({
               }}
             />
           </label>
-          {problem && (
-            <p role="alert" className="text-metadata text-destructive">
-              {problem}
-            </p>
-          )}
+          {problem && <FieldError message={problem} />}
           {error && error.kind !== 'validation' && (
             <Alert
               variant={error.kind === 'forbidden' ? 'destructive' : 'warning'}
@@ -162,7 +159,7 @@ export const TenantStatusDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            action="cancel"
+            action="close"
             type="button"
             disabled={command.busy}
             onClick={close}

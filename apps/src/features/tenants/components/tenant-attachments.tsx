@@ -11,6 +11,7 @@ import {
   FormDialogBody,
   FormDialogFooter,
 } from '@/components/ui/dialog/form-dialog';
+import { FieldError } from '@/components/ui/form/field-error';
 import {
   FileConversionError,
   convertToJpeg,
@@ -224,11 +225,7 @@ const Slot = ({
               : t('tenants:uploadingFile')}
           </p>
         )}
-        {problem && (
-          <p role="alert" className="text-metadata text-destructive">
-            {problem}
-          </p>
-        )}
+        {problem && <FieldError message={problem} />}
         {stale && (
           <Alert variant="warning">
             <AlertTitle>{t('tenants:tenantChangedElsewhereTitle')}</AlertTitle>
@@ -314,7 +311,7 @@ const Slot = ({
             </FormDialogBody>
             <FormDialogFooter>
               <Button
-                action="cancel"
+                action="close"
                 type="button"
                 disabled={command.busy}
                 onClick={() => setRemoving(false)}

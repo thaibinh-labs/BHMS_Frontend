@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { buttonIcons } from '@/components/ui/button/button-actions';
 import { useDisclosure } from '@/hooks/use-disclosure';
+import { useTranslate } from '@/lib/i18n/instance';
 import { cn } from '@/utils/cn';
 
 import {
@@ -35,10 +36,11 @@ export const ConfirmationDialog = ({
   confirmButton,
   title,
   body = '',
-  cancelButtonText = 'Cancel',
+  cancelButtonText,
   icon = 'danger',
   isDone = false,
 }: ConfirmationDialogProps) => {
+  const t = useTranslate();
   const { close, open, isOpen } = useDisclosure();
 
   const cancelButtonRef = React.useRef(null);
@@ -104,7 +106,7 @@ export const ConfirmationDialog = ({
             variant="secondary"
             onClick={close}
           >
-            {cancelButtonText}
+            {cancelButtonText ?? t('common:close')}
           </Button>
           {confirmButton}
         </DialogFooter>

@@ -1,0 +1,336 @@
+import { skipToken, useQuery } from '@tanstack/react-query';
+import { Plus } from 'lucide-react';
+import * as React from 'react';
+
+import {
+  DataTable,
+  FilterBar,
+  FilterDate,
+  FilterRange,
+  FilterSelect,
+  FilterText,
+  TableDetailLink,
+  TablePrimaryLink,
+  type DataTableColumn,
+} from '@/components/data-display';
+import { PageContent, PageShell } from '@/components/layouts';
+import { EmptyState, QueryList } from '@/components/states';
+import { Button } from '@/components/ui/button';
+import { MonthSelect } from '@/components/ui/form';
+import { businessToday } from '@/lib/business-date';
+import { formatDay, formatMoney } from '@/lib/i18n/format';
+import { useLanguage, useTranslate } from '@/lib/i18n/instance';
+import { usePropertyContext } from '@/lib/property-context';
+import { useSession } from '@/lib/session/session-provider';
+import { useFilterCheck } from '@/lib/use-filter-check';
+import { useUrlFilters } from '@/lib/use-url-filters';
+
+import {
+  invoiceSearchSchema,
+  invoiceStatusValues,
+  type InvoiceSearch,
+  type InvoiceSummary,
+} from '../api/invoice-contracts';
+import { invoiceKeys } from '../api/invoice-keys';
+import { invoicesApi } from '../api/invoices';
+import { usePrivateFilter } from '../hooks/use-private-filter';
+import { invoiceStatusLabel, invoiceMonthLabel } from '../lib/invoice-labels';
+import { invoiceDetailHref } from '../lib/invoice-links';
+
+import { DraftsDialog } from './drafts-dialog';
+import { InvoiceStatusCell } from './invoice-status-cell';
+import { InvoicesViewTabs } from './invoices-view-tabs';
+
+const pageSize = 20;
+
+const thisMonth = () => businessToday().slice(0, 7);
+
+/** The filters that live in the URL. The recipient name is personal data and does not. */
+const urlFilters = [
+  'code',
+  'roomCode',
+  'month',
+  'status',
+  'dueFrom',
+  'dueTo',
+] as const;
+type Draft = Record<(typeof urlFilters)[number], string>;
+
+/** The invoices of one Property, newest month first, opening on this month's. */
+export const InvoiceList = ({ propertyId }: { propertyId: string }) => {
+  const t = useTranslate();
+  const language = useLanguage();
+  const { actor } = useSession();
+  const { can } = usePropertyContext();
+  const canManage = can('invoice.manage');
+  const [drafting, setDrafting] = React.useState(false);
+  const {
+    page,
+    applied,
+    criteria: key,
+    active,
+    draft,
+    setDraft,
+    change,
+    apply: write,
+    empty,
+    setPage,
+  } = useUrlFilters(urlFilters, { month: thisMonth() });
+  const recipient = usePrivateFilter();
+  const { error, check } = useFilterCheck();
+
+  const parsed = invoiceSearchSchema.safeParse({
+    ...applied,
+    recipient: recipient.applied.text,
+    page,
+    pageSize,
+  });
+  const criteria: InvoiceSearch | undefined = parsed.success
+    ? parsed.data
+    : undefined;
+
+  const query = useQuery({
+    queryKey: invoiceKeys.search(actor, propertyId, {
+      criteria: key,
+      recipient: recipient.applied.id,
+      page,
+    }),
+    queryFn:
+      criteria && can('invoice.read')
+        ? ({ signal }) => invoicesApi.search(propertyId, criteria, signal)
+        : skipToken,
+  });
+
+  const apply = (next: Draft, name: string) => {
+    if (!check(invoiceSearchSchema.safeParse({ ...next, recipient: name })))
+      return;
+
+    recipient.apply(name);
+    write(next);
+  };
+
+  const filtered = active || recipient.applied.id !== 'none';
+  const money = (amount: string) => formatMoney(amount, language);
+
+  const columns: DataTableColumn<InvoiceSummary>[] = [
+    {
+      id: 'code',
+      header: t('invoices:code'),
+      cell: (invoice) => (
+        <TablePrimaryLink href={invoiceDetailHref(propertyId, invoice.id)}>
+          <span className="break-words font-medium">
+            {invoice.code ?? t('invoices:statusDraft')}
+          </span>
+        </TablePrimaryLink>
+      ),
+    },
+    {
+      id: 'room',
+      header: t('invoices:room'),
+      cell: (invoice) => invoice.roomCode,
+    },
+    {
+      id: 'recipient',
+      header: t('invoices:recipient'),
+      cell: (invoice) => invoice.recipientName,
+    },
+    {
+      id: 'month',
+      header: t('invoices:month'),
+      cell: (invoice) => invoiceMonthLabel(invoice, t),
+    },
+    {
+      id: 'total',
+      align: 'end',
+      header: t('invoices:total'),
+      cell: (invoice) => money(invoice.total),
+    },
+    {
+      id: 'outstanding',
+      align: 'end',
+      header: t('invoices:outstanding'),
+      cell: (invoice) =>
+        invoice.status === 'issued' ? money(invoice.outstanding) : '—',
+    },
+    {
+      id: 'dueDate',
+      header: t('invoices:dueDate'),
+      cell: (invoice) => (
+        <div>
+          {formatDay(invoice.dueDate)}
+          {invoice.overdue && (
+            <p className="text-metadata font-medium text-destructive-text">
+              {t('invoices:overdue')}
+            </p>
+          )}
+        </div>
+      ),
+    },
+    {
+      id: 'status',
+      header: t('common:status'),
+      cell: (invoice) => <InvoiceStatusCell invoice={invoice} />,
+    },
+  ];
+
+  return (
+    <PageShell
+      title={t('invoices:invoices')}
+      breadcrumbs={[
+        { label: 'BHMS', href: '/app' },
+        { label: t('invoices:invoices') },
+      ]}
+      actions={
+        canManage
+          ? [
+              {
+                id: 'generate-drafts',
+                kind: 'command' as const,
+                label: t('invoices:generateMonthlyInvoices'),
+                shortLabel: t('invoices:generateMonthlyInvoices'),
+                icon: <Plus aria-hidden="true" />,
+                priority: 'primary' as const,
+                onSelect: () => setDrafting(true),
+              },
+            ]
+          : []
+      }
+    >
+      <InvoicesViewTabs propertyId={propertyId} view="invoices" />
+      <PageContent
+        toolbar={
+          <FilterBar
+            label={t('invoices:searchInvoices')}
+            filtered={filtered}
+            error={error}
+            advancedCount={
+              [applied.code, applied.dueFrom || applied.dueTo].filter(Boolean)
+                .length
+            }
+            onSubmit={() => apply(draft, recipient.draft)}
+            onClear={() => {
+              setDraft(empty);
+              recipient.setDraft('');
+              apply(empty, '');
+            }}
+            advanced={
+              <>
+                <FilterText
+                  label={t('invoices:code')}
+                  maxLength={64}
+                  value={draft.code}
+                  onChange={(value) => change('code', value)}
+                />
+                <FilterRange label={t('invoices:dueDate')}>
+                  <FilterDate
+                    label={t('invoices:dueFrom')}
+                    name="dueFrom"
+                    value={draft.dueFrom}
+                    onChange={(value) => change('dueFrom', value)}
+                  />
+                  <FilterDate
+                    label={t('invoices:dueTo')}
+                    name="dueTo"
+                    value={draft.dueTo}
+                    onChange={(value) => change('dueTo', value)}
+                  />
+                </FilterRange>
+              </>
+            }
+          >
+            <FilterText
+              label={t('invoices:room')}
+              maxLength={64}
+              value={draft.roomCode}
+              onChange={(value) => change('roomCode', value)}
+            />
+            <FilterText
+              label={t('invoices:recipient')}
+              maxLength={200}
+              value={recipient.draft}
+              onChange={recipient.setDraft}
+            />
+            <MonthSelect
+              label={t('invoices:month')}
+              value={draft.month}
+              around={thisMonth()}
+              anyLabel={t('invoices:all')}
+              onChange={(month) => change('month', month)}
+            />
+            <FilterSelect
+              label={t('common:status')}
+              value={draft.status}
+              anyLabel={t('invoices:all')}
+              options={invoiceStatusValues.map((status) => ({
+                value: status,
+                label: invoiceStatusLabel(status, t),
+              }))}
+              onChange={(status) => change('status', status)}
+            />
+          </FilterBar>
+        }
+      >
+        <QueryList
+          query={query}
+          items={(data) => data.items}
+          empty={
+            <EmptyState
+              title={
+                page > 1
+                  ? t('common:noDataOnThisPage')
+                  : filtered
+                    ? t('invoices:noMatchingInvoices')
+                    : t('invoices:noInvoicesYet')
+              }
+              description={
+                filtered
+                  ? t('invoices:tryOtherFilters')
+                  : t('invoices:noInvoicesYetHelp')
+              }
+              action={
+                page > 1 ? (
+                  <Button action="firstPage" onClick={() => setPage(1)}>
+                    {t('common:goToFirstPage')}
+                  </Button>
+                ) : !filtered && canManage ? (
+                  <Button action="add" onClick={() => setDrafting(true)}>
+                    {t('invoices:generateMonthlyInvoices')}
+                  </Button>
+                ) : undefined
+              }
+            />
+          }
+        >
+          {(items, data) => (
+            <DataTable
+              label={t('invoices:invoiceList')}
+              data={items}
+              columns={columns}
+              getRowId={(invoice) => invoice.id}
+              pagination={{
+                page,
+                pageSize,
+                totalRecords: data.totalCount,
+              }}
+              onPageChange={setPage}
+              rowActions={(invoice) => (
+                <TableDetailLink
+                  label={t('invoices:viewInvoice', {
+                    code: invoice.code ?? t('invoices:statusDraft'),
+                  })}
+                  to={invoiceDetailHref(propertyId, invoice.id)}
+                />
+              )}
+            />
+          )}
+        </QueryList>
+      </PageContent>
+      {drafting && (
+        <DraftsDialog
+          propertyId={propertyId}
+          close={() => setDrafting(false)}
+        />
+      )}
+    </PageShell>
+  );
+};

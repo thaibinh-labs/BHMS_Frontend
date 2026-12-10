@@ -1,11 +1,15 @@
 import { z } from 'zod';
 
 import {
+  blank,
+  optional,
   pageSchema,
   parseContract,
+  requiredText,
   uuidSchema,
   versionSchema,
 } from '@/lib/api-contracts';
+import { businessTimeZone } from '@/lib/business-date';
 import { checkFile, type FileRules } from '@/lib/files/file-rules';
 import { validationIssue } from '@/lib/i18n/validation-issue';
 import {
@@ -18,40 +22,20 @@ import {
 /** Today's calendar date in the business time zone, as `YYYY-MM-DD`. */
 export const businessToday = (now = new Date()) =>
   new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Ho_Chi_Minh',
+    timeZone: businessTimeZone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
   }).format(now);
 
-const blank = (value: unknown) =>
-  value === undefined ||
-  value === null ||
-  (typeof value === 'string' && value.trim() === '');
-
-// shortcut: max counts UTF-16 units, not code points, so astral characters hit the limit early; the server decides.
-const text = (max: number, multiline = false) =>
-  z
-    .string()
-    .refine(
-      (value) => hasNoControlCharacters(value, { multiline }),
-      validationIssue('tenants:controlCharactersAreNotAllowed'),
-    )
-    .transform((value) => value.trim())
-    .pipe(z.string().min(1).max(max));
-
-/** Optional strings: blank or whitespace becomes null, as the server does. */
-const optional = <S extends z.ZodType>(schema: S) =>
-  z.preprocess((value) => (blank(value) ? null : value), schema.nullable());
-
-const phone = text(50)
+const phone = requiredText(50)
   .refine(hasPhoneCharacters, validationIssue('tenants:invalidPhone'))
   .refine(
     (value) => phoneDigitCount(value) >= 3,
     validationIssue('tenants:phoneNeedsThreeDigits'),
   );
 
-const email = text(254).refine(
+const email = requiredText(254).refine(
   isEmailAddress,
   validationIssue('validation:email'),
 );
@@ -94,8 +78,8 @@ const optionalObject = <S extends z.ZodType>(schema: S) =>
 
 const emergencyContactSchema = z
   .object({
-    name: text(200),
-    relationship: optional(text(100)),
+    name: requiredText(200),
+    relationship: optional(requiredText(100)),
     phone: optional(phone),
     email: optional(email),
   })
@@ -109,9 +93,9 @@ const identityDocumentSchema = z.object({
     (value) => (blank(value) ? undefined : value),
     documentTypeSchema,
   ),
-  number: text(100),
+  number: requiredText(100),
   issueDate: optional(pastDate),
-  issuePlace: optional(text(300)),
+  issuePlace: optional(requiredText(300)),
 });
 
 /** The server's limits. It checks the real bytes; these only save a pointless upload. */
@@ -145,15 +129,15 @@ export const sensitiveFields = [
 ] as const;
 
 const profileShape = {
-  fullName: text(200),
+  fullName: requiredText(200),
   phone: optional(phone),
   email: optional(email),
   gender: optional(genderSchema),
   dateOfBirth: optional(pastDate),
-  permanentAddress: optional(text(1000, true)),
-  occupation: optional(text(200)),
-  workplaceOrSchool: optional(text(300)),
-  note: optional(text(2000, true)),
+  permanentAddress: optional(requiredText(1000, true)),
+  occupation: optional(requiredText(200)),
+  workplaceOrSchool: optional(requiredText(300)),
+  note: optional(requiredText(2000, true)),
   emergencyContact: optionalObject(emergencyContactSchema),
   identityDocument: optionalObject(identityDocumentSchema),
 };
@@ -181,7 +165,11 @@ export const tenantCreateSchema = z
 
 /** Update replaces every field, so it is the create body plus the version and a reason. */
 export const tenantUpdateSchema = z
-  .object({ ...profileShape, version: versionSchema, reason: text(500) })
+  .object({
+    ...profileShape,
+    version: versionSchema,
+    reason: requiredText(500),
+  })
   .refine(issueDateIsNotBeforeBirth, issueDateIssue);
 
 export type TenantCreateInput = z.input<typeof tenantCreateSchema>;
@@ -318,7 +306,7 @@ export const tenantLinkSchema = z.object({ version: versionSchema });
 
 export const tenantEndLinkSchema = z.object({
   version: versionSchema,
-  reason: optional(text(500)),
+  reason: optional(requiredText(500)),
 });
 
 const calendarDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -353,7 +341,7 @@ export const tenantOccupanciesSchema = z.array(tenantOccupancySchema);
 
 /** Deactivate and reactivate share one body: a one-line reason and the Tenant version. */
 export const tenantStatusChangeSchema = z.object({
-  reason: text(500),
+  reason: requiredText(500),
   version: versionSchema,
 });
 export type TenantStatusChange = z.input<typeof tenantStatusChangeSchema>;

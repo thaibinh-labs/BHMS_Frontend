@@ -65,7 +65,7 @@ const SelectContent = React.forwardRef<
     <SelectPrimitive.Content
       ref={ref}
       className={cn(
-        'relative z-overlay max-h-[min(24rem,calc(100dvh-1rem))] min-w-[12rem] overflow-y-auto rounded-card border border-border bg-popover text-popover-foreground shadow-raised animate-in fade-in-0 zoom-in-95',
+        'relative z-overlay max-h-[min(24rem,calc(100dvh-1rem))] min-w-[12rem] overflow-y-auto rounded-card border border-border bg-popover text-popover-foreground shadow-raised animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95',
         position === 'popper' && 'translate-y-1',
         className,
       )}

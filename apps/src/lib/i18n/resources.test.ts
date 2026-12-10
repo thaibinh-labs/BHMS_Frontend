@@ -1,6 +1,6 @@
 import { allCatalogs as resources } from '@/testing/locale-catalogs';
 
-import { formatRent, formatDateTime } from './format';
+import { formatMoney, formatDateTime } from './format';
 import {
   appI18n,
   createAppI18n,
@@ -83,9 +83,9 @@ test('language detection uses the saved choice, then Vietnamese', () => {
 test.each(['vi', 'en'] as const)(
   'rent remains exact at Int64 maximum in %s',
   (language) => {
-    const formatted = formatRent('9223372036854775807', language);
+    const formatted = formatMoney('9223372036854775807', language);
     expect(formatted.replace(/\D/g, '')).toBe('9223372036854775807');
-    expect(formatRent('0', language)).toMatch(/0/);
+    expect(formatMoney('0', language)).toMatch(/0/);
     expect(
       formatDateTime('2026-11-03T23:30:00Z', language, {
         timeZone: 'Asia/Ho_Chi_Minh',

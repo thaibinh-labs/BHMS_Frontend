@@ -28,7 +28,7 @@ const withoutIcon: Record<string, number> = {
   'features/contracts/components/contract-progress.tsx': 1,
   'features/contracts/components/contract-terms.tsx': 1,
   'features/contracts/components/participant-dialogs.tsx': 1,
-  'features/contracts/components/record-picker-dialog.tsx': 2,
+  'components/data-display/record-picker-dialog.tsx': 2,
   'features/properties/rooms/components/room-filters.tsx': 1,
   'features/properties/rooms/components/room-preview-drawer.tsx': 2,
   'features/properties/rooms/components/room-scope-navigation.tsx': 1,
@@ -52,7 +52,7 @@ const rawButtons: Record<string, number> = {
   'features/audit/components/audit-filters.tsx': 2,
   'features/audit/components/audit-resource-identity.tsx': 1,
   'features/contracts/components/contract-term-fields.tsx': 1,
-  'features/contracts/components/picker-field.tsx': 1,
+  'components/data-display/picker-field.tsx': 1,
   'features/contracts/components/tenant-contracts-tab.tsx': 1,
   'features/tenants/components/tenant-detail.tsx': 1,
 };

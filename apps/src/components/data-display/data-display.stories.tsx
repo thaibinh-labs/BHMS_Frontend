@@ -1,8 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 
+import { Input } from '@/components/ui/input';
+
 import { DataTable } from './data-table';
-import { OperationalFilters } from './operational-filters';
+import { FilterBar } from './filter-bar';
+import { FilterField } from './filter-field';
+import { FilterSelect } from './filter-select';
 import { StatusBadge } from './status-badge';
 import { TableDetailLink } from './table-detail-link';
 
@@ -19,12 +23,27 @@ type Story = StoryObj;
 export const OperationalList: Story = {
   render: () => (
     <div className="space-y-4 p-6">
-      <OperationalFilters
-        keyword
-        propertyOptions={[{ value: 'property-a', label: 'Khu trọ A' }]}
-        statusOptions={[{ value: 'available', label: 'Sẵn sàng' }]}
-        dateRange
-      />
+      <FilterBar
+        label="Tìm phòng"
+        onSubmit={() => undefined}
+        onClear={() => undefined}
+        advanced={
+          <FilterField label="Ghi chú">
+            <Input />
+          </FilterField>
+        }
+      >
+        <FilterField label="Mã phòng">
+          <Input />
+        </FilterField>
+        <FilterSelect
+          label="Trạng thái"
+          value=""
+          anyLabel="Tất cả"
+          options={[{ value: 'available', label: 'Sẵn sàng' }]}
+          onChange={() => undefined}
+        />
+      </FilterBar>
       <DataTable
         label="Danh sách mẫu"
         data={rows}

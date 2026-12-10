@@ -166,17 +166,14 @@ const FormMessage = React.forwardRef<
   const { error, formMessageId } = useFormField();
 
   const body = error ? String(error?.message) : children;
+  if (!body) return null;
 
   return (
     <p
       ref={ref}
       id={formMessageId}
-      role={body ? 'alert' : undefined}
-      aria-hidden={body ? undefined : true}
-      className={cn(
-        'min-h-5 text-body font-medium text-destructive-text',
-        className,
-      )}
+      role="alert"
+      className={cn('text-metadata text-destructive-text', className)}
       {...props}
     >
       {body}

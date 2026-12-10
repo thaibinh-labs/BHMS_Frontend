@@ -329,7 +329,7 @@ test('closing and reopening a conflicted editor loads the latest revision', asyn
   expect(
     dialog.queryByRole('button', { name: 'Tải lại khu trọ' }),
   ).not.toBeInTheDocument();
-  await userEvent.click(dialog.getByRole('button', { name: 'Hủy' }));
+  await userEvent.click(dialog.getByRole('button', { name: 'Đóng' }));
   await waitFor(() =>
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
   );

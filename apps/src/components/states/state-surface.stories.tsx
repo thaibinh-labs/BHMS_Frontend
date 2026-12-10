@@ -5,7 +5,6 @@ import {
   EmptyState,
   ErrorState,
   ForbiddenState,
-  InlineValidationState,
   LoadingState,
   UnavailableState,
 } from './state-surface';
@@ -65,7 +64,6 @@ export const VietnameseStates: Story = {
       <ErrorState kind="system" onRetry={() => undefined} />
       <ForbiddenState />
       <UnavailableState />
-      <InlineValidationState>Mã phòng là bắt buộc.</InlineValidationState>
     </div>
   ),
 };

@@ -50,22 +50,31 @@ test('registers all P1 module entries from the route catalogue', () => {
                     'tenants/:tenantId',
                     'tenants/:tenantId/edit',
                   ]
-                : route.id === 'users'
-                  ? ['users', 'users/new', 'users/:userId']
-                  : route.id === 'property-room'
-                    ? [
-                        'properties',
-                        'properties/new',
-                        'properties/:propertyId',
-                        'properties/:propertyId/rooms',
-                        'properties/:propertyId/rooms/new',
-                        'properties/:propertyId/rooms/:roomId',
-                        'properties/:propertyId/buildings/new',
-                        'properties/:propertyId/buildings/:buildingId',
-                        'properties/:propertyId/buildings/:buildingId/floors/new',
-                        'properties/:propertyId/buildings/:buildingId/floors/:floorId',
-                      ]
-                    : [route.path],
+                : route.id === 'invoice-payment-debt'
+                  ? [
+                      'invoices',
+                      'invoices/:invoiceId',
+                      'invoices/:invoiceId/edit',
+                      'invoices/payments',
+                      'invoices/payments/:paymentId',
+                      'invoices/debt',
+                    ]
+                  : route.id === 'users'
+                    ? ['users', 'users/new', 'users/:userId']
+                    : route.id === 'property-room'
+                      ? [
+                          'properties',
+                          'properties/new',
+                          'properties/:propertyId',
+                          'properties/:propertyId/rooms',
+                          'properties/:propertyId/rooms/new',
+                          'properties/:propertyId/rooms/:roomId',
+                          'properties/:propertyId/buildings/new',
+                          'properties/:propertyId/buildings/:buildingId',
+                          'properties/:propertyId/buildings/:buildingId/floors/new',
+                          'properties/:propertyId/buildings/:buildingId/floors/:floorId',
+                        ]
+                      : [route.path],
       )
       .concat('*'),
   );
@@ -128,12 +137,13 @@ test('covers each navigation entry with one base page and keeps deferred entries
     'tenant-occupancy',
     'contract-deposit',
     'meter-service',
+    'invoice-payment-debt',
     'users',
     'audit',
   ]);
   expect(
     getAppRoutes().filter((route) => route.authorization === 'placeholder'),
-  ).toHaveLength(2);
+  ).toHaveLength(1);
 });
 
 test.each([
@@ -152,7 +162,7 @@ test.each([
   ['/app/contracts', 'list'],
   ['/app/billing/services', 'list'],
   ['/app/billing/services/example', 'detail'],
-  ['/app/invoices', 'state'],
+  ['/app/invoices', 'list'],
 ])(
   'declares the target page contract for %s without changing routing',
   (url, pattern) => {

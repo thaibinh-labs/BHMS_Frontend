@@ -1,9 +1,16 @@
 import { z } from 'zod';
 
-import { uuidSchema, versionSchema } from '@/lib/api-contracts';
+import {
+  amountSchema,
+  blank,
+  moneyInput,
+  monthSchema,
+  optionalText,
+  requiredText,
+  uuidSchema,
+  versionSchema,
+} from '@/lib/api-contracts';
 import { validationIssue } from '@/lib/i18n/validation-issue';
-
-import { blank, monthSchema, optionalText, text } from './billing-schema';
 
 export const serviceCategoryValues = ['electricity', 'water', 'other'] as const;
 export const chargeTimingValues = ['arrears', 'prepaid'] as const;
@@ -60,41 +67,13 @@ export const priceOf = (method: CalculationMethod) =>
       ? 'fixedAmount'
       : null;
 
-/**
- * VND is a whole number. Grouping separators typed by the user are dropped, and a value
- * beyond the safe integer range is refused instead of being rounded.
- */
-const priceInput = z.preprocess(
-  (value) =>
-    typeof value === 'number'
-      ? String(value)
-      : typeof value === 'string'
-        ? value.replace(/[\s.,]/g, '')
-        : value,
-  z
-    .string()
-    .refine(
-      (value) => /^\d+$/.test(value),
-      validationIssue('billing:enterAWholeAmount'),
-    )
-    .transform(Number)
-    .pipe(
-      z
-        .number()
-        .refine(
-          Number.isSafeInteger,
-          validationIssue('billing:amountIsTooLarge'),
-        ),
-    ),
-);
-
 export const serviceRenameSchema = z.object({
-  name: text(100),
+  name: requiredText(100),
   version: versionSchema,
 });
 
 export const seriesCreateSchema = z.object({
-  name: text(100),
+  name: requiredText(100),
   timing: z.enum(chargeTimingValues),
 });
 
@@ -105,7 +84,7 @@ export const versionOnlySchema = z.object({ version: versionSchema });
 
 const price = z.preprocess(
   (value) => (blank(value) ? null : value),
-  priceInput.nullable(),
+  moneyInput.nullable(),
 );
 
 const versionFields = {
@@ -137,7 +116,7 @@ const withPrice = <T extends z.ZodRawShape>(schema: z.ZodObject<T>) =>
         context.addIssue({
           code: 'custom',
           path: [taken],
-          ...validationIssue('billing:enterAWholeAmount'),
+          ...validationIssue('validation:wholeAmount'),
         });
     }),
   );
@@ -146,10 +125,10 @@ export const versionCreateSchema = withPrice(z.object(versionFields));
 
 /** A service, with its first price already applying when one is given. */
 export const serviceCreateSchema = z.object({
-  code: text(32),
-  name: text(100),
+  code: requiredText(32),
+  name: requiredText(100),
   category: z.enum(serviceCategoryValues),
-  seriesName: text(100),
+  seriesName: requiredText(100),
   timing: z.enum(chargeTimingValues),
   initialPrice: withPrice(
     z.object({
@@ -170,7 +149,7 @@ export const versionUpdateSchema = withPrice(
 );
 
 export const versionCancelSchema = z.object({
-  reason: text(500),
+  reason: requiredText(500),
   version: versionSchema,
 });
 
@@ -178,18 +157,12 @@ export type ServiceCreate = z.input<typeof serviceCreateSchema>;
 export type VersionCreate = z.input<typeof versionCreateSchema>;
 export type VersionUpdate = z.input<typeof versionUpdateSchema>;
 
-/** Money arrives as a lossless numeric string, so a large amount is never rounded. */
-const money = z.union([
-  z.string().regex(/^\d+$/),
-  z.number().refine(Number.isSafeInteger).transform(String),
-]);
-
 export const policyVersionSchema = z.object({
   id: uuidSchema,
   startMonth: monthSchema,
   method: z.enum(calculationMethodValues),
-  unitPrice: money.nullable(),
-  fixedAmount: money.nullable(),
+  unitPrice: amountSchema.nullable(),
+  fixedAmount: amountSchema.nullable(),
   note: z.string().nullable(),
   status: z.enum(versionStatusValues),
   version: versionSchema,

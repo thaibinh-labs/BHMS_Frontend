@@ -5,8 +5,8 @@ import * as React from 'react';
 import { StatusBadge, SummaryCard } from '@/components/data-display';
 import { PageShell, backToListAction } from '@/components/layouts';
 import { QueryState } from '@/components/states';
-import { businessToday } from '@/lib/business-date';
-import { formatRent } from '@/lib/i18n/format';
+import { businessToday, monthLabel } from '@/lib/business-date';
+import { formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
@@ -19,7 +19,6 @@ import { servicesApi } from '../api/services';
 import {
   daysBetween,
   monthEnd,
-  monthLabel,
   nextDay,
   periodStatusLabel,
   periodStatusTone,
@@ -150,7 +149,6 @@ export const PeriodDetail = ({
     period !== undefined &&
     (!period.startDate.endsWith('-01') ||
       period.endDate !== monthEnd(period.startDate));
-  const figure = 'text-page-title tabular-nums';
 
   return (
     <PageShell
@@ -238,30 +236,31 @@ export const PeriodDetail = ({
           </dl>
           {charges.data && (
             <div className="grid gap-form sm:grid-cols-3">
-              <SummaryCard title={t('billing:totalCharges')}>
-                <p className={figure}>
-                  {formatRent(charges.data.total, language)}
-                </p>
-              </SummaryCard>
+              <SummaryCard
+                title={t('billing:totalCharges')}
+                value={formatMoney(charges.data.total, language)}
+              />
               <SummaryCard
                 title={t('billing:readingsLeft')}
                 tone={missing > 0 ? 'warning' : 'success'}
-              >
-                <p className={figure}>{missing}</p>
-              </SummaryCard>
-              <SummaryCard title={t('billing:contractsFinalized')}>
-                <p className={figure}>
-                  {
-                    charges.data.contracts.filter(
-                      (contract) => contract.finalized,
-                    ).length
-                  }
-                  <span className="text-body text-muted-foreground">
-                    {' / '}
-                    {charges.data.contracts.length}
-                  </span>
-                </p>
-              </SummaryCard>
+                value={missing}
+              />
+              <SummaryCard
+                title={t('billing:contractsFinalized')}
+                value={
+                  <>
+                    {
+                      charges.data.contracts.filter(
+                        (contract) => contract.finalized,
+                      ).length
+                    }
+                    <span className="text-body text-muted-foreground">
+                      {' / '}
+                      {charges.data.contracts.length}
+                    </span>
+                  </>
+                }
+              />
             </div>
           )}
           <QueryState

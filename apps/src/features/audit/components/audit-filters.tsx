@@ -9,6 +9,7 @@ import {
 import * as React from 'react';
 import { z } from 'zod';
 
+import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
@@ -25,6 +26,7 @@ import {
 import type { AuditLocation } from '@/config/audit-navigation';
 import { uuidSchema } from '@/lib/api-contracts';
 import type { ApiError } from '@/lib/api-error';
+import { businessTimeZone } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
 import type { Translate } from '@/lib/i18n/resources';
 import { cn } from '@/utils/cn';
@@ -91,7 +93,7 @@ const Choice = ({
   error?: string;
 }) => (
   <div className="grid min-w-0 content-start gap-2">
-    <label htmlFor={`audit-${name}`} className="text-sm font-medium">
+    <label htmlFor={`audit-${name}`} className="text-body font-medium">
       {label}
     </label>
     <Select
@@ -411,7 +413,7 @@ export const AuditFilters = ({
           className="grid gap-3 sm:grid-cols-2"
         >
           <DateTimePicker
-            timeZone="Asia/Ho_Chi_Minh"
+            timeZone={businessTimeZone}
             label={t('audit:fromTime')}
             name="from"
             value={draft.from}
@@ -419,7 +421,7 @@ export const AuditFilters = ({
             error={error('from') || error('fromUtc')}
           />
           <DateTimePicker
-            timeZone="Asia/Ho_Chi_Minh"
+            timeZone={businessTimeZone}
             label={t('audit:beforeTime')}
             name="until"
             value={draft.until}
@@ -592,7 +594,11 @@ export const AuditFilters = ({
         </div>
       </Card>
       {metadataError && (
-        <div className="flex flex-wrap items-center gap-2 text-sm" role="alert">
+        <Alert
+          variant="destructive"
+          size="compact"
+          className="flex flex-wrap items-center gap-2"
+        >
           <p>
             {t('audit:suggestionsCouldNotBeLoadedReloadToSelectActionsAnd')}
           </p>
@@ -605,9 +611,9 @@ export const AuditFilters = ({
           >
             {t('audit:reloadSuggestions')}
           </Button>
-        </div>
+        </Alert>
       )}
-      {error('filters') && <p role="alert">{error('filters')}</p>}
+      <FieldError message={error('filters')} />
       {appliedFilters?.(editResourceId)}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
         <p role="status" className="text-sm text-muted-foreground">

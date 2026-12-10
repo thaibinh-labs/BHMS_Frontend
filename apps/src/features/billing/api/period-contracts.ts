@@ -1,15 +1,16 @@
 import { z } from 'zod';
 
 import {
+  dateOnlySchema,
   integerSchema,
   pageSchema,
+  requiredText,
   uuidSchema,
   versionSchema,
 } from '@/lib/api-contracts';
 import { isCalendarDate } from '@/lib/business-date';
 import { validationIssue } from '@/lib/i18n/validation-issue';
 
-import { text } from './billing-schema';
 import { pastOrToday, readingInput, utilityValues } from './meter-contracts';
 
 export const periodStatusValues = ['open', 'finalized'] as const;
@@ -53,15 +54,13 @@ export const readingsRecordSchema = z.object({
 export const readingCorrectSchema = z.object({
   readingDate: calendarDate,
   value: readingInput,
-  reason: text(500),
+  reason: requiredText(500),
 });
 
 export type ReadingRow = z.input<
   typeof readingsRecordSchema
 >['readings'][number];
 export type ReadingCorrect = z.input<typeof readingCorrectSchema>;
-
-const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 /** An index arrives as a lossless numeric string, so a large value is never rounded. */
 const reading = z.union([
@@ -73,11 +72,11 @@ export const periodSchema = z.object({
   id: uuidSchema,
   propertyId: uuidSchema,
   code: z.string().regex(/^\d{4}-\d{2}$/),
-  startDate: dateOnly,
-  endDate: dateOnly,
+  startDate: dateOnlySchema,
+  endDate: dateOnlySchema,
   status: z.enum(periodStatusValues),
-  readingWindowStart: dateOnly,
-  readingWindowEnd: dateOnly,
+  readingWindowStart: dateOnlySchema,
+  readingWindowEnd: dateOnlySchema,
   version: versionSchema,
 });
 
@@ -91,10 +90,10 @@ export const sheetRowSchema = z.object({
   roomId: uuidSchema,
   roomCode: z.string(),
   required: z.boolean(),
-  previousReadingDate: dateOnly.nullable(),
+  previousReadingDate: dateOnlySchema.nullable(),
   previousValue: reading.nullable(),
   readingId: uuidSchema.nullable(),
-  readingDate: dateOnly.nullable(),
+  readingDate: dateOnlySchema.nullable(),
   value: reading.nullable(),
   consumption: reading.nullable(),
 });
@@ -121,7 +120,7 @@ export const meterReadingRowSchema = z.object({
   meterId: uuidSchema,
   meterCode: z.string(),
   context: z.string(),
-  readingDate: dateOnly,
+  readingDate: dateOnlySchema,
   value: reading,
   status: z.enum(['official', 'superseded']),
   billingPeriodId: uuidSchema.nullable(),

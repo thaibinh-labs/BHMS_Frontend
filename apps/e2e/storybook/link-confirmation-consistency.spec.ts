@@ -101,7 +101,7 @@ for (const width of [375, 768, 1440]) {
     await expect(dialog).toHaveAccessibleDescription(
       /Review the affected item/,
     );
-    const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true });
+    const cancel = dialog.getByRole('button', { name: 'Đóng', exact: true });
     await expect(cancel).toBeFocused();
     await dialog.evaluate(async (element) => {
       await Promise.all(

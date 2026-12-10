@@ -337,7 +337,7 @@ export const UserAccessPanel = ({
       >
         <FormDialogFooter className={confirmationFooterClassName}>
           <Button
-            action="cancel"
+            action="close"
             type="button"
             disabled={command.busy}
             onClick={() => setPending(null)}

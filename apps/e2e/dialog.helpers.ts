@@ -12,7 +12,7 @@ export const dismiss = async (
   const dialog = page.getByRole(role);
   const actions: Record<Dismissal, () => Promise<unknown>> = {
     cancel: () =>
-      dialog.getByRole('button', { name: 'Hủy', exact: true }).click(),
+      dialog.getByRole('button', { name: 'Đóng', exact: true }).click(),
     close: () =>
       dialog
         .getByRole('button', { name: 'Đóng hộp thoại', exact: true })

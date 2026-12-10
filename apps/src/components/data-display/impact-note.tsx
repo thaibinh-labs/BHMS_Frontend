@@ -1,6 +1,7 @@
-import { ArrowRight, Info } from 'lucide-react';
+import { ArrowRight, Info, TriangleAlert } from 'lucide-react';
 import * as React from 'react';
 
+import { DialogAside } from '@/components/ui/dialog/form-dialog';
 import { useTranslate } from '@/lib/i18n/instance';
 
 import { StatusBadge, type StatusTone } from './status-badge';
@@ -21,20 +22,34 @@ export const ImpactNote = ({
   changes = [],
   unchanged = [],
   notices = [],
+  warnings = [],
 }: {
   changes?: readonly Change[];
   unchanged?: readonly Kept[];
   notices?: readonly string[];
+  /** What to check before confirming; shown first, so the dialog needs no second box. */
+  warnings?: readonly string[];
 }) => {
   const t = useTranslate();
-  const section = 'space-y-1.5 border-t pt-3 first:border-t-0 first:pt-0';
+  const section = 'space-y-1.5 border-t pt-toolbar first:border-t-0 first:pt-0';
   const heading = 'text-metadata font-medium text-muted-foreground';
 
   return (
-    <section
-      aria-label={t('common:afterConfirming')}
-      className="space-y-3 rounded-card border bg-muted/40 p-3 text-body"
-    >
+    <DialogAside label={t('common:afterConfirming')}>
+      {warnings.length > 0 && (
+        <ul role="alert" className={section}>
+          {warnings.map((text) => (
+            <li key={text} className="flex items-start gap-2 text-warning">
+              <TriangleAlert
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0"
+              />
+              <span>{text}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
       {changes.length > 0 && (
         <div className={section}>
           <h3 className={heading}>{t('common:afterConfirming')}</h3>
@@ -97,6 +112,6 @@ export const ImpactNote = ({
           ))}
         </ul>
       )}
-    </section>
+    </DialogAside>
   );
 };

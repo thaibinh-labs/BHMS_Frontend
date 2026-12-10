@@ -12,7 +12,7 @@ import {
 } from '@/components/data-display';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Checkbox } from '@/components/ui/checkbox';
-import { formatRent } from '@/lib/i18n/format';
+import { formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
 
@@ -168,7 +168,7 @@ export const MonthFigures = ({
       cell: (row) =>
         row.contract ? (
           <span className="tabular-nums">
-            {formatRent(row.contract.total, language)}
+            {formatMoney(row.contract.total, language)}
           </span>
         ) : (
           muted

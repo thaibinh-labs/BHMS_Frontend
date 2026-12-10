@@ -67,7 +67,7 @@ Tabs inside the detail are URL tabs in working order: `tong-quan` (default), `ng
 The holder column shows the name for a user with `contract.manage` and only the phone otherwise
 (`holderName` is null for a Cashier). Newest code first, as the API orders it.
 
-**Filter layout:** one grid, four columns from 1024 px and two from 640 px. Every cell is a label above a control of the same height (44 px), and the search and clear buttons share the last cell. The deposit list uses the same grid.
+**Filter layout:** one grid, four columns from 1024 px and two from 640 px. Every cell is a label above a control of the same height (44 px), and the search and clear buttons sit together on a row of their own below the fields. The deposit list uses the same grid. The target layout, with secondary fields collapsed, is in the [filter pattern](filter-pattern.md).
 
 **Filters:** code (contains), room, status (five values), start date range, and holder name. Code, room,
 status and dates live in the URL. **The holder name stays out of the URL**, like Tenant search criteria,

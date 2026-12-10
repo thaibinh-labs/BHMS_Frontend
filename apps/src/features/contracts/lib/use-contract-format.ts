@@ -1,4 +1,4 @@
-import { formatDay, formatInstant, formatRent } from '@/lib/i18n/format';
+import { formatDay, formatInstant, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 
 import { contractDuration } from './contract-dates';
@@ -9,7 +9,7 @@ export const useContractFormat = () => {
   const t = useTranslate();
 
   return {
-    money: (amount: string) => formatRent(amount, language),
+    money: (amount: string) => formatMoney(amount, language),
     date: (value: string) => formatDay(value),
     /** "1 năm 2 tháng 6 ngày"; null when a date is missing or reversed. */
     duration: (start: string, end: string) => {

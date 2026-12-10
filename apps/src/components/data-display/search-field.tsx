@@ -16,7 +16,10 @@ export const SearchField = ({
 }) => (
   <label
     htmlFor={id}
-    className={cn('grid w-full min-w-0 gap-2 text-sm sm:max-w-sm', className)}
+    className={cn(
+      'grid w-full min-w-0 gap-2 text-body font-medium sm:max-w-sm',
+      className,
+    )}
   >
     {label}
     <span className="relative">

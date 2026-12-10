@@ -1,6 +1,4 @@
-import { useNavigate } from 'react-router';
-
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ModuleViewTabs } from '@/components/layouts';
 import { useTranslate } from '@/lib/i18n/instance';
 
 import {
@@ -18,24 +16,24 @@ export const ContractsViewTabs = ({
   view: ContractsView;
 }) => {
   const t = useTranslate();
-  const navigate = useNavigate();
 
   return (
-    <Tabs
-      value={view}
-      onValueChange={(next) =>
-        navigate(
-          next === 'deposits'
-            ? depositsHref(propertyId)
-            : contractsTabHref(propertyId),
-          { replace: true },
-        )
-      }
-    >
-      <TabsList aria-label={t('contracts:contractsModuleViews')}>
-        <TabsTrigger value="contracts">{t('contracts:contracts')}</TabsTrigger>
-        <TabsTrigger value="deposits">{t('contracts:deposits')}</TabsTrigger>
-      </TabsList>
-    </Tabs>
+    <ModuleViewTabs
+      label={t('contracts:contractsModuleViews')}
+      view={view}
+      replace
+      views={[
+        {
+          value: 'contracts',
+          label: t('contracts:contracts'),
+          href: contractsTabHref(propertyId),
+        },
+        {
+          value: 'deposits',
+          label: t('contracts:deposits'),
+          href: depositsHref(propertyId),
+        },
+      ]}
+    />
   );
 };

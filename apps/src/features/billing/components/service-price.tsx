@@ -1,4 +1,4 @@
-import { formatRent } from '@/lib/i18n/format';
+import { formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 
 import type { PolicyVersion, ServiceCategory } from '../api/service-contracts';
@@ -20,7 +20,7 @@ export const ServicePrice = ({
 
   return (
     <span className="tabular-nums">
-      {formatRent(amount, language)}
+      {formatMoney(amount, language)}
       <span className="text-muted-foreground">
         {' '}
         {priceUnit(version.method, category, t)}

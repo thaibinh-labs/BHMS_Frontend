@@ -5,6 +5,12 @@ import { Button } from '@/components/ui/button';
 import { buttonIcons } from '@/components/ui/button/button-actions';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
+import {
+  DialogField,
+  DialogForm,
+  WriteProblem,
+  useDialogForm,
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { businessToday } from '@/lib/business-date';
@@ -24,8 +30,7 @@ import { servicesApi } from '../api/services';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
 import { monthOf } from '../lib/billing-labels';
 
-import { PriceFields, WriteProblem } from './billing-fields';
-import { BillingField, BillingForm, useBillingForm } from './billing-form';
+import { PriceFields } from './billing-fields';
 import { PublishEffect } from './publish-effect';
 
 type VersionValues = {
@@ -79,7 +84,7 @@ export const VersionDialog = ({
   // Whether the submit that follows also applies the price.
   const publish = React.useRef(false);
   const initialMethod = version?.method ?? methods[0];
-  const form = useBillingForm<VersionValues>({
+  const form = useDialogForm<VersionValues>({
     schema: version ? versionUpdateSchema : versionCreateSchema,
     defaultValues: {
       startMonth: version?.startMonth ?? nextStartMonth(series, today),
@@ -156,7 +161,7 @@ export const VersionDialog = ({
       close={close}
       size="lg"
     >
-      <BillingForm form={form} onSubmit={save}>
+      <DialogForm form={form} onSubmit={save}>
         <FormDialogBody>
           {unpublished ? (
             <Alert variant="warning">
@@ -185,16 +190,16 @@ export const VersionDialog = ({
                   startMonth: errors.startMonth?.message,
                 }}
               />
-              <BillingField name="note" label={t('billing:noteOptional')}>
+              <DialogField name="note" label={t('billing:noteOptional')}>
                 {(field) => <Textarea maxLength={500} rows={2} {...field} />}
-              </BillingField>
+              </DialogField>
               {approved && (
-                <BillingField
+                <DialogField
                   name="reason"
                   label={t('billing:reasonForTheChange')}
                 >
                   {(field) => <Input maxLength={500} {...field} />}
-                </BillingField>
+                </DialogField>
               )}
               {!approved && (
                 <PublishEffect
@@ -226,7 +231,7 @@ export const VersionDialog = ({
           ) : (
             <>
               <Button
-                action="cancel"
+                action="close"
                 type="button"
                 disabled={command.busy}
                 onClick={close}
@@ -255,7 +260,7 @@ export const VersionDialog = ({
             </>
           )}
         </FormDialogFooter>
-      </BillingForm>
+      </DialogForm>
     </FormDialog>
   );
 };

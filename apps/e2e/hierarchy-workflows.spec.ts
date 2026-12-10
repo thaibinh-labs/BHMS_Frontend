@@ -220,7 +220,7 @@ for (const width of [375, 768, 1440]) {
       await expect(dialog.getByLabel('Lý do', { exact: true })).toHaveValue(
         'Synthetic parent conflict',
       );
-      await dialog.getByRole('button', { name: 'Hủy', exact: true }).click();
+      await dialog.getByRole('button', { name: 'Đóng', exact: true }).click();
       await expect(dialog).toBeHidden();
       await noOverflow(page);
       expect(
@@ -337,7 +337,7 @@ test.describe('200 percent zoom-equivalent reflow', () => {
       path: testInfo.outputPath('building-dialog-200-percent.png'),
       fullPage: true,
     });
-    await dialog.getByRole('button', { name: 'Hủy', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Đóng', exact: true }).click();
     await expect(dialog).toBeHidden();
     await expect(edit).toBeFocused();
   });

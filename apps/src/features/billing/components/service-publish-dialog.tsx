@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { buttonIcons } from '@/components/ui/button/button-actions';
 import { FormDialogBody } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
+import { DialogButtons, WriteProblem } from '@/components/ui/form';
 import { useTranslate } from '@/lib/i18n/instance';
 
 import {
@@ -14,7 +15,6 @@ import {
 import { servicesApi } from '../api/services';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
 
-import { WriteProblem, DialogButtons } from './billing-fields';
 import { PublishEffect } from './publish-effect';
 
 /** Applies a draft price from its start month on. */

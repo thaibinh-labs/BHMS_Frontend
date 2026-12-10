@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { businessTimeZone } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
 
 import {
@@ -129,7 +130,7 @@ export const TenantFormFields = ({
           name={field.name}
           value={field.value}
           max={businessToday()}
-          timeZone="Asia/Ho_Chi_Minh"
+          timeZone={businessTimeZone}
           error={fieldState.error?.message}
           disabled={field.disabled}
           onValueChange={field.onChange}

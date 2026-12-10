@@ -63,7 +63,7 @@ export const HierarchyFormDialog = ({
 );
 
 export const hierarchyFormClass = (modal: boolean) =>
-  modal ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'space-y-4';
+  modal ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'space-y-form';
 
 export const HierarchyFormBody = ({
   modal,

@@ -122,8 +122,8 @@ export const appRouteCatalog: readonly AppRouteDefinition[] = [
     breadcrumb: 'include',
     requiredCapabilities: ['invoice.read'],
     propertyScope: 'required',
-    availability: 'unavailable',
-    authorization: 'placeholder',
+    availability: 'available',
+    authorization: 'contextual',
   },
   {
     id: 'users',

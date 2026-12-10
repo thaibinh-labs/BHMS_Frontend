@@ -12,7 +12,7 @@ import * as React from 'react';
 import { useWatch, type UseFormReturn } from 'react-hook-form';
 
 import { Card } from '@/components/ui/card';
-import { formatRent } from '@/lib/i18n/format';
+import { formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { cn } from '@/utils/cn';
 
@@ -104,7 +104,7 @@ export const ContractCreateSummary = ({
   const rent = digitsOf(rentAmount);
   const agreed = digitsOf(deposit);
   const money = (digits: string) =>
-    /^\d+$/.test(digits) ? formatRent(digits, language) : null;
+    /^\d+$/.test(digits) ? formatMoney(digits, language) : null;
   const ratio = months(rent, agreed);
   const duration = format.duration(startDate, plannedEndDate);
   const { room, holder } = selection;

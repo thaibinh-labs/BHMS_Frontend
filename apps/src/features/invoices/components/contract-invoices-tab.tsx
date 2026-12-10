@@ -1,0 +1,142 @@
+import { useQuery } from '@tanstack/react-query';
+import * as React from 'react';
+
+import {
+  DataTable,
+  TablePrimaryLink,
+  type DataTableColumn,
+} from '@/components/data-display';
+import { EmptyState, QueryList } from '@/components/states';
+import { Button } from '@/components/ui/button';
+import { debtApi } from '@/features/invoices/api/debt';
+import { formatDay, formatMoney } from '@/lib/i18n/format';
+import { useLanguage, useTranslate } from '@/lib/i18n/instance';
+import { usePropertyContext } from '@/lib/property-context';
+import { useSession } from '@/lib/session/session-provider';
+
+import type { InvoiceSummary } from '../api/invoice-contracts';
+import { invoiceKeys } from '../api/invoice-keys';
+import { invoicesApi } from '../api/invoices';
+import { invoiceMonthLabel } from '../lib/invoice-labels';
+import { invoiceDetailHref } from '../lib/invoice-links';
+
+import { DebtTotalsCards } from './debt-totals-cards';
+import { InvoiceStatusCell } from './invoice-status-cell';
+import { SettlementDialog } from './settlement-dialog';
+
+const pageSize = 10;
+
+/**
+ * A Contract's invoices, newest month first, and what it still owes. An ended Contract
+ * offers its move-out settlement invoice.
+ */
+export const ContractInvoicesTab = ({
+  propertyId,
+  contractId,
+  ended,
+}: {
+  propertyId: string;
+  contractId: string;
+  ended: boolean;
+}) => {
+  const t = useTranslate();
+  const { can } = usePropertyContext();
+  const [settling, setSettling] = React.useState(false);
+  const language = useLanguage();
+  const { actor } = useSession();
+  const [page, setPage] = React.useState(1);
+
+  const debt = useQuery({
+    queryKey: invoiceKeys.contractDebt(actor, propertyId, contractId),
+    queryFn: ({ signal }) => debtApi.totals(propertyId, { contractId }, signal),
+  });
+  const query = useQuery({
+    queryKey: invoiceKeys.contractInvoices(actor, propertyId, contractId, page),
+    queryFn: ({ signal }) =>
+      invoicesApi.search(propertyId, { contractId, page, pageSize }, signal),
+  });
+
+  const money = (amount: string) => formatMoney(amount, language);
+
+  const columns: DataTableColumn<InvoiceSummary>[] = [
+    {
+      id: 'code',
+      header: t('invoices:code'),
+      cell: (invoice) => (
+        <TablePrimaryLink href={invoiceDetailHref(propertyId, invoice.id)}>
+          <span className="break-words font-medium">
+            {invoice.code ?? t('invoices:statusDraft')}
+          </span>
+        </TablePrimaryLink>
+      ),
+    },
+    {
+      id: 'month',
+      header: t('invoices:month'),
+      cell: (invoice) => invoiceMonthLabel(invoice, t),
+    },
+    {
+      id: 'dueDate',
+      header: t('invoices:dueDate'),
+      cell: (invoice) => formatDay(invoice.dueDate),
+    },
+    {
+      id: 'total',
+      align: 'end',
+      header: t('invoices:total'),
+      cell: (invoice) => money(invoice.total),
+    },
+    {
+      id: 'outstanding',
+      align: 'end',
+      header: t('invoices:outstanding'),
+      cell: (invoice) =>
+        invoice.status === 'issued' ? money(invoice.outstanding) : '—',
+    },
+    {
+      id: 'status',
+      header: t('common:status'),
+      cell: (invoice) => <InvoiceStatusCell invoice={invoice} />,
+    },
+  ];
+
+  return (
+    <div className="space-y-section">
+      {ended && can('invoice.manage') && (
+        <div>
+          <Button action="add" onClick={() => setSettling(true)}>
+            {t('invoices:makeSettlement')}
+          </Button>
+        </div>
+      )}
+      {debt.data && <DebtTotalsCards totals={debt.data} />}
+      <QueryList
+        query={query}
+        items={(data) => data.items}
+        empty={<EmptyState title={t('invoices:noContractInvoices')} />}
+      >
+        {(items, data) => (
+          <DataTable
+            label={t('invoices:contractInvoices')}
+            data={items}
+            columns={columns}
+            getRowId={(invoice) => invoice.id}
+            pagination={{
+              page,
+              pageSize,
+              totalRecords: data.totalCount,
+            }}
+            onPageChange={setPage}
+          />
+        )}
+      </QueryList>
+      {settling && (
+        <SettlementDialog
+          propertyId={propertyId}
+          contractId={contractId}
+          close={() => setSettling(false)}
+        />
+      )}
+    </div>
+  );
+};

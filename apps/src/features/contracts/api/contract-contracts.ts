@@ -1,9 +1,14 @@
 import { z } from 'zod';
 
 import {
+  amountSchema,
+  dateOnlySchema,
   integerSchema,
+  moneyInput,
+  optional,
   pageSchema,
   parseContract,
+  requiredText,
   uuidSchema,
   versionSchema,
 } from '@/lib/api-contracts';
@@ -44,24 +49,6 @@ export const depositMethodSchema = z.enum(depositMethodValues);
 export const contractStatusSchema = z.enum(contractStatusValues);
 export const chargeStartBasisSchema = z.enum(chargeStartBasisValues);
 
-const blank = (value: unknown) =>
-  value === undefined ||
-  value === null ||
-  (typeof value === 'string' && value.trim() === '');
-
-const optional = <S extends z.ZodType>(schema: S) =>
-  z.preprocess((value) => (blank(value) ? null : value), schema.nullable());
-
-const text = (max: number, multiline = false) =>
-  z
-    .string()
-    .refine(
-      (value) => hasNoControlCharacters(value, { multiline }),
-      validationIssue('contracts:controlCharactersAreNotAllowed'),
-    )
-    .transform((value) => value.trim())
-    .pipe(z.string().min(1).max(max));
-
 const date = z
   .string()
   .refine(isCalendarDate, validationIssue('validation:format'));
@@ -69,38 +56,6 @@ const date = z
 /** Parsing the output again must give the same output, so a number is read as its digits. */
 const digits = (value: unknown) =>
   typeof value === 'number' ? String(value) : value;
-
-/**
- * VND is a whole number. Grouping separators typed by the user are dropped. The
- * server takes a JSON number, so a value beyond the safe integer range is refused
- * here instead of being rounded.
- */
-const moneyInput = z.preprocess(
-  (value) => {
-    const text = digits(value);
-
-    return typeof text === 'string' ? text.replace(/[\s.,]/g, '') : text;
-  },
-  z
-    .string()
-    .refine(
-      (value) => /^\d+$/.test(value),
-      validationIssue('contracts:enterAWholeAmount'),
-    )
-    .pipe(
-      z
-        .string()
-        .transform(Number)
-        .pipe(
-          z
-            .number()
-            .refine(
-              Number.isSafeInteger,
-              validationIssue('contracts:amountIsTooLarge'),
-            ),
-        ),
-    ),
-);
 
 const billingDay = z.preprocess(
   (value) => {
@@ -141,8 +96,8 @@ const termFields = {
   billingDay: optional(billingDay),
   chargeStartBasis: optional(chargeStartBasisSchema),
   agreedDepositAmount: optional(moneyInput),
-  textTerms: optional(text(10000, true)),
-  note: optional(text(2000, true)),
+  textTerms: optional(requiredText(10000, true)),
+  note: optional(requiredText(2000, true)),
 };
 
 const endIsNotBeforeStart = (value: {
@@ -196,7 +151,7 @@ export const depositRecordSchema = z
     amount: moneyInput,
     collectedOn: pastOrToday,
     method: depositMethodSchema,
-    reference: optional(text(200)),
+    reference: optional(requiredText(200)),
   })
   .refine((value) => value.method !== 'bank_transfer' || value.reference, {
     path: ['reference'],
@@ -205,7 +160,7 @@ export const depositRecordSchema = z
 export type DepositRecordInput = z.input<typeof depositRecordSchema>;
 export type DepositRecord = z.output<typeof depositRecordSchema>;
 
-export const depositVoidSchema = z.object({ reason: text(500) });
+export const depositVoidSchema = z.object({ reason: requiredText(500) });
 
 export const depositSearchSchema = z
   .object({
@@ -313,7 +268,7 @@ export type ContractMoveInInput = z.input<typeof contractMoveInSchema>;
 
 /** A reason is one required line of at most 500 characters. */
 export const contractCancelSchema = z.object({
-  reason: text(500),
+  reason: requiredText(500),
   version: versionSchema,
 });
 export type ContractCancelInput = z.input<typeof contractCancelSchema>;
@@ -327,7 +282,7 @@ export const roomTargetValues = ['available', 'inactive'] as const;
 export const contractCloseSchema = z.object({
   actualEndDate: pastOrToday,
   roomTarget: z.enum(roomTargetValues),
-  reason: text(500),
+  reason: requiredText(500),
   version: versionSchema,
   readings: z.array(handoverReadingSchema).optional(),
 });
@@ -395,13 +350,6 @@ export const isEmptySearch = (input: ContractSearch) =>
   input.startFrom === null &&
   input.startTo === null;
 
-/** Money arrives as a lossless numeric string, so a large amount is never rounded. */
-const money = z.union([
-  z.string().regex(/^\d+$/),
-  z.number().refine(Number.isSafeInteger).transform(String),
-]);
-
-const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const instant = z.string();
 
 export const contractSummarySchema = z.object({
@@ -410,9 +358,9 @@ export const contractSummarySchema = z.object({
   roomId: uuidSchema,
   roomCode: z.string(),
   status: contractStatusSchema,
-  startDate: dateOnly,
-  plannedEndDate: dateOnly.nullable(),
-  rentAmount: money,
+  startDate: dateOnlySchema,
+  plannedEndDate: dateOnlySchema.nullable(),
+  rentAmount: amountSchema,
   holderName: z.string().nullable(),
   holderPhone: z.string().nullable(),
   version: versionSchema,
@@ -424,8 +372,8 @@ export const depositSummarySchema = z.object({
   contractCode: z.string(),
   roomId: uuidSchema,
   roomCode: z.string(),
-  amount: money,
-  collectedOn: dateOnly,
+  amount: amountSchema,
+  collectedOn: dateOnlySchema,
   method: z.string(),
   reference: z.string().nullable(),
   status: z.string(),
@@ -443,20 +391,20 @@ export type DepositSummary = z.output<typeof depositSummarySchema>;
 export const contractPageSchema = pageSchema(contractSummarySchema);
 
 export const contractTermsSchema = z.object({
-  rentAmount: money,
+  rentAmount: amountSchema,
   currency: z.string(),
   billingCycle: z.string(),
   billingDay: integerSchema.nullable(),
   chargeStartBasis: chargeStartBasisSchema.nullable(),
-  agreedDepositAmount: money.nullable(),
+  agreedDepositAmount: amountSchema.nullable(),
   textTerms: z.string().nullable(),
   note: z.string().nullable(),
 });
 
 const depositSchema = z.object({
   id: uuidSchema,
-  amount: money,
-  collectedOn: dateOnly,
+  amount: amountSchema,
+  collectedOn: dateOnlySchema,
   method: z.string(),
   reference: z.string().nullable(),
   status: z.string(),
@@ -485,8 +433,8 @@ const occupantSchema = z.object({
   tenantId: uuidSchema,
   fullName: z.string(),
   status: z.string(),
-  startDate: dateOnly,
-  endDate: dateOnly.nullable(),
+  startDate: dateOnlySchema,
+  endDate: dateOnlySchema.nullable(),
 });
 
 /** A Meter the next move-in or move-out asks a reading for, with its latest reading. */
@@ -495,7 +443,7 @@ export const handoverMeterSchema = z.object({
   code: z.string(),
   utility: z.string(),
   unit: z.string(),
-  latestReadingDate: dateOnly.nullable(),
+  latestReadingDate: dateOnlySchema.nullable(),
   latestValue: integerSchema.nullable(),
 });
 export type HandoverMeter = z.output<typeof handoverMeterSchema>;
@@ -513,15 +461,15 @@ export const contractSchema = z.object({
   createdAt: instant,
   roomId: uuidSchema,
   roomCode: z.string(),
-  startDate: dateOnly,
-  plannedEndDate: dateOnly.nullable(),
+  startDate: dateOnlySchema,
+  plannedEndDate: dateOnlySchema.nullable(),
   roomStatus: z.enum(roomStatusValues),
   roomCapacity: integerSchema,
   occupantCount: integerSchema,
-  signedOn: dateOnly.nullable(),
+  signedOn: dateOnlySchema.nullable(),
   signedAt: instant.nullable(),
-  movedInOn: dateOnly.nullable(),
-  actualEndDate: dateOnly.nullable(),
+  movedInOn: dateOnlySchema.nullable(),
+  actualEndDate: dateOnlySchema.nullable(),
   closureReason: z.string().nullable(),
   closedAt: instant.nullable(),
   cancelReason: z.string().nullable(),

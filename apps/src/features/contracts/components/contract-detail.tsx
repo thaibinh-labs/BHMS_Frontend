@@ -51,11 +51,12 @@ import { ContractTermsEdit } from './contract-terms-edit';
 
 /** Sections later modules keep about a Contract. The app supplies them. */
 export type ContractRelated = {
-  /** The services tab label and body; null when the reader may not see it. */
-  servicesTab?: {
+  /** Tabs other modules add after the Contract's own, each keyed by its `tab` URL value. */
+  tabs?: readonly {
+    value: string;
     label: string;
     render: (contract: Contract) => React.ReactNode;
-  } | null;
+  }[];
   /** Shown on the overview under the summary, such as the settlement of an ended Contract. */
   overview?: (contract: Contract) => React.ReactNode;
 };
@@ -92,11 +93,11 @@ export const ContractDetail = ({
   const offered = contractTabs.filter(
     (value) => value !== 'nguoi-tham-gia' || contract?.members !== undefined,
   );
-  const services = related.servicesTab;
-  const tab: ContractTab | 'dich-vu' =
-    services && requested === 'dich-vu'
-      ? 'dich-vu'
-      : offered.find((value) => value === requested) ?? 'tong-quan';
+  const extra = related.tabs ?? [];
+  const tab: string =
+    extra.find((item) => item.value === requested)?.value ??
+    offered.find((value) => value === requested) ??
+    'tong-quan';
   const selectTab = (next: string) =>
     setParams(
       (current) => {
@@ -368,9 +369,11 @@ export const ContractDetail = ({
                   {tabCount(value)}
                 </TabsTrigger>
               ))}
-              {services && (
-                <TabsTrigger value="dich-vu">{services.label}</TabsTrigger>
-              )}
+              {extra.map((item) => (
+                <TabsTrigger key={item.value} value={item.value}>
+                  {item.label}
+                </TabsTrigger>
+              ))}
             </TabsList>
 
             <TabsContent value="tong-quan" className="space-y-section">
@@ -439,11 +442,11 @@ export const ContractDetail = ({
                 reload={() => void query.refetch()}
               />
             </TabsContent>
-            {services && (
-              <TabsContent value="dich-vu">
-                {services.render(contract)}
+            {extra.map((item) => (
+              <TabsContent key={item.value} value={item.value}>
+                {item.render(contract)}
               </TabsContent>
-            )}
+            ))}
           </Tabs>
         </div>
       )}

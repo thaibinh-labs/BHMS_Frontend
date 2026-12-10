@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useWatch, type UseFormReturn } from 'react-hook-form';
 
+import { PickerField } from '@/components/data-display';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -15,6 +16,7 @@ import {
 } from '@/components/ui/form';
 import { Input, MoneyInput } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { businessTimeZone } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
 import { cn } from '@/utils/cn';
 
@@ -24,7 +26,6 @@ import type { ContractFormValues } from '../lib/contract-form-values';
 import { chargeStartBasisLabel } from '../lib/contract-labels';
 
 import { HolderPickerDialog, type HolderChoice } from './holder-picker';
-import { PickerField } from './picker-field';
 import {
   RoomContractsNote,
   RoomPickerDialog,
@@ -142,7 +143,7 @@ export const ContractTermFields = ({
             label={label}
             name={field.name}
             value={field.value}
-            timeZone="Asia/Ho_Chi_Minh"
+            timeZone={businessTimeZone}
             error={fieldState.error?.message}
             onValueChange={field.onChange}
             onBlur={field.onBlur}

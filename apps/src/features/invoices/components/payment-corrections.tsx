@@ -1,0 +1,315 @@
+import { ImpactNote } from '@/components/data-display';
+import { Button } from '@/components/ui/button';
+import { buttonIcons } from '@/components/ui/button/button-actions';
+import { Checkbox } from '@/components/ui/checkbox';
+import { FormDialogBody } from '@/components/ui/dialog';
+import {
+  FormDialog,
+  FormDialogColumns,
+} from '@/components/ui/dialog/form-dialog';
+import {
+  DialogButtons,
+  DialogControl,
+  DialogField,
+  DialogForm,
+  ReasonDialog,
+  WriteProblem,
+  useDialogForm,
+} from '@/components/ui/form';
+import { Textarea } from '@/components/ui/textarea';
+import { businessToday } from '@/lib/business-date';
+import { formatMoney } from '@/lib/i18n/format';
+import { useLanguage, useTranslate } from '@/lib/i18n/instance';
+
+import {
+  refundSchema,
+  reverseAllocationSchema,
+  voidFormSchema,
+  type Payment,
+  type RefundValues,
+  type VoidValues,
+} from '../api/payment-contracts';
+import { paymentsApi } from '../api/payments';
+import { useInvoiceWriteCommand } from '../hooks/use-invoice-command';
+import { paymentStatusLabel, paymentStatusTone } from '../lib/invoice-labels';
+
+import { OwedAllocations } from './owed-allocations';
+import { PaymentFields } from './payment-fields';
+
+type Close = () => void;
+
+/** Takes one allocation back: the money is unallocated again and the invoice owes it. */
+export const ReverseAllocationDialog = ({
+  propertyId,
+  payment,
+  allocation,
+  close,
+}: {
+  propertyId: string;
+  payment: Payment;
+  allocation: { id: string; invoiceCode: string | null; amount: string };
+  close: Close;
+}) => {
+  const t = useTranslate();
+  const language = useLanguage();
+  const command = useInvoiceWriteCommand(propertyId);
+
+  return (
+    <ReasonDialog
+      title={t('invoices:reverseAllocation')}
+      description={t('invoices:reverseAllocationHelp', {
+        amount: formatMoney(allocation.amount, language),
+        code: allocation.invoiceCode ?? t('invoices:invoice'),
+      })}
+      reasonLabel={t('invoices:reason')}
+      submitLabel={t('invoices:reverseAllocation')}
+      problemTitle={t('invoices:allocationNotReversed')}
+      schema={reverseAllocationSchema}
+      defaultValues={{ reason: '', version: payment.version }}
+      command={command}
+      onSubmit={async (input) => {
+        const outcome = await command.exec('payment.correct', () =>
+          paymentsApi.reverseAllocation(
+            propertyId,
+            payment.id,
+            allocation.id,
+            input,
+          ),
+        );
+        if (outcome?.result) close();
+      }}
+      close={close}
+    />
+  );
+};
+
+/**
+ * Voids a payment: every allocation is reversed. A payment recorded in its place keeps the
+ * same Contract; `onReplaced` opens it.
+ */
+export const VoidPaymentDialog = ({
+  propertyId,
+  payment,
+  onReplaced,
+  close,
+}: {
+  propertyId: string;
+  payment: Payment;
+  onReplaced: (paymentId: string) => void;
+  close: Close;
+}) => {
+  const t = useTranslate();
+  const language = useLanguage();
+  const command = useInvoiceWriteCommand(propertyId);
+  const form = useDialogForm<VoidValues>({
+    schema: voidFormSchema,
+    defaultValues: {
+      replace: false,
+      reason: '',
+      version: payment.version,
+      replacement: {
+        amount: payment.amount,
+        paymentDate: businessToday(),
+        method: payment.method,
+        reference: '',
+        note: '',
+        allocations: [],
+      },
+    },
+    error: command.error,
+    serverFields: { Reason: 'reason' },
+  });
+  const replace = form.watch('replace');
+  const amount = form.watch('replacement.amount');
+
+  // The allocations still standing are the ones a void reverses.
+  const standing = payment.allocations.filter(
+    (row) => !row.reversed && row.reversesAllocationId === null,
+  );
+  const reversed = standing.reduce((sum, row) => sum + BigInt(row.amount), 0n);
+  const codes = [
+    ...new Set(standing.map((row) => row.invoiceCode ?? row.roomCode)),
+  ].join(', ');
+
+  const save = async (values: VoidValues) => {
+    const outcome = await command.exec('payment.correct', () =>
+      paymentsApi.void(propertyId, payment.id, values),
+    );
+    if (!outcome?.result) return;
+    if (values.replace) onReplaced(outcome.result.id);
+    else close();
+  };
+
+  return (
+    <FormDialog
+      title={t('invoices:voidPayment', { code: payment.code })}
+      description={t('invoices:voidPaymentHelp')}
+      busy={command.busy}
+      close={close}
+      size="lg"
+    >
+      <DialogForm form={form} onSubmit={save}>
+        <FormDialogBody>
+          <FormDialogColumns>
+            <div className="space-y-form">
+              <DialogField name="reason" label={t('invoices:reason')}>
+                {(field) => <Textarea maxLength={500} rows={2} {...field} />}
+              </DialogField>
+              <DialogControl name="replace">
+                {(field) => (
+                  <label className="flex items-start gap-2 text-body">
+                    <Checkbox
+                      checked={field.value === true}
+                      onCheckedChange={(on) => field.onChange(on === true)}
+                    />
+                    {t('invoices:recordReplacement')}
+                  </label>
+                )}
+              </DialogControl>
+              {replace && (
+                <>
+                  <PaymentFields prefix="replacement." />
+                  <DialogField
+                    name="replacement.note"
+                    label={t('invoices:noteOptional')}
+                  >
+                    {(field) => (
+                      <Textarea maxLength={500} rows={2} {...field} />
+                    )}
+                  </DialogField>
+                </>
+              )}
+            </div>
+            <div className="min-w-0 space-y-form">
+              <ImpactNote
+                changes={[
+                  {
+                    subject: t('invoices:payment'),
+                    from: {
+                      label: paymentStatusLabel(payment.status, t),
+                      tone: paymentStatusTone(payment.status),
+                    },
+                    to: {
+                      label: paymentStatusLabel('voided', t),
+                      tone: paymentStatusTone('voided'),
+                    },
+                  },
+                ]}
+                notices={[
+                  standing.length
+                    ? t('invoices:voidReverses', {
+                        amount: formatMoney(String(reversed), language),
+                        codes,
+                      })
+                    : t('invoices:voidReversesNothing'),
+                ]}
+              />
+              {replace && payment.contractId && (
+                <OwedAllocations
+                  name="replacement.allocations"
+                  propertyId={propertyId}
+                  contractId={payment.contractId}
+                  available={amount}
+                />
+              )}
+            </div>
+          </FormDialogColumns>
+          <WriteProblem
+            title={t('invoices:paymentNotVoided')}
+            error={command.error}
+            fields={['Reason']}
+          />
+        </FormDialogBody>
+        <DialogButtons busy={command.busy} close={close}>
+          <Button
+            icon={buttonIcons.confirm}
+            type="submit"
+            tone="danger"
+            isLoading={command.busy}
+            disabled={command.busy || command.forbidden}
+          >
+            {t('invoices:voidPaymentAction')}
+          </Button>
+        </DialogButtons>
+      </DialogForm>
+    </FormDialog>
+  );
+};
+
+/** Pays part of the unallocated money back to the tenant. */
+export const RefundDialog = ({
+  propertyId,
+  payment,
+  close,
+}: {
+  propertyId: string;
+  payment: Payment;
+  close: Close;
+}) => {
+  const t = useTranslate();
+  const language = useLanguage();
+  const command = useInvoiceWriteCommand(propertyId);
+  const form = useDialogForm<RefundValues>({
+    schema: refundSchema(payment.unallocated),
+    defaultValues: {
+      amount: payment.unallocated,
+      refundDate: businessToday(),
+      method: payment.method,
+      reference: '',
+      reason: '',
+      version: payment.version,
+    },
+    error: command.error,
+    serverFields: {
+      Amount: 'amount',
+      RefundDate: 'refundDate',
+      Method: 'method',
+      Reference: 'reference',
+      Reason: 'reason',
+    },
+  });
+
+  const save = async (values: RefundValues) => {
+    const outcome = await command.exec('payment.correct', () =>
+      paymentsApi.refund(propertyId, payment.id, values),
+    );
+    if (outcome?.result) close();
+  };
+
+  return (
+    <FormDialog
+      title={t('invoices:refundPayment', { code: payment.code })}
+      description={t('invoices:unallocatedOf', {
+        amount: formatMoney(payment.unallocated, language),
+      })}
+      busy={command.busy}
+      close={close}
+    >
+      <DialogForm form={form} onSubmit={save}>
+        <FormDialogBody>
+          <PaymentFields
+            date={{ name: 'refundDate', label: 'invoices:refundDate' }}
+          />
+          <DialogField name="reason" label={t('invoices:reason')}>
+            {(field) => <Textarea maxLength={500} rows={2} {...field} />}
+          </DialogField>
+          <WriteProblem
+            title={t('invoices:notRefunded')}
+            error={command.error}
+            fields={['Amount', 'RefundDate', 'Method', 'Reference', 'Reason']}
+          />
+        </FormDialogBody>
+        <DialogButtons busy={command.busy} close={close}>
+          <Button
+            icon={buttonIcons.confirm}
+            type="submit"
+            isLoading={command.busy}
+            disabled={command.busy || command.forbidden}
+          >
+            {t('invoices:refund')}
+          </Button>
+        </DialogButtons>
+      </DialogForm>
+    </FormDialog>
+  );
+};

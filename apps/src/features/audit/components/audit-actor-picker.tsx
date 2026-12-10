@@ -2,7 +2,9 @@ import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, RefreshCw } from 'lucide-react';
 import * as React from 'react';
 
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/form/field-error';
 import { InputField } from '@/components/ui/form/input-field';
 import {
   Popover,
@@ -122,14 +124,16 @@ const ActorSearch = ({
         {!dates.fromUtc && t('audit:suggestionsCoverTheLast7DaysUseAnExactID')}
       </p>
       {!parsed.success ? (
-        <p role="alert">
-          {t('audit:selectBothValidTimeBoundariesBeforeSearchingForActors')}
-        </p>
+        <FieldError
+          message={t(
+            'audit:selectBothValidTimeBoundariesBeforeSearchingForActors',
+          )}
+        />
       ) : (
         query.isFetching && <p role="status">{t('audit:searchingActors')}</p>
       )}
       {Boolean(query.error) && !auditAuthorityError(query.error) && (
-        <div role="alert">
+        <Alert variant="destructive" size="compact" className="space-y-2">
           <p>{t('audit:couldNotLoadActorSuggestions')}</p>
           <Button
             type="button"
@@ -143,7 +147,7 @@ const ActorSearch = ({
           >
             {cursorFailed ? t('audit:restartSearch') : t('audit:retrySearch')}
           </Button>
-        </div>
+        </Alert>
       )}
       {!query.isFetching &&
         text === debounced &&

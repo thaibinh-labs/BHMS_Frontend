@@ -31,6 +31,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { businessTimeZone } from '@/lib/business-date';
 import { formatDay } from '@/lib/i18n/format';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
@@ -367,7 +368,7 @@ export const TenantDetail = ({
               }
               metadata={[
                 t('tenants:createdOnValueAtValue', {
-                  v0: date(tenant.createdAt, 'Asia/Ho_Chi_Minh'),
+                  v0: date(tenant.createdAt, businessTimeZone),
                   v1: context.property?.name ?? '',
                 }),
                 living &&

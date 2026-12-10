@@ -6,7 +6,8 @@ import { StatusBadge } from '@/components/data-display';
 import { PageSection } from '@/components/layouts';
 import { QueryState } from '@/components/states';
 import { Card } from '@/components/ui/card';
-import { formatRent } from '@/lib/i18n/format';
+import { monthLabel } from '@/lib/business-date';
+import { formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
@@ -14,7 +15,7 @@ import { useSession } from '@/lib/session/session-provider';
 import { billingKeys } from '../api/billing-keys';
 import { chargesApi } from '../api/charges';
 import { periodsApi } from '../api/periods';
-import { methodLabel, monthLabel, nextDay } from '../lib/billing-labels';
+import { methodLabel, nextDay } from '../lib/billing-labels';
 import { periodDetailHref } from '../lib/billing-links';
 
 import { FinalizeContractDialog } from './charge-dialogs';
@@ -117,7 +118,7 @@ export const ContractSettlement = ({
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-section-title tabular-nums">
-                  {formatRent(own.total, language)}
+                  {formatMoney(own.total, language)}
                 </span>
                 {own.finalized ? (
                   <StatusBadge label={t('billing:final')} tone="success" />
@@ -142,7 +143,7 @@ export const ContractSettlement = ({
                       {line.serviceCode} · {methodLabel(line.method, t)}
                     </span>
                     <span className="tabular-nums">
-                      {formatRent(line.amount, language)}
+                      {formatMoney(line.amount, language)}
                     </span>
                   </li>
                 ))}

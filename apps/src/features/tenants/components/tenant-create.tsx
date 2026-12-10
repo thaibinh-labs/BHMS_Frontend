@@ -223,7 +223,7 @@ const TenantForm = ({ propertyId }: { propertyId: string }) => {
             onPhoneBlur={() => void checkPhone(form.getValues('phone'))}
             phoneWarning={
               phoneCheck && phoneCheck.matches.length > 0 ? (
-                <Alert variant="warning">
+                <Alert variant="warning" size="compact">
                   <AlertTitle>{t('tenants:possibleDuplicatePhone')}</AlertTitle>
                   <AlertDescription>
                     <p>{t('tenants:tenantsAtThisPropertyUseThisPhone')}</p>

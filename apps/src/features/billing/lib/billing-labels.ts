@@ -79,13 +79,6 @@ export const priceUnit = (
     not_applicable: '',
   })[method];
 
-/** `YYYY-MM` as the month the user reads, `11/2026`. */
-export const monthLabel = (month: string) => {
-  const [year, number] = month.split('-');
-
-  return `${number}/${year}`;
-};
-
 /** The `YYYY-MM` month of a `YYYY-MM-DD` date. */
 export const monthOf = (date: string) => date.slice(0, 7);
 

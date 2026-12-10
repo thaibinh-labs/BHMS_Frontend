@@ -53,7 +53,17 @@ Actual rendering depends on locally available fonts. Target type roles are
 20/28px compact entity identity, 17/24px section headings, 14/21px body/table,
 and 12/18px secondary copy. Mobile input text is 16px. Weights are 400, 500 and 600. Do not add generic large title bands to operational pages. The page-title utility now uses the compact identity scale at every breakpoint.
 
-Spacing follows 4, 8, 12, 16, 20, 24, 32, 36 and 48px.
+Spacing follows 4, 8, 12, 16, 20, 24, 32, 36 and 48px. Inside a dialog it has four levels:
+
+| Level | Token | Between |
+|---|---|---|
+| Frame | `card` padding, `form` gaps | Header, body and footer; owned by `FormDialog*`, never set by a feature |
+| Blocks | `form` (16px); `card` between columns | Fields, alerts and tables in a column |
+| Aside sections | `toolbar` (12px) | The parts of a `DialogAside` |
+| Inside a group | `gap-1`, `gap-2` (4/8px) | A label and its hint, an icon and its text, a checkbox and its label |
+
+A dialog never adds its own `max-h-*` or `max-w-*`: the body already scrolls, and a second scroll
+area traps the wheel. Lists use `Table` or `divide-y` with `py-table-cell-y`.
 Radii are details 2px, supporting 4px, controls 6px, panels 8px and dialogs
 12px. Avatars and switches remain circular/capsule. Ordinary content is
 shadow-free; floating overlays use restrained shadows.

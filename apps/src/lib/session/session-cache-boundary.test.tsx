@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-import { clearOperationalFilters } from '@/components/data-display/operational-filters';
 import { actorQueryKey, type QueryActor } from '@/lib/query-keys';
 import { view, screen, userEvent, waitFor } from '@/testing/test-utils';
 
@@ -146,21 +145,6 @@ test('account replacement removes prior actor data and stale actor revalidation 
   await userEvent.click(screen.getByText('Logout'));
   resolve(fixtureActors.Owner);
   await screen.findByText('anonymous');
-});
-
-test('filter reset retains selected and global Property context', () => {
-  expect(
-    clearOperationalFilters(
-      new URLSearchParams('propertyId=P&q=test&page=3&status=active'),
-      false,
-    ).toString(),
-  ).toBe('propertyId=P');
-  expect(
-    clearOperationalFilters(
-      new URLSearchParams('scope=all&q=test'),
-      false,
-    ).toString(),
-  ).toBe('scope=all');
 });
 
 test('revision cleanup treats colon-containing access revisions as opaque', async () => {

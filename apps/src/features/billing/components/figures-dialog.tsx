@@ -9,6 +9,8 @@ import { buttonIcons } from '@/components/ui/button/button-actions';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
+import { DialogField, DialogForm, useDialogForm } from '@/components/ui/form';
+import { FieldError } from '@/components/ui/form/field-error';
 import { Input } from '@/components/ui/input';
 import {
   TableBody,
@@ -19,8 +21,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { isApiError, type ApiError } from '@/lib/api-error';
-import { businessToday } from '@/lib/business-date';
-import { formatRent } from '@/lib/i18n/format';
+import { businessTimeZone, businessToday } from '@/lib/business-date';
+import { formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { useSession } from '@/lib/session/session-provider';
 import { cn } from '@/utils/cn';
@@ -45,8 +47,6 @@ import {
   type QuantityRow,
 } from '../lib/month-figures';
 import { useBillingFormat } from '../lib/use-billing-format';
-
-import { BillingField, BillingForm, useBillingForm } from './billing-form';
 
 type FigureValues = {
   date: string;
@@ -153,9 +153,7 @@ export const FiguresDialog = ({
       item.previousValue !== null &&
       BigInt(value) < BigInt(item.previousValue)
     )
-      return t('billing:readingBelowPrevious', {
-        value: format.reading(item.previousValue),
-      });
+      return t('billing:readingBelowPrevious');
 
     return undefined;
   };
@@ -209,7 +207,7 @@ export const FiguresDialog = ({
         problem(['reason'], t('billing:reasonNeeded'));
     });
 
-  const form = useBillingForm<FigureValues>({
+  const form = useDialogForm<FigureValues>({
     schema: figureSchema,
     defaultValues: {
       date:
@@ -362,14 +360,11 @@ export const FiguresDialog = ({
         value={value}
         onChange={(event) => change(event.target.value)}
       />
-      {problem && (
-        <p
-          id={`${key}-error`}
-          className="mt-1 text-right text-metadata text-destructive"
-        >
-          {problem}
-        </p>
-      )}
+      <FieldError
+        id={`${key}-error`}
+        message={problem}
+        className="mt-1 text-right"
+      />
     </>
   );
 
@@ -455,7 +450,7 @@ export const FiguresDialog = ({
         <TableCell
           className={cn(
             'whitespace-nowrap text-right tabular-nums',
-            used?.startsWith('-') && 'text-destructive',
+            used?.startsWith('-') && 'text-destructive-text',
           )}
         >
           {used === null ? '—' : `${format.reading(used)} ${unit}`}
@@ -467,7 +462,7 @@ export const FiguresDialog = ({
   /** How a charge was reached, in the words of its method: "45 kWh × 3.500 ₫". */
   const reached = (line: ChargeLine) => {
     const money = (value: string | null) =>
-      value === null ? '' : formatRent(value, language);
+      value === null ? '' : formatMoney(value, language);
 
     switch (line.method) {
       case 'metered_room':
@@ -548,9 +543,66 @@ export const FiguresDialog = ({
     return category === 'electricity' ? 0 : category === 'water' ? 1 : 2;
   };
 
-  const charges = [...(contract?.charges ?? [])].sort(
-    (a, b) => rank(a) - rank(b),
-  );
+  /**
+   * A metered or quantity charge as the typed figures would make it: their units times the
+   * saved unit price. Null when nothing typed changes it; the server's figure stays the one
+   * that counts once saved.
+   */
+  const estimate = (line: ChargeLine) => {
+    if (line.unitPrice === null || !whole(line.unitPrice)) return null;
+    let units: bigint;
+    if (line.method === 'metered_room') {
+      const utility = serviceOf(line.serviceId)?.category;
+      // Units run from where this Contract's segment of the Meter starts, else the last reading.
+      const used = sheetRows.flatMap((item) => {
+        const value = typedReading(item);
+        const from =
+          line.segments.find((segment) => segment.meterId === item.meterId)
+            ?.fromValue ?? item.previousValue;
+        if (item.utility !== utility || !whole(value) || from === null)
+          return [];
+
+        return [{ meterId: item.meterId, units: BigInt(value) - BigInt(from) }];
+      });
+      if (!used.length || used.some((item) => item.units < 0n)) return null;
+      const ids = new Set(used.map((item) => item.meterId));
+      // A Meter replaced during the month keeps the units of its earlier segment.
+      units =
+        line.segments
+          .filter((segment) => !ids.has(segment.meterId))
+          .reduce((sum, segment) => sum + BigInt(segment.units), 0n) +
+        used.reduce((sum, item) => sum + item.units, 0n);
+    } else if (line.method === 'quantity') {
+      const item = row.quantities.find(
+        (other) => other.line.serviceId === line.serviceId,
+      );
+      if (!item) return null;
+      const typed = typedQuantity(item);
+      units = whole(typed) ? BigInt(typed) : 0n;
+    } else return null;
+    if (units === BigInt(line.quantity)) return null;
+
+    return {
+      quantity: String(units),
+      amount: String(units * BigInt(line.unitPrice)),
+    };
+  };
+
+  const charges = [...(contract?.charges ?? [])]
+    .sort((a, b) => rank(a) - rank(b))
+    .map((line) => {
+      const typed = estimate(line);
+
+      return typed
+        ? { line: { ...line, ...typed }, estimated: true }
+        : { line, estimated: false };
+    });
+  const estimated = charges.some((charge) => charge.estimated);
+  const total = estimated
+    ? String(
+        charges.reduce((sum, charge) => sum + BigInt(charge.line.amount), 0n),
+      )
+    : contract?.total ?? '0';
 
   const shownKeys = new Set([
     ...sheetRows.map((item) => item.meterId),
@@ -573,7 +625,7 @@ export const FiguresDialog = ({
       close={close}
       size={charged ? 'xl' : 'lg'}
     >
-      <BillingForm form={form} onSubmit={submit}>
+      <DialogForm form={form} onSubmit={submit}>
         <FormDialogBody>
           {/* One grid with a header row, so both columns' headers share a height and their bodies start level. */}
           <div
@@ -582,7 +634,7 @@ export const FiguresDialog = ({
               charged && 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]',
             )}
           >
-            <div className="flex min-w-0 flex-wrap items-start justify-between gap-form pb-form pt-3 lg:col-start-1 lg:row-start-1">
+            <div className="flex min-w-0 flex-wrap items-start justify-between gap-form pb-form pt-toolbar lg:col-start-1 lg:row-start-1">
               <div>
                 <h3 className="text-body font-medium">
                   {t('billing:monthFigures')}
@@ -606,7 +658,7 @@ export const FiguresDialog = ({
                         ? today
                         : period.readingWindowEnd
                     }
-                    timeZone="Asia/Ho_Chi_Minh"
+                    timeZone={businessTimeZone}
                     error={fieldErrors.date?.message}
                     onValueChange={(next) =>
                       form.setValue('date', next, {
@@ -619,7 +671,7 @@ export const FiguresDialog = ({
             </div>
             <div className="min-w-0 space-y-form lg:col-start-1 lg:row-start-2">
               {open && !metersOpen && sheetRows.length > 0 && (
-                <Alert>
+                <Alert size="compact">
                   <AlertDescription>
                     {t('billing:readingWindowOpensOn', {
                       date: format.date(period.readingWindowStart),
@@ -656,7 +708,7 @@ export const FiguresDialog = ({
                 </TableElement>
               )}
               {corrections > 0 && (
-                <BillingField
+                <DialogField
                   name="reason"
                   label={t('billing:correctionReason')}
                   hint={t('billing:correctionReasonHint', {
@@ -664,12 +716,12 @@ export const FiguresDialog = ({
                   })}
                 >
                   {(field) => <Input maxLength={500} {...field} />}
-                </BillingField>
+                </DialogField>
               )}
             </div>
             {charged && (
               <>
-                <div className="mt-section flex items-start justify-between gap-form rounded-t-card border-x border-t bg-muted/40 px-4 pb-form pt-3 lg:col-start-2 lg:row-start-1 lg:mt-0">
+                <div className="mt-section flex items-start justify-between gap-form rounded-t-card border-x border-t bg-muted/40 px-toolbar pb-form pt-toolbar lg:col-start-2 lg:row-start-1 lg:mt-0">
                   <div>
                     <h3 id="row-charges" className="text-body font-medium">
                       {contract.finalized
@@ -678,18 +730,20 @@ export const FiguresDialog = ({
                     </h3>
                     {!contract.finalized && (
                       <p className="text-metadata text-muted-foreground">
-                        {t('billing:fromSavedFigures')}
+                        {estimated
+                          ? t('billing:fromTypedFigures')
+                          : t('billing:fromSavedFigures')}
                       </p>
                     )}
                   </div>
-                  {changes > 0 && (
+                  {changes > 0 && !estimated && (
                     <StatusBadge
                       label={t('billing:chargesStale')}
                       tone="warning"
                     />
                   )}
                 </div>
-                <div className="min-w-0 rounded-b-card border-x border-b bg-muted/40 px-4 pb-4 lg:col-start-2 lg:row-start-2">
+                <div className="min-w-0 rounded-b-card border-x border-b bg-muted/40 px-toolbar pb-toolbar lg:col-start-2 lg:row-start-2">
                   <table
                     className="w-full text-body"
                     aria-labelledby="row-charges"
@@ -702,27 +756,36 @@ export const FiguresDialog = ({
                       </tr>
                     </thead>
                     <tbody>
-                      {charges.map((line) => (
-                        <tr key={line.serviceId}>
+                      {charges.map(({ line, estimated: changed }) => (
+                        <tr
+                          key={line.serviceId}
+                          className={cn(changed && 'text-primary')}
+                        >
                           <td className="py-2 pr-form font-medium">
                             {nameOf(line)}
+                            {changed && (
+                              <span className="sr-only">
+                                {' '}
+                                {t('billing:fromTypedFigures')}
+                              </span>
+                            )}
                           </td>
                           <td className="py-2 pr-form tabular-nums text-muted-foreground">
                             {reached(line)}
                           </td>
                           <td className="whitespace-nowrap py-2 text-right tabular-nums">
-                            {formatRent(line.amount, language)}
+                            {formatMoney(line.amount, language)}
                           </td>
                         </tr>
                       ))}
                     </tbody>
                     <tfoot>
                       <tr className="border-t border-foreground/20">
-                        <td colSpan={2} className="pt-3 font-medium">
+                        <td colSpan={2} className="pt-toolbar font-medium">
                           {t('billing:total')}
                         </td>
-                        <td className="whitespace-nowrap pt-3 text-right text-section-title tabular-nums">
-                          {formatRent(contract.total, language)}
+                        <td className="whitespace-nowrap pt-toolbar text-right text-section-title tabular-nums">
+                          {formatMoney(total, language)}
                         </td>
                       </tr>
                     </tfoot>
@@ -732,26 +795,19 @@ export const FiguresDialog = ({
             )}
           </div>
           {unshown.map(([key, error]) => (
-            <p key={key} role="alert" className="text-body text-destructive">
-              {error.message}
-            </p>
+            <FieldError key={key} message={error.message} />
           ))}
           {command.error && (
-            <p role="alert" className="text-body text-destructive">
-              {command.error.detail ?? command.error.title}
-            </p>
+            <FieldError message={command.error.detail ?? command.error.title} />
           )}
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            icon={buttonIcons.cancel}
+            action="close"
             type="button"
-            variant="secondary"
             disabled={busy}
             onClick={close}
-          >
-            {editable ? t('common:cancel') : t('common:close')}
-          </Button>
+          />
           {canFinalize && (
             <Button
               icon={buttonIcons.confirm}
@@ -781,7 +837,7 @@ export const FiguresDialog = ({
             />
           )}
         </FormDialogFooter>
-      </BillingForm>
+      </DialogForm>
     </FormDialog>
   );
 };

@@ -92,7 +92,8 @@ export const FormActionBar = ({
         {onCancel && (
           <Button
             type="button"
-            action="cancel"
+            // Inline bars sit in dialogs, where Đóng dismisses and Hủy names a business cancel.
+            action={placement === 'inline' ? 'close' : 'cancel'}
             disabled={pending}
             onClick={onCancel}
           >

@@ -11,7 +11,7 @@ import {
   FormDialogFooter,
 } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
-import { businessToday } from '@/lib/business-date';
+import { businessTimeZone, businessToday } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
 import { formatValidationIssue } from '@/lib/i18n/validation';
 
@@ -180,7 +180,7 @@ export const ActivateDialog = ({
                 name="signedOn"
                 value={signedOn}
                 max={businessToday()}
-                timeZone="Asia/Ho_Chi_Minh"
+                timeZone={businessTimeZone}
                 error={errors.signedOn ?? field('SignedOn')}
                 onValueChange={setSignedOn}
               />
@@ -215,7 +215,7 @@ export const ActivateDialog = ({
                   name="moveInDate"
                   value={moveInDate}
                   max={businessToday()}
-                  timeZone="Asia/Ho_Chi_Minh"
+                  timeZone={businessTimeZone}
                   error={errors.moveInDate ?? field('MoveInDate')}
                   onValueChange={setMoveInDate}
                 />
@@ -311,7 +311,7 @@ export const ActivateDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            action="cancel"
+            action="close"
             type="button"
             disabled={command.busy}
             onClick={close}
@@ -404,7 +404,7 @@ export const MoveInDialog = ({
             name="moveInDate"
             value={moveInDate}
             max={businessToday()}
-            timeZone="Asia/Ho_Chi_Minh"
+            timeZone={businessTimeZone}
             error={problem ?? field('MoveInDate')}
             onValueChange={(value) => {
               setMoveInDate(value);
@@ -446,7 +446,7 @@ export const MoveInDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            action="cancel"
+            action="close"
             type="button"
             disabled={command.busy}
             onClick={close}
@@ -533,7 +533,7 @@ export const SubmitDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            action="cancel"
+            action="close"
             type="button"
             disabled={command.busy}
             onClick={close}

@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import * as React from 'react';
-import { useSearchParams } from 'react-router';
 
 import {
   DataTable,
+  FilterBar,
+  FilterField,
+  FilterSelect,
   StatusBadge,
   TablePrimaryLink,
   type DataTableColumn,
@@ -13,17 +15,10 @@ import { PageContent, PageShell } from '@/components/layouts';
 import { EmptyState, QueryList } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  SELECT_EMPTY_VALUE,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
 import { useSession } from '@/lib/session/session-provider';
+import { useUrlFilters } from '@/lib/use-url-filters';
 
 import { billingKeys } from '../api/billing-keys';
 import {
@@ -49,13 +44,6 @@ const pageSize = 20;
 
 /** Meter filters are not personal data, so all of them live in the URL. */
 const filters = ['code', 'roomId', 'utility', 'status'] as const;
-type Filter = (typeof filters)[number];
-type Draft = Record<Filter, string>;
-
-const draftFrom = (params: URLSearchParams): Draft =>
-  Object.fromEntries(
-    filters.map((name) => [name, params.get(name) ?? '']),
-  ) as Draft;
 
 /** The Meters of one Property with their latest reading, by code. */
 export const MeterList = ({ propertyId }: { propertyId: string }) => {
@@ -63,18 +51,24 @@ export const MeterList = ({ propertyId }: { propertyId: string }) => {
   const format = useBillingFormat();
   const { actor } = useSession();
   const { can } = usePropertyContext();
-  const [params, setParams] = useSearchParams();
   const [creating, setCreating] = React.useState(false);
   const canManage = can('billing.manage');
 
-  const page = Math.max(1, Number(params.get('page')) || 1);
-  const applied = draftFrom(params);
-  const [draft, setDraft] = React.useState(applied);
-  const filtered = filters.some((name) => applied[name]);
+  const {
+    page,
+    applied,
+    criteria,
+    active: filtered,
+    draft,
+    setDraft,
+    apply,
+    clear,
+    setPage,
+  } = useUrlFilters(filters);
 
   const query = useQuery({
     queryKey: billingKeys.meterSearch(actor, propertyId, {
-      criteria: filters.map((name) => applied[name]).join('|'),
+      criteria,
       page,
     }),
     queryFn: ({ signal }) =>
@@ -96,32 +90,6 @@ export const MeterList = ({ propertyId }: { propertyId: string }) => {
       ),
     enabled: can('billing.read'),
   });
-
-  const apply = (next: Draft) =>
-    setParams(
-      (current) => {
-        const copy = new URLSearchParams(current);
-        for (const key of filters)
-          if (next[key]) copy.set(key, next[key]);
-          else copy.delete(key);
-        copy.delete('page');
-
-        return copy;
-      },
-      { replace: true },
-    );
-
-  const setPage = (next: number) =>
-    setParams(
-      (current) => {
-        const copy = new URLSearchParams(current);
-        if (next > 1) copy.set('page', String(next));
-        else copy.delete('page');
-
-        return copy;
-      },
-      { replace: true },
-    );
 
   const columns: DataTableColumn<MeterSummary>[] = [
     {
@@ -187,30 +155,15 @@ export const MeterList = ({ propertyId }: { propertyId: string }) => {
     label: string,
     options: readonly { value: string; label: string }[],
   ) => (
-    <label className="grid min-w-0 gap-2 text-body font-medium">
-      {label}
-      <Select
-        value={draft[name] || SELECT_EMPTY_VALUE}
-        onValueChange={(value) =>
-          setDraft((current) => ({
-            ...current,
-            [name]: value === SELECT_EMPTY_VALUE ? '' : value,
-          }))
-        }
-      >
-        <SelectTrigger className="min-h-11">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={SELECT_EMPTY_VALUE}>{t('billing:all')}</SelectItem>
-          {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </label>
+    <FilterSelect
+      label={label}
+      value={draft[name]}
+      anyLabel={t('billing:all')}
+      options={options}
+      onChange={(value) =>
+        setDraft((current) => ({ ...current, [name]: value }))
+      }
+    />
   );
 
   return (
@@ -239,19 +192,14 @@ export const MeterList = ({ propertyId }: { propertyId: string }) => {
       <BillingViewTabs propertyId={propertyId} view="meters" />
       <PageContent
         toolbar={
-          <form
-            role="search"
-            aria-label={t('billing:searchMeters')}
-            className="grid min-w-0 items-start gap-form sm:grid-cols-2 lg:grid-cols-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              apply(draft);
-            }}
+          <FilterBar
+            label={t('billing:searchMeters')}
+            filtered={filtered}
+            onSubmit={() => apply(draft)}
+            onClear={clear}
           >
-            <label className="grid min-w-0 gap-2 text-body font-medium">
-              {t('billing:meterCode')}
+            <FilterField label={t('billing:meterCode')}>
               <Input
-                className="min-h-11"
                 maxLength={32}
                 value={draft.code}
                 onChange={(event) =>
@@ -261,7 +209,7 @@ export const MeterList = ({ propertyId }: { propertyId: string }) => {
                   }))
                 }
               />
-            </label>
+            </FilterField>
             <div className="min-w-0">
               <RoomSelect
                 propertyId={propertyId}
@@ -289,21 +237,7 @@ export const MeterList = ({ propertyId }: { propertyId: string }) => {
                 label: meterStatusLabel(value, t),
               })),
             )}
-            <div className="flex min-w-0 flex-wrap gap-toolbar lg:col-span-4">
-              <Button action="search" type="submit" className="min-h-11" />
-              {filtered && (
-                <Button
-                  action="clearFilters"
-                  type="button"
-                  onClick={() => {
-                    const blank = draftFrom(new URLSearchParams());
-                    setDraft(blank);
-                    apply(blank);
-                  }}
-                />
-              )}
-            </div>
-          </form>
+          </FilterBar>
         }
       >
         <QueryList
@@ -347,7 +281,6 @@ export const MeterList = ({ propertyId }: { propertyId: string }) => {
                 page,
                 pageSize,
                 totalRecords: data.totalCount,
-                totalPages: Math.max(1, Math.ceil(data.totalCount / pageSize)),
               }}
               onPageChange={setPage}
             />

@@ -3,6 +3,12 @@ import { Button } from '@/components/ui/button';
 import { buttonIcons } from '@/components/ui/button/button-actions';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
+import {
+  DialogField,
+  DialogForm,
+  WriteProblem,
+  useDialogForm,
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useTranslate } from '@/lib/i18n/instance';
 
@@ -10,9 +16,6 @@ import { meterStatusSchema, type Meter } from '../api/meter-contracts';
 import { metersApi } from '../api/meters';
 import { useBillingWriteCommand } from '../hooks/use-billing-command';
 import { meterStatusLabel, meterStatusTone } from '../lib/billing-labels';
-
-import { WriteProblem } from './billing-fields';
-import { BillingField, BillingForm, useBillingForm } from './billing-form';
 
 type StatusValues = { isActive: boolean; reason: string; version: number };
 
@@ -29,7 +32,7 @@ export const MeterStatusDialog = ({
   const t = useTranslate();
   const command = useBillingWriteCommand(propertyId);
   const activate = meter.status === 'inactive';
-  const form = useBillingForm({
+  const form = useDialogForm({
     schema: meterStatusSchema,
     defaultValues: { isActive: activate, reason: '', version: meter.version },
     error: command.error,
@@ -47,11 +50,11 @@ export const MeterStatusDialog = ({
 
   return (
     <FormDialog title={title} busy={command.busy} close={close} size="sm">
-      <BillingForm form={form} onSubmit={submit}>
+      <DialogForm form={form} onSubmit={submit}>
         <FormDialogBody>
-          <BillingField name="reason" label={t('billing:reason')}>
+          <DialogField name="reason" label={t('billing:reason')}>
             {(field) => <Input maxLength={500} {...field} />}
-          </BillingField>
+          </DialogField>
           <ImpactNote
             changes={[
               {
@@ -80,7 +83,7 @@ export const MeterStatusDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            action="cancel"
+            action="close"
             type="button"
             disabled={command.busy}
             onClick={close}
@@ -95,7 +98,7 @@ export const MeterStatusDialog = ({
             {title}
           </Button>
         </FormDialogFooter>
-      </BillingForm>
+      </DialogForm>
     </FormDialog>
   );
 };

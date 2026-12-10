@@ -155,7 +155,7 @@ export const OwnPasswordDialog = ({
             <Button action="retry" type="button" onClick={() => void load()} />
           )}
           <fieldset
-            className="grid gap-4 border-0 p-0"
+            className="grid gap-form border-0 p-0"
             disabled={loading || !version || command.busy || command.blocked}
           >
             <PasswordField
@@ -177,7 +177,7 @@ export const OwnPasswordDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            action="cancel"
+            action="close"
             type="button"
             disabled={command.busy}
             onClick={requestClose}

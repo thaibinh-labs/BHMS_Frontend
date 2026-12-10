@@ -15,6 +15,7 @@ import { Card } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
+import { FieldError } from '@/components/ui/form/field-error';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -23,7 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { businessToday } from '@/lib/business-date';
+import { businessTimeZone, businessToday } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
 import { formatValidationIssue } from '@/lib/i18n/validation';
 import { usePropertyContext } from '@/lib/property-context';
@@ -135,9 +136,7 @@ const RecordDialog = ({
               value={agreed}
             />
             {serverField('Amount') && (
-              <p role="alert" className="text-metadata text-destructive">
-                {serverField('Amount')}
-              </p>
+              <FieldError message={serverField('Amount')} />
             )}
           </FormLabelled>
           <DatePicker
@@ -145,7 +144,7 @@ const RecordDialog = ({
             name="collectedOn"
             value={collectedOn}
             max={businessToday()}
-            timeZone="Asia/Ho_Chi_Minh"
+            timeZone={businessTimeZone}
             error={errors.collectedOn ?? serverField('CollectedOn')}
             onValueChange={setCollectedOn}
           />
@@ -182,9 +181,9 @@ const RecordDialog = ({
               onChange={(event) => setReference(event.target.value)}
             />
             {(errors.reference ?? serverField('Reference')) && (
-              <p role="alert" className="text-metadata text-destructive">
-                {errors.reference ?? serverField('Reference')}
-              </p>
+              <FieldError
+                message={errors.reference ?? serverField('Reference')}
+              />
             )}
           </FormLabelled>
           <ImpactNote
@@ -216,7 +215,7 @@ const RecordDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            action="cancel"
+            action="close"
             type="button"
             disabled={command.busy}
             onClick={close}
@@ -320,9 +319,7 @@ const VoidDialog = ({
             />
           </FormLabelled>
           {(problem ?? error?.fieldErrors.Reason?.[0]) && (
-            <p role="alert" className="text-metadata text-destructive">
-              {problem ?? error?.fieldErrors.Reason?.[0]}
-            </p>
+            <FieldError message={problem ?? error?.fieldErrors.Reason?.[0]} />
           )}
           <ImpactNote
             changes={[
@@ -346,7 +343,7 @@ const VoidDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            action="cancel"
+            action="close"
             type="button"
             disabled={command.busy}
             onClick={close}
@@ -403,11 +400,9 @@ export const ContractDeposit = ({
     },
     {
       id: 'amount',
+      align: 'end',
       header: t('contracts:amount'),
-      cell: (deposit) => (
-        <span className="tabular-nums">{format.money(deposit.amount)}</span>
-      ),
-      className: 'text-right',
+      cell: (deposit) => format.money(deposit.amount),
     },
     {
       id: 'method',

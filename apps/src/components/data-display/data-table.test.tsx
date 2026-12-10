@@ -21,6 +21,23 @@ test('renders server-driven rows without business filtering', () => {
   expect(screen.getByText('1 bản ghi')).toBeInTheDocument();
 });
 
+test('aligns the header and the cells of an amount column to the end', () => {
+  view(
+    <DataTable
+      data={[{ id: 'one', code: '1.000 ₫' }]}
+      columns={[{ ...columns[0]!, header: 'Số tiền', align: 'end' }]}
+      getRowId={(row) => row.id}
+    />,
+  );
+  expect(screen.getByRole('columnheader', { name: 'Số tiền' })).toHaveClass(
+    'text-right',
+  );
+  expect(screen.getByRole('cell', { name: '1.000 ₫' })).toHaveClass(
+    'text-right',
+    'tabular-nums',
+  );
+});
+
 test('falls back to the empty state instead of an empty table', () => {
   view(<DataTable data={[]} columns={columns} getRowId={(row) => row.id} />);
   expect(screen.getByText('Chưa có dữ liệu')).toBeInTheDocument();
@@ -45,6 +62,25 @@ test('delegates pagination decisions to its consumer', async () => {
 
   expect(onPageChange).toHaveBeenNthCalledWith(1, 1);
   expect(onPageChange).toHaveBeenNthCalledWith(2, 3);
+});
+
+test('counts the pages from the record count when the pages are not given', async () => {
+  const onPageChange = vi.fn();
+
+  view(
+    <DataTable
+      data={[{ id: 'one', code: 'P-101' }]}
+      columns={columns}
+      getRowId={(row) => row.id}
+      onPageChange={onPageChange}
+      pagination={{ page: 2, pageSize: 20, totalRecords: 41 }}
+    />,
+  );
+
+  await userEvent.click(screen.getByRole('link', { name: 'Trang sau' }));
+
+  expect(onPageChange).toHaveBeenCalledWith(3);
+  expect(screen.queryByRole('link', { name: '4' })).not.toBeInTheDocument();
 });
 
 test('row activation is opt-in and leaves nested controls independent', async () => {

@@ -11,6 +11,7 @@ import { useLocation, useSearchParams } from 'react-router';
 
 import { PageShell, backToListAction } from '@/components/layouts';
 import { QueryState } from '@/components/states';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { notifyApiError } from '@/components/ui/notifications';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -236,10 +237,7 @@ export const PropertyDetail = ({ id }: { id: string }) => {
             }
           >
             {preview.present && !preview.valid && tab !== 'rooms' && (
-              <div
-                role="alert"
-                className="space-y-2 rounded-card border p-card"
-              >
+              <Alert variant="warning" className="space-y-2">
                 <p>
                   {t(
                     'properties:theRoomPreviewStatusIsInvalidForTheCurrentTab',
@@ -262,7 +260,7 @@ export const PropertyDetail = ({ id }: { id: string }) => {
                 >
                   {t('properties:clearPreviewStatus')}
                 </Button>
-              </div>
+              </Alert>
             )}
             <TabsList aria-label={t('properties:roomView')}>
               <TabsTrigger value="rooms">

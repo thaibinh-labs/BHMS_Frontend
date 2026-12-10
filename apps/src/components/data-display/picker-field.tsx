@@ -1,6 +1,7 @@
 import { ChevronRight } from 'lucide-react';
 import * as React from 'react';
 
+import { FieldError } from '@/components/ui/form/field-error';
 import { useTranslate } from '@/lib/i18n/instance';
 import { cn } from '@/utils/cn';
 
@@ -49,15 +50,11 @@ export const PickerField = ({
           {value ?? placeholder}
         </span>
         <span className="inline-flex shrink-0 items-center gap-1 text-metadata text-primary">
-          {value && !disabled ? t('contracts:change') : null}
+          {value && !disabled ? t('common:change') : null}
           <ChevronRight aria-hidden="true" className="size-4" />
         </span>
       </button>
-      {error && (
-        <p role="alert" className="text-metadata text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <FieldError message={error} />}
     </div>
   );
 };

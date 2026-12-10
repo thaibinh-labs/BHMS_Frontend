@@ -1,8 +1,14 @@
 import { z } from 'zod';
 
-import { integerSchema, uuidSchema, versionSchema } from '@/lib/api-contracts';
+import {
+  dateOnlySchema,
+  integerSchema,
+  requiredText,
+  signedAmountSchema,
+  uuidSchema,
+  versionSchema,
+} from '@/lib/api-contracts';
 
-import { text } from './billing-schema';
 import { readingInput } from './meter-contracts';
 import { periodStatusValues } from './period-contracts';
 import { calculationMethodValues } from './service-contracts';
@@ -22,26 +28,18 @@ export const usageRecordSchema = z.object({
 
 export const usageCorrectSchema = z.object({
   quantity: readingInput,
-  reason: text(500),
+  reason: requiredText(500),
 });
 
 export const periodFinalizeSchema = z.object({ version: versionSchema });
-
-/** Money and quantities arrive as lossless numeric strings, so nothing is rounded. */
-const whole = z.union([
-  z.string().regex(/^-?\d+$/),
-  z.number().refine(Number.isSafeInteger).transform(String),
-]);
-
-const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 export const chargeSegmentSchema = z.object({
   meterId: uuidSchema,
   fromReadingId: uuidSchema,
   toReadingId: uuidSchema,
-  fromValue: whole,
-  toValue: whole,
-  units: whole,
+  fromValue: signedAmountSchema,
+  toValue: signedAmountSchema,
+  units: signedAmountSchema,
 });
 
 export const chargeLineSchema = z.object({
@@ -50,10 +48,10 @@ export const chargeLineSchema = z.object({
   seriesId: uuidSchema,
   versionId: uuidSchema,
   method: z.enum(calculationMethodValues),
-  quantity: whole,
-  unitPrice: whole.nullable(),
-  fixedAmount: whole.nullable(),
-  amount: whole,
+  quantity: signedAmountSchema,
+  unitPrice: signedAmountSchema.nullable(),
+  fixedAmount: signedAmountSchema.nullable(),
+  amount: signedAmountSchema,
   chargeableDays: integerSchema,
   daysInMonth: integerSchema,
   occupantDays: integerSchema,
@@ -65,9 +63,9 @@ export const contractChargesSchema = z.object({
   contractCode: z.string(),
   roomId: uuidSchema,
   roomCode: z.string(),
-  actualEndDate: dateOnly.nullable(),
+  actualEndDate: dateOnlySchema.nullable(),
   finalized: z.boolean(),
-  total: whole,
+  total: signedAmountSchema,
   charges: z.array(chargeLineSchema),
   blockers: z.array(
     z.object({
@@ -77,7 +75,11 @@ export const contractChargesSchema = z.object({
     }),
   ),
   usages: z.array(
-    z.object({ id: uuidSchema, serviceId: uuidSchema, quantity: whole }),
+    z.object({
+      id: uuidSchema,
+      serviceId: uuidSchema,
+      quantity: signedAmountSchema,
+    }),
   ),
 });
 
@@ -86,7 +88,7 @@ export const periodChargesSchema = z.object({
   code: z.string(),
   status: z.enum(periodStatusValues),
   blockerCount: integerSchema,
-  total: whole,
+  total: signedAmountSchema,
   contracts: z.array(contractChargesSchema),
 });
 
@@ -94,7 +96,7 @@ export const serviceUsageSchema = z.object({
   id: uuidSchema,
   contractId: uuidSchema,
   serviceId: uuidSchema,
-  quantity: whole,
+  quantity: signedAmountSchema,
   status: z.enum(['official', 'superseded']),
   reason: z.string().nullable(),
 });

@@ -102,12 +102,20 @@ describe('the month by contract', () => {
   });
 
   test('tells the reading window with the days left, not the whole-month dates', async () => {
-    arrange();
-    await mount(detail);
+    // Last month's window closes on the 5th, so the test runs on the 3rd.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-03T03:00:00Z'));
 
-    expect(await screen.findByText('Ghi chỉ số')).toBeInTheDocument();
-    expect(screen.getByText(/còn \d+ ngày/)).toBeInTheDocument();
-    expect(screen.queryByText('Thời gian')).not.toBeInTheDocument();
+    try {
+      arrange();
+      await mount(detail);
+
+      expect(await screen.findByText('Ghi chỉ số')).toBeInTheDocument();
+      expect(screen.getByText(/còn 3 ngày/)).toBeInTheDocument();
+      expect(screen.queryByText('Thời gian')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test("enters a Room's readings and quantity in its dialog", async () => {
@@ -148,13 +156,28 @@ describe('the month by contract', () => {
 
     const dialog = within(await openRoom(user));
     await user.type(dialog.getByLabelText('Chỉ số mới Nước'), '8');
-    expect(
-      dialog.getByText('Chỉ số không được nhỏ hơn chỉ số trước (10).'),
-    ).toBeInTheDocument();
+    expect(dialog.getByText('Nhỏ hơn số trước.')).toBeInTheDocument();
     await user.click(dialog.getByRole('button', { name: 'Lưu' }));
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(mockMeters[1]!.readings).toHaveLength(1);
+  });
+
+  test('the charge follows a reading as it is typed', async () => {
+    arrange();
+    const { user } = await mount(detail);
+
+    const dialog = within(await openRoom(user));
+    const charges = within(dialog.getByRole('table', { name: 'Phí tạm tính' }));
+    expect(charges.getByText(/^45 kWh × 3\.500/)).toBeInTheDocument();
+    await user.type(dialog.getByLabelText('Chỉ số mới Điện'), '150');
+
+    expect(charges.getByText(/^50 kWh × 3\.500/)).toBeInTheDocument();
+    // The line and the total, with laundry still at zero.
+    expect(charges.getAllByText(/^175\.000/)).toHaveLength(2);
+    expect(
+      dialog.getByText('Theo số vừa nhập', { selector: 'p' }),
+    ).toBeInTheDocument();
   });
 
   test('keeps a rejected reading in the dialog while the rest is saved', async () => {

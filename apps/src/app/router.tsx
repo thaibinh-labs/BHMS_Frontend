@@ -23,16 +23,19 @@ const moduleLayouts: Partial<
   'tenant-occupancy': () => import('./routes/app/tenants/layout'),
   'contract-deposit': () => import('./routes/app/contracts/layout'),
   'meter-service': () => import('./routes/app/billing/layout'),
+  'invoice-payment-debt': () => import('./routes/app/invoices/layout'),
   audit: () => import('./routes/app/audit/layout'),
 };
 
 // Locale namespaces each module's pages render. Property, Tenant and Contract pages embed
-// each other's sections, and the Room page shows its Meters, so they share one set.
+// each other's sections, the Room page shows its Meters and the Contract page its invoices,
+// so they share one set.
 const propertyTenantContract: ModuleNamespace[] = [
   'properties',
   'tenants',
   'contracts',
   'billing',
+  'invoices',
 ];
 const moduleNamespaces: Partial<
   Record<AppRouteMetadata['id'], ModuleNamespace[]>
@@ -41,6 +44,7 @@ const moduleNamespaces: Partial<
   'tenant-occupancy': propertyTenantContract,
   'contract-deposit': propertyTenantContract,
   'meter-service': ['billing'],
+  'invoice-payment-debt': ['invoices'],
   users: ['users', 'access'],
   audit: ['audit', 'access'],
 };

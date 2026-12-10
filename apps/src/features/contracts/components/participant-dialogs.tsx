@@ -12,12 +12,14 @@ import {
   FormDialogBody,
   FormDialogFooter,
 } from '@/components/ui/dialog/form-dialog';
+import { FieldError } from '@/components/ui/form/field-error';
 import { Input } from '@/components/ui/input';
 import {
   searchTenants,
   type TenantSummary,
 } from '@/features/tenants/tenant-reads';
 import { isApiError } from '@/lib/api-error';
+import { businessTimeZone } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
 import { cn } from '@/utils/cn';
 
@@ -341,7 +343,7 @@ export const AddPeopleDialog = ({
             role="status"
             className={cn(
               'text-body',
-              over ? 'text-destructive' : 'text-muted-foreground',
+              over ? 'text-destructive-text' : 'text-muted-foreground',
             )}
           >
             {over
@@ -356,7 +358,7 @@ export const AddPeopleDialog = ({
           </p>
           <div className="flex gap-2">
             <Button
-              action="cancel"
+              action="close"
               type="button"
               disabled={command.busy}
               onClick={close}
@@ -475,7 +477,7 @@ export const EditPersonDialog = ({
                 <label
                   key={item.value}
                   className={cn(
-                    'flex cursor-pointer items-start gap-3 rounded-md border p-3',
+                    'flex cursor-pointer items-start gap-toolbar rounded-md border p-toolbar',
                     nextRole === item.value && 'border-primary bg-muted',
                   )}
                 >
@@ -533,12 +535,12 @@ export const EditPersonDialog = ({
               </p>
             )}
             {over && (
-              <p role="alert" className="text-body text-destructive">
-                {t('contracts:exceedsCapacityValueOfValue', {
+              <FieldError
+                message={t('contracts:exceedsCapacityValueOfValue', {
                   v0: count,
                   v1: contract.roomCapacity,
                 })}
-              </p>
+              />
             )}
             {lives && (
               <DatePicker
@@ -547,7 +549,7 @@ export const EditPersonDialog = ({
                 })}
                 name="person-start"
                 value={start}
-                timeZone="Asia/Ho_Chi_Minh"
+                timeZone={businessTimeZone}
                 error={
                   early
                     ? t('contracts:plannedStartBeforeContractStart')
@@ -567,7 +569,7 @@ export const EditPersonDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            action="cancel"
+            action="close"
             type="button"
             disabled={command.busy}
             onClick={close}
@@ -624,7 +626,7 @@ export const RemovePersonDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            action="cancel"
+            action="close"
             type="button"
             disabled={command.busy}
             onClick={close}

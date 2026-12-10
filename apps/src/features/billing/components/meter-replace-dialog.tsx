@@ -4,9 +4,16 @@ import { buttonIcons } from '@/components/ui/button/button-actions';
 import { DatePicker } from '@/components/ui/date-time-picker';
 import { FormDialogBody, FormDialogFooter } from '@/components/ui/dialog';
 import { FormDialog } from '@/components/ui/dialog/form-dialog';
+import {
+  DialogControl,
+  DialogField,
+  DialogForm,
+  WriteProblem,
+  useDialogForm,
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { businessToday } from '@/lib/business-date';
+import { businessTimeZone, businessToday } from '@/lib/business-date';
 import { useTranslate } from '@/lib/i18n/instance';
 
 import { meterReplaceSchema, type Meter } from '../api/meter-contracts';
@@ -18,14 +25,6 @@ import {
   readingUnit,
 } from '../lib/billing-labels';
 import { useBillingFormat } from '../lib/use-billing-format';
-
-import { WriteProblem } from './billing-fields';
-import {
-  BillingControl,
-  BillingField,
-  BillingForm,
-  useBillingForm,
-} from './billing-form';
 
 type ReplaceValues = {
   code: string;
@@ -60,7 +59,7 @@ export const ReplaceMeterDialog = ({
   const format = useBillingFormat();
   const command = useBillingWriteCommand(propertyId);
   const unit = readingUnit(meter.utility);
-  const form = useBillingForm({
+  const form = useDialogForm({
     schema: meterReplaceSchema,
     defaultValues: {
       code: '',
@@ -113,27 +112,27 @@ export const ReplaceMeterDialog = ({
       close={close}
       size="lg"
     >
-      <BillingForm form={form} onSubmit={submit}>
+      <DialogForm form={form} onSubmit={submit}>
         <FormDialogBody>
-          <BillingControl name="replacementDate">
+          <DialogControl name="replacementDate">
             {(field, error) => (
               <DatePicker
                 label={t('billing:replacedOn')}
                 name={field.name}
                 value={field.value}
                 max={businessToday()}
-                timeZone="Asia/Ho_Chi_Minh"
+                timeZone={businessTimeZone}
                 error={error}
                 onValueChange={field.onChange}
               />
             )}
-          </BillingControl>
+          </DialogControl>
           <div className="grid gap-form sm:grid-cols-2">
-            <fieldset className="space-y-form rounded-card border p-3">
+            <fieldset className="space-y-form rounded-card border p-toolbar">
               <legend className="px-1 text-body font-medium">
                 {t('billing:oldMeter', { code: meter.code })}
               </legend>
-              <BillingField
+              <DialogField
                 name="finalReadingValue"
                 label={t('billing:finalReadingIn', { unit })}
                 hint={
@@ -148,34 +147,34 @@ export const ReplaceMeterDialog = ({
                 {(field) => (
                   <Input inputMode="numeric" maxLength={18} {...field} />
                 )}
-              </BillingField>
+              </DialogField>
             </fieldset>
-            <fieldset className="space-y-form rounded-card border p-3">
+            <fieldset className="space-y-form rounded-card border p-toolbar">
               <legend className="px-1 text-body font-medium">
                 {t('billing:newMeter')}
               </legend>
-              <BillingField name="code" label={t('billing:meterCode')}>
+              <DialogField name="code" label={t('billing:meterCode')}>
                 {(field) => <Input maxLength={32} {...field} />}
-              </BillingField>
-              <BillingField name="serial" label={t('billing:serialOptional')}>
+              </DialogField>
+              <DialogField name="serial" label={t('billing:serialOptional')}>
                 {(field) => <Input maxLength={64} {...field} />}
-              </BillingField>
-              <BillingField
+              </DialogField>
+              <DialogField
                 name="initialReadingValue"
                 label={t('billing:initialReadingIn', { unit })}
               >
                 {(field) => (
                   <Input inputMode="numeric" maxLength={18} {...field} />
                 )}
-              </BillingField>
+              </DialogField>
             </fieldset>
           </div>
-          <BillingField name="note" label={t('billing:noteOfNewMeter')}>
+          <DialogField name="note" label={t('billing:noteOfNewMeter')}>
             {(field) => <Textarea maxLength={500} rows={2} {...field} />}
-          </BillingField>
-          <BillingField name="reason" label={t('billing:reason')}>
+          </DialogField>
+          <DialogField name="reason" label={t('billing:reason')}>
             {(field) => <Input maxLength={500} {...field} />}
-          </BillingField>
+          </DialogField>
           <ImpactNote
             changes={[
               {
@@ -205,7 +204,7 @@ export const ReplaceMeterDialog = ({
         </FormDialogBody>
         <FormDialogFooter>
           <Button
-            action="cancel"
+            action="close"
             type="button"
             disabled={command.busy}
             onClick={close}
@@ -219,7 +218,7 @@ export const ReplaceMeterDialog = ({
             {t('billing:replaceMeter')}
           </Button>
         </FormDialogFooter>
-      </BillingForm>
+      </DialogForm>
     </FormDialog>
   );
 };
