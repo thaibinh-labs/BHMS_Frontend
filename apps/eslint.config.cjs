@@ -14,7 +14,30 @@ const testingLibrary = require('eslint-plugin-testing-library');
 const globals = require('globals');
 const tseslint = require('typescript-eslint');
 
-const { architectureZones } = require('./architecture-boundaries.cjs');
+const {
+  architectureZones,
+  chartLibraryImport,
+} = require('./architecture-boundaries.cjs');
+
+const legacyImportPaths = [
+  {
+    name: '@/components/layouts',
+    importNames: [
+      'PageContainer',
+      'PageContainerProps',
+      'SectionCard',
+      'Breadcrumb4',
+    ],
+    message:
+      'Use the supported PageShell, PageBreadcrumb, and page-content primitives.',
+  },
+];
+const legacyImportPatterns = [
+  {
+    group: ['**/page-container', '**/section-card', '**/breadcrumb4'],
+    message: 'Legacy presentation adapters have been removed.',
+  },
+];
 
 module.exports = defineConfig([
   // Also covers the .gitignore entries the v8 scripts passed via --ignore-path.
@@ -52,25 +75,8 @@ module.exports = defineConfig([
       'no-restricted-imports': [
         'error',
         {
-          paths: [
-            {
-              name: '@/components/layouts',
-              importNames: [
-                'PageContainer',
-                'PageContainerProps',
-                'SectionCard',
-                'Breadcrumb4',
-              ],
-              message:
-                'Use the supported PageShell, PageBreadcrumb, and page-content primitives.',
-            },
-          ],
-          patterns: [
-            {
-              group: ['**/page-container', '**/section-card', '**/breadcrumb4'],
-              message: 'Legacy presentation adapters have been removed.',
-            },
-          ],
+          paths: legacyImportPaths,
+          patterns: [...legacyImportPatterns, chartLibraryImport],
         },
       ],
       // Joined fragments fix the English word order; translators need whole sentences.
@@ -87,6 +93,16 @@ module.exports = defineConfig([
           selector: 'Identifier[name=/^(ZodTypeAny|ZodSchema)$/]',
           message: 'ZodTypeAny and ZodSchema are deprecated. Use z.ZodType.',
         },
+      ],
+    },
+  },
+  {
+    // The one place that may import the chart library.
+    files: ['src/components/charts/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { paths: legacyImportPaths, patterns: legacyImportPatterns },
       ],
     },
   },

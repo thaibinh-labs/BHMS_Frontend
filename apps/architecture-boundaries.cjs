@@ -90,3 +90,11 @@ exports.architectureZones = [
       })),
   ),
 ];
+
+// Charts go through the wrappers in components/charts, so the library can be replaced in one
+// place (ADR-009). eslint.config.cjs applies this to every file outside that folder.
+exports.chartLibraryImport = {
+  group: ['recharts', 'recharts/**'],
+  message:
+    'Import chart components from @/components/charts. Only that folder may import recharts.',
+};

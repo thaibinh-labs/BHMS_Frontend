@@ -45,11 +45,12 @@
     --border: 220 229 233;
     --input: 129 150 161;
     --ring: 0 119 182;
-    --chart-1: 8 107 131;
-    --chart-2: 23 102 70;
-    --chart-3: 82 105 117;
-    --chart-4: 128 85 0;
-    --chart-5: 180 35 50;
+    /* Chart series from the Ocean scale; see DESIGN.md for the roles. */
+    --chart-1: 2 62 138;
+    --chart-2: 129 150 161;
+    --chart-3: 0 119 182;
+    --chart-4: 0 150 199;
+    --chart-5: 3 4 94;
     --shadow-color: 0 29 61;
     --sidebar: 3 4 94;
     --sidebar-foreground: 255 255 255;

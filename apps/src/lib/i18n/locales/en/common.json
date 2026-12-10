@@ -251,5 +251,7 @@
   "pick": "Select",
   "shownOfTotalValue": "Showing {{v0}} / {{v1}}",
   "showMore": "Show more",
-  "change": "Change"
+  "change": "Change",
+  "viewAsTable": "View as table",
+  "viewAsChart": "View as chart"
 }

@@ -339,6 +339,53 @@ for (const [
   });
 }
 
+for (const [name, folder, source, allowed, filename = 'boundary-probe.tsx'] of [
+  [
+    'Chart library from a feature',
+    'features/contracts/components',
+    'recharts',
+    false,
+  ],
+  [
+    'Chart library from shared display',
+    'components/data-display',
+    'recharts',
+    false,
+  ],
+  ['Chart library subpath from app', 'app', 'recharts/types/util/types', false],
+  [
+    'Chart library from the chart wrappers',
+    'components/charts',
+    'recharts',
+    true,
+  ],
+  [
+    'Chart wrappers from a feature',
+    'features/contracts/components',
+    '@/components/charts',
+    true,
+  ],
+]) {
+  test(name, async () => {
+    const [result] = await probeLint.lintText(
+      `import '${source}';
+`,
+      {
+        filePath: path.join(cwd, 'src', folder, filename),
+      },
+    );
+    assert.equal(result.fatalErrorCount, 0, 'Probe must parse successfully');
+    const violations = result.messages.filter(
+      (item) => item.ruleId === 'no-restricted-imports',
+    );
+    assert.equal(
+      violations.length > 0,
+      !allowed,
+      JSON.stringify(result.messages),
+    );
+  });
+}
+
 test('re-exports cannot bypass feature boundaries', async () => {
   const [result] = await probeLint.lintText(
     "export { accessApi } from '../../access/api/access';\n",

@@ -8,6 +8,10 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import viteTsconfigPaths from 'vite-tsconfig-paths';
 
+// recharts and the packages only it pulls in (ADR-009).
+const chartVendors =
+  /^(recharts|victory-vendor|d3-.+|internmap|es-toolkit|decimal\.js-light|eventemitter3|immer|reselect|redux|redux-thunk|react-redux|@reduxjs\/toolkit)$/;
+
 let outputDirectory: string;
 let apiUrl: string | undefined;
 let contentSecurityPolicy: string | undefined;
@@ -131,6 +135,8 @@ export default defineConfig({
           )
             return 'vendor-react';
           if (['i18next', 'react-i18next'].includes(name)) return 'vendor-i18n';
+          // Only the chart wrappers import these, so the chunk loads with the first chart.
+          if (chartVendors.test(name)) return 'vendor-charts';
           if (name === 'zod') return 'vendor-zod';
           if (['axios', '@tanstack/react-query'].includes(name))
             return 'vendor-data';

@@ -248,5 +248,7 @@
   "pick": "Chọn",
   "shownOfTotalValue": "Hiển thị {{v0}} / {{v1}}",
   "showMore": "Xem thêm",
-  "change": "Đổi"
+  "change": "Đổi",
+  "viewAsTable": "Xem dạng bảng",
+  "viewAsChart": "Xem dạng biểu đồ"
 }
