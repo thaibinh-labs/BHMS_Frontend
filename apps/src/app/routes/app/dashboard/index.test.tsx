@@ -7,6 +7,48 @@ import { server } from '@/testing/mocks/server';
 import { screen, waitFor } from '@/testing/test-utils';
 
 describe('dashboard', () => {
+  test('shows the money figures and the overdue debt from the server', async () => {
+    const { user } = await mount();
+
+    const collected = await screen.findByRole('group', { name: 'Thực thu' });
+    expect(await within(collected).findByText(/₫/)).toBeInTheDocument();
+    expect(
+      within(collected).queryByText(/so với kỳ trước/),
+    ).not.toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole('group', { name: 'Tiền cọc đang giữ' }),
+      ).getByText(/khoản cọc/),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Doanh thu theo tháng' }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Nợ quá hạn' }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('checkbox', { name: 'So sánh' }));
+    expect(
+      await within(collected).findByText(/so với kỳ trước|Kỳ trước chưa/),
+    ).toBeInTheDocument();
+  });
+
+  test('the to-do list links money rows to their drilldown with the filters', async () => {
+    await mount('/app?period=last-month');
+
+    expect(
+      await screen.findByRole('link', { name: /Nợ quá hạn trên 30 ngày/ }),
+    ).toHaveAttribute('href', expect.stringContaining('bucket=over_30'));
+    expect(
+      screen.getByRole('link', { name: /khoản thu chưa phân bổ/ }),
+    ).toHaveAttribute(
+      'href',
+      expect.stringMatching(
+        /period=last-month.*kind=unallocated|kind=unallocated.*period=last-month/,
+      ),
+    );
+  });
+
   test('shows the operational figures the server computed', async () => {
     await mount();
 

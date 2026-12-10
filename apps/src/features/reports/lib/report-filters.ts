@@ -93,12 +93,19 @@ export const isOperationalReport = (
 ): value is OperationalReportId =>
   (operationalReportIds as readonly string[]).includes(value);
 
+export const financialReportIds = ['revenue', 'debt', 'deposits'] as const;
+export type FinancialReportId = (typeof financialReportIds)[number];
+export type ReportId = OperationalReportId | FinancialReportId;
+
+export const isFinancialReport = (value: string): value is FinancialReportId =>
+  (financialReportIds as readonly string[]).includes(value);
+
 export const dashboardHref = (filters: ReportFilters) =>
   appHref('dashboard', undefined, reportFilterSearch(filters));
 
 /** A report page with the dashboard's filters, plus the filters of that report. */
 export const reportHref = (
-  report: OperationalReportId,
+  report: ReportId,
   filters: ReportFilters,
   drill: Record<string, string | undefined> = {},
 ) =>
