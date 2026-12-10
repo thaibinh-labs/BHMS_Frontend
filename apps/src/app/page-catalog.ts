@@ -72,8 +72,8 @@ const page = (
   load,
 });
 
-const moduleEntry: RouteModuleLoader = () =>
-  import('./routes/app/module-entry');
+const dashboard: RouteModuleLoader = () => import('./routes/app/dashboard');
+
 // shortcut: Property pages share one dispatcher, because `propertyRouteContext` also
 // serves the Property switcher, context and return links; split it when those read the
 // matched route instead.
@@ -84,8 +84,8 @@ export const appPageCatalog = [
   page(
     'dashboard',
     'dashboard',
-    { pattern: 'state', width: 'fluid' },
-    moduleEntry,
+    { pattern: 'dashboard', width: 'fluid' },
+    dashboard,
   ),
   page(
     'properties',

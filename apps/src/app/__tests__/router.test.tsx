@@ -116,7 +116,7 @@ test('keeps Audit terminals under one lazy layout with their catalog metadata', 
   );
 });
 
-test('covers each navigation entry with one base page and keeps deferred entries unavailable', () => {
+test('covers each navigation entry with one base page and has no placeholder left', () => {
   for (const route of getAppRoutes()) {
     const basePages = getAppPages().filter(
       (page) => page.routeId === route.id && page.path === route.path,
@@ -133,6 +133,7 @@ test('covers each navigation entry with one base page and keeps deferred entries
       .filter((route) => route.availability === 'available')
       .map((route) => route.id),
   ).toEqual([
+    'dashboard',
     'property-room',
     'tenant-occupancy',
     'contract-deposit',
@@ -143,7 +144,7 @@ test('covers each navigation entry with one base page and keeps deferred entries
   ]);
   expect(
     getAppRoutes().filter((route) => route.authorization === 'placeholder'),
-  ).toHaveLength(1);
+  ).toHaveLength(0);
 });
 
 test.each([
@@ -153,7 +154,7 @@ test.each([
   ['/app/users/new', 'wizard'],
   ['/app/users/example?tab=access', 'detail'],
   ['/app/audit', 'list'],
-  ['/app', 'state'],
+  ['/app', 'dashboard'],
   ['/app/properties', 'list'],
   ['/app/tenants', 'list'],
   ['/app/tenants/new', 'form'],
