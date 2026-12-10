@@ -3,6 +3,26 @@ import { parseContract } from '@/lib/api-contracts';
 import { apiRoutes } from '@/lib/api-routes';
 
 import {
+  debtBreakdownRequestSchema,
+  debtBreakdownSchema,
+  debtPageSchema,
+  debtSearchRequestSchema,
+  depositPageSchema,
+  depositSearchRequestSchema,
+  financialSummaryRequestSchema,
+  financialSummarySchema,
+  revenuePageSchema,
+  revenueSearchRequestSchema,
+  revenueSeriesRequestSchema,
+  revenueSeriesSchema,
+  type DebtBreakdownRequest,
+  type DebtSearchRequest,
+  type DepositSearchRequest,
+  type FinancialSummaryRequest,
+  type RevenueSearchRequest,
+  type RevenueSeriesRequest,
+} from './financial-contracts';
+import {
   operationalContractsPageSchema,
   operationalContractsRequestSchema,
   operationalOccupantsPageSchema,
@@ -65,6 +85,48 @@ export const reportsApi = {
       apiRoutes.reports.operationalOccupants,
       operationalOccupantsRequestSchema.parse(input),
       operationalOccupantsPageSchema,
+      signal,
+    ),
+  financialSummary: (input: FinancialSummaryRequest, signal?: AbortSignal) =>
+    read(
+      apiRoutes.reports.financialSummary,
+      financialSummaryRequestSchema.parse(input),
+      financialSummarySchema,
+      signal,
+    ),
+  revenueSeries: (input: RevenueSeriesRequest, signal?: AbortSignal) =>
+    read(
+      apiRoutes.reports.financialRevenueSeries,
+      revenueSeriesRequestSchema.parse(input),
+      revenueSeriesSchema,
+      signal,
+    ),
+  debtBreakdown: (input: DebtBreakdownRequest, signal?: AbortSignal) =>
+    read(
+      apiRoutes.reports.financialDebtBreakdown,
+      debtBreakdownRequestSchema.parse(input),
+      debtBreakdownSchema,
+      signal,
+    ),
+  revenueRows: (input: RevenueSearchRequest, signal?: AbortSignal) =>
+    read(
+      apiRoutes.reports.financialRevenue,
+      revenueSearchRequestSchema.parse(input),
+      revenuePageSchema,
+      signal,
+    ),
+  debtRows: (input: DebtSearchRequest, signal?: AbortSignal) =>
+    read(
+      apiRoutes.reports.financialDebt,
+      debtSearchRequestSchema.parse(input),
+      debtPageSchema,
+      signal,
+    ),
+  depositRows: (input: DepositSearchRequest, signal?: AbortSignal) =>
+    read(
+      apiRoutes.reports.financialDeposits,
+      depositSearchRequestSchema.parse(input),
+      depositPageSchema,
       signal,
     ),
 };

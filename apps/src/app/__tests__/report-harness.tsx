@@ -3,6 +3,7 @@
 import { createHttpSessionPort } from '@/lib/session/http-session-port';
 import { tokenStore } from '@/lib/session/token-store';
 import { resetAccessFixtures } from '@/testing/mocks/access-fixtures';
+import { resetFinancialFixtures } from '@/testing/mocks/financial-report-handlers';
 import { resetMockSession } from '@/testing/mocks/handlers';
 import { resetReportFixtures } from '@/testing/mocks/report-handlers';
 import { server } from '@/testing/mocks/server';
@@ -18,6 +19,7 @@ setupWorkflowTests('dashboard');
 beforeEach(() => {
   resetAccessFixtures();
   resetReportFixtures();
+  resetFinancialFixtures();
   resetMockSession();
   tokenStore.clear();
   sessionStorage.clear();

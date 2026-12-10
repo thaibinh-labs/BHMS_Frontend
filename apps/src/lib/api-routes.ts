@@ -218,6 +218,12 @@ export const apiRoutes = {
     operationalRooms: `${apiV1}/reports/operational/rooms/search`,
     operationalContracts: `${apiV1}/reports/operational/contracts/search`,
     operationalOccupants: `${apiV1}/reports/operational/occupants/search`,
+    financialSummary: `${apiV1}/reports/financial/summary`,
+    financialRevenueSeries: `${apiV1}/reports/financial/revenue-series`,
+    financialDebtBreakdown: `${apiV1}/reports/financial/debt-breakdown`,
+    financialRevenue: `${apiV1}/reports/financial/revenue/search`,
+    financialDebt: `${apiV1}/reports/financial/debt/search`,
+    financialDeposits: `${apiV1}/reports/financial/deposits/search`,
   },
   roles: `${apiV1}/roles`,
 } as const;

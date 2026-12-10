@@ -18,6 +18,23 @@ export const reportKeys = {
       { ...own, resource: 'operational-summary' },
       { scope },
     ),
+  /** A financial read; `criteria` is the period and filters, never personal data. */
+  financial: (
+    actor: QueryActor,
+    resource: 'summary' | 'revenue-series' | 'debt-breakdown',
+    input: { scope: string; criteria: string },
+  ) =>
+    actorQueryKey(actor, { ...own, resource: `financial-${resource}` }, input),
+  financialPage: (
+    actor: QueryActor,
+    report: 'revenue' | 'debt' | 'deposits',
+    input: { scope: string; criteria: string; page: number },
+  ) =>
+    actorQueryKey(
+      actor,
+      { ...own, resource: 'financial-page', view: report },
+      input,
+    ),
   /** One drilldown page of one report. */
   operationalPage: (
     actor: QueryActor,

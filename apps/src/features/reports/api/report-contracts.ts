@@ -64,7 +64,7 @@ export type OperationalOccupantsRequest = z.input<
 >;
 
 /** The instant of the read-only snapshot a response was taken from. */
-const generatedAtSchema = z.iso.datetime({ offset: true });
+export const generatedAtSchema = z.iso.datetime({ offset: true });
 
 /** A percentage with up to two decimals. It arrives as text; the browser never recomputes it. */
 const rateSchema = z.union([
@@ -101,7 +101,7 @@ export const operationalSummarySchema = z.object({
 });
 export type OperationalSummary = z.output<typeof operationalSummarySchema>;
 
-const reportPageSchema = <T extends z.ZodType>(item: T) =>
+export const reportPageSchema = <T extends z.ZodType>(item: T) =>
   z.object({
     generatedAt: generatedAtSchema,
     propertyIds: z.array(uuidSchema),

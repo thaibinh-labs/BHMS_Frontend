@@ -8219,6 +8219,276 @@
           }
         ]
       }
+    },
+    "/api/v1/reports/financial/summary": {
+      "post": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Get financial summary",
+        "operationId": "GetFinancialSummary",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinancialSummaryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialSummaryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/reports/financial/revenue-series": {
+      "post": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Get revenue series",
+        "operationId": "GetRevenueSeries",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevenueSeriesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevenueSeriesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/reports/financial/debt-breakdown": {
+      "post": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Get debt breakdown",
+        "operationId": "GetDebtBreakdown",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DebtBreakdownRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DebtBreakdownResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/reports/financial/revenue/search": {
+      "post": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Search revenue records",
+        "operationId": "SearchRevenue",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchRevenueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialPageResponseOfRevenueRowResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/reports/financial/debt/search": {
+      "post": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Search Debt records",
+        "operationId": "SearchFinancialDebt",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchFinancialDebtRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialPageResponseOfFinancialDebtRowResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/reports/financial/deposits/search": {
+      "post": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Search held Deposits",
+        "operationId": "SearchHeldDeposits",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchHeldDepositsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialPageResponseOfDepositRowResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -17263,6 +17533,1074 @@
           "pageSize": {
             "type": "integer",
             "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FinancialSummaryRequest": {
+        "type": "object",
+        "properties": {
+          "propertyIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "compare": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RevenueSeriesRequest": {
+        "type": "object",
+        "properties": {
+          "propertyIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "months": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DebtBreakdownRequest": {
+        "type": "object",
+        "properties": {
+          "propertyIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "SearchRevenueRequest": {
+        "type": "object",
+        "properties": {
+          "propertyIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "method": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "generatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SearchFinancialDebtRequest": {
+        "type": "object",
+        "properties": {
+          "propertyIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "contractId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "roomId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "roomCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "overdueOnly": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "bucket": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recipient": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dueFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "dueTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "minOutstanding": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "maxOutstanding": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "generatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SearchHeldDepositsRequest": {
+        "type": "object",
+        "properties": {
+          "propertyIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "contractId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "roomId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "generatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RevenueFiguresResponse": {
+        "required": [
+          "gross",
+          "refunded",
+          "net"
+        ],
+        "type": "object",
+        "properties": {
+          "gross": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "refunded": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "net": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PeriodChangeResponse": {
+        "required": [
+          "previous",
+          "delta",
+          "percent"
+        ],
+        "type": "object",
+        "properties": {
+          "previous": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "delta": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "percent": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RevenueComparisonResponse": {
+        "required": [
+          "gross",
+          "refunded",
+          "net",
+          "invoiced"
+        ],
+        "type": "object",
+        "properties": {
+          "gross": {
+            "$ref": "#/components/schemas/PeriodChangeResponse"
+          },
+          "refunded": {
+            "$ref": "#/components/schemas/PeriodChangeResponse"
+          },
+          "net": {
+            "$ref": "#/components/schemas/PeriodChangeResponse"
+          },
+          "invoiced": {
+            "$ref": "#/components/schemas/PeriodChangeResponse"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DebtFiguresResponse": {
+        "required": [
+          "invoiceCount",
+          "outstanding",
+          "overdue",
+          "notYetDue"
+        ],
+        "type": "object",
+        "properties": {
+          "invoiceCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "outstanding": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "overdue": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "notYetDue": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DepositFiguresResponse": {
+        "required": [
+          "heldCount",
+          "heldTotal"
+        ],
+        "type": "object",
+        "properties": {
+          "heldCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "heldTotal": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UnallocatedFiguresResponse": {
+        "required": [
+          "paymentCount",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "paymentCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FinancialFiguresResponse": {
+        "required": [
+          "revenue",
+          "invoiced",
+          "debt",
+          "deposits",
+          "unallocated"
+        ],
+        "type": "object",
+        "properties": {
+          "revenue": {
+            "$ref": "#/components/schemas/RevenueFiguresResponse"
+          },
+          "invoiced": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "debt": {
+            "$ref": "#/components/schemas/DebtFiguresResponse"
+          },
+          "deposits": {
+            "$ref": "#/components/schemas/DepositFiguresResponse"
+          },
+          "unallocated": {
+            "$ref": "#/components/schemas/UnallocatedFiguresResponse"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FinancialPropertyResponse": {
+        "required": [
+          "propertyId",
+          "code",
+          "name",
+          "figures"
+        ],
+        "type": "object",
+        "properties": {
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "figures": {
+            "$ref": "#/components/schemas/FinancialFiguresResponse"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RevenueMethodResponse": {
+        "required": [
+          "method",
+          "revenue"
+        ],
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string"
+          },
+          "revenue": {
+            "$ref": "#/components/schemas/RevenueFiguresResponse"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DateRangeResponse": {
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FinancialSummaryResponse": {
+        "required": [
+          "generatedAt",
+          "propertyIds",
+          "period",
+          "previousPeriod",
+          "totals",
+          "comparison",
+          "properties",
+          "methods"
+        ],
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "propertyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "period": {
+            "$ref": "#/components/schemas/DateRangeResponse"
+          },
+          "previousPeriod": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DateRangeResponse"
+              }
+            ]
+          },
+          "totals": {
+            "$ref": "#/components/schemas/FinancialFiguresResponse"
+          },
+          "comparison": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RevenueComparisonResponse"
+              }
+            ]
+          },
+          "properties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinancialPropertyResponse"
+            }
+          },
+          "methods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevenueMethodResponse"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "RevenueMonthResponse": {
+        "required": [
+          "month",
+          "revenue",
+          "invoiced"
+        ],
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "revenue": {
+            "$ref": "#/components/schemas/RevenueFiguresResponse"
+          },
+          "invoiced": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RevenueSeriesResponse": {
+        "required": [
+          "generatedAt",
+          "propertyIds",
+          "months"
+        ],
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "propertyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevenueMonthResponse"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "DebtBucketsResponse": {
+        "required": [
+          "days1To7",
+          "days8To30",
+          "over30Days"
+        ],
+        "type": "object",
+        "properties": {
+          "days1To7": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "days8To30": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "over30Days": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DebtRoomResponse": {
+        "required": [
+          "propertyId",
+          "propertyCode",
+          "roomId",
+          "roomCode",
+          "outstanding",
+          "invoiceCount"
+        ],
+        "type": "object",
+        "properties": {
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "propertyCode": {
+            "type": "string"
+          },
+          "roomId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roomCode": {
+            "type": "string"
+          },
+          "outstanding": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "invoiceCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DebtBreakdownResponse": {
+        "required": [
+          "generatedAt",
+          "propertyIds",
+          "debt",
+          "overdue",
+          "topRooms"
+        ],
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "propertyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "debt": {
+            "$ref": "#/components/schemas/DebtFiguresResponse"
+          },
+          "overdue": {
+            "$ref": "#/components/schemas/DebtBucketsResponse"
+          },
+          "topRooms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DebtRoomResponse"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "RevenueRowResponse": {
+        "required": [
+          "kind",
+          "id",
+          "propertyId",
+          "propertyCode",
+          "date",
+          "code",
+          "method",
+          "reference",
+          "counterparty",
+          "roomCode",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "propertyCode": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "code": {
+            "type": "string"
+          },
+          "method": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "counterparty": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "roomCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FinancialDebtRowResponse": {
+        "required": [
+          "invoiceId",
+          "code",
+          "propertyId",
+          "propertyCode",
+          "contractId",
+          "contractCode",
+          "roomId",
+          "roomCode",
+          "recipientName",
+          "month",
+          "dueDate",
+          "total",
+          "paid",
+          "outstanding",
+          "settlementStatus",
+          "overdue",
+          "overdueDays"
+        ],
+        "type": "object",
+        "properties": {
+          "invoiceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "propertyCode": {
+            "type": "string"
+          },
+          "contractId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contractCode": {
+            "type": "string"
+          },
+          "roomId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roomCode": {
+            "type": "string"
+          },
+          "recipientName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "month": {
+            "type": "string"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "paid": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "outstanding": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "settlementStatus": {
+            "type": "string"
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "overdueDays": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DepositRowResponse": {
+        "required": [
+          "id",
+          "propertyId",
+          "propertyCode",
+          "contractId",
+          "contractCode",
+          "contractStatus",
+          "roomId",
+          "roomCode",
+          "collectedOn",
+          "method",
+          "amount",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "propertyCode": {
+            "type": "string"
+          },
+          "contractId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contractCode": {
+            "type": "string"
+          },
+          "contractStatus": {
+            "type": "string"
+          },
+          "roomId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roomCode": {
+            "type": "string"
+          },
+          "collectedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "method": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FinancialPageResponseOfRevenueRowResponse": {
+        "required": [
+          "generatedAt",
+          "propertyIds",
+          "items",
+          "totalCount",
+          "page",
+          "pageSize",
+          "outOfDate"
+        ],
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "propertyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevenueRowResponse"
+            }
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "outOfDate": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FinancialPageResponseOfFinancialDebtRowResponse": {
+        "required": [
+          "generatedAt",
+          "propertyIds",
+          "items",
+          "totalCount",
+          "page",
+          "pageSize",
+          "outOfDate"
+        ],
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "propertyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinancialDebtRowResponse"
+            }
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "outOfDate": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FinancialPageResponseOfDepositRowResponse": {
+        "required": [
+          "generatedAt",
+          "propertyIds",
+          "items",
+          "totalCount",
+          "page",
+          "pageSize",
+          "outOfDate"
+        ],
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "propertyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DepositRowResponse"
+            }
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "outOfDate": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
