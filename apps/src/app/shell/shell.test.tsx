@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router';
 
 import { Notifications } from '@/components/ui/notifications';
@@ -18,13 +19,15 @@ const LocationDisplay = () => {
 
 test('renders a safe disabled scope slot when no connected switcher is supplied', async () => {
   view(
-    <MemoryRouter>
-      <SessionProvider port={createFixtureSessionPort(fixtureActors.Manager)}>
-        <AppShell>
-          <div>Module content</div>
-        </AppShell>
-      </SessionProvider>
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <SessionProvider port={createFixtureSessionPort(fixtureActors.Manager)}>
+          <AppShell>
+            <div>Module content</div>
+          </AppShell>
+        </SessionProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 
   expect(
@@ -87,14 +90,16 @@ test('failed server logout still navigates to login and reports local sign-out s
   const port = createFixtureSessionPort(fixtureActors.Manager);
   port.signOut = vi.fn().mockRejectedValue(new Error('private server detail'));
   view(
-    <MemoryRouter initialEntries={['/app']}>
-      <SessionProvider port={port}>
-        <Notifications />
-        <AppShell>
-          <LocationDisplay />
-        </AppShell>
-      </SessionProvider>
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={['/app']}>
+        <SessionProvider port={port}>
+          <Notifications />
+          <AppShell>
+            <LocationDisplay />
+          </AppShell>
+        </SessionProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
   await screen.findByText('Quản lý khu trọ');
   await user.click(screen.getByRole('button', { name: /Quản lý khu trọ/ }));

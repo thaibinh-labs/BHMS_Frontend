@@ -225,6 +225,7 @@ export const apiRoutes = {
     financialDebt: `${apiV1}/reports/financial/debt/search`,
     financialDeposits: `${apiV1}/reports/financial/deposits/search`,
   },
+  search: `${apiV1}/search`,
   roles: `${apiV1}/roles`,
 } as const;
 

@@ -13,6 +13,7 @@ export type ContractModule =
   | 'billing'
   | 'invoices'
   | 'reports'
+  | 'search'
   | 'audit';
 export type ContractOperation = readonly [Method, string, string];
 type SchemaPair = readonly [string, z.ZodType];
@@ -33,6 +34,7 @@ export const operationOwner = (path: string): ContractModule => {
   const segments = path.split('/');
   if (segments.includes('audit-events')) return 'audit';
   if (segments.includes('reports')) return 'reports';
+  if (path.endsWith('/v1/search')) return 'search';
   if (
     segments.includes('invoices') ||
     segments.includes('payments') ||

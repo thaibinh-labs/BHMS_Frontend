@@ -4,7 +4,6 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
-  Search,
 } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -24,11 +23,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown';
-import { Input } from '@/components/ui/input';
 import { notify } from '@/components/ui/notifications';
 import { paths } from '@/config/paths';
+import { GlobalSearch } from '@/features/search/components/global-search';
 import { selectLanguage, useTranslate } from '@/lib/i18n/instance';
 import { normalizeLanguage } from '@/lib/i18n/language';
+import { canAny } from '@/lib/session/session-contract';
 import { useSession } from '@/lib/session/session-provider';
 import { useOptionalUnsavedChanges } from '@/lib/unsaved-changes';
 import { cn } from '@/utils/cn';
@@ -131,20 +131,9 @@ export const AppShell = ({
           <div className="flex shrink-0 items-center font-semibold lg:hidden">
             <SidebarBrand compact />
           </div>
-          <div className="relative hidden min-w-0 max-w-xs flex-1 xl:block">
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              aria-label={t('app:searchDemoUnavailable')}
-              className="pl-9"
-              disabled
-              placeholder={t('app:searchDemo')}
-              title={t('app:searchIsCurrentlyUnavailable')}
-              type="search"
-            />
-          </div>
+          <GlobalSearch
+            canSearchDocument={canAny(actor, ['tenant.sensitive.read'])}
+          />
           {propertySwitcher ?? (
             <Button
               disabled
