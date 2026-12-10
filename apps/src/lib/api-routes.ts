@@ -213,6 +213,12 @@ export const apiRoutes = {
     cancel: (propertyId: string, serviceId: string, versionId: string) =>
       `${properties}/${propertyId}/services/${serviceId}/versions/${versionId}/cancel`,
   },
+  reports: {
+    operationalSummary: `${apiV1}/reports/operational/summary`,
+    operationalRooms: `${apiV1}/reports/operational/rooms/search`,
+    operationalContracts: `${apiV1}/reports/operational/contracts/search`,
+    operationalOccupants: `${apiV1}/reports/operational/occupants/search`,
+  },
   roles: `${apiV1}/roles`,
 } as const;
 
