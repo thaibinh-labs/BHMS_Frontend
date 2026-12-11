@@ -109,7 +109,14 @@ export default defineConfig({
   },
   server: {
     port: 3000,
-    warmup: { clientFiles: ['./src/main.tsx', './src/app/routes/**/*.tsx'] },
+    warmup: {
+      clientFiles: [
+        './src/main.tsx',
+        './src/app/routes/**/*.tsx',
+        // Route tests import msw/node, which has no browser build.
+        '!./src/app/routes/**/*.test.tsx',
+      ],
+    },
   },
   preview: {
     port: 3000,
