@@ -17,7 +17,6 @@ import {
   reportPageSize,
   useOperationalReport,
 } from '../hooks/use-operational-report';
-import { useOperationalSummary } from '../hooks/use-operational-summary';
 import { useReportFilters } from '../hooks/use-report-filters';
 import { propertyGroups } from '../lib/property-groups';
 import { useRecordLinks } from '../lib/record-links';
@@ -34,7 +33,12 @@ const statusLabel = {
 
 const names = ['status', 'endingSoon'] as const;
 
-type ListRow = { id: string; propertyId: string; propertyCode: string };
+type ListRow = {
+  id: string;
+  propertyId: string;
+  propertyCode: string;
+  propertyName: string;
+};
 
 /** One operational list, scoped by the dashboard's Property selection and its own filters. */
 export const OperationalReport = ({
@@ -54,7 +58,6 @@ export const OperationalReport = ({
         : '',
     endingSoon: report === 'contracts' && url.applied.endingSoon === 'true',
   };
-  const summary = useOperationalSummary(filters.propertyIds);
   const query = useOperationalReport(
     report,
     filters.propertyIds,
@@ -232,7 +235,7 @@ export const OperationalReport = ({
             groupBy={
               filters.propertyIds.length === 1
                 ? undefined
-                : propertyGroups<ListRow>(summary.data?.properties)
+                : propertyGroups<ListRow>()
             }
             pagination={{
               page: data.page,

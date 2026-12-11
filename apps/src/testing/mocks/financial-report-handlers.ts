@@ -108,6 +108,7 @@ export const buildFinancialDataset = (today = businessToday()): Dataset => {
                 : id(6, number),
           propertyId: property.id,
           propertyCode: property.code,
+          propertyName: property.name,
           date: day(offset),
           code:
             kind === 'invoiced'
@@ -133,6 +134,7 @@ export const buildFinancialDataset = (today = businessToday()): Dataset => {
         paymentId: id(6, number),
         propertyId: property.id,
         propertyCode: property.code,
+        propertyName: property.name,
         date: addDays(today, -2 - position),
         code: `PAY-${property.code}-${number}`,
         method: 'bank_transfer',
@@ -155,6 +157,7 @@ export const buildFinancialDataset = (today = businessToday()): Dataset => {
         code: `INV-${property.code}-D${number}`,
         propertyId: property.id,
         propertyCode: property.code,
+        propertyName: property.name,
         contractId: contract.id,
         contractCode: contract.code,
         roomId: contract.roomId,
@@ -177,6 +180,7 @@ export const buildFinancialDataset = (today = businessToday()): Dataset => {
         id: id(8, deposits.length + 1),
         propertyId: property.id,
         propertyCode: property.code,
+        propertyName: property.name,
         contractId: contract.id,
         contractCode: contract.code,
         contractStatus: 'active',

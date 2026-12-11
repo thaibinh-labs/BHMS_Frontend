@@ -147,7 +147,7 @@ export const FinancialReport = ({ report }: { report: FinancialReportId }) => {
             groupBy={
               filters.propertyIds.length === 1
                 ? undefined
-                : propertyGroups<AnyRow>(summary.data?.properties)
+                : propertyGroups<AnyRow>()
             }
             pagination={{
               page: data.page,

@@ -17335,6 +17335,7 @@
           "id",
           "propertyId",
           "propertyCode",
+          "propertyName",
           "code",
           "roomId",
           "roomCode",
@@ -17354,6 +17355,9 @@
             "format": "uuid"
           },
           "propertyCode": {
+            "type": "string"
+          },
+          "propertyName": {
             "type": "string"
           },
           "code": {
@@ -17394,6 +17398,7 @@
           "id",
           "propertyId",
           "propertyCode",
+          "propertyName",
           "tenantId",
           "tenantName",
           "tenantPhone",
@@ -17414,6 +17419,9 @@
             "format": "uuid"
           },
           "propertyCode": {
+            "type": "string"
+          },
+          "propertyName": {
             "type": "string"
           },
           "tenantId": {
@@ -18298,6 +18306,7 @@
           "paymentId",
           "propertyId",
           "propertyCode",
+          "propertyName",
           "date",
           "code",
           "method",
@@ -18327,6 +18336,9 @@
             "format": "uuid"
           },
           "propertyCode": {
+            "type": "string"
+          },
+          "propertyName": {
             "type": "string"
           },
           "date": {
@@ -18373,6 +18385,7 @@
           "code",
           "propertyId",
           "propertyCode",
+          "propertyName",
           "contractId",
           "contractCode",
           "roomId",
@@ -18401,6 +18414,9 @@
             "format": "uuid"
           },
           "propertyCode": {
+            "type": "string"
+          },
+          "propertyName": {
             "type": "string"
           },
           "contractId": {
@@ -18460,6 +18476,7 @@
           "id",
           "propertyId",
           "propertyCode",
+          "propertyName",
           "contractId",
           "contractCode",
           "contractStatus",
@@ -18481,6 +18498,9 @@
             "format": "uuid"
           },
           "propertyCode": {
+            "type": "string"
+          },
+          "propertyName": {
             "type": "string"
           },
           "contractId": {
