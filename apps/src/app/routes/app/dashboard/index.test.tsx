@@ -3,8 +3,11 @@ import { http, HttpResponse } from 'msw';
 
 import { mount } from '@/app/__tests__/report-harness';
 import { apiRoutes } from '@/lib/api-routes';
+import { fixtureIds } from '@/testing/mocks/access-fixtures';
 import { server } from '@/testing/mocks/server';
 import { screen, waitFor } from '@/testing/test-utils';
+
+const propertyId = fixtureIds.propertyA;
 
 describe('dashboard', () => {
   test('shows the money figures and the overdue debt from the server', async () => {
@@ -87,6 +90,21 @@ describe('dashboard', () => {
       expect(router.state.location.search).toContain('period=last-month'),
     );
     expect(bodies[0]).toEqual({});
+  });
+
+  test('follows the Property picked in the header switcher', async () => {
+    const bodies: unknown[] = [];
+    server.events.on('request:start', async ({ request }) => {
+      if (request.url.endsWith(apiRoutes.reports.operationalSummary))
+        bodies.push(await request.clone().json());
+    });
+    await mount(`/app?propertyId=${propertyId}`);
+    await screen.findByRole('group', { name: 'Tỷ lệ lấp đầy' });
+
+    expect(bodies[0]).toEqual({ propertyIds: [propertyId] });
+    expect(
+      screen.queryByRole('button', { name: /^Nhà trọ:/ }),
+    ).not.toBeInTheDocument();
   });
 
   test('a Cashier has no operational regions and no error banner', async () => {

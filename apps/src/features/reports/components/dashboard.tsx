@@ -37,7 +37,7 @@ export const Dashboard = ({
   properties: readonly PropertyOption[];
 }) => {
   const t = useTranslate();
-  const { filters, set } = useReportFilters();
+  const { filters, set, propertyFixed } = useReportFilters();
   const queryClient = useQueryClient();
   const { actor } = useSession();
   const summary = useOperationalSummary(filters.propertyIds);
@@ -65,7 +65,7 @@ export const Dashboard = ({
         <DashboardFilters
           filters={filters}
           onChange={set}
-          properties={properties}
+          properties={propertyFixed ? [] : properties}
           generatedAt={(money.data ?? summary.data)?.generatedAt}
           fetching={summary.isFetching || money.isFetching}
           showCompare={financial}
