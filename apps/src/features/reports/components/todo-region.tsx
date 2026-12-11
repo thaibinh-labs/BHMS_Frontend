@@ -1,4 +1,5 @@
 import { ChevronRight } from 'lucide-react';
+import { useId } from 'react';
 import { Link } from 'react-router';
 
 import { ErrorState, EmptyState } from '@/components/states';
@@ -32,6 +33,7 @@ export const TodoRegion = ({
   filters: ReportFilters;
 }) => {
   const t = useTranslate();
+  const headingId = useId();
   const language = useLanguage();
   const queries: Query[] = [];
   for (const query of [operational, summary, debt])
@@ -79,8 +81,14 @@ export const TodoRegion = ({
   const loading = queries.some((query) => !query.isError && !query.data);
 
   return (
-    <Card className="min-w-0 space-y-3 p-card">
-      <h2 className="text-section-title font-semibold">{t('reports:toDo')}</h2>
+    <Card
+      role="region"
+      aria-labelledby={headingId}
+      className="min-w-0 space-y-3 p-card"
+    >
+      <h3 id={headingId} className="text-body font-semibold">
+        {t('reports:toDo')}
+      </h3>
       {rows.length > 0 ? (
         <ul className="divide-y">
           {rows.map((row) => (

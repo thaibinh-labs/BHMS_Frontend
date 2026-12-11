@@ -131,6 +131,27 @@ export const DashboardFilters = ({
           }))}
           onChange={(period) => onChange({ period })}
         />
+        {filters.period === 'custom' && (
+          <div className="flex items-center gap-2">
+            <FilterDate
+              label={t('reports:fromDate')}
+              hideLabel
+              name="from"
+              value={filters.from}
+              onChange={(from) => onChange({ from })}
+            />
+            <span aria-hidden="true" className="text-muted-foreground">
+              –
+            </span>
+            <FilterDate
+              label={t('reports:toDate')}
+              hideLabel
+              name="to"
+              value={filters.to}
+              onChange={(to) => onChange({ to })}
+            />
+          </div>
+        )}
         {showCompare && (
           <label className="flex h-control cursor-pointer items-center gap-2 text-body">
             <Checkbox
@@ -164,27 +185,10 @@ export const DashboardFilters = ({
           </Button>
         </div>
       </div>
-      {filters.period === 'custom' ? (
-        <div className="flex flex-wrap items-end gap-toolbar">
-          <FilterDate
-            label={t('reports:fromDate')}
-            name="from"
-            value={filters.from}
-            onChange={(from) => onChange({ from })}
-          />
-          <FilterDate
-            label={t('reports:toDate')}
-            name="to"
-            value={filters.to}
-            onChange={(to) => onChange({ to })}
-          />
-        </div>
-      ) : (
-        range && (
-          <p className="text-metadata text-muted-foreground">
-            {formatDay(range.from)} – {formatDay(range.to)}
-          </p>
-        )
+      {filters.period !== 'custom' && range && (
+        <p className="text-metadata text-muted-foreground">
+          {formatDay(range.from)} – {formatDay(range.to)}
+        </p>
       )}
     </div>
   );
