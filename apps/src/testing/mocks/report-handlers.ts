@@ -300,10 +300,10 @@ export const createReportHandlers = (
         )
         .sort(
           (a, b) =>
+            a.propertyCode.localeCompare(b.propertyCode) ||
             (a.plannedEndDate ?? '9999').localeCompare(
               b.plannedEndDate ?? '9999',
             ) ||
-            a.propertyCode.localeCompare(b.propertyCode) ||
             a.code.localeCompare(b.code),
         )
         .map((contract) => ({

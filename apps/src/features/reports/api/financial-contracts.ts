@@ -212,6 +212,8 @@ const financialPageSchema = <T extends z.ZodType>(item: T) =>
 export const revenueRowSchema = z.object({
   kind: z.enum(revenueKindValues),
   id: uuidSchema,
+  /** The Payment behind the row; null for an invoiced row. */
+  paymentId: uuidSchema.nullable(),
   propertyId: uuidSchema,
   propertyCode: z.string(),
   date: dateOnlySchema,

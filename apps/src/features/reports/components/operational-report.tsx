@@ -1,7 +1,11 @@
-import { DataTable, FilterBar, FilterSelect } from '@/components/data-display';
+import {
+  DataTable,
+  FilterBar,
+  FilterSelect,
+  TablePrimaryLink,
+} from '@/components/data-display';
 import type { DataTableColumn } from '@/components/data-display';
 import { EmptyState, QueryList } from '@/components/states';
-import { Checkbox } from '@/components/ui/checkbox';
 import { businessTimeZone } from '@/lib/business-date';
 import { formatDateTime, formatDay } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
@@ -18,7 +22,9 @@ import {
   reportPageSize,
   useOperationalReport,
 } from '../hooks/use-operational-report';
+import { useOperationalSummary } from '../hooks/use-operational-summary';
 import { useReportFilters } from '../hooks/use-report-filters';
+import { propertyGroups, recordLinks } from '../lib/record-links';
 import type { OperationalReportId } from '../lib/report-filters';
 
 const statusLabel = {
@@ -29,6 +35,8 @@ const statusLabel = {
 } as const;
 
 const names = ['status', 'endingSoon'] as const;
+
+type ListRow = { id: string; propertyId: string; propertyCode: string };
 
 /** One operational list, scoped by the dashboard's Property selection and its own filters. */
 export const OperationalReport = ({
@@ -47,6 +55,7 @@ export const OperationalReport = ({
         : '',
     endingSoon: report === 'contracts' && url.applied.endingSoon === 'true',
   };
+  const summary = useOperationalSummary(filters.propertyIds);
   const query = useOperationalReport(
     report,
     filters.propertyIds,
@@ -57,17 +66,17 @@ export const OperationalReport = ({
   const hidden = t('reports:notVisible');
   const filtered = Boolean(criteria.status || criteria.endingSoon);
 
-  const property = <
-    Row extends { propertyCode: string },
-  >(): DataTableColumn<Row> => ({
-    id: 'property',
-    header: t('reports:propertyColumn'),
-    cell: (row) => row.propertyCode,
-  });
   const columns = {
     rooms: [
-      property<OperationalRoomRow>(),
-      { id: 'room', header: t('reports:room'), cell: (row) => row.code },
+      {
+        id: 'room',
+        header: t('reports:room'),
+        cell: (row) => (
+          <TablePrimaryLink href={recordLinks.room(row.propertyId, row.id)}>
+            {row.code}
+          </TablePrimaryLink>
+        ),
+      },
       {
         id: 'building',
         header: t('reports:building'),
@@ -96,8 +105,15 @@ export const OperationalReport = ({
       },
     ] satisfies DataTableColumn<OperationalRoomRow>[],
     contracts: [
-      property<OperationalContractRow>(),
-      { id: 'code', header: t('reports:contract'), cell: (row) => row.code },
+      {
+        id: 'code',
+        header: t('reports:contract'),
+        cell: (row) => (
+          <TablePrimaryLink href={recordLinks.contract(row.propertyId, row.id)}>
+            {row.code}
+          </TablePrimaryLink>
+        ),
+      },
       { id: 'room', header: t('reports:room'), cell: (row) => row.roomCode },
       {
         id: 'holder',
@@ -117,11 +133,19 @@ export const OperationalReport = ({
       },
     ] satisfies DataTableColumn<OperationalContractRow>[],
     occupants: [
-      property<OperationalOccupantRow>(),
       {
         id: 'tenant',
         header: t('reports:tenant'),
-        cell: (row) => row.tenantName ?? hidden,
+        cell: (row) =>
+          row.tenantName ? (
+            <TablePrimaryLink
+              href={recordLinks.tenant(row.propertyId, row.tenantId)}
+            >
+              {row.tenantName}
+            </TablePrimaryLink>
+          ) : (
+            hidden
+          ),
       },
       {
         id: 'phone',
@@ -140,7 +164,7 @@ export const OperationalReport = ({
         cell: (row) => day(row.startDate),
       },
     ] satisfies DataTableColumn<OperationalOccupantRow>[],
-  }[report] as DataTableColumn<{ id: string }>[];
+  }[report] as DataTableColumn<ListRow>[];
   const label = {
     rooms: t('reports:roomList'),
     contracts: t('reports:contractList'),
@@ -168,18 +192,15 @@ export const OperationalReport = ({
               onChange={(status) => url.apply({ ...url.applied, status })}
             />
           ) : (
-            <label className="flex items-center gap-2 text-body">
-              <Checkbox
-                checked={criteria.endingSoon}
-                onCheckedChange={(on) =>
-                  url.apply({
-                    ...url.applied,
-                    endingSoon: on === true ? 'true' : '',
-                  })
-                }
-              />
-              {t('reports:endingSoonOnly')}
-            </label>
+            <FilterSelect
+              label={t('reports:endingSoonFilter')}
+              value={criteria.endingSoon ? 'true' : ''}
+              anyLabel={t('reports:allRows')}
+              options={[{ value: 'true', label: t('reports:endingSoonOnly') }]}
+              onChange={(endingSoon) =>
+                url.apply({ ...url.applied, endingSoon })
+              }
+            />
           )}
         </FilterBar>
       )}
@@ -196,7 +217,7 @@ export const OperationalReport = ({
       )}
       <QueryList
         query={query}
-        items={(data) => data.items as readonly { id: string }[]}
+        items={(data) => data.items as readonly ListRow[]}
         empty={
           <EmptyState
             title={t('reports:noMatchingRows')}
@@ -210,6 +231,7 @@ export const OperationalReport = ({
             data={items}
             columns={columns}
             getRowId={(row) => row.id}
+            groupBy={propertyGroups<ListRow>(summary.data?.properties)}
             pagination={{
               page: data.page,
               pageSize: reportPageSize,

@@ -18295,6 +18295,7 @@
         "required": [
           "kind",
           "id",
+          "paymentId",
           "propertyId",
           "propertyCode",
           "date",
@@ -18312,6 +18313,13 @@
           },
           "id": {
             "type": "string",
+            "format": "uuid"
+          },
+          "paymentId": {
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "propertyId": {

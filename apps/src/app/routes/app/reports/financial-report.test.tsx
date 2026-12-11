@@ -6,7 +6,11 @@ import { apiRoutes } from '@/lib/api-routes';
 import { server } from '@/testing/mocks/server';
 import { screen, waitFor } from '@/testing/test-utils';
 
-const rows = (table: HTMLElement) => within(table).getAllByRole('row').slice(1);
+// Rows with data, not the header or the Property group titles.
+const rows = (table: HTMLElement) =>
+  within(table)
+    .getAllByRole('row')
+    .filter((row) => within(row).queryAllByRole('cell').length > 0);
 
 describe('financial reports', () => {
   test('lists the collected payments of the period and narrows by method', async () => {
@@ -46,6 +50,26 @@ describe('financial reports', () => {
         screen.getByRole('navigation', { name: 'Đường dẫn trang' }),
       ).getByRole('link', { name: 'Tổng quan và báo cáo' }),
     ).toHaveAttribute('href', '/app?period=last-month');
+  });
+
+  test('groups the rows by Property and opens each record in its own Property', async () => {
+    await mount('/app/reports/debt');
+
+    const table = await screen.findByRole('table', {
+      name: 'Danh sách hóa đơn còn nợ',
+    });
+    // One title per Property, in place of a Property column.
+    const titles = within(table).getAllByRole('rowheader');
+    expect(titles.length).toBeGreaterThan(1);
+    expect(
+      within(table).queryByRole('columnheader', { name: 'Nhà trọ' }),
+    ).not.toBeInTheDocument();
+
+    const [first] = within(table).getAllByRole('link', { name: /^INV-/ });
+    expect(first).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\/app\/invoices\/[\w-]+\?propertyId=[\w-]+$/),
+    );
   });
 
   test('lists the held deposits', async () => {

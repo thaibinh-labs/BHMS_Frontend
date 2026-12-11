@@ -76,11 +76,19 @@ test('a drilldown total equals the summary figure it explains', async () => {
   expect(occupants.totalCount).toBe(summary.totals.currentOccupants);
 });
 
-test('contracts sort by planned end with no end last', async () => {
+test('contracts sort by Property, then planned end with no end last', async () => {
   as('Owner');
   const { items } = await reportsApi.operationalContracts({});
-  const ends = items.map((item) => item.plannedEndDate);
+  const codes = items.map((item) => item.propertyCode);
 
-  expect(ends.at(-1)).toBeNull();
-  expect(ends.slice(0, -1)).toEqual([...ends.slice(0, -1)].sort());
+  expect(codes).toEqual([...codes].sort());
+
+  for (const code of new Set(codes)) {
+    const ends = items
+      .filter((item) => item.propertyCode === code)
+      .map((item) => item.plannedEndDate);
+    const dated = ends.filter((end) => end !== null);
+
+    expect(ends.slice(0, dated.length)).toEqual([...dated].sort());
+  }
 });

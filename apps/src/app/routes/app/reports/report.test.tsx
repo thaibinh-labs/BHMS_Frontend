@@ -4,7 +4,11 @@ import { mount } from '@/app/__tests__/report-harness';
 import { reportDataset } from '@/testing/mocks/report-handlers';
 import { screen, waitFor } from '@/testing/test-utils';
 
-const rows = (table: HTMLElement) => within(table).getAllByRole('row').slice(1);
+// Rows with data, not the header or the Property group titles.
+const rows = (table: HTMLElement) =>
+  within(table)
+    .getAllByRole('row')
+    .filter((row) => within(row).queryAllByRole('cell').length > 0);
 
 describe('operational reports', () => {
   test('lists the active contracts and narrows them to those ending soon', async () => {
@@ -16,8 +20,9 @@ describe('operational reports', () => {
     const all = rows(table).length;
     expect(all).toBe(reportDataset.contracts.length);
 
+    await user.click(screen.getByRole('combobox', { name: 'Hạn hợp đồng' }));
     await user.click(
-      screen.getByRole('checkbox', { name: 'Chỉ hợp đồng sắp hết hạn' }),
+      await screen.findByRole('option', { name: 'Chỉ hợp đồng sắp hết hạn' }),
     );
 
     await waitFor(() =>

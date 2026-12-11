@@ -100,6 +100,12 @@ export const buildFinancialDataset = (today = businessToday()): Dataset => {
         revenue.push({
           kind,
           id: id(6, number),
+          paymentId:
+            kind === 'invoiced'
+              ? null
+              : kind === 'refunded'
+                ? id(5, number)
+                : id(6, number),
           propertyId: property.id,
           propertyCode: property.code,
           date: day(offset),
@@ -124,6 +130,7 @@ export const buildFinancialDataset = (today = businessToday()): Dataset => {
       revenue.push({
         kind: 'unallocated',
         id: id(6, number),
+        paymentId: id(6, number),
         propertyId: property.id,
         propertyCode: property.code,
         date: addDays(today, -2 - position),
@@ -498,7 +505,10 @@ export const createFinancialReportHandlers = (
             (!input.method || row.method === input.method),
         )
         .sort(
-          (a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id),
+          (a, b) =>
+            a.propertyCode.localeCompare(b.propertyCode) ||
+            b.date.localeCompare(a.date) ||
+            a.id.localeCompare(b.id),
         );
       const page = paged(rows, input.page, input.pageSize);
 
@@ -550,6 +560,7 @@ export const createFinancialReportHandlers = (
         })
         .sort(
           (a, b) =>
+            a.propertyCode.localeCompare(b.propertyCode) ||
             a.dueDate.localeCompare(b.dueDate) ||
             a.invoiceId.localeCompare(b.invoiceId),
         );
@@ -579,6 +590,7 @@ export const createFinancialReportHandlers = (
         )
         .sort(
           (a, b) =>
+            a.propertyCode.localeCompare(b.propertyCode) ||
             b.collectedOn.localeCompare(a.collectedOn) ||
             a.id.localeCompare(b.id),
         );

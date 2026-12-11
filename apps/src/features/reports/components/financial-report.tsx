@@ -1,11 +1,15 @@
 import { RefreshCw } from 'lucide-react';
 
-import { DataTable, FilterBar, FilterSelect } from '@/components/data-display';
+import {
+  DataTable,
+  FilterBar,
+  FilterSelect,
+  TablePrimaryLink,
+} from '@/components/data-display';
 import type { DataTableColumn } from '@/components/data-display';
 import { EmptyState, QueryList } from '@/components/states';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { businessTimeZone } from '@/lib/business-date';
 import { formatDay, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
@@ -26,6 +30,7 @@ import {
 } from '../hooks/use-financial-report';
 import { reportPageSize } from '../hooks/use-operational-report';
 import { useReportFilters } from '../hooks/use-report-filters';
+import { propertyGroups, recordLinks } from '../lib/record-links';
 import type { FinancialReportId } from '../lib/report-filters';
 
 type AnyRow = RevenueRow | DebtRow | DepositRow;
@@ -97,12 +102,20 @@ export const FinancialReport = ({ report }: { report: FinancialReportId }) => {
       {
         id: 'code',
         header: t('reports:codeColumn'),
-        cell: (row: RevenueRow) => row.code,
-      },
-      {
-        id: 'property',
-        header: t('reports:propertyColumn'),
-        cell: (row: RevenueRow) => row.propertyCode,
+        cell: (row: RevenueRow) => {
+          const target =
+            row.kind === 'invoiced'
+              ? recordLinks.invoice(row.propertyId, row.id)
+              : row.paymentId
+                ? recordLinks.payment(row.propertyId, row.paymentId)
+                : null;
+
+          return target ? (
+            <TablePrimaryLink href={target}>{row.code}</TablePrimaryLink>
+          ) : (
+            row.code
+          );
+        },
       },
       {
         id: 'room',
@@ -136,12 +149,13 @@ export const FinancialReport = ({ report }: { report: FinancialReportId }) => {
       {
         id: 'invoice',
         header: t('reports:invoiceColumn'),
-        cell: (row: DebtRow) => row.code,
-      },
-      {
-        id: 'property',
-        header: t('reports:propertyColumn'),
-        cell: (row: DebtRow) => row.propertyCode,
+        cell: (row: DebtRow) => (
+          <TablePrimaryLink
+            href={recordLinks.invoice(row.propertyId, row.invoiceId)}
+          >
+            {row.code}
+          </TablePrimaryLink>
+        ),
       },
       {
         id: 'room',
@@ -194,12 +208,17 @@ export const FinancialReport = ({ report }: { report: FinancialReportId }) => {
       {
         id: 'contract',
         header: t('reports:contract'),
-        cell: (row: DepositRow) => row.contractCode,
-      },
-      {
-        id: 'property',
-        header: t('reports:propertyColumn'),
-        cell: (row: DepositRow) => row.propertyCode,
+        cell: (row: DepositRow) => (
+          <TablePrimaryLink
+            href={recordLinks.contract(
+              row.propertyId,
+              row.contractId,
+              'tien-coc',
+            )}
+          >
+            {row.contractCode}
+          </TablePrimaryLink>
+        ),
       },
       {
         id: 'room',
@@ -269,7 +288,7 @@ export const FinancialReport = ({ report }: { report: FinancialReportId }) => {
             : [
                 <FilterSelect
                   key="bucket"
-                  label={t('reports:overdueDaysColumn')}
+                  label={t('reports:overdueGroup')}
                   value={criteria.bucket}
                   anyLabel={t('reports:allBuckets')}
                   options={debtBucketValues.map((value) => ({
@@ -278,18 +297,14 @@ export const FinancialReport = ({ report }: { report: FinancialReportId }) => {
                   }))}
                   onChange={(bucket) => set({ bucket })}
                 />,
-                <label
+                <FilterSelect
                   key="overdue"
-                  className="flex items-center gap-2 text-body"
-                >
-                  <Checkbox
-                    checked={criteria.overdueOnly}
-                    onCheckedChange={(on) =>
-                      set({ overdueOnly: on === true ? 'true' : '' })
-                    }
-                  />
-                  {t('reports:overdueOnly')}
-                </label>,
+                  label={t('reports:overdue')}
+                  value={criteria.overdueOnly ? 'true' : ''}
+                  anyLabel={t('reports:allRows')}
+                  options={[{ value: 'true', label: t('reports:overdueOnly') }]}
+                  onChange={(overdueOnly) => set({ overdueOnly })}
+                />,
               ]}
         </FilterBar>
       )}
@@ -325,6 +340,7 @@ export const FinancialReport = ({ report }: { report: FinancialReportId }) => {
             data={items}
             columns={columns}
             getRowId={rowId}
+            groupBy={propertyGroups<AnyRow>(summary.data?.properties)}
             pagination={{
               page: data.page,
               pageSize: reportPageSize,
