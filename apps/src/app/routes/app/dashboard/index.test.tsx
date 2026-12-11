@@ -27,7 +27,7 @@ describe('dashboard', () => {
       await screen.findByRole('heading', { name: 'Nợ quá hạn' }),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('checkbox', { name: 'So sánh' }));
+    await user.click(screen.getByRole('checkbox', { name: 'So với kỳ trước' }));
     expect(
       await within(collected).findByText(/so với kỳ trước|Kỳ trước chưa/),
     ).toBeInTheDocument();
@@ -81,7 +81,8 @@ describe('dashboard', () => {
     const { router, user } = await mount();
     await screen.findByRole('group', { name: 'Tỷ lệ lấp đầy' });
 
-    await user.click(screen.getByRole('radio', { name: 'Tháng trước' }));
+    await user.click(screen.getByRole('button', { name: /^Kỳ:/ }));
+    await user.click(await screen.findByRole('radio', { name: 'Tháng trước' }));
 
     await waitFor(() =>
       expect(router.state.location.search).toContain('period=last-month'),
