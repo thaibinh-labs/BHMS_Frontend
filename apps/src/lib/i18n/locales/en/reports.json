@@ -13,7 +13,6 @@
   "customPeriod": "Custom",
   "fromDate": "From",
   "toDate": "To",
-  "pickDates": "Pick dates",
   "compareWithPrevious": "Compare with previous period",
   "updatedAt": "Updated {{v0}}",
   "refresh": "Refresh",

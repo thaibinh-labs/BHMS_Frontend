@@ -81,8 +81,7 @@ describe('dashboard', () => {
     const { router, user } = await mount();
     await screen.findByRole('group', { name: 'Tỷ lệ lấp đầy' });
 
-    await user.click(screen.getByRole('button', { name: /^Kỳ:/ }));
-    await user.click(await screen.findByRole('radio', { name: 'Tháng trước' }));
+    await user.click(screen.getByRole('radio', { name: 'Tháng trước' }));
 
     await waitFor(() =>
       expect(router.state.location.search).toContain('period=last-month'),
