@@ -15,6 +15,8 @@ type FilterBarProps = Omit<
   /** Shows the clear button; leave it false while no filter is set. */
   filtered?: boolean;
   onClear: () => void;
+  /** False when every field applies as it changes, so a search button would do nothing. */
+  submittable?: boolean;
   /** The primary fields, at most four. */
   children: React.ReactNode;
   /** Rarely used fields, collapsed until asked for or while one of them has a value. */
@@ -51,6 +53,7 @@ export const FilterBar = ({
   onSubmit,
   filtered = false,
   onClear,
+  submittable = true,
   children,
   advanced,
   advancedCount = 0,
@@ -139,7 +142,9 @@ export const FilterBar = ({
               onClick={onClear}
             />
           )}
-          <Button action="search" type="submit" className="min-h-11" />
+          {submittable && (
+            <Button action="search" type="submit" className="min-h-11" />
+          )}
         </div>
       </div>
     </form>

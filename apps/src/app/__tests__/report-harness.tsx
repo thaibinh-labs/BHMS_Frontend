@@ -1,5 +1,7 @@
 // Shared setup for the dashboard and report page tests. Vitest loads modules per test file,
 // so importing this registers the hooks below for that file only.
+import { within } from '@testing-library/react';
+
 import { createHttpSessionPort } from '@/lib/session/http-session-port';
 import { tokenStore } from '@/lib/session/token-store';
 import { resetAccessFixtures } from '@/testing/mocks/access-fixtures';
@@ -41,3 +43,9 @@ export const mount = async (path = '/app', account = 'owner') => {
 
   return { router: view.router, user: userEvent.setup() };
 };
+
+/** The rows that hold data, not the header or the Property group titles. */
+export const dataRows = (table: HTMLElement) =>
+  within(table)
+    .getAllByRole('row')
+    .filter((row) => within(row).queryAllByRole('cell').length > 0);

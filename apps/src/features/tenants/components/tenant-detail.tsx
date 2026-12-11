@@ -35,6 +35,7 @@ import { businessTimeZone } from '@/lib/business-date';
 import { formatDay } from '@/lib/i18n/format';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
+import { useReportReturn } from '@/lib/report-return';
 import { useSession } from '@/lib/session/session-provider';
 import { cn } from '@/utils/cn';
 
@@ -150,6 +151,7 @@ export const TenantDetail = ({
   const { actor } = useSession();
   const context = usePropertyContext();
   const [params, setParams] = useSearchParams();
+  const back = useReportReturn(tenantsHref(propertyId));
   const [showNumber, setShowNumber] = React.useState(false);
   const [unlinking, setUnlinking] = React.useState(false);
   const [changingStatus, setChangingStatus] = React.useState<
@@ -251,7 +253,7 @@ export const TenantDetail = ({
         { label: tenant?.fullName ?? t('tenants:tenantDetails') },
       ]}
       actions={[
-        backToListAction(tenantsHref(propertyId), t),
+        backToListAction(back, t),
         ...(tenant && context.can('tenant.manage')
           ? [
               {

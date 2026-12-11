@@ -17,6 +17,7 @@ import { appHref } from '@/config/paths';
 import { formatDay, formatInstant, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
+import { useReportReturn } from '@/lib/report-return';
 import { useSession } from '@/lib/session/session-provider';
 
 import { invoiceKeys } from '../api/invoice-keys';
@@ -66,6 +67,7 @@ export const PaymentDetail = ({
 }) => {
   const t = useTranslate();
   const language = useLanguage();
+  const back = useReportReturn(paymentsHref(propertyId));
   const { actor } = useSession();
   const { can } = usePropertyContext();
   const allowed = can('payment.record');
@@ -110,7 +112,7 @@ export const PaymentDetail = ({
         { label: title },
       ]}
       actions={[
-        backToListAction(paymentsHref(propertyId), t),
+        backToListAction(back, t),
         ...(allowed && holds
           ? [
               {

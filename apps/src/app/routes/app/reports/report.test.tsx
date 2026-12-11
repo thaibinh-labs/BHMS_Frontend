@@ -1,14 +1,8 @@
 import { within } from '@testing-library/react';
 
-import { mount } from '@/app/__tests__/report-harness';
+import { dataRows, mount } from '@/app/__tests__/report-harness';
 import { reportDataset } from '@/testing/mocks/report-handlers';
 import { screen, waitFor } from '@/testing/test-utils';
-
-// Rows with data, not the header or the Property group titles.
-const rows = (table: HTMLElement) =>
-  within(table)
-    .getAllByRole('row')
-    .filter((row) => within(row).queryAllByRole('cell').length > 0);
 
 describe('operational reports', () => {
   test('lists the active contracts and narrows them to those ending soon', async () => {
@@ -17,7 +11,7 @@ describe('operational reports', () => {
     const table = await screen.findByRole('table', {
       name: 'Danh sách hợp đồng',
     });
-    const all = rows(table).length;
+    const all = dataRows(table).length;
     expect(all).toBe(reportDataset.contracts.length);
 
     await user.click(screen.getByRole('combobox', { name: 'Hạn hợp đồng' }));
@@ -30,7 +24,8 @@ describe('operational reports', () => {
     );
     await waitFor(() =>
       expect(
-        rows(screen.getByRole('table', { name: 'Danh sách hợp đồng' })).length,
+        dataRows(screen.getByRole('table', { name: 'Danh sách hợp đồng' }))
+          .length,
       ).toBeLessThan(all),
     );
   });

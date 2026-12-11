@@ -44,7 +44,7 @@ test('the dashboard shows the final figures and every region', async ({
   ])
     await expect(page.getByRole('group', { name })).toBeVisible();
   for (const name of [
-    'Doanh thu theo tháng',
+    'Doanh thu 6 tháng gần nhất',
     'Tình trạng phòng',
     'Nợ quá hạn',
     'Việc cần làm',
@@ -63,7 +63,7 @@ test('a Cashier sees the financial regions only', async ({ page }) => {
     page.getByRole('heading', { name: 'Tình trạng phòng' }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole('heading', { name: 'Doanh thu theo tháng' }),
+    page.getByRole('heading', { name: 'Doanh thu 6 tháng gần nhất' }),
   ).toBeVisible();
 });
 
@@ -170,7 +170,7 @@ test('the table view of a chart lists the same amounts as the server sent', asyn
 
   const frame = page
     .locator('section', {
-      has: page.getByRole('heading', { name: 'Doanh thu theo tháng' }),
+      has: page.getByRole('heading', { name: 'Doanh thu 6 tháng gần nhất' }),
     })
     .first();
   await frame.getByRole('button', { name: /dạng bảng/ }).click();

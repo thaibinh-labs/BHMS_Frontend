@@ -1,16 +1,10 @@
 import { within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 
-import { mount } from '@/app/__tests__/report-harness';
+import { dataRows, mount } from '@/app/__tests__/report-harness';
 import { apiRoutes } from '@/lib/api-routes';
 import { server } from '@/testing/mocks/server';
 import { screen, waitFor } from '@/testing/test-utils';
-
-// Rows with data, not the header or the Property group titles.
-const rows = (table: HTMLElement) =>
-  within(table)
-    .getAllByRole('row')
-    .filter((row) => within(row).queryAllByRole('cell').length > 0);
 
 describe('financial reports', () => {
   test('lists the collected payments of the period and narrows by method', async () => {
@@ -19,7 +13,7 @@ describe('financial reports', () => {
     const table = await screen.findByRole('table', {
       name: 'Danh sách khoản thu',
     });
-    const all = rows(table).length;
+    const all = dataRows(table).length;
     expect(all).toBeGreaterThan(0);
     expect(within(table).getAllByText('Đã thu').length).toBeGreaterThan(0);
 
@@ -44,7 +38,7 @@ describe('financial reports', () => {
         ).queryAllByText('Chưa đến hạn'),
       ).toHaveLength(0),
     );
-    expect(rows(table).length).toBeGreaterThan(0);
+    expect(dataRows(table).length).toBeGreaterThan(0);
     expect(
       within(
         screen.getByRole('navigation', { name: 'Đường dẫn trang' }),
@@ -68,7 +62,9 @@ describe('financial reports', () => {
     const [first] = within(table).getAllByRole('link', { name: /^INV-/ });
     expect(first).toHaveAttribute(
       'href',
-      expect.stringMatching(/^\/app\/invoices\/[\w-]+\?propertyId=[\w-]+$/),
+      expect.stringMatching(
+        /^\/app\/invoices\/[\w-]+\?propertyId=[\w-]+&returnTo=%2Fapp%2Freports%2Fdebt/,
+      ),
     );
   });
 
@@ -80,15 +76,48 @@ describe('financial reports', () => {
     const table = await screen.findByRole('table', {
       name: 'Danh sách hóa đơn còn nợ',
     });
-    await waitFor(() => expect(rows(table).length).toBeGreaterThan(0));
+    await waitFor(() => expect(dataRows(table).length).toBeGreaterThan(0));
     expect(within(table).queryAllByRole('rowheader')).toHaveLength(0);
+  });
+
+  test('has no search button and one debt status filter that applies at once', async () => {
+    const { router, user } = await mount('/app/reports/debt');
+    await screen.findByRole('table', { name: 'Danh sách hóa đơn còn nợ' });
+
+    expect(
+      screen.queryByRole('button', { name: 'Tìm kiếm' }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('combobox', { name: 'Tình trạng nợ' }));
+    await user.click(
+      await screen.findByRole('option', { name: 'Quá hạn trên 30 ngày' }),
+    );
+
+    await waitFor(() =>
+      expect(router.state.location.search).toContain('bucket=over_30'),
+    );
+    expect(router.state.location.search).not.toContain('overdueOnly');
+  });
+
+  test('names a room filter and clears it', async () => {
+    const { router, user } = await mount(
+      '/app/reports/debt?roomId=30000000-0000-4000-8000-000000000001',
+    );
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Bỏ lọc theo phòng' }),
+    );
+
+    await waitFor(() =>
+      expect(router.state.location.search).not.toContain('roomId'),
+    );
   });
 
   test('lists the held deposits', async () => {
     await mount('/app/reports/deposits');
 
     expect(
-      rows(await screen.findByRole('table', { name: 'Danh sách tiền cọc' }))
+      dataRows(await screen.findByRole('table', { name: 'Danh sách tiền cọc' }))
         .length,
     ).toBeGreaterThan(0);
   });

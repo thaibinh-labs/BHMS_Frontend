@@ -1,9 +1,4 @@
-import {
-  DataTable,
-  FilterBar,
-  FilterSelect,
-  TablePrimaryLink,
-} from '@/components/data-display';
+import { DataTable, FilterBar, FilterSelect } from '@/components/data-display';
 import type { DataTableColumn } from '@/components/data-display';
 import { EmptyState, QueryList } from '@/components/states';
 import { businessTimeZone } from '@/lib/business-date';
@@ -24,8 +19,11 @@ import {
 } from '../hooks/use-operational-report';
 import { useOperationalSummary } from '../hooks/use-operational-summary';
 import { useReportFilters } from '../hooks/use-report-filters';
-import { propertyGroups, recordLinks } from '../lib/record-links';
+import { propertyGroups } from '../lib/property-groups';
+import { useRecordLinks } from '../lib/record-links';
 import type { OperationalReportId } from '../lib/report-filters';
+
+import { RecordLink } from './record-link';
 
 const statusLabel = {
   available: 'reports:vacant',
@@ -47,6 +45,7 @@ export const OperationalReport = ({
   const t = useTranslate();
   const language = useLanguage();
   const { filters } = useReportFilters();
+  const links = useRecordLinks();
   const url = useUrlFilters(names);
   const criteria = {
     status:
@@ -72,9 +71,9 @@ export const OperationalReport = ({
         id: 'room',
         header: t('reports:room'),
         cell: (row) => (
-          <TablePrimaryLink href={recordLinks.room(row.propertyId, row.id)}>
+          <RecordLink href={links.room(row.propertyId, row.id)}>
             {row.code}
-          </TablePrimaryLink>
+          </RecordLink>
         ),
       },
       {
@@ -109,9 +108,9 @@ export const OperationalReport = ({
         id: 'code',
         header: t('reports:contract'),
         cell: (row) => (
-          <TablePrimaryLink href={recordLinks.contract(row.propertyId, row.id)}>
+          <RecordLink href={links.contract(row.propertyId, row.id)}>
             {row.code}
-          </TablePrimaryLink>
+          </RecordLink>
         ),
       },
       { id: 'room', header: t('reports:room'), cell: (row) => row.roomCode },
@@ -138,11 +137,9 @@ export const OperationalReport = ({
         header: t('reports:tenant'),
         cell: (row) =>
           row.tenantName ? (
-            <TablePrimaryLink
-              href={recordLinks.tenant(row.propertyId, row.tenantId)}
-            >
+            <RecordLink href={links.tenant(row.propertyId, row.tenantId)}>
               {row.tenantName}
-            </TablePrimaryLink>
+            </RecordLink>
           ) : (
             hidden
           ),
@@ -177,6 +174,7 @@ export const OperationalReport = ({
         <FilterBar
           label={t('reports:searchReport')}
           filtered={filtered}
+          submittable={false}
           onSubmit={() => undefined}
           onClear={url.clear}
         >

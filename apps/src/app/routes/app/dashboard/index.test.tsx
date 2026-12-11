@@ -24,7 +24,9 @@ describe('dashboard', () => {
       ).getByText(/khoản cọc/),
     ).toBeInTheDocument();
     expect(
-      await screen.findByRole('heading', { name: 'Doanh thu theo tháng' }),
+      await screen.findByRole('heading', {
+        name: 'Doanh thu 6 tháng gần nhất',
+      }),
     ).toBeInTheDocument();
     expect(
       await screen.findByRole('heading', { name: 'Nợ quá hạn' }),

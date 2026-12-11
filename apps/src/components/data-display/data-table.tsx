@@ -75,6 +75,19 @@ export const DataTable = <Row,>({
           : pagination.page)
     : 1;
 
+  // Each run of rows that share a group key is its own row group, so the title names its rows.
+  const runs: { title: React.ReactNode; rows: Row[] }[] = [];
+
+  for (const row of data) {
+    const last = runs.at(-1);
+
+    if (last && (!groupBy || groupBy.key(last.rows[0]) === groupBy.key(row))) {
+      last.rows.push(row);
+    } else {
+      runs.push({ title: groupBy ? groupBy.title(row) : null, rows: [row] });
+    }
+  }
+
   return (
     <div className="space-y-2">
       <TableElement aria-label={label} className={tableClassName}>
@@ -92,64 +105,64 @@ export const DataTable = <Row,>({
             )}
           </TableRow>
         </TableHeader>
-        <TableBody>
-          {data.map((row, index) => (
-            <React.Fragment key={getRowId(row)}>
-              {groupBy &&
-                (index === 0 ||
-                  groupBy.key(data[index - 1]) !== groupBy.key(row)) && (
-                  <TableRow className="bg-muted/40 hover:bg-muted/40">
-                    <TableHead
-                      colSpan={columns.length + (rowActions ? 1 : 0)}
-                      scope="rowgroup"
-                      className="h-auto text-body normal-case tracking-normal text-foreground"
-                    >
-                      {groupBy.title(row)}
-                    </TableHead>
-                  </TableRow>
-                )}
-              <TableRow
-                className={
-                  onRowClick
-                    ? 'cursor-pointer focus-within:bg-muted/50'
-                    : undefined
-                }
-                onClick={
-                  onRowClick
-                    ? (event) => {
-                        if (
-                          event.defaultPrevented ||
-                          event.button !== 0 ||
-                          event.ctrlKey ||
-                          event.metaKey ||
-                          event.shiftKey ||
-                          event.altKey ||
-                          window.getSelection()?.toString() ||
-                          (event.target instanceof Element &&
-                            event.target.closest(
-                              'a, button, input, select, textarea, label, summary, [role="button"], [role="link"], [role="checkbox"], [role="switch"], [role="combobox"], [role="menuitem"], [contenteditable]:not([contenteditable="false"]), [data-row-click-ignore]',
-                            ))
-                        )
-                          return;
-                        onRowClick(row, event);
-                      }
-                    : undefined
-                }
-              >
-                {columns.map((column) => (
-                  <TableCell className={columnClass(column)} key={column.id}>
-                    {column.cell(row)}
-                  </TableCell>
-                ))}
-                {rowActions && (
-                  <TableCell className="text-right">
-                    {rowActions(row)}
-                  </TableCell>
-                )}
+        {runs.map((run, index) => (
+          <TableBody key={index}>
+            {run.title !== null && (
+              <TableRow className="bg-muted/40 hover:bg-muted/40">
+                <TableHead
+                  colSpan={columns.length + (rowActions ? 1 : 0)}
+                  scope="rowgroup"
+                  className="h-auto text-body normal-case tracking-normal text-foreground"
+                >
+                  {run.title}
+                </TableHead>
               </TableRow>
-            </React.Fragment>
-          ))}
-        </TableBody>
+            )}
+            {run.rows.map((row) => (
+              <React.Fragment key={getRowId(row)}>
+                <TableRow
+                  className={
+                    onRowClick
+                      ? 'cursor-pointer focus-within:bg-muted/50'
+                      : undefined
+                  }
+                  onClick={
+                    onRowClick
+                      ? (event) => {
+                          if (
+                            event.defaultPrevented ||
+                            event.button !== 0 ||
+                            event.ctrlKey ||
+                            event.metaKey ||
+                            event.shiftKey ||
+                            event.altKey ||
+                            window.getSelection()?.toString() ||
+                            (event.target instanceof Element &&
+                              event.target.closest(
+                                'a, button, input, select, textarea, label, summary, [role="button"], [role="link"], [role="checkbox"], [role="switch"], [role="combobox"], [role="menuitem"], [contenteditable]:not([contenteditable="false"]), [data-row-click-ignore]',
+                              ))
+                          )
+                            return;
+                          onRowClick(row, event);
+                        }
+                      : undefined
+                  }
+                >
+                  {columns.map((column) => (
+                    <TableCell className={columnClass(column)} key={column.id}>
+                      {column.cell(row)}
+                    </TableCell>
+                  ))}
+                  {rowActions && (
+                    <TableCell className="text-right">
+                      {rowActions(row)}
+                    </TableCell>
+                  )}
+                </TableRow>
+              </React.Fragment>
+            ))}
+          </TableBody>
+        ))}
       </TableElement>
       {pagination && (
         <footer className="pt-3">
