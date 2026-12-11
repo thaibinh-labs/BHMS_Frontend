@@ -34,6 +34,30 @@ describe('global search', () => {
     ).toBeVisible();
   });
 
+  test('arrow keys move through the results and Enter opens the first one', async () => {
+    const { router, user } = await mount();
+    const input = await field();
+
+    await user.type(input, 'A101');
+    const rooms = await screen.findByRole('region', { name: 'Phòng' });
+    const [first] = within(rooms).getAllByRole('link');
+
+    await user.keyboard('{ArrowDown}');
+    expect(first).toHaveFocus();
+    await user.keyboard('{ArrowUp}');
+    expect(input).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+    // The page behind the link loads lazily, which is slow while the whole suite runs.
+    await waitFor(
+      () =>
+        expect(router.state.location.pathname).toMatch(
+          /^\/app\/properties\/.+\/rooms\/.+/,
+        ),
+      { timeout: 10_000 },
+    );
+  });
+
   test('sends the term in the body only, never in a URL', async () => {
     const urls: string[] = [];
     server.events.on('request:start', ({ request }) => {

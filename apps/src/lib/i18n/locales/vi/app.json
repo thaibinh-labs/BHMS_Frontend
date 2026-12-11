@@ -59,6 +59,7 @@
   "valueAssignedProperties_other": "{{count}} khu trọ được phân quyền",
   "goToHome": "Về trang chủ",
   "search": "Tìm kiếm",
+  "openSearch": "Mở ô tìm kiếm",
   "searchPlaceholder": "Tìm phòng, hợp đồng, người thuê… (/)",
   "searchPlaceholderDocument": "Tìm phòng, người thuê, số giấy tờ… (/)",
   "searchResults": "Kết quả tìm kiếm",

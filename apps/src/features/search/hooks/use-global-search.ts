@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import * as React from 'react';
 
 import { useSession } from '@/lib/session/session-provider';
@@ -49,6 +49,8 @@ export const useGlobalSearch = () => {
     // Results hold personal data, so they leave memory soon after the box closes.
     gcTime: 30_000,
     staleTime: 0,
+    // The last results stay while the next term loads, so the list does not flash a skeleton.
+    placeholderData: keepPreviousData,
     retry: false,
     meta: { feedback: 'silent' },
   });

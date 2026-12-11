@@ -60,6 +60,7 @@
   "valueAssignedProperties_one": "{{count}} assigned property",
   "goToHome": "Go to home",
   "search": "Search",
+  "openSearch": "Open search",
   "searchPlaceholder": "Search rooms, contracts, tenants… (/)",
   "searchPlaceholderDocument": "Search rooms, tenants, document numbers… (/)",
   "searchResults": "Search results",
