@@ -340,7 +340,11 @@ export const FinancialReport = ({ report }: { report: FinancialReportId }) => {
             data={items}
             columns={columns}
             getRowId={rowId}
-            groupBy={propertyGroups<AnyRow>(summary.data?.properties)}
+            groupBy={
+              filters.propertyIds.length === 1
+                ? undefined
+                : propertyGroups<AnyRow>(summary.data?.properties)
+            }
             pagination={{
               page: data.page,
               pageSize: reportPageSize,

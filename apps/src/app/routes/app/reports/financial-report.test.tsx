@@ -72,6 +72,18 @@ describe('financial reports', () => {
     );
   });
 
+  test('shows no Property titles once one Property is chosen', async () => {
+    await mount(
+      '/app/reports/debt?propertyId=10000000-0000-4000-8000-000000000001',
+    );
+
+    const table = await screen.findByRole('table', {
+      name: 'Danh sách hóa đơn còn nợ',
+    });
+    await waitFor(() => expect(rows(table).length).toBeGreaterThan(0));
+    expect(within(table).queryAllByRole('rowheader')).toHaveLength(0);
+  });
+
   test('lists the held deposits', async () => {
     await mount('/app/reports/deposits');
 

@@ -231,7 +231,11 @@ export const OperationalReport = ({
             data={items}
             columns={columns}
             getRowId={(row) => row.id}
-            groupBy={propertyGroups<ListRow>(summary.data?.properties)}
+            groupBy={
+              filters.propertyIds.length === 1
+                ? undefined
+                : propertyGroups<ListRow>(summary.data?.properties)
+            }
             pagination={{
               page: data.page,
               pageSize: reportPageSize,
