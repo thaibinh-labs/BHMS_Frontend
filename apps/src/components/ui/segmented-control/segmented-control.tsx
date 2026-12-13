@@ -51,7 +51,7 @@ export const SegmentedControl = <V extends string>({
       <div
         className={cn(
           'flex overflow-hidden rounded-control border border-input bg-background',
-          compact ? 'h-control w-fit' : 'min-h-11 w-full',
+          compact ? 'min-h-control w-fit max-w-full' : 'min-h-11 w-full',
         )}
       >
         {options.map((option) => (
@@ -60,7 +60,7 @@ export const SegmentedControl = <V extends string>({
             title={option.disabledReason}
             className={cn(
               'flex min-w-0 items-center justify-center border-l border-input text-center first:border-l-0',
-              compact ? 'px-4' : 'flex-1 px-3',
+              compact ? 'px-2 sm:px-4' : 'flex-1 px-3',
               'has-[:focus-visible]:relative has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
               option.disabledReason
                 ? 'cursor-not-allowed text-muted-foreground opacity-60'
@@ -78,7 +78,7 @@ export const SegmentedControl = <V extends string>({
               disabled={Boolean(option.disabledReason)}
               onChange={() => onChange(option.value)}
             />
-            <span className={compact ? 'whitespace-nowrap' : 'truncate'}>
+            <span className={compact ? 'sm:whitespace-nowrap' : 'truncate'}>
               {option.label}
             </span>
             {option.disabledReason && (
