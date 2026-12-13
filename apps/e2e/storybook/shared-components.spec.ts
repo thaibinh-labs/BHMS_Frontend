@@ -33,9 +33,10 @@ test('DataTable accessible label and operational filter reset', async ({
   await expect(
     page.getByRole('table', { name: 'Danh sách mẫu' }),
   ).toBeVisible();
-  await page.getByRole('textbox', { name: 'Từ khóa' }).fill('sample');
+  const code = page.getByRole('textbox', { name: 'Mã phòng' });
+  await code.fill('sample');
   await page.getByRole('button', { name: /Xóa bộ lọc/ }).click();
-  await expect(page.getByRole('textbox', { name: 'Từ khóa' })).toHaveValue('');
+  await expect(code).toHaveValue('');
 });
 
 test('stable API states keep backend titles out of product copy', async ({

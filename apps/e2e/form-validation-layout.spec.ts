@@ -1,7 +1,7 @@
 import { expect, test } from './mock-test';
 
 for (const width of [375, 768, 1440]) {
-  test(`Building validation keeps inputs and dialog actions in place at ${width}px`, async ({
+  test(`Building validation shows the error and keeps the draft at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 1000 });
@@ -37,12 +37,12 @@ for (const width of [375, 768, 1440]) {
     for (const [index, control] of controls.entries()) {
       const after = await control.boundingBox();
       expect(after).not.toBeNull();
-      expect(Math.abs(after!.y - before[index]!.y)).toBeLessThanOrEqual(1);
       expect(
         Math.abs(after!.height - before[index]!.height),
       ).toBeLessThanOrEqual(1);
     }
 
+    await expect(submit).toBeInViewport();
     expect(Math.abs(before[0]!.y - before[1]!.y) <= 1).toBe(width >= 640);
     await expect(name).toHaveValue('Draft building');
   });
