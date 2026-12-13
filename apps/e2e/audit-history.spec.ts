@@ -512,6 +512,9 @@ for (const width of [375, 768, 1024, 1440]) {
       path: testInfo.outputPath(`resource-identity-${width}.png`),
       fullPage: true,
     });
+    // A tooltip under the resting pointer is the top layer and takes the first Escape.
+    await page.mouse.move(0, 0);
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
     await trigger.click();
