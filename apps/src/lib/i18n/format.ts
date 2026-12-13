@@ -73,3 +73,47 @@ export const formatArea = (area: string, language: Language) =>
     minimumFractionDigits: Math.min(area.split('.')[1]?.length ?? 0, 2),
     maximumFractionDigits: 2,
   });
+
+const compactUnits = [
+  { size: 1_000_000_000n, label: 'tỷ' },
+  { size: 1_000_000n, label: 'tr' },
+  { size: 1_000n, label: 'k' },
+] as const;
+
+/**
+ * Money as a short figure for a tile or an axis: `142,5 tr`, `1,2 tỷ`, `850 k`. The units are
+ * the Vietnamese ones in every language; only the decimal separator follows the language.
+ * One decimal, rounded half up on the digit string, so no precision is lost on the way. A value
+ * that rounds up to 1,000 of its unit moves to the next unit (`999.950` is `1 tr`, not `1.000 k`).
+ * Show the exact amount with `formatMoney` in a tooltip and `aria-label`.
+ */
+export const formatVndCompact = (amount: string, language: Language) => {
+  const value = BigInt(amount);
+  const magnitude = value < 0n ? -value : value;
+  const sign = value < 0n ? -1 : 1;
+  const unitIndex = compactUnits.findIndex(({ size }) => magnitude >= size);
+  if (unitIndex === -1) return formatNumber(Number(value), language);
+
+  const tenths = (index: number) => {
+    const { size } = compactUnits[index];
+
+    return (magnitude * 10n + size / 2n) / size;
+  };
+
+  const promote = unitIndex > 0 && tenths(unitIndex) >= 10_000n;
+  const index = promote ? unitIndex - 1 : unitIndex;
+
+  return `${formatNumber((sign * Number(tenths(index))) / 10, language, {
+    maximumFractionDigits: 1,
+  })} ${compactUnits[index].label}`;
+};
+
+/**
+ * A money digit string as a number for chart geometry only, or `null` when it is not a safe
+ * integer. A bar for `null` is left out; the label, tooltip and table still show the string.
+ */
+export const toChartNumber = (amount: string) => {
+  const value = Number(amount);
+
+  return /^-?\d+$/.test(amount) && Number.isSafeInteger(value) ? value : null;
+};

@@ -55,6 +55,7 @@ Application structure and architectural decisions.
 - [adr-006-rhf-zod-forms-for-new-modules](architecture/adr-006-rhf-zod-forms-for-new-modules.md)
 - [adr-007-scoped-query-keys-for-new-modules](architecture/adr-007-scoped-query-keys-for-new-modules.md)
 - [adr-008-page-level-routing](architecture/adr-008-page-level-routing.md)
+- [adr-009-recharts-for-dashboard-charts](architecture/adr-009-recharts-for-dashboard-charts.md)
 - [api-layer](architecture/api-layer.md)
 - [application-overview](architecture/application-overview.md)
 - [frontend-localization](architecture/frontend-localization.md) — language, validation, formatting, and extension policy.
@@ -113,6 +114,8 @@ Local engineering, testing, and deployment guidance.
 Work tracking and decisions; read each document status before implementation.
 
 - [frontend-implementation-strategy](implementation/plans/frontend-implementation-strategy.md)
+- [dashboard-reports-plan](implementation/plans/dashboard-reports-plan.md) — dashboard, report drilldown and global search: chart library, entry motion, layout, labels and checkpoints (complete for the frontend)
+- [dashboard-reports-verification](evidence/dashboard-reports-verification.md) — dated local, mock browser and chunk-size record for the dashboard, drilldowns and search
 - [module-delivery-refactor-plan](implementation/plans/module-delivery-refactor-plan.md) — contract checks for every module, shared write mechanics, page-level routing, one-way feature dependencies, locale namespaces per module and smaller workflow tests; delivered 2026-11-29.
 
 ### Verification evidence — `evidence/`

@@ -24,6 +24,7 @@ export const SegmentedControl = <V extends string>({
   hint,
   error,
   className,
+  compact = false,
 }: {
   legend: string;
   name: string;
@@ -33,6 +34,8 @@ export const SegmentedControl = <V extends string>({
   hint?: string;
   error?: string;
   className?: string;
+  /** Sits in a toolbar: the legend is read by screen readers only and each segment fits its text. */
+  compact?: boolean;
 }) => {
   const id = useId();
   const noteId = `${id}-note`;
@@ -42,14 +45,22 @@ export const SegmentedControl = <V extends string>({
       className={cn('min-w-0 space-y-1 text-body', className)}
       aria-describedby={hint || error ? noteId : undefined}
     >
-      <legend className="mb-1 font-medium">{legend}</legend>
-      <div className="flex min-h-11 w-full overflow-hidden rounded-control border border-input bg-background">
+      <legend className={compact ? 'sr-only' : 'mb-1 font-medium'}>
+        {legend}
+      </legend>
+      <div
+        className={cn(
+          'flex overflow-hidden rounded-control border border-input bg-background',
+          compact ? 'h-control w-fit' : 'min-h-11 w-full',
+        )}
+      >
         {options.map((option) => (
           <label
             key={option.value}
             title={option.disabledReason}
             className={cn(
-              'flex min-w-0 flex-1 items-center justify-center border-l border-input px-3 text-center first:border-l-0',
+              'flex min-w-0 items-center justify-center border-l border-input text-center first:border-l-0',
+              compact ? 'px-4' : 'flex-1 px-3',
               'has-[:focus-visible]:relative has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
               option.disabledReason
                 ? 'cursor-not-allowed text-muted-foreground opacity-60'
@@ -67,7 +78,9 @@ export const SegmentedControl = <V extends string>({
               disabled={Boolean(option.disabledReason)}
               onChange={() => onChange(option.value)}
             />
-            <span className="truncate">{option.label}</span>
+            <span className={compact ? 'whitespace-nowrap' : 'truncate'}>
+              {option.label}
+            </span>
             {option.disabledReason && (
               <span className="sr-only">: {option.disabledReason}</span>
             )}

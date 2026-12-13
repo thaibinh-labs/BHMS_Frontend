@@ -9,6 +9,7 @@ import { appHref } from '@/config/paths';
 import { monthLabel } from '@/lib/business-date';
 import { formatDay, formatMoney } from '@/lib/i18n/format';
 import { useLanguage, useTranslate } from '@/lib/i18n/instance';
+import { useReportReturn } from '@/lib/report-return';
 
 import type { Invoice } from '../api/invoice-contracts';
 import { useInvoiceActions } from '../hooks/use-invoice-actions';
@@ -41,6 +42,7 @@ export const InvoiceDetail = ({
 }) => {
   const t = useTranslate();
   const language = useLanguage();
+  const back = useReportReturn(invoicesHref(propertyId));
   const [dialog, setDialog] = React.useState<InvoiceDialogKind>();
 
   const query = useInvoiceQuery(propertyId, invoiceId);
@@ -65,7 +67,7 @@ export const InvoiceDetail = ({
         { label: t('invoices:invoices'), href: invoicesHref(propertyId) },
         { label: title },
       ]}
-      actions={[backToListAction(invoicesHref(propertyId), t), ...actions]}
+      actions={[backToListAction(back, t), ...actions]}
     >
       <QueryState
         pending={query.isPending}

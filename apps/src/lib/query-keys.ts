@@ -17,7 +17,9 @@ export type QueryDescriptor = {
     | 'tenants'
     | 'contracts'
     | 'billing'
-    | 'invoices';
+    | 'invoices'
+    | 'reports'
+    | 'search';
   resource: string;
   view?: string;
   propertyId?: string | null;

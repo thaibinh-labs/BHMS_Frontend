@@ -55,10 +55,11 @@ export const appRouteCatalog: readonly AppRouteDefinition[] = [
     navigationSection: 'reports',
     icon: LayoutDashboard,
     breadcrumb: 'root',
-    requiredCapabilities: ['report.operational.read'],
+    // Either report capability opens the dashboard; each region checks its own.
+    requiredCapabilities: ['report.operational.read', 'report.financial.read'],
     propertyScope: 'optional',
-    availability: 'unavailable',
-    authorization: 'placeholder',
+    availability: 'available',
+    authorization: 'contextual',
   },
   {
     id: 'property-room',

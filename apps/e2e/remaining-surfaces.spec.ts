@@ -24,36 +24,6 @@ const semantics = async (page: Page, title: string) => {
 };
 
 for (const width of [320, 768, 1440]) {
-  test(`unavailable modules retain page semantics and boundaries at ${width}px`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: 900 });
-    const requests: string[] = [];
-    page.on('request', (request) => {
-      const path = new URL(request.url()).pathname;
-      if (path.startsWith('/api/'))
-        requests.push(`${request.method()} ${path}`);
-    });
-    // The dashboard is the module that is not built yet, and the cashier lands on it.
-    await signIn(page, '/app', 'cashier');
-    await semantics(page, 'Tổng quan và báo cáo');
-    await expect(
-      page.getByText('Chưa sẵn sàng', { exact: true }),
-    ).toBeVisible();
-    const crumbs = page.getByRole('navigation', { name: 'Đường dẫn trang' });
-    await expect(crumbs.getByRole('button')).toHaveCount(0);
-    await expect(crumbs.getByRole('link')).toHaveCount(0);
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-
-    for (const request of requests) {
-      expect(
-        /^POST \/api\/v1\/users\/(?:login|refresh)$|^GET \/api\/v1\/users\/me$|^GET \/api\/v1\/properties(?:\/[a-f\d-]+(?:\/access)?)?$/.test(
-          request,
-        ),
-      ).toBe(true);
-    }
-  });
-
   test(`root redirect and standalone 404 are usable at ${width}px`, async ({
     page,
   }, testInfo) => {

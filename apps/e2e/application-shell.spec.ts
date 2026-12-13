@@ -26,7 +26,9 @@ test.afterEach(({ page }) => {
   for (const request of requests)
     expect(
       allowedSessionRequests.includes(request) ||
-        /^GET \/api\/v1\/properties\/[a-f\d-]+(?:\/access)?$/.test(request),
+        /^GET \/api\/v1\/properties\/[a-f\d-]+(?:\/access)?$/.test(request) ||
+        // The dashboard loads its reports once signed in.
+        /^POST \/api\/v1\/reports\//.test(request),
     ).toBe(true);
 });
 
@@ -137,13 +139,15 @@ test.describe('Mock access and application shell', () => {
     ['manager', 'Quản lý khu trọ'],
     ['cashier', 'Thu ngân'],
   ]) {
-    test(`${account} can view business placeholders without global grants`, async ({
+    test(`${account} can view the dashboard without global grants`, async ({
       page,
     }) => {
       await page.goto('/app');
       await signIn(page, account);
       await expect(page).toHaveURL(/\/app(?:\?|$)/);
-      await expect(page.getByText('Chưa sẵn sàng')).toBeVisible();
+      await expect(
+        page.getByRole('heading', { name: 'Tổng quan và báo cáo' }),
+      ).toBeAttached();
       await expect(page.getByText('Không có quyền truy cập')).toHaveCount(0);
       await expect(
         page.getByRole('link', { name: 'Tổng quan và báo cáo' }),
@@ -164,7 +168,6 @@ test.describe('Mock access and application shell', () => {
       await page.goto('/app/users?scope=all');
       await signIn(page, account);
       await expect(page.getByText('Không có quyền truy cập')).toBeVisible();
-      await expect(page.getByText('Chưa sẵn sàng')).toHaveCount(0);
     });
   }
 

@@ -4,6 +4,7 @@ import {
   validWorkspaceSearch,
   workspaceSearchKeys,
 } from '@/lib/property-workspace-search';
+import { reportReturnPath } from '@/lib/report-return';
 
 import { propertyRoot, propertyRouteContext } from './property-route-context';
 
@@ -15,6 +16,8 @@ export const propertyReturnHref = (
   const value = new URLSearchParams(search).get('returnTo');
   if (!value || !value.startsWith('/') || value.startsWith('//'))
     return fallback;
+  const report = reportReturnPath(value);
+  if (report) return report;
 
   try {
     const url = new URL(value, 'https://bhms.local');

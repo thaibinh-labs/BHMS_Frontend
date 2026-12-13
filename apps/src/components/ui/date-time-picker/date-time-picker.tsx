@@ -82,6 +82,8 @@ type PickerProps = {
   disabled?: boolean;
   timeZone?: string;
   onBlur?: () => void;
+  /** Keeps the label for assistive technology only, for a field that sits in a toolbar row. */
+  hideLabel?: boolean;
 };
 
 /** A local wall-clock value. Timezone conversion belongs to the caller. */
@@ -106,6 +108,7 @@ const CalendarPicker = ({
   onBlur,
   dateOnly = false,
   max,
+  hideLabel = false,
 }: PickerProps & { dateOnly?: boolean; max?: string }) => {
   const t = useTranslate();
   const language = useLanguage();
@@ -284,7 +287,9 @@ const CalendarPicker = ({
             isInvalid={Boolean(error)}
             aria-describedby={error ? `${id}-error` : undefined}
           >
-            <Label className="text-body font-medium">{label}</Label>
+            <Label className={hideLabel ? 'sr-only' : 'text-body font-medium'}>
+              {label}
+            </Label>
             <DateInput className="flex h-control min-h-11 w-full items-center rounded-control border border-input bg-input-surface pl-3 pr-12 text-body text-foreground transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background data-[disabled]:cursor-not-allowed data-[invalid]:border-destructive data-[disabled]:opacity-50">
               {(segment) => (
                 <DateSegment
@@ -342,7 +347,10 @@ const CalendarPicker = ({
             aria-label={t('common:selectValue', {
               v0: label.toLocaleLowerCase('vi-VN'),
             })}
-            className="absolute right-0 top-7 before:pointer-events-none before:absolute before:inset-1 before:rounded-control before:transition-colors hover:bg-transparent hover:before:bg-secondary"
+            className={cn(
+              'absolute right-0 before:pointer-events-none before:absolute before:inset-1 before:rounded-control before:transition-colors hover:bg-transparent hover:before:bg-secondary',
+              hideLabel ? 'top-0' : 'top-7',
+            )}
           >
             <CalendarDays aria-hidden="true" className="relative size-4" />
           </Button>

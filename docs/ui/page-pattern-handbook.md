@@ -196,7 +196,9 @@ and discrete cards where grouping helps; avoid nesting every group in a card.
 Settings never imply one transactional Save across independent endpoints or
 unsupported inheritance. Static content retains the existing sanitization boundary
 for untrusted rich text. Dashboard contracts never invent aggregation, currency,
-timezone, metrics, production queries or a chart library. Settings/content/dashboard
+timezone, metrics or production queries, and draw charts only through the wrappers
+in `components/charts` ([ADR-009](../architecture/adr-009-recharts-for-dashboard-charts.md)).
+Settings/content/dashboard
 and bulk patterns are synthetic documentation/Storybook examples in PS-5, not
 authorization to add production business features.
 

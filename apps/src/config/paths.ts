@@ -58,6 +58,7 @@ export const appPagePaths = {
   user: 'users/:userId',
   audit: 'audit',
   auditEvent: 'audit/:eventId',
+  report: 'reports/:report',
 } as const;
 
 export type AppPageId = keyof typeof appPagePaths;

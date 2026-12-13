@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatDay } from '@/lib/i18n/format';
 import { useTranslate } from '@/lib/i18n/instance';
 import { usePropertyContext } from '@/lib/property-context';
+import { useReportReturn } from '@/lib/report-return';
 import { useSession } from '@/lib/session/session-provider';
 
 import type { Contract } from '../api/contract-contracts';
@@ -74,6 +75,7 @@ export const ContractDetail = ({
   const { actor } = useSession();
   const context = usePropertyContext();
   const [params, setParams] = useSearchParams();
+  const back = useReportReturn(contractsHref(propertyId));
   const [editing, setEditing] = React.useState(false);
   const [dialog, setDialog] = React.useState<
     'submit' | 'activate' | 'move-in' | 'cancel' | 'close'
@@ -160,7 +162,7 @@ export const ContractDetail = ({
         { label: contract?.code ?? t('contracts:contractDetails') },
       ]}
       actions={[
-        backToListAction(contractsHref(propertyId), t),
+        backToListAction(back, t),
         ...(contract && canManage && contract.status === 'draft'
           ? [
               {

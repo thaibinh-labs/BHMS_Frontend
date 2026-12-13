@@ -48,6 +48,25 @@ The exact radial and linear gradients live in the semantic
 full-page brand surfaces. The sidebar and primary actions use solid semantic
 tokens. No component defines palette literals.
 
+### Chart colours
+
+Charts use `--chart-1` … `--chart-5` (utilities `bg-chart-1` …), which are Ocean scale values, plus
+the `border` and `muted-foreground` tokens for grid lines and ticks. Components never hold
+a hex or RGB literal; the `components/charts` wrappers read the tokens.
+
+| Token | Value | Role |
+| --- | --- | --- |
+| `--chart-1` | #023E8A | The accent series: what the chart is about (collected revenue, occupied rooms, oldest debt) |
+| `--chart-2` | #8196A1 | Context in grey (invoiced revenue, vacant rooms) |
+| `--chart-3` | #0077B6 | Second step of a darker-with-age or ordered scale |
+| `--chart-4` | #0096C7 | First step of an ordered scale; a secondary status |
+| `--chart-5` | #03045E | Darkest step, for a fifth series or the strongest emphasis |
+
+Each colour is at least 3:1 against white, the graphics threshold. Colour is never the only
+carrier: every series has a legend label or a value label, and every chart offers its data as a
+table. Emphasis comes from strength, not from another hue: the current period is drawn at full
+opacity and earlier ones lighter. One accent series per chart; no pie charts, dual axes or 3-D.
+
 The font stack is Inter, Segoe UI and system sans without a font download.
 Actual rendering depends on locally available fonts. Target type roles are
 20/28px compact entity identity, 17/24px section headings, 14/21px body/table,

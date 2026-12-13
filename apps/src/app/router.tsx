@@ -47,6 +47,7 @@ const moduleNamespaces: Partial<
   'invoice-payment-debt': ['invoices'],
   users: ['users', 'access'],
   audit: ['audit', 'access'],
+  dashboard: ['reports'],
 };
 
 // Placeholders show their own unavailable state, and Property collections authorize
