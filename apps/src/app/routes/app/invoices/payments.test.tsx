@@ -10,7 +10,7 @@ import {
 } from '@/app/__tests__/invoice-harness';
 import { businessToday } from '@/lib/business-date';
 import { mockInvoices, mockPayments } from '@/testing/mocks/invoice-handlers';
-import { screen } from '@/testing/test-utils';
+import { screen, waitFor } from '@/testing/test-utils';
 
 describe('payment list', () => {
   test('records a payment to a Contract and allocates part of it', async () => {
@@ -108,6 +108,11 @@ describe('payment list', () => {
     await user.click(await screen.findByRole('tab', { name: 'Hóa đơn' }));
 
     expect(router.state.location.pathname).toBe('/app/invoices');
-    expect(router.state.location.search).toBe(`?propertyId=${P}`);
+    // The invoice list writes its default month into the URL after it opens.
+    await waitFor(() =>
+      expect(router.state.location.search).toBe(
+        `?propertyId=${P}&month=${businessToday().slice(0, 7)}`,
+      ),
+    );
   });
 });
