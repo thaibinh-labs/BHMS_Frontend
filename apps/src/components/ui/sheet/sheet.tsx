@@ -5,6 +5,8 @@ import * as React from 'react';
 
 import { cn } from '@/utils/cn';
 
+import { keepEscapeInPicker } from '../dialog/dialog';
+
 const Sheet = DialogPrimitive.Root;
 const SheetTrigger = DialogPrimitive.Trigger;
 const SheetClose = DialogPrimitive.Close;
@@ -61,6 +63,7 @@ const SheetContent = React.forwardRef<
       children,
       closeLabel = 'Close sheet',
       closeDisabled = false,
+      onEscapeKeyDown,
       ...props
     },
     ref,
@@ -71,6 +74,10 @@ const SheetContent = React.forwardRef<
         ref={ref}
         className={cn(sheetVariants({ side }), className)}
         {...props}
+        onEscapeKeyDown={(event) => {
+          onEscapeKeyDown?.(event);
+          keepEscapeInPicker(event);
+        }}
       >
         {children}
         <DialogPrimitive.Close

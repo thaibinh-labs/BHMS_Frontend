@@ -34,7 +34,6 @@ export const FormDialog = ({
   busy = false,
   close,
   restoreFocus,
-  onEscapeKeyDown,
   role = 'dialog',
   size = 'md',
   className,
@@ -46,7 +45,6 @@ export const FormDialog = ({
   busy?: boolean;
   close: () => void;
   restoreFocus?: () => void;
-  onEscapeKeyDown?: (event: KeyboardEvent) => void;
   role?: 'dialog' | 'alertdialog';
   size?: DialogSize;
   className?: string;
@@ -78,7 +76,6 @@ export const FormDialog = ({
           if (busy) event.preventDefault();
         }}
         onEscapeKeyDown={(event) => {
-          onEscapeKeyDown?.(event);
           if (busy) event.preventDefault();
         }}
         onCloseAutoFocus={(event) => {

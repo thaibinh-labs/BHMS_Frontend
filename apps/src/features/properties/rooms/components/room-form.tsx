@@ -82,15 +82,6 @@ export const RoomForm = (props: RoomFormProps) => {
       title={title}
       busy={busy}
       size={mode === 'create' ? 'xl' : mode === 'lifecycle' ? 'sm' : undefined}
-      onEscapeKeyDown={(event) => {
-        // A picker can receive focus before its portal registers its dismissal
-        // layer. Let the input handle Escape without closing the parent form.
-        if (
-          event.target instanceof HTMLElement &&
-          event.target.matches('input[role="combobox"][aria-expanded="true"]')
-        )
-          event.preventDefault();
-      }}
       close={leave}
       restoreFocus={() => {
         if (childOpen.current) return;
