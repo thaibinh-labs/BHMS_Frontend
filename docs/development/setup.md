@@ -16,7 +16,7 @@ yarn dev
 `check-types`, `lint`, and `test:ci` forward to the application. `yarn --cwd apps test`
 remains interactive; `yarn test:ci` runs the non-watch suite on up to 4 workers.
 `check-types` aggregates `check-types:app` and `check-types:tooling`; `lint` aggregates
-`lint:app` and `lint:tooling`. Run those narrower scripts from `apps` while iterating.
+`lint:app`, `lint:tooling` and `check-cycles`. Run those narrower scripts from `apps` while iterating.
 There is no automatic Git-hook/lint-staged step; see [project standards](project-standards.md).
 
 ## Backend or mock mode

@@ -19,7 +19,7 @@ yarn --cwd apps check-production
 ```
 
 `check-types` checks both `src` and maintained E2E/Playwright/Vite/Storybook sources;
-`lint` checks application code plus E2E, configurations, Node scripts and generators.
+`lint` checks application code plus E2E, configurations, Node scripts and generators, then runs `check-cycles` for import cycles.
 From `apps`, use `check-types:app`, `check-types:tooling`, `lint:app`, or `lint:tooling`
 for a focused run. Build/report/dependency folders and raw generator templates are
 excluded. Unit-test and browser-test lint rules are scoped to their own consumers.

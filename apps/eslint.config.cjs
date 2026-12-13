@@ -132,7 +132,7 @@ module.exports = defineConfig([
         'error',
         { basePath: __dirname, zones: architectureZones },
       ],
-      'import/no-cycle': 'error',
+      // Cycles are checked by `yarn check-cycles`; import/no-cycle is too slow.
       'import/newline-after-import': ['error', { count: 1 }],
       // Working trees are used on Windows and Linux; line endings are not an
       // architectural concern and must not hide dependency-boundary failures.
