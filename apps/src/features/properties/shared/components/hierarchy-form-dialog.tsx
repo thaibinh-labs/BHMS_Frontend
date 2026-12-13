@@ -40,7 +40,6 @@ export const HierarchyFormDialog = ({
   close,
   restoreFocus,
   size = 'lg',
-  onEscapeKeyDown,
   children,
 }: React.PropsWithChildren<{
   title: string;
@@ -48,14 +47,12 @@ export const HierarchyFormDialog = ({
   close: () => void;
   restoreFocus?: () => void;
   size?: DialogSize;
-  onEscapeKeyDown?: (event: KeyboardEvent) => void;
 }>) => (
   <FormDialog
     title={title}
     busy={busy}
     close={close}
     restoreFocus={restoreFocus}
-    onEscapeKeyDown={onEscapeKeyDown}
     size={size}
   >
     {children}
