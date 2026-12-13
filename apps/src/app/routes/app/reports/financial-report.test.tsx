@@ -104,9 +104,12 @@ describe('financial reports', () => {
       '/app/reports/debt?roomId=30000000-0000-4000-8000-000000000001',
     );
 
-    await user.click(
-      await screen.findByRole('button', { name: 'Bỏ lọc theo phòng' }),
-    );
+    const chip = await screen.findByRole('button', {
+      name: 'Bỏ lọc theo phòng',
+    });
+    // The label names the room, not a raw placeholder.
+    expect(chip).toHaveTextContent(/^Đang lọc: phòng [^{}]+$/);
+    await user.click(chip);
 
     await waitFor(() =>
       expect(router.state.location.search).not.toContain('roomId'),

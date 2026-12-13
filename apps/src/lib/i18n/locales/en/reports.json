@@ -115,7 +115,7 @@
   "endingSoonFilter": "Contract end",
   "debtStatus": "Debt status",
   "allOpenDebt": "All open invoices",
-  "roomFilter": "Room {v0}",
+  "roomFilter": "Filtered to room {{v0}}",
   "clearRoomFilter": "Clear the room filter",
   "overdueOnly": "Overdue invoices only",
   "dateColumn": "Date",

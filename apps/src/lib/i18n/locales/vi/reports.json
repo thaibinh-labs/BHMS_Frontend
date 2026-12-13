@@ -115,7 +115,7 @@
   "endingSoonFilter": "Hạn hợp đồng",
   "debtStatus": "Tình trạng nợ",
   "allOpenDebt": "Mọi hóa đơn còn nợ",
-  "roomFilter": "Phòng {v0}",
+  "roomFilter": "Đang lọc: phòng {{v0}}",
   "clearRoomFilter": "Bỏ lọc theo phòng",
   "overdueOnly": "Chỉ hóa đơn quá hạn",
   "dateColumn": "Ngày",
