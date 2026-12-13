@@ -11,7 +11,8 @@ repository root. Their `:app` and `:tooling` scripts can be run individually fro
 local, mock-browser, Storybook and CI commands.
 
 [ESLint](../../apps/eslint.config.cjs) enforces production dependency boundaries,
-resolution, cycles, naming and formatting. React Testing Library/Vitest rules apply
+resolution, naming and formatting. `yarn lint` also runs `check-cycles`, which fails on
+value import cycles. React Testing Library/Vitest rules apply
 to source tests and helpers; Playwright rules apply to E2E sources through their
 local configuration. Maintained configuration, scripts and generator implementation
 participate in tooling lint; generated output and raw templates do not.

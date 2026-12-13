@@ -20,6 +20,7 @@ Checks:
 ```bash
 yarn check-types
 yarn lint
+yarn check-cycles
 yarn check-boundaries
 yarn check-generator
 yarn test:ci
@@ -51,7 +52,7 @@ yarn playwright test --config playwright.live.config.ts e2e/live/access.live.spe
 
 ## Architecture rules
 
-ESLint enforces these from `apps/architecture-boundaries.cjs`:
+ESLint enforces these from `apps/architecture-boundaries.cjs`. Import cycles are checked separately by `yarn check-cycles`, which `yarn lint` runs.
 
 - Features can't import `app`. Shared layers can't import `app` or `features`. `components` can't import `api-client` or `react-query`. Production code can't import `testing`.
 - Cross-feature imports use only the allowlisted surfaces. A new surface needs a concrete need and boundary-check coverage (`docs/architecture`).
