@@ -20,13 +20,16 @@ export default meta;
 
 type Story = StoryObj;
 
-export const OperationalList: Story = {
-  render: () => (
+const OperationalListDemo = () => {
+  const [code, setCode] = useState('');
+
+  return (
     <div className="space-y-4 p-6">
       <FilterBar
         label="Tìm phòng"
         onSubmit={() => undefined}
-        onClear={() => undefined}
+        filtered={code !== ''}
+        onClear={() => setCode('')}
         advanced={
           <FilterField label="Ghi chú">
             <Input />
@@ -34,7 +37,10 @@ export const OperationalList: Story = {
         }
       >
         <FilterField label="Mã phòng">
-          <Input />
+          <Input
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+          />
         </FilterField>
         <FilterSelect
           label="Trạng thái"
@@ -71,7 +77,11 @@ export const OperationalList: Story = {
         )}
       />
     </div>
-  ),
+  );
+};
+
+export const OperationalList: Story = {
+  render: () => <OperationalListDemo />,
 };
 
 export const PaginationBoundaries: Story = {
