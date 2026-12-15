@@ -25,6 +25,10 @@ test(
 
     await page.getByRole('link', { name: 'Tạo người thuê' }).click();
     await expect(page).toHaveURL(/\/app\/tenants\/new\?/);
+    // The list stays on screen until the form loads; its own "Họ và tên" search field would take the text.
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Tạo người thuê' }),
+    ).toBeVisible();
     await page.getByLabel('Họ và tên', { exact: true }).fill('Đỗ Thị Hạnh');
     await page
       .getByLabel('Số điện thoại', { exact: true })
