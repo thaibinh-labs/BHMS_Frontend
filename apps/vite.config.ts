@@ -1,7 +1,7 @@
 /// <reference types="vitest" />
 /// <reference types="vite/client" />
 
-import { rm, writeFile } from 'node:fs/promises';
+import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 import react from '@vitejs/plugin-react';
@@ -14,22 +14,6 @@ const chartVendors =
 
 let outputDirectory: string;
 let apiUrl: string | undefined;
-let contentSecurityPolicy: string | undefined;
-
-// Azure Static Web Apps serves these headers; the CSP matches the page's meta tag.
-const staticWebAppConfig = (policy: string) => ({
-  navigationFallback: {
-    rewrite: '/index.html',
-    exclude: ['/assets/*', '/brand/*'],
-  },
-  globalHeaders: {
-    // frame-ancestors is ignored in a meta tag, so only the header can set it.
-    'Content-Security-Policy': `${policy}; frame-ancestors 'none'`,
-    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
-    'X-Content-Type-Options': 'nosniff',
-    'Referrer-Policy': 'strict-origin-when-cross-origin',
-  },
-});
 
 export default defineConfig({
   base: '/',
@@ -63,7 +47,7 @@ export default defineConfig({
               '(copy .env.example to .env). The Content Security Policy needs its origin.',
           );
 
-        contentSecurityPolicy = [
+        const contentSecurityPolicy = [
           "default-src 'self'",
           "script-src 'self'",
           // UI libraries inject style elements at runtime.
@@ -86,13 +70,6 @@ export default defineConfig({
             },
           },
         ];
-      },
-      async closeBundle() {
-        if (!contentSecurityPolicy) return;
-        await writeFile(
-          resolve(outputDirectory, 'staticwebapp.config.json'),
-          `${JSON.stringify(staticWebAppConfig(contentSecurityPolicy), null, 2)}\n`,
-        );
       },
     },
   ],

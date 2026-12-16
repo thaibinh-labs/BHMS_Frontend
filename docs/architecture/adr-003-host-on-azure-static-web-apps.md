@@ -1,6 +1,6 @@
 # ADR-003 — Host the SPA on Azure Static Web Apps
 
-**Status:** Accepted
+**Status:** Superseded by ADR-010 (2026-12-16)
 **Date:** 2026-11-07
 
 ## Context

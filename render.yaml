@@ -1,0 +1,26 @@
+# Hosting for the SPA on Render (ADR-010). Render applies this file only to a service
+# managed by a Blueprint; otherwise enter the same values in the dashboard.
+services:
+  - type: web
+    name: bhms-web
+    runtime: static
+    rootDir: apps
+    buildCommand: yarn install --frozen-lockfile && yarn build
+    staticPublishPath: dist
+    branch: main
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: VITE_APP_API_URL
+        value: https://bhms-api.onrender.com
+    headers:
+      # check-production keeps this equal to the meta CSP, apart from the API origin.
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://bhms-api.onrender.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
