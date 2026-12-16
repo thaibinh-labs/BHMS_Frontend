@@ -34,11 +34,11 @@ const checkHomeCrumb = async (page: Page) => {
 
 // Mobile collapses earlier levels of a long breadcrumb behind a button.
 const checkLongBreadcrumb = async (page: Page, testInfo: TestInfo) => {
-  const switcher = page.getByRole('combobox', { name: /Phạm vi khu trọ:/ });
+  const switcher = page.getByRole('button', { name: /Phạm vi khu trọ:/ });
   const crumbs = crumbsOf(page);
   await page.setViewportSize({ width: 375, height: 600 });
   await switcher.click();
-  await page.getByRole('option', { name: /B ·/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /B ·/ }).click();
   const longName =
     'Khu trọ với tên dài để kiểm tra giao diện và lựa chọn phạm vi hoạt động';
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
@@ -159,11 +159,17 @@ for (const width of [375, 768, 1440] as const) {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('menu')).toHaveCount(0);
 
-    const switcher = page.getByRole('combobox', { name: /Phạm vi khu trọ:/ });
-    await switcher.click();
-    await expect(page.getByRole('option', { name: /B ·/ })).toBeVisible();
-    const optionList = await page.getByRole('listbox').boundingBox();
-    expect(optionList!.width).toBeLessThanOrEqual(width);
+    // A phone opens a bottom sheet; wider screens keep the dropdown.
+    const phone = width < 640;
+    await page
+      .getByRole(phone ? 'button' : 'combobox', { name: /Phạm vi khu trọ:/ })
+      .click();
+    const list = page.getByRole(phone ? 'dialog' : 'listbox');
+    await expect(
+      list.getByRole(phone ? 'button' : 'option', { name: /B ·/ }),
+    ).toBeVisible();
+    const listBox = await list.boundingBox();
+    expect(listBox!.width).toBeLessThanOrEqual(width);
     await expect(
       page.getByRole('searchbox', { name: 'Tìm khu trọ', exact: true }),
     ).toHaveCount(0);

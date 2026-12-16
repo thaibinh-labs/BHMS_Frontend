@@ -122,6 +122,7 @@ export const DashboardFilters = ({
         )}
         <SegmentedControl
           compact
+          className="w-full sm:w-auto"
           legend={t('reports:period')}
           name="report-period"
           value={filters.period}
@@ -132,7 +133,7 @@ export const DashboardFilters = ({
           onChange={(period) => onChange({ period })}
         />
         {filters.period === 'custom' && (
-          <div className="flex items-center gap-2">
+          <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(10.5rem,1fr))] gap-2 sm:flex sm:w-auto sm:items-center">
             <FilterDate
               label={t('reports:fromDate')}
               hideLabel
@@ -140,7 +141,10 @@ export const DashboardFilters = ({
               value={filters.from}
               onChange={(from) => onChange({ from })}
             />
-            <span aria-hidden="true" className="text-muted-foreground">
+            <span
+              aria-hidden="true"
+              className="hidden text-muted-foreground sm:inline"
+            >
               –
             </span>
             <FilterDate
