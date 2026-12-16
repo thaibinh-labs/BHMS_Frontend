@@ -128,9 +128,6 @@ export const AppShell = ({
               <PanelLeftClose aria-hidden="true" className="size-4" />
             )}
           </Button>
-          <div className="flex shrink-0 items-center font-semibold lg:hidden">
-            <SidebarBrand compact />
-          </div>
           <GlobalSearch
             canSearchDocument={canAny(actor, ['tenant.sensitive.read'])}
           />
@@ -144,7 +141,7 @@ export const AppShell = ({
               <span className="truncate">{t('app:propertyScope')}</span>
             </Button>
           )}
-          <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          <div className="order-1 ml-auto flex shrink-0 items-center gap-1.5 sm:order-none">
             <LanguageSelector compact className="hidden sm:inline-flex" />
             <div className="hidden items-center gap-1 sm:flex">
               <Button

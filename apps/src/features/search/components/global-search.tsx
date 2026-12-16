@@ -92,7 +92,7 @@ export const GlobalSearch = ({
     <>
       <Button
         aria-label={t('app:openSearch')}
-        className="lg:hidden"
+        className="order-1 sm:order-none lg:hidden"
         size="icon"
         type="button"
         variant="tertiary"
