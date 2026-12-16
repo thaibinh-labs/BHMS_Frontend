@@ -34,7 +34,7 @@ export const SegmentedControl = <V extends string>({
   hint?: string;
   error?: string;
   className?: string;
-  /** Sits in a toolbar: the legend is read by screen readers only and each segment fits its text. */
+  /** Sits in a toolbar: the legend is screen-reader only; segments fill a phone row, else fit their text. */
   compact?: boolean;
 }) => {
   const id = useId();
@@ -51,7 +51,7 @@ export const SegmentedControl = <V extends string>({
       <div
         className={cn(
           'flex overflow-hidden rounded-control border border-input bg-background',
-          compact ? 'min-h-control w-fit max-w-full' : 'min-h-11 w-full',
+          compact ? 'min-h-control w-full sm:w-fit' : 'min-h-11 w-full',
         )}
       >
         {options.map((option) => (
@@ -60,7 +60,7 @@ export const SegmentedControl = <V extends string>({
             title={option.disabledReason}
             className={cn(
               'flex min-w-0 items-center justify-center border-l border-input text-center first:border-l-0',
-              compact ? 'px-2 sm:px-4' : 'flex-1 px-3',
+              compact ? 'flex-auto px-2 sm:flex-none sm:px-4' : 'flex-1 px-3',
               'has-[:focus-visible]:relative has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
               option.disabledReason
                 ? 'cursor-not-allowed text-muted-foreground opacity-60'
