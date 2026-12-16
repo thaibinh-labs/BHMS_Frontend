@@ -157,13 +157,16 @@ export const PropertySwitcher = () => {
       {phone ? (
         // A phone picks from a bottom sheet: full-width rows within thumb reach.
         <Sheet open={open} onOpenChange={setOpen}>
-          <SheetTrigger
-            {...triggerProps}
-            disabled={!context}
-            className="flex min-h-11 max-w-full items-center gap-1 rounded-control px-2 text-body font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <span className="truncate">{label}</span>
-            <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
+          <SheetTrigger asChild>
+            <Button
+              {...triggerProps}
+              variant="tertiary"
+              disabled={!context}
+              className="h-auto min-h-11 max-w-full px-2 [&>span]:gap-1"
+            >
+              <span className="truncate">{label}</span>
+              <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
+            </Button>
           </SheetTrigger>
           <SheetContent
             side="bottom"
@@ -179,17 +182,17 @@ export const PropertySwitcher = () => {
               <ul>
                 {choices.map((choice) => (
                   <li key={choice.value}>
-                    <button
-                      type="button"
+                    <Button
+                      variant="tertiary"
                       aria-current={choice.value === value || undefined}
                       onClick={() => pick(choice.value)}
-                      className="flex min-h-11 w-full items-center justify-between gap-2 rounded-control px-3 py-2 text-left text-body [overflow-wrap:anywhere] hover:bg-muted aria-[current]:bg-muted aria-[current]:font-medium"
+                      className="h-auto min-h-11 w-full whitespace-normal px-3 text-left [overflow-wrap:anywhere] aria-[current]:bg-muted [&>span]:w-full [&>span]:justify-between"
                     >
                       {choice.text}
                       {choice.value === value && (
                         <Check aria-hidden="true" className="size-4 shrink-0" />
                       )}
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
