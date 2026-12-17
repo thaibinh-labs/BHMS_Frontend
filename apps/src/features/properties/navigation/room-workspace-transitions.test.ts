@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { auditEntry } from '@/config/audit-entry';
 import { auditReturnTo } from '@/config/audit-navigation';
 import { propertyReturnHref } from '@/features/properties/navigation/property-return';

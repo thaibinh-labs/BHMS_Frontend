@@ -1,3 +1,4 @@
+// @vitest-environment node
 import type { AuditLocation } from '@/config/audit-navigation';
 
 import {

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { activationBlockerValues } from '../api/contract-contracts';
 
 import { contractReadiness, openTaskCount } from './contract-readiness';

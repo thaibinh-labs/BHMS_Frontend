@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { reportReturnPath, withReportReturn } from './report-return';
 
 describe('report return path', () => {

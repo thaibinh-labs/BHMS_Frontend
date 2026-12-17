@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { QueryClient } from '@tanstack/react-query';
 
 import { normalizeRoomQueryFilters } from '@/lib/room-query-filters';

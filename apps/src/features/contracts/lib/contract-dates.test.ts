@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { contractDuration, monthsOfRent } from './contract-dates';
 
 test('a deposit of n months of rent is exact or absent', () => {

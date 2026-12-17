@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { cn } from './cn';
 
 test.each([

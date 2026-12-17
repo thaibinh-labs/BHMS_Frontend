@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { capabilityKeys } from './capabilities';
 import { can } from './session/session-contract';
 

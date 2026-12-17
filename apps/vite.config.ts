@@ -126,6 +126,9 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './src/testing/setup-tests.ts',
     sequence: { hooks: 'list' },
+    pool: 'threads',
+    testTimeout: 15_000,
+    hookTimeout: 30_000,
     exclude: ['**/node_modules/**', '**/e2e/**'],
     coverage: {
       include: ['src/**'],

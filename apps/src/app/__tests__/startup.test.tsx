@@ -1,4 +1,4 @@
-import { userEvent, view, screen } from '@/testing/test-utils';
+import { userEvent, view, screen, waitFor } from '@/testing/test-utils';
 
 import { AppStartup } from '../startup';
 
@@ -33,7 +33,9 @@ test('shows a safe startup failure and retries initialization', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'BHMS-STARTUP-ERROR',
   );
-  expect(document.title).toBe('Không thể khởi động BHMS | BHMS');
+  await waitFor(() =>
+    expect(document.title).toBe('Không thể khởi động BHMS | BHMS'),
+  );
   expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
   expect(
     screen.queryByText('sensitive startup detail'),

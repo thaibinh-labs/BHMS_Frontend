@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { actorQueryKey } from '@/lib/query-keys';
 
 import { profileRefreshPolicy, usersKeys } from './users-keys';

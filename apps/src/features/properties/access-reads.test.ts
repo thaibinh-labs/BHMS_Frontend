@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { fixtureActors } from '@/lib/session/fixture-actors';
 
 import { canCreateProperty } from './access-reads';

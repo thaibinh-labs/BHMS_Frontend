@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, test } from 'vitest';
 
 import { invoiceKeys, invoiceRefreshPolicy } from './invoice-keys';

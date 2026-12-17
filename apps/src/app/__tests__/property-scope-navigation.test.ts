@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { fixtureIds } from '@/testing/mocks/access-fixtures';
 
 import { propertyScopeSwitchHref } from '../property-scope-navigation';
