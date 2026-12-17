@@ -35,7 +35,7 @@ they do not render exception data. Keep business authorization and recovery poli
 in the feature, with shared feedback mechanics in the UI/infrastructure layer.
 
 See [API coordination](api-layer.md), [state ownership](state-management.md),
-and the [testing guide](../development/testing.md). Backend and specification
+and the [testing strategy](../development/testing-strategy.md). Backend and specification
 contracts remain authoritative for error codes and business outcomes.
 
 ## Localized presentation

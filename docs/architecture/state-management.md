@@ -59,7 +59,7 @@ results and cursors are not persisted or put into shareable URLs.
 
 Lazy password loading can cancel and restore account-menu focus. Failed downloads
 retry through page reload after the draft guard. See [ownership](module-boundaries.md),
-[API coordination](api-layer.md), and [form contracts](../ui/operational-ui-contracts.md).
+[API coordination](api-layer.md), and [page patterns](../ui/page-pattern-handbook.md).
 
 ### Audit event inspection (A3/A4)
 

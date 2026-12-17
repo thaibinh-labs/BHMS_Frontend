@@ -10,7 +10,7 @@ routing/base-path design and acceptance.
 2. Set `VITE_APP_API_URL` to the public production API base URL before building.
    Vite embeds public `VITE_APP_*` values in browser code: include no secrets and
    rebuild when changing the API URL.
-3. Run type/lint/boundary/serial-test checks, then `yarn build` and
+3. Run type/lint/boundary and test checks, then `yarn build` and
    `yarn --cwd apps check-production`. Publish only `apps/dist`.
 4. Serve frontend/API over HTTPS with valid certificates. Do not publish
    `storybook-static`, environment files, fixtures, or the MSW worker. Production
@@ -20,7 +20,7 @@ routing/base-path design and acceptance.
 
 - Return `index.html` for application navigation, including nested direct loads
   and refreshes. The app is hosted as a Render static site; `render.yaml` holds this
-  fallback and the security headers (ADR-010). Configure the equivalent on any other
+  fallback and the security headers ([ADR-010](../decisions/adr-010-host-on-render.md)). Configure the equivalent on any other
   server.
 - A static site created in the Render dashboard does not read `render.yaml`. Either
   manage it with a Blueprint or copy each header and the rewrite into the service's
@@ -41,15 +41,9 @@ routing/base-path design and acceptance.
 - Keep the API outside SPA fallback, or route a same-origin API prefix to the real
   backend before applying navigation fallback.
 
-## Deployment acceptance
+## After a deployment
 
-Check login, authenticated nested direct URL, refresh, logout/session loss,
-API/CORS failures, cache headers, missing assets, and new-version lazy downloads.
-Password loading can close without losing the underlying draft; failed downloads
-retry through the draft guard. Shell download failure shows recovery controls.
+Check sign-in, opening and refreshing a nested URL, sign-out, API and CORS errors, response
+headers, missing assets and loading of new chunks after an update.
 
-This is deployment preparation. Local builds and intercepted production probes
-certify neither hosting nor backend authorization/database/audit behavior. Record
-the actual target, public API URL, headers, route checks, and results separately.
-See [testing](testing.md), [setup](setup.md), and
-[hardening evidence](../evidence/frontend-architecture-hardening-verification.md).
+See [setup](../development/setup.md) and [testing](../development/testing-strategy.md).

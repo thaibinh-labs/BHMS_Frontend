@@ -30,9 +30,9 @@ password `demo`. To use the real API instead, copy `.env.example` and see
 
 Production serves from `/` and excludes development mocks, fixtures, demo hints,
 and the mock service-worker asset. API configuration is public and fixed at build
-time. See [deployment guidance](../docs/development/deployment.md).
+time. See [deployment guidance](../docs/operations/deployment.md).
 
 From the repository root, run `yarn check-types`, `yarn lint`, `yarn test:ci`, and
 `yarn build`. From `apps`, also run `yarn check-boundaries` and
 `yarn check-production`. Browser and Storybook commands, evidence boundaries,
-and live prerequisites are in the [testing guide](../docs/development/testing.md).
+and live prerequisites are in the [testing strategy](../docs/development/testing-strategy.md).

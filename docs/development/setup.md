@@ -17,7 +17,7 @@ yarn dev
 remains interactive; `yarn test:ci` runs the non-watch suite on up to 4 workers.
 `check-types` aggregates `check-types:app` and `check-types:tooling`; `lint` aggregates
 `lint:app`, `lint:tooling` and `check-cycles`. Run those narrower scripts from `apps` while iterating.
-There is no automatic Git-hook/lint-staged step; see [project standards](project-standards.md).
+There is no automatic Git-hook/lint-staged step.
 
 ## Backend or mock mode
 

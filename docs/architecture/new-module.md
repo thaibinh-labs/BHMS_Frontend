@@ -22,12 +22,12 @@ Contract pattern instead of inventing one. The code lives in
    `api/<name>-keys.ts` with `actorQueryKey(actor, { module: '<name>', resource,
    propertyId }, ...params)` and the module's refresh policies on `moduleRefreshPolicy`.
    Property switches already match through `propertyQueryPolicy`. Never read keys by
-   position ([ADR-007](adr-007-scoped-query-keys-for-new-modules.md)).
+   position ([ADR-007](../decisions/adr-007-scoped-query-keys-for-new-modules.md)).
 4. **Command hooks.** Add a feature-local `hooks/use-<name>-command.ts` on `useWriteCommand`
    from `lib/write-command.ts`, as `use-contract-command` does. Pass the refresh policy and
    the failure kinds the form shows in place. Give each `run` an `AuthorityRule`, and
    `{ idempotent: true }` for creates sent with `sendCreate`, so an unknown outcome locks
-   the form until `resend` ([ADR-004](adr-004-feature-local-command-hooks.md)).
+   the form until `resend` ([ADR-004](../decisions/adr-004-feature-local-command-hooks.md)).
 5. **Pages and their loaders.**
    - Add the page paths to `appPagePaths` in `config/paths.ts`, and build every link with
      `appHref`. Don't parse `pathname` with regular expressions in features.
@@ -38,7 +38,7 @@ Contract pattern instead of inventing one. The code lives in
    - Switch the module's entry in `app/route-catalog.ts` to `available`, with its
      `requiredCapabilities`, so the router applies `CatalogGuard`. Don't write a
      page-level guard.
-   - See [ADR-008](adr-008-page-level-routing.md).
+   - See [ADR-008](../decisions/adr-008-page-level-routing.md).
 6. **Namespaces.** Put every string in `lib/i18n/locales/{vi,en}/<name>.json`. Add the
    namespace to `moduleNamespaces` and `Catalogs` in `lib/i18n/resources.ts`, and to the
    router's `moduleNamespaces` map for every route that renders it. Put values into the
@@ -71,8 +71,6 @@ Contract pattern instead of inventing one. The code lives in
   field errors mapped with an explicit map, UI-kit controls only.
 - **States:** `QueryState`, `EmptyState` and the forbidden state from `components/states`.
   Use either `isPending` or `isLoading` consistently within the module.
-- **Evidence:** dated results in `docs/evidence/<name>-verification.md`, keeping mock,
-  browser and live runs separate.
 
 A Plop domain generator can be built from the Tenant and Contract modules once a third
 module has followed these steps by hand.

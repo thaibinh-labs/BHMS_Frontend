@@ -1,8 +1,8 @@
 # Audit neutral values and references
 
-The backend [Audit contract](../../../BHMS_Backend/docs/integration/audit/audit-read-api-contract.md#neutral-detail-references-and-access-values)
-owns encodings, directory visibility and HTTP behavior. This frontend change keeps the common
-Before/After table and takes ownership of Vietnamese presentation, without translating backend prose.
+The backend [Audit contract](https://github.com/thaibinh-labs/BHMS_Backend/blob/main/docs/integration/audit/audit-read-api-contract.md#neutral-detail-references-and-access-values)
+owns the value encodings, directory visibility and HTTP behaviour. The frontend keeps the common
+Before/After table and owns the Vietnamese presentation, without translating backend prose.
 
 ## Ownership
 
@@ -77,5 +77,3 @@ Verify parser/presentation parity cases, API schema/defaults, raw-value preserva
 isolation, null/empty/redacted states, unknown capabilities, safe names, common-table workflow,
 old cache isolation and authority invalidation. Real authorization and identity SQL are verified
 in backend PostgreSQL suites; frontend mocks and browser checks do not establish live acceptance.
-The [change-cell presentation verification](../evidence/audit-change-cell-verification.md) records
-the business/technical separation and responsive keyboard checks.

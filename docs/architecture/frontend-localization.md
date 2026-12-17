@@ -84,6 +84,3 @@ form switching, HTTP, precision, workflow, type/lint/boundary, build, and browse
 Keep test defaults deterministic and use explicit instances for localized presentation.
 Development-only demo credentials remain in compile-time development branches, outside
 bundled catalogs. Catalog loading/extraction services and namespace splitting are deferred.
-
-See [verification](../evidence/frontend-localization-verification.md) for executed checks
-and the separation between local/mock acceptance and live/deployment evidence.
