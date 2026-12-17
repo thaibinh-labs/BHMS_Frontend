@@ -1,7 +1,6 @@
 # BHMS project structure
 
-Run commands in `apps`, or use root forwarding scripts. Source is `apps/src`;
-`apps/react-vite` and old Discussions/Teams examples are not current modules.
+Run commands in `apps`, or use root forwarding scripts. Source is `apps/src`.
 
 | Location | Responsibility |
 | --- | --- |
@@ -9,7 +8,7 @@ Run commands in `apps`, or use root forwarding scripts. Source is `apps/src`;
 | `app/router.tsx`, `app/routes` | Lazy routes and protected composition |
 | `app/route-catalog.ts`, `app/page-catalog.ts` | Navigation/authorization versus terminal-page contracts |
 | `app/shell`, `app/users` | Shell and cross-feature workspace/dialog composition |
-| `features/auth`, `users`, `access`, `properties` | Domain presentation, APIs, hooks, and workflow policy |
+| `features/<name>` | Domain presentation, APIs, hooks, and workflow policy |
 | `components/layouts`, `components/states`, `components/ui` | Page composition, states, accessible primitives |
 | `lib/session`, `lib/api-*`, `lib/query-keys.ts` | Session, transport, neutral contract primitives, routes/errors, scoped query identity |
 | `lib/operation-feedback.ts`, `lib/form-*`, `lib/unsaved-changes.tsx` | Shared feedback and draft/focus mechanics |
@@ -34,7 +33,6 @@ ESLint enforces cycles/ownership across alias, relative, dynamic, and re-export
 imports. New feature folders participate in closed-by-default rules. Tests/stories
 may compose layers but cannot become production escape hatches. Follow the
 [new-module checklist](module-boundaries.md#new-module-checklist).
-
 
 Properties is organized by workflow under `features/properties`: `property`,
 `hierarchy`, `rooms`, and `structure`, with feature-local `shared`, `navigation`,

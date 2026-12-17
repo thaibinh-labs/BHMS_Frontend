@@ -2,12 +2,11 @@
 
 **Status:** Gate U4 baseline, 2026-09-26.
 
-## Page-system contract — 2026-10-10
+## Page-system contract
 
 [DESIGN.md](../DESIGN.md) and the [page-pattern handbook](page-pattern-handbook.md)
 now govern page composition. This document retains filter/query ownership and
-per-list responsive decisions. The [surface manifest](page-surface-inventory.md)
-records destinations; PS-0 coverage does not mean runtime pages are migrated.
+per-list responsive decisions.
 
 New target layouts use one shell-owned heading/gutter/width contract: lists are
 fluid, detail/complex editors wide, focused forms narrow, and reading content
@@ -18,8 +17,7 @@ pending/disabled explanations and focused content clear of sticky UI.
 
 The Users responsive record below retains the tested D2 baseline. The Users
 reference journey now adds unified Account/Access presentation, separate writes,
-mounted drafts and shared revision recovery. See [Users verification](../evidence/page-system-users-verification.md).
-The A01 list contract remains unchanged; no new filters or bulk writes are added.
+mounted drafts and shared revision recovery. The A01 list contract remains unchanged; no new filters or bulk writes are added.
 
 Users list now uses a fluid PageShell with page-scoped creation and content-scoped
 server search. No matches, out-of-range pages and invalid page queries have distinct
@@ -28,9 +26,8 @@ bounded inline profile editing and existing security dialogs. Only the active ta
 exposes its form footer; the inactive mounted panel is hidden and inert. Reference
 browser coverage checks 375px and 1440px layouts with synthetic data.
 
-The [User Detail layout refinement](../evidence/user-detail-layout-verification.md)
-consolidates identity/status, separates actual target access from administration
-scope, aligns Account/security sections and Property/role selectors, and keeps
+User detail consolidates identity and status, separates the target's access from administration
+scope, aligns the Account and security sections with the Property and role selectors, and keeps
 assignment permissions mounted under native disclosures. Independent writes,
 draft/revision guards and API contracts remain owned by their existing modules.
 
@@ -61,7 +58,6 @@ cursor contract. Do not substitute generic page-number filters for that workflow
 | Traversal | Previous uses visited pages; Next sends an opaque cursor; Refresh starts a new search. No page counts, random jumps, polling, focus/reconnect refetch, or persistent result storage. |
 | Accessibility | Labelled shared Select/inputs and searchable combobox/listbox controls, inline errors and first-invalid focus, dropdown/actor-popover keyboard and focus return, chip-removal focus, named table/results regions, cursor focus, polite updates, and native detail links. Main actions retain leading Lucide icons and visible text; Apply is the only filled primary action. |
 | Scope and recovery | Session/context gate precedes Audit reads. Scope/revision changes replace the investigation and clear local state; authorization failures hide evidence. Actor errors remain local except authorization failures. |
-| Evidence | [Audit evidence](../evidence/audit-api-integration-verification.md); mock Chromium layouts at 375/768/1440px. A dark OS preference keeps the existing single light theme. This is not live/backend or complete WCAG evidence. |
 
 ## DataTable responsive decision record
 
@@ -69,9 +65,7 @@ Audit detail's Access cells retain the shared table with top-aligned, equal-widt
 columns. Business facts use separate Property/code, Role and grant lines; current-name qualification
 appears once. Resolved IDs/keys move into one native technical disclosure, while unavailable names
 and unknown capabilities retain their only traceable fallback. Event navigation resets the disclosure;
-authority/loading guards hide all evidence. See the
-[presentation contract](../integration/audit-neutral-references.md) and
-[verification record](../evidence/audit-change-cell-verification.md).
+authority/loading guards hide all evidence.
 
 Every released list screen must add a completed record before it uses
 `DataTable`:
@@ -97,7 +91,6 @@ records below add evidence without moving business decisions into the table prim
 | Essential information | Code/type, location, status badge, exact VND rent, area, capacity, nullable occupant-count availability, explicit Room detail link |
 | Controls | ContentActionBar, shared inputs/status Select, SearchableSelect for location, Checkbox, secondary reset/retry, shared pagination. Advanced criteria are disclosed with an active count. |
 | Accessibility | Labelled inputs/comboboxes, native details disclosure, keyboard selectors, inline form errors, shared focus restoration and pending dismissal guards; only the visible responsive results participate in interaction. |
-| Evidence | [Room browsing verification](../evidence/room-browsing-refinement-verification.md); mock-backed browser evidence is separate from live acceptance. |
 
 ## Users account list — D2 responsive record (2026-10-09)
 
@@ -107,8 +100,6 @@ records below add evidence without moving business decisions into the table prim
 | Small-screen strategy   | Shared keyboard-scrollable table wrapper; retain the complete essential projection, without page-level horizontal overflow. No unsupported status/role filters or current-page-only search.                                          |
 | Essential information   | Display name, Owner indicator when applicable, account activity, and labelled account-detail link. Login and assignments are detail-only fields.                                                                                     |
 | Accessibility           | Table label `Danh sách tài khoản`; action `Xem tài khoản {displayName}`; shared keyboard scrolling, visible focus, and 44px actions. Search has a visible label. Back from detail validates and restores global search/page context. |
-| Evidence                | `apps/e2e/administration-foundation.spec.ts`, `apps/e2e/users-workflows.spec.ts`, `apps/src/app/__tests__/users-workflows.test.tsx` and `apps/src/app/routes/app/users/*.test.tsx`; see [D2 verification](../evidence/administration-users-verification.md).                                |
-
 
 ## Access lists — D3 responsive record (2026-10-11)
 
@@ -118,10 +109,8 @@ records below add evidence without moving business decisions into the table prim
 | Small-screen strategy | Reuse the keyboard-scrollable DataTable wrapper and fluid PageShell. Labelled Role search and shared Select status controls share one row with matching 44px minimum heights; avoid page-level overflow. |
 | Essential information | User/member display name, Owner indicator, account activity and labelled access link; role name, shared/local ownership, activity, capability count and labelled role link. |
 | Accessibility | Existing table labels, visible filter labels/focus and 44px actions. Validated detail return retains scope/tab/search/page and role status. |
-| Evidence | Existing Access pattern/integration and Role layout browser suites plus `access-d3.spec.ts`; [D3 verification](../evidence/administration-access-verification.md). Native zoom and live backend enforcement remain separate gates. |
 
-
-## Property directory and nested Building list — 2026-10-11
+## Property directory and nested Building list
 
 | Field | Decision |
 | --- | --- |
@@ -130,10 +119,8 @@ records below add evidence without moving business decisions into the table prim
 | Essential information | Property code/name is the labelled 44px detail link; status is textual. Building rows expose code/name/status and scoped detail links; eligible creation is a section action. |
 | Accessibility | Table labels `Danh sách khu trọ` / `Danh sách tòa nhà`; visibly labelled search and shared Select status controls; shared pagination and keyboard scrolling. Dialogs use labelled fields, inline errors and first-invalid focus; the draft guard protects navigation and context switches; idle create/edit modal dismissal discards immediately. |
 | State/ownership | Directory ignores Header selection and retains remembered Property. Nested routes validate path/query scope. Filter edits reset page, reset removes only owned filter keys. Invalid, empty, no-match, out-of-range, loading and retry states are distinct. Creation is global; selected facts/Building queries use actor and P keys. |
-| Evidence | [Property verification](../evidence/property-management-verification.md); browser journeys at 375/768/1440px with synthetic MSW state. Real-backend acceptance remains pending. |
 
-
-## Building and Floor hierarchy — 2026-10-11
+## Building and Floor hierarchy
 
 | Field | Decision |
 | --- | --- |
@@ -144,9 +131,8 @@ records below add evidence without moving business decisions into the table prim
 | Commands | Parent section owns eligible Create action. Details expose bounded edit/lifecycle dialogs. Compact create/edit dialogs focus on inputs; immutable codes remain read-only. Editing/create requires active ancestors, while lifecycle distinguishes deactivation from reactivation. |
 | Validation/recovery | Blank order sends null; invalid, fractional, negative and out-of-int32 values focus inline errors without writes/toasts. Equivalent numeric text is unchanged. Accepted versions remain isolated from background facts; reload/discard is explicit. Failed target/parent reads suppress writable entry actions, while mounted drafts retain recovery. |
 | Accessibility | Labelled table/search/status/pagination, 44px links/actions, keyboard entry, dialog focus containment/return and immediate idle create/edit dismissal. Parent links, explicit stale-data reloads and Header scope changes retain the draft guard. |
-| Verification | [Hierarchy acceptance](../evidence/hierarchy-frontend-acceptance.md): 375/768/1440px journeys, read-only navigation, conflict preservation, keyboard discard/focus and 200% equivalent reflow at 720 CSS px / DPR 2. Native browser zoom controls and screen-reader certification are outside this automated evidence. |
 
-### Detail presentation — 2026-10-12
+### Detail presentation
 
 Property, Building and Floor details retain the shared PageShell header and actions.
 Feature-local presentation helpers compose Card and PageSection for bordered fact
@@ -169,10 +155,9 @@ applies to the Property directory.
 
 Floor detail has facts and parent links, with no child table. The Property room
 limitation is an informational callout and still states that room management is
-unsupported. There are no additional metrics or business capabilities. See [detail UI verification](../evidence/hierarchy-detail-ui-verification.md).
+unsupported. There are no additional metrics or business capabilities.
 
-
-### Properties controls and navigation — 2026-10-12
+### Properties controls and navigation
 
 - The Property switcher uses the shared Select without search or pagination
   controls. It loads all accessible records through existing S05 pages (100 per
@@ -193,8 +178,7 @@ unsupported. There are no additional metrics or business capabilities. See [deta
   remains available. Escape/focus restoration and outside dismissal retain shared
   Radix behavior. Modal dialogs keep their existing behavior.
 
-
-### Compact Properties forms and delayed filters — 2026-10-12
+### Compact Properties forms and delayed filters
 
 Property, Building and Floor list-level Create actions open feature-local modals
 with the existing Plus action presentation and authorization. Direct `/new` routes
@@ -228,7 +212,6 @@ blue variant; account deactivation remains destructive. All password inputs use
 the shared visibility control directly.
 Login and onboarding reuse `PasswordField` as well. Password fields do not reserve
 blank validation rows; actual errors remain associated, visible and focusable.
-See [modal consistency verification](../evidence/modal-consistency-verification.md).
 
 Search text updates immediately and applies its URL-backed filter after 350ms of
 idle typing. IME composition postpones application until composition ends. Status
@@ -239,7 +222,6 @@ applied filters and includes a decorative FilterX icon beside its existing label
 Submission retains all existing constraints and first-invalid focus. Local and
 server field errors use Vietnamese, including the shared notification path, with a
 field-specific fallback for unknown server wording. Invalid values send no writes.
-See [detail UI verification](../evidence/hierarchy-detail-ui-verification.md).
 
 ### Audit detail page and contextual links (2026-10-22)
 
@@ -261,10 +243,8 @@ Role history target the exact resource for all recorded time. Shared Role and
 global User history require active global Audit authority. User target history
 and actor activity have separate labels. No Room history entry is introduced.
 
-Current verification is recorded in the [Audit evidence](../evidence/audit-api-integration-verification.md).
 Earlier sheet/focus-trap evidence is historical and does not certify this page.
 Authenticated live acceptance remains a separate gate.
-
 
 ### Shared date-time picker (2026-10-23)
 
@@ -286,7 +266,6 @@ for direct entry; its segment format follows the browser locale. The popup calen
 is custom styled. The shared wheel dependency is isolated as described below;
 no timezone provider is required.
 
-
 The calendar header opens month and year selection views. Years are browsed in
 12-year pages; choosing a year leads to month selection, then day selection.
 Browsing never commits a date, and month/year transitions clamp focus to a valid
@@ -295,7 +274,6 @@ The main date-time field retains direct typing. Hôm nay selects the configured
 zone's current date and preserves time (00:00 when empty); Bây giờ selects both
 current date and minute-precision time. Both update drafts only and keep the
 popover open. Today's day is marked independently from the selected day.
-
 
 For compact date-time layout, cap the desktop popup at 468px and the viewport
 width minus 16px. From sm, place calendar left and an 8rem time panel right, with
@@ -307,7 +285,6 @@ instead of squeezing both panels; Today returns to the date panel. Keep one shar
 footer and preserve current values on panel changes. Layout is informed by Ant
 Design DatePicker/TimePicker and MUI X calendar/clock separation; BHMS retains its
 own components, tokens, non-modal popover and API behavior.
-
 
 ### Direct reference wheel integration
 
@@ -325,7 +302,7 @@ library's public props for short bounded settling (about 100ms for one wheel ste
 not a promise of zero animation frames. No custom reduced-motion engine is used.
 Keep timezone, validation, Today/Now and explicit Apply outside this adapter.
 
-## Property Room workspace — 2026-10-29
+## Property Room workspace
 
 Property uses Rooms/Structure/Information modes. Rooms prioritize selected location,
 search, status, dependent Building/Floor selectors and a paginated table/cards. The
@@ -357,9 +334,7 @@ list scroll, horizontal position and row focus restore on return using up to 20
 actor/access-revision scoped in-memory entries. Reload reconstructs committed URL state;
 exact reload scroll and automatic cross-module workspace recall are not guaranteed.
 
-See [workspace verification](../evidence/room-workspace-verification.md).
-
-### Phase 3 navigation and quick operations
+### Room navigation and quick operations
 
 Keep the Room filters as the default. Optional Vị trí navigation uses native disclosure
 buttons and scope links, not an incomplete ARIA tree widget. Open only one Floor branch;
@@ -380,8 +355,6 @@ default. Keep one dialog/form, preserve committed-write protection through synch
 then clear identity/code and explicitly retain the last saved location/type/area/rent/
 capacity/initial status. Failed or uncertain synchronization cannot begin a new draft or
 repeat POST. Reload opens read mode; local expansion/editor mode is not persisted.
-
-See [Phase 3 evidence](../evidence/room-workspace-phase-3-verification.md).
 
 ### Flexible location and Structure explorer — 2026-10-30 (original increment)
 
@@ -420,9 +393,7 @@ Floor creation retains the mounted Room draft and one interactive modal; cancel/
 Floor focus without automatically choosing the new Floor. Quick View uses the same Sheet.
 Committed Floor refresh recovery performs reads, never a repeated POST.
 
-See [current verification and live prerequisites](../evidence/flexible-room-location-p2-p6-verification.md).
-
-### Minimal Structure refinement — 2026-10-30
+### Minimal Structure refinement
 
 Structure uses compact bounded-width Room tiles with textual status and a matching dashed
 Add tile. There is one Room-create action per grid. Quiet Building separators and one
@@ -443,9 +414,7 @@ Creation retains existing commands/dialogs. Global operation feedback owns succe
 contextual saved-item Detail link provides navigation without a repeated success sentence.
 Structure alone may use fluid PageShell width. Rooms and Detail remain unchanged.
 
-See [refinement execution and limitations](../evidence/minimal-structure-refinement-verification.md).
-
-### Structure final polish — 2026-10-30
+### Structure final polish
 
 The redundant Structure heading is removed. Add Building shares a compact Building search
 toolbar with a status Filter Popover, active status and clear action. Other hierarchy lists
@@ -462,27 +431,21 @@ loading/errors do not imply emptiness. Established search controls stay mounted 
 Return focus uses the existing content heading or named Structure group. All previously
 verified query, mutation, permission, navigation and notification behavior remains in scope.
 
-See [final-polish verification](../evidence/structure-explorer-final-polish-verification.md).
+### Full-width Rooms workspace
 
+The Rooms tab now uses a full-width results area with Building/Floor dropdowns; the earlier optional location sidebar/Sheet is no longer rendered. Structure Explorer remains a separate tab. Primary filters use a responsive four/two/one-column grid. Advanced filters default to collapsed and contain Independent Only, which remains mutually exclusive with Building/Floor. Applied chips and Clear All share one wrapping row and disappear without criteria. Show the result count once above the table; pagination keeps page metadata and controls. Preserve local filter focus while retaining history and explicit Room Detail/Quick View restoration.
 
-### Full-width Rooms workspace — 2026-10-30
+### Quiet successful creation
 
-The Rooms tab now uses a full-width results area with Building/Floor dropdowns; the earlier optional location sidebar/Sheet is no longer rendered. Structure Explorer remains a separate tab. Primary filters use a responsive four/two/one-column grid. Advanced filters default to collapsed and contain Independent Only, which remains mutually exclusive with Building/Floor. Applied chips and Clear All share one wrapping row and disappear without criteria. Show the result count once above the table; pagination keeps page metadata and controls. Preserve local filter focus while retaining history and explicit Room Detail/Quick View restoration. See [verification](../evidence/rooms-fullwidth-workspace-verification.md).
+Normal Property/Building/Floor/Room creation uses the existing notification and scoped list refresh. Do not add transient newly-created Detail links or success banners to Structure or list sections; retain per-item navigation. Preserve open Building/Floor selection and URL state. Consecutive-create instructions and committed-write recovery controls remain functional. This supersedes earlier contextual saved-item-link guidance.
 
+### Always-visible Room filter toolbar
 
-### Quiet successful creation — 2026-10-31
+The Rooms toolbar now shows code, status, Building, Floor and exact Room type directly in a five-field desktop row, wrapping responsively on smaller screens. There is no Advanced Filters disclosure or available-only checkbox. Independent Only stays directly accessible. Preserve available-only deep-link values and their removable chip; do not silently rewrite existing URLs. This supersedes the earlier collapsed-advanced-filter layout.
 
-Normal Property/Building/Floor/Room creation uses the existing notification and scoped list refresh. Do not add transient newly-created Detail links or success banners to Structure or list sections; retain per-item navigation. Preserve open Building/Floor selection and URL state. Consecutive-create instructions and committed-write recovery controls remain functional. This supersedes earlier contextual saved-item-link guidance. See [verification](../evidence/quiet-creation-feedback-verification.md).
+### Room result eye action
 
-
-### Always-visible Room filter toolbar — 2026-10-31
-
-The Rooms toolbar now shows code, status, Building, Floor and exact Room type directly in a five-field desktop row, wrapping responsively on smaller screens. There is no Advanced Filters disclosure or available-only checkbox. Independent Only stays directly accessible. Preserve available-only deep-link values and their removable chip; do not silently rewrite existing URLs. This supersedes the earlier collapsed-advanced-filter layout. See [verification](../evidence/always-visible-room-filters-verification.md).
-
-
-### Room result eye action — 2026-10-31
-
-Room results use one eye icon to invoke the existing Quick View callback, with the shared icon hover treatment and tooltip. Do not add a duplicate text Quick View button or a second Detail action to the action cell. Room-code links remain the explicit Room Detail navigation. Responsive cards use the same preview icon. See [verification](../evidence/room-eye-action-verification.md).
+Room results use one eye icon to invoke the existing Quick View callback, with the shared icon hover treatment and tooltip. Do not add a duplicate text Quick View button or a second Detail action to the action cell. Room-code links remain the explicit Room Detail navigation. Responsive cards use the same preview icon.
 
 ## Dialog sizes
 

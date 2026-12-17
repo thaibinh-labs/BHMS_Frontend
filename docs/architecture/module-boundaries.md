@@ -106,7 +106,7 @@ The extraction preserves feature policy; current authority/cache coordination is
 ## Routing ownership
 
 Ownership is split between config and the two catalogs
-([ADR-008](adr-008-page-level-routing.md)):
+([ADR-008](../decisions/adr-008-page-level-routing.md)):
 
 - `config/paths.ts` owns every page path under `/app` (`appPagePaths`) and builds links with
   `appHref(pageId, params, search)`. Features build their links with it; no page path is
@@ -155,7 +155,7 @@ Their writes use a feature-local `use-<name>-command` built on `useWriteCommand`
 authority check (`useAuthorityCheck`), uncertain-create locking, the 429 countdown and the
 refresh after a committed write. The module hook keeps only its policy: the capability and
 scope, the refresh set, the failures it shows in place, and its outcome shape
-([ADR-004](adr-004-feature-local-command-hooks.md)).
+([ADR-004](../decisions/adr-004-feature-local-command-hooks.md)).
 
 ## New modules
 

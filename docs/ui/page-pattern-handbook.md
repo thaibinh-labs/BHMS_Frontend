@@ -1,27 +1,17 @@
 # BHMS page-pattern handbook
 
-Version: 1.0 · Contract agreed: 2026-10-10 · Rollout: current surfaces complete; basic validation closure recorded 2026-10-11. Future examples/enforcement are deferred.
+This is the contract for page composition and interaction. Use [DESIGN.md](../DESIGN.md) for
+visual foundations.
 
-This is the implementation contract for page composition and interaction. Use
-[DESIGN.md](../DESIGN.md) for visual foundations, the
-[surface coverage manifest](page-surface-inventory.md) for destinations, and the
-[page-system plan](../archive/plans/page-system-plan.md) for task status and acceptance evidence.
-Registration in route metadata is a declaration of the target contract, not proof
-that a page has adopted it. PS-1 supplies the [shared APIs](page-system-foundations.md) specified below; [verification](../evidence/page-system-foundations-verification.md) records their evidence.
+## Related documents
 
-## Authority and migration
-
-The page-system decisions supersede older presentation guidance wherever they
-conflict. Existing API/domain contracts and DEC-074 remain authoritative for
-business behavior. Historical verification records describe the version tested;
-they do not override this contract or prove the new design is implemented.
+Where older presentation guidance conflicts with this handbook, the handbook wins. Business
+behaviour is defined by the released API and domain contracts.
 
 | Document                                                 | Responsibility                                                              |
 | -------------------------------------------------------- | --------------------------------------------------------------------------- |
 | [DESIGN.md](../DESIGN.md)                                | Visual direction, semantic foundations, widths, hierarchy, responsive shell |
 | This handbook                                            | Page/action/form behavior and composition contracts                         |
-| [Surface manifest](page-surface-inventory.md)            | Current routes, branches, modes, exceptions and future destinations         |
-| [Page-system plan](../archive/plans/page-system-plan.md) | Agreed scope, rollout checklist, gates and evidence ledger                  |
 | [Token reference](ui-token-reference.md)                 | Runtime values versus target values during migration                        |
 | [Operational contracts](operational-ui-contracts.md)     | URL filter ownership and screen-specific table decisions                    |
 | [Filter pattern](filter-pattern.md)                      | Filter layout, primary and secondary fields, apply modes                    |
@@ -77,8 +67,7 @@ and are not attached to handles. The existing `getNavigationItems(surface)` uses
 migration IDs. A documented destination does not create a route or enable a future
 tab. Role creation remains `roleId === 'new'` on the
 existing role route. New routes require an inventory destination and explicit
-pattern/shell declaration. Automated adoption enforcement arrives in PS-5;
-PS-0 establishes typed registrations and focused routing coverage.
+pattern/shell declaration.
 
 Dedicated shells apply to login (`auth`) and startup/session/full-page failures
 or 404 (`recovery`). These still use shared foundations, accessible headings,
@@ -197,9 +186,9 @@ Settings never imply one transactional Save across independent endpoints or
 unsupported inheritance. Static content retains the existing sanitization boundary
 for untrusted rich text. Dashboard contracts never invent aggregation, currency,
 timezone, metrics or production queries, and draw charts only through the wrappers
-in `components/charts` ([ADR-009](../architecture/adr-009-recharts-for-dashboard-charts.md)).
+in `components/charts` ([ADR-009](../decisions/adr-009-recharts-for-dashboard-charts.md)).
 Settings/content/dashboard
-and bulk patterns are synthetic documentation/Storybook examples in PS-5, not
+and bulk patterns are synthetic documentation/Storybook examples, not
 authorization to add production business features.
 
 Initial bulk examples select current-page stable IDs only, clear on
@@ -209,7 +198,7 @@ to current lists without a supported business contract.
 
 ## Drafts, no-op submissions and recovery
 
-Features project editable values into normalized business values; [shared comparison support](page-system-foundations.md#semantic-change-comparison) works with RHF and controlled forms. RHF `isDirty` alone cannot establish
+Features project editable values into normalized business values; shared comparison support works with RHF and controlled forms. RHF `isDirty` alone cannot establish
 a meaningful change. Ignore noneditable/display fields; trim/order/normalize only
 where the domain contract makes those values equivalent. Disable unchanged update
 Save with accessible `Không có thay đổi` and guard the submit path to perform zero
@@ -226,7 +215,6 @@ browser storage.
 ## Unified global user workspace
 
 Target URL: `/app/users/:userId?scope=all&tab=account|access`, default `account`.
-Implemented by the Users reference journey; see [verification](../evidence/page-system-users-verification.md).
 Profile editing is a bounded inline section so its mounted draft survives tab changes;
 status/password commands remain dialogs.
 
@@ -291,7 +279,7 @@ this editor; member and role editor behavior is unchanged.
 
 ## Non-negotiable boundaries and verification
 
-DEC-074 effective Property scope/capability governs access. Never union capabilities
+The backend decides access from the account's role at each Property. Never union capabilities
 across Properties or authorize by role name. Global account administration remains
 independent of remembered Property availability. Preserve protected Owner rules,
 actor ceilings, self-protection, lifecycle effects, explicit membership removal,
@@ -303,7 +291,3 @@ visible focus, 44px frequent targets and reduced motion. Verify application and
 Storybook separately when those hosts change. Record source, focused tests, mock
 browser observations and live integration separately. Unavailable Audit and six
 module entries remain honest states without fabricated history/data or new APIs.
-
-For adoption, use the phase checklist and screen acceptance matrix in the plan.
-PS-0 proves contract/route coverage only; PS-1 through PS-6 prove implementation,
-responsive behavior, accessibility and release acceptance.

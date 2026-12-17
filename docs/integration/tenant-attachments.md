@@ -5,7 +5,7 @@
 | Type | note |
 | Status | current |
 | Owner | Binh Vo |
-| Authority | Backend [Tenant contract](../../../BHMS_Backend/docs/integration/tenants/tenant-contract.md), Attachments |
+| Authority | Backend [Tenant contract](https://github.com/thaibinh-labs/BHMS_Backend/blob/main/docs/integration/tenants/tenant-contract.md), Attachments |
 | Last reviewed | 2026-11-21 |
 
 The Tenant detail shows the front and back files of the identity document in `TenantAttachments`.

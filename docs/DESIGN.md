@@ -1,17 +1,7 @@
 # BHMS — Calm enterprise blue page system
 
-**Design authority:** page-system v1.0, agreed 2026-10-10. PS-0 through PS-4
-implement the shared foundations and all 26 current surfaces. The rollout is
-closed for the basic validation scope on 2026-10-11; future examples and
-enforcement are deferred. See the [closure record](evidence/page-system-completion-verification.md).
-See [foundation verification](evidence/page-system-foundations-verification.md).
-See [Users verification](evidence/page-system-users-verification.md) for the production reference journey.
-
-Use the [page-pattern handbook](ui/page-pattern-handbook.md) for
-composition/actions, [coverage manifest](ui/page-surface-inventory.md)
-for every surface, and [rollout plan](archive/plans/page-system-plan.md) for
-implementation status. This document governs visual foundations for all current
-and future patterns; no single feature editor overrides it.
+This document governs the visual foundations for all page patterns. Use the
+[page-pattern handbook](ui/page-pattern-handbook.md) for composition and actions.
 
 This design uses a deep-ocean navigation surface and a white operational
 workspace. Primary actions use `#023E8A`; hover, active, selection and focus
@@ -187,7 +177,4 @@ shared foundation tokens. Users now shares Account/Access tabs, and long Access
 editors use the common footer. Old compatibility consumers remain for deferred cleanup.
 Unchanged Ocean Blue palette values above remain the default inputs. Adjustments
 require named semantic tokens and measured contrast; do not add feature palette
-literals. [PS-0 verification](evidence/page-system-ps0-verification.md) records the
-initial contract slice; [foundation verification](evidence/page-system-foundations-verification.md)
-and later feature records retain their original tested scope. New implementation
-must add its own evidence.
+literals.

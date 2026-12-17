@@ -1,4 +1,4 @@
-# Authenticated live I0–I2 verification
+# Live integration testing
 
 Run from `apps`: `yarn playwright test --config playwright.live.config.ts`.
 Mock Playwright excludes `e2e/live`; live Playwright never starts MSW. Tests run
@@ -30,12 +30,7 @@ restores its original grant with a fresh editor/revision. If a run is interrupte
 or restoration fails, review that dedicated member's access before reuse; no access
 reset job runs. Do not run these writes against a production account.
 
-Before marking checkpoints complete, extend/record dataset-specific Owner onboarding,
-assignment preservation, role mutation/invalidation and protected/escalation/readability/
-stale-revision rejection evidence. The implemented mock suite covers these frontend
-behaviors but cannot replace their authenticated live acceptance.
-
-## Audit A6 read acceptance
+## Audit read tests
 
 Run only the Audit suite from `apps`:
 
@@ -71,7 +66,3 @@ relationships; arbitrary production event IDs are not an acceptable substitute.
 The prepared journeys cover global/direct event inspection, P masking and scoped
 workflow entry, inaccessible Q events, Audit-only actor lookup without Users reads,
 cursor-only continuation/Previous/Refresh, and denied-reader no-request behavior.
-Before A6 can close, also record live date-boundary, absent/minimized/redacted
-snapshot combinations, contextual return, and stale-cursor/authorization behavior
-using maintainer-controlled fixture changes. These are not certified by a passing
-preflight or by mock tests. Never change real account permissions to induce them.

@@ -1,7 +1,7 @@
 # Frontend testing strategy
 
 What each test layer proves, when to add a test, and what to leave untested.
-Commands, CI jobs and evidence recording are in [testing](testing.md).
+Commands and CI jobs are at the end of this page.
 
 ## Layers
 
@@ -15,7 +15,7 @@ Commands, CI jobs and evidence recording are in [testing](testing.md).
 | Storybook browser | `e2e/storybook/` | Shared components in isolation in a real browser | App wiring |
 | Live (Playwright) | `e2e/live/*.live.spec.ts` | Integration with a running backend and provisioned dataset; not in CI | Anything when skipped for missing `BHMS_E2E_*` |
 
-Mock-based passes never count as backend evidence; record live runs separately.
+A passing mock test says nothing about the backend.
 
 ## When to add a test
 
@@ -48,3 +48,32 @@ Mock-based passes never count as backend evidence; record live runs separately.
   an uncapped `yarn vitest run` can time out on them.
 - Tests must not import across feature boundaries; build literal descriptor keys
   instead of importing another feature's key factory.
+
+## Commands
+
+From `apps`:
+
+```bash
+yarn check-types
+yarn lint
+yarn check-boundaries
+yarn check-generator
+yarn test:ci
+yarn build
+yarn check-production
+yarn test-e2e
+yarn build-storybook && yarn playwright test --config playwright.storybook.config.ts
+```
+
+Install the browser once with `yarn playwright install chromium --with-deps`. Set
+`PLAYWRIGHT_PORT` or `PLAYWRIGHT_STORYBOOK_PORT` if the default ports are taken. The production
+check needs a fresh build and rejects mock or demo code in it.
+
+## CI
+
+[Pull request checks](../../.github/workflows/react-vite-ci.yml) run types, formatting, lint,
+boundary and generator checks, the production build and artifact check, Vitest in 3 shards and
+the `@smoke` browser tests. The [full run](../../.github/workflows/e2e-full.yml) adds every mock
+browser test and the Storybook checks, after a merge to `main`, nightly, on demand, or on a pull
+request labelled `full-e2e`. [Live tests](../integration/live-integration-testing.md) need a
+running backend and are run by hand.

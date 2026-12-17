@@ -35,8 +35,7 @@ Rules that follow from the choice:
   `--chart-*` tokens (see [DESIGN](../DESIGN.md)).
 - Consumers load the wrappers through `React.lazy` (`components/charts/lazy.tsx`), so the chart
   code is a separate chunk behind a skeleton of the final size. `recharts` and the packages
-  only it needs are pinned to a `vendor-charts` chunk in `vite.config.ts`. The measured size
-  is in [the chart foundation record](../evidence/dashboard-charts-foundation-verification.md).
+  only it needs are pinned to a `vendor-charts` chunk in `vite.config.ts`.
 - Every chart offers its data as a table ("Xem dạng bảng").
 
 **No animation library.** Entry motion needs three things, and each already has a tool:

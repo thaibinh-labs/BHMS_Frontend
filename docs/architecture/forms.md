@@ -1,7 +1,7 @@
 # Forms
 
 New module forms use React Hook Form with Zod through `components/ui/form`
-([ADR-006](adr-006-rhf-zod-forms-for-new-modules.md)). Existing `useState` forms in
+([ADR-006](../decisions/adr-006-rhf-zod-forms-for-new-modules.md)). Existing `useState` forms in
 Properties and Users stay as they are until they are reworked for another reason.
 
 ## Recipe
@@ -18,7 +18,7 @@ Properties and Users stay as they are until they are reworked for another reason
    `lib/form-feedback`, so invalid submits report once and focus the first invalid
    field. A form built with `useForm` directly must do the same.
 5. **Write.** Call the module's `use-<name>-command` hook
-   ([ADR-004](adr-004-feature-local-command-hooks.md)) from `onValid`. The hook
+   ([ADR-004](../decisions/adr-004-feature-local-command-hooks.md)) from `onValid`. The hook
    rechecks authority, sends the write and reports the outcome. When the outcome
    is unknown, keep the form locked, as the Users create flow does.
 6. **Server field errors.** Map `ApiError.fieldErrors` to form fields with an
