@@ -1,3 +1,4 @@
+// @vitest-environment node
 import {
   dashboardHref,
   parseReportFilters,

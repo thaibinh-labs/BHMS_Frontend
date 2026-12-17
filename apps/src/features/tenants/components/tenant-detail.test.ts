@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { ageOn, tenantInitials } from './tenant-detail';
 
 test('initials come from the given name at the end of a Vietnamese name', () => {

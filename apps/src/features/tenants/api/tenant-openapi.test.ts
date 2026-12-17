@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { apiRoutes as routes } from '@/lib/api-routes';
 import {
   describeOpenApiContract,

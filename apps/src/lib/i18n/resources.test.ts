@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { allCatalogs as resources } from '@/testing/locale-catalogs';
 
 import { formatMoney, formatDateTime } from './format';

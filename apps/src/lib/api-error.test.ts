@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { createApiError, isApiError, toApiError } from './api-error';
 
 test.each([

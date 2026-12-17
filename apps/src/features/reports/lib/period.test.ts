@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { periodRange } from './period';
 
 const base = { from: '', to: '' };

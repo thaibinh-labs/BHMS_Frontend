@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { buildingsApi } from '@/features/properties/api/building-queries';
 import { floorsApi } from '@/features/properties/api/floor-queries';
 import { getProperty } from '@/features/properties/api/properties';

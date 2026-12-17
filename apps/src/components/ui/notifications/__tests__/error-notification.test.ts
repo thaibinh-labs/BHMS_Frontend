@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describeApiError, notifyApiError } from '../error-notification';
 import { useNotifications } from '../notifications-store';
 

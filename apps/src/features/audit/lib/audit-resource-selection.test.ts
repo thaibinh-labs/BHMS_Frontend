@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { auditFixtureDetails } from '@/testing/mocks/audit-fixtures';
 
 import { auditResourceSelection } from './audit-resource-selection';

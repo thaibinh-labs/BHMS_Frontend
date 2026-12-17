@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { parseAppPath } from './safe-url';
 
 const inApp = (pathname: string) =>

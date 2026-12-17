@@ -1,3 +1,4 @@
+// @vitest-environment node
 // A ratchet: these files still hold a text button without an icon or an `action`, mostly
 // comboboxes, chips and pickers. The counts may only go down. A new button picks an `action`
 // from `button-actions.tsx` or passes its own `icon`.

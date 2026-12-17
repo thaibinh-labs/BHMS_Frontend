@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, test } from 'vitest';
 
 import { legacyRoomListHref } from '@/features/properties/navigation/property-links';

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { resolvePropertySelection } from './property-selection';
 
 const p1 = { id: 'p1' };

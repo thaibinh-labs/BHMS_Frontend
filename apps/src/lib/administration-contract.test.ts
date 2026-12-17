@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { propertyAccessSchema } from '@/features/access/api/access-contracts';
 import {
   buildingCreateSchema,
