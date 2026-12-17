@@ -54,7 +54,6 @@ the backend.
 
 - [Design](DESIGN.md)
 - [Page patterns](ui/page-pattern-handbook.md)
-- [Operational contracts](ui/operational-ui-contracts.md)
 - [Filters](ui/filter-pattern.md)
 - [Components and styling](ui/components-and-styling.md)
 - [Notifications](ui/notification-feedback.md)

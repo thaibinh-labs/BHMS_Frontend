@@ -1,58 +1,13 @@
 # Filter pattern
 
-**Status:** Design agreed 2026-12-09 and applied to every list. [Current state](#current-state-before-the-change)
-records what the lists looked like before, and why.
-
-One contract for the filters of every list: which fields are always visible, how many columns they
-use, where the buttons go, and when a filter applies. It adds to the
-[page-pattern handbook](page-pattern-handbook.md); URL ownership stays in the
-[operational UI contracts](operational-ui-contracts.md).
-
-## Problem
-
-Twelve screens build their own filter block. Four layouts, two apply modes, and different label
-sizes, control heights (40 or 44 px), clear-button labels and button positions result.
-
-- The invoice, payment, debt, contract and deposit lists put the search and clear buttons in one
-  grid cell, a quarter of the form wide. When two buttons do not fit, the clear button wraps and the
-  row grows. The tenant and meter lists did not show it because their buttons sit in a row of their
-  own or in a wrapping flex row.
-- Forms of six or seven fields always take three rows, although people use two or three of them.
-- A date or amount range takes two cells for one condition.
-- Only the audit log already has a collapsed section for rarely used fields, with a count badge.
-
-## Current state before the change
-
-| Screen               | Fields                                                            | Applies       | Layout                                  |
-| -------------------- | ----------------------------------------------------------------- | ------------- | --------------------------------------- |
-| Invoices             | 7: code, room, recipient, month, status, due from, due to         | Search button | 4-column grid                           |
-| Payments             | 6: code, paid from, paid to, method, status, allocation           | Search button | 4-column grid                           |
-| Debt                 | 7: room, recipient, overdue, due from, due to, owed from, owed to | Search button | 4-column grid                           |
-| Contracts            | 6: code, room, status, start from, start to, holder name          | Search button | 4-column grid                           |
-| Deposits             | 5: room, status, method, collected from, collected to             | Search button | 4-column grid                           |
-| Meters               | 4: code, room, utility, status                                    | Search button | 4-column grid, buttons on their own row |
-| Tenants, tenant link | 2 or 3: name, phone, document number                              | Search button | Wrapping flex row                       |
-| Users                | 2: search, property                                               | Instantly     | Flex group                              |
-| Properties           | 2: search, status                                                 | Instantly     | Compact bar                             |
-| Rooms                | 3 and removable chips                                             | Instantly     | 5-column grid                           |
-| Audit log            | 3, and 5 under "Advanced filters"                                 | Instantly     | 4-column grid, collapsible section      |
-
-`OperationalFilters` was exported with a story and a test, but no screen used it; it is removed.
+One layout for the filters of every list, part of the [page patterns](page-pattern-handbook.md).
+Filters live in the URL, and changing one returns to page 1.
 
 ## Visibility
 
-Primary fields are always visible on desktop. Secondary fields sit in a collapsed section.
-Hiding every filter was rejected:
-
-- Some lists open with a default filter (this month, paid since the first of the month). A hidden
-  filter leaves a list that looks incomplete for no visible reason.
-- Cashiers and managers look up by room, recipient or month all day; hiding costs one click per
-  lookup.
-- Most of the fields in the large forms (ranges, method, allocation) are rarely used, so folding
-  them away removes the clutter without hiding the common path.
-
-On screens narrower than 640 px only the first field and a "Filters (n)" button show; the button
-opens the rest in the same collapsible section. No separate sheet or drawer.
+Primary fields are always visible, because some lists open with a default filter and staff search
+by room, recipient or month all day. Rarely used fields sit in a collapsed section that opens when
+one has a value. Below 640px only the first field and a "Filters (n)" button show.
 
 ## Layout
 
@@ -109,9 +64,6 @@ All in `components/data-display`.
 | `FilterField` | A label above a 44 px control. Replaces `FilterSelect`, `MonthSelect`, `SearchField` and the hand-written label and input blocks.                                                 |
 | `FilterRange` | A from and to pair as one field over two columns.                                                                                                                                 |
 
-The collapsible section reuses the audit log's behavior: a toggle with an `aria-expanded` count
-badge, open when a hidden field has a value.
-
 ## Rules
 
 - A list uses `FilterBar`; it does not write `role="search"` itself. A usage test enforces this
@@ -120,8 +72,3 @@ badge, open when a hidden field has a value.
   label.
 - The tenant search clears with "Clear filters" like the others; it searches by itself after a
   pause as well as on submit.
-
-## Rollout
-
-Done in four commits: the components; the seven button-driven screens; the label style of the
-instant-apply screens; removal of `OperationalFilters` with the usage test.

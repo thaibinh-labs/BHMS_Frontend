@@ -6,6 +6,11 @@ React Router, TanStack Query, React Hook Form, Zod, Tailwind CSS and Radix UI. T
 
 ## Layers
 
+```mermaid
+flowchart LR
+    app --> features --> shared[components, lib]
+```
+
 | Folder | Holds |
 |---|---|
 | `app` | Routes, the shell, session and Property context |
@@ -16,6 +21,15 @@ React Router, TanStack Query, React Hook Form, Zod, Tailwind CSS and Radix UI. T
 
 Features do not import from `app`, and shared folders do not import from `app` or `features`.
 See [module boundaries](module-boundaries.md).
+
+## How data reaches a page
+
+```mermaid
+flowchart LR
+    Page --> Hook[Feature hook: TanStack Query] --> Api[Feature API: Zod check] --> Client[lib/api-client] --> Backend[(Backend API)]
+```
+
+Writes take the same path through a command hook, which then refreshes the affected queries.
 
 ## Features
 

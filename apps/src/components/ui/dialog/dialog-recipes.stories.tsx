@@ -27,7 +27,7 @@ import {
 
 /**
  * The starting point for a new dialog: copy the recipe whose structure fits, then replace the
- * content. The recipes and when to use each are in `docs/ui/operational-ui-contracts.md`.
+ * content. The recipes and when to use each are in `docs/ui/page-pattern-handbook.md`.
  */
 const Recipe = ({
   title,
