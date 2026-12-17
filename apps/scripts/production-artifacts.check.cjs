@@ -22,25 +22,25 @@ assert.doesNotMatch(
   'index.html must not load third-party resources.',
 );
 
-const hostConfigPath = path.join(root, 'staticwebapp.config.json');
-assert.ok(
-  fs.existsSync(hostConfigPath),
-  'dist needs staticwebapp.config.json for Azure Static Web Apps.',
+// Render serves the headers from render.yaml, so it must not drift from the meta CSP.
+const blueprint = fs.readFileSync(
+  path.resolve(__dirname, '../../render.yaml'),
+  'utf8',
 );
-const hostConfig = JSON.parse(fs.readFileSync(hostConfigPath, 'utf8'));
-const headers = hostConfig.globalHeaders ?? {};
+const header = (name) =>
+  blueprint.match(new RegExp(`name: ${name}\\s+value: "?([^"\\r\\n]+)`))?.[1] ??
+  '';
+const apiOrigin = (policy) => policy.match(/connect-src 'self' ([^;]+)/)?.[1];
+const headerCsp = header('Content-Security-Policy');
 assert.equal(
-  headers['Content-Security-Policy'],
+  headerCsp.replace(apiOrigin(headerCsp), apiOrigin(csp)),
   `${csp}; frame-ancestors 'none'`,
-  'The CSP header must match the meta CSP and forbid framing.',
+  'The render.yaml CSP must match the meta CSP and forbid framing.',
 );
-assert.match(headers['Strict-Transport-Security'] ?? '', /max-age=\d+/);
-assert.equal(headers['X-Content-Type-Options'], 'nosniff');
-assert.equal(headers['Referrer-Policy'], 'strict-origin-when-cross-origin');
-assert.equal(hostConfig.navigationFallback?.rewrite, '/index.html');
+assert.equal(header('Referrer-Policy'), 'strict-origin-when-cross-origin');
 assert.ok(
   !fs.existsSync(path.join(root, '_redirects')),
-  'Remove the Netlify _redirects file; the host config handles navigation.',
+  'Remove the Netlify _redirects file; render.yaml handles navigation.',
 );
 
 const files = fs

@@ -19,9 +19,15 @@ routing/base-path design and acceptance.
 ## Host and API configuration
 
 - Return `index.html` for application navigation, including nested direct loads
-  and refreshes. The build writes `dist/staticwebapp.config.json` for Azure Static
-  Web Apps with this fallback and the security headers (ADR-003); configure the
-  equivalent on any other server.
+  and refreshes. The app is hosted as a Render static site; `render.yaml` holds this
+  fallback and the security headers (ADR-010). Configure the equivalent on any other
+  server.
+- A static site created in the Render dashboard does not read `render.yaml`. Either
+  manage it with a Blueprint or copy each header and the rewrite into the service's
+  Headers and Redirects/Rewrites settings, and repeat after they change. Confirm with
+  `curl -sI https://bhms-web.onrender.com/`.
+- When the API URL changes, update `VITE_APP_API_URL` and the CSP `connect-src` origin
+  together.
 - Serve hashed `/assets/*` with correct MIME types and long-lived
   `Cache-Control: public, max-age=31536000, immutable`. Missing assets must return
   404 rather than HTML.
