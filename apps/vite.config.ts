@@ -22,7 +22,9 @@ export default defineConfig({
     viteTsconfigPaths(),
     {
       name: 'exclude-production-mock-worker',
-      apply: 'build',
+      // The demo build keeps the worker: it runs on MSW in the browser.
+      apply: (_config, { command, mode }) =>
+        command === 'build' && mode !== 'demo',
       configResolved(config) {
         outputDirectory = resolve(config.root, config.build.outDir);
       },
