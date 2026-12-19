@@ -8,6 +8,9 @@ payments and reports, in Vietnamese and English. The API is in
 
 [![CI](https://github.com/thaibinh-labs/BHMS_Frontend/actions/workflows/react-vite-ci.yml/badge.svg?branch=main)](https://github.com/thaibinh-labs/BHMS_Frontend/actions/workflows/react-vite-ci.yml)
 
+**Live demo:** <https://bhms-demo.onrender.com>. Sign in as `owner@local` with the password `demo`.
+It runs on sample data in your browser, so changes reset when you reload.
+
 ![Dashboard with occupancy, collections, outstanding debt and six months of revenue](docs/images/dashboard.png)
 
 <sub>Sample data.</sub>
@@ -60,7 +63,9 @@ yarn test-e2e   # browser tests against the mock API
 
 ## Deployment
 
-The app runs on Render: <https://bhms-web.onrender.com>. There is no public demo account.
+The app runs on Render at <https://bhms-web.onrender.com>, connected to the API. The public demo at
+<https://bhms-demo.onrender.com> is a separate static site built with `yarn build:demo`; see
+[deployment](docs/operations/deployment.md#public-demo).
 
 ## Documentation
 
