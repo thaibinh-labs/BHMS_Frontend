@@ -77,5 +77,8 @@
   "searchRoom": "Phòng",
   "searchDue": "hạn",
   "searchOverdue": "quá hạn",
-  "searchDeniedKinds": "Bạn không có quyền tìm: {{v0}}."
+  "searchDeniedKinds": "Bạn không có quyền tìm: {{v0}}.",
+  "demoMode": "Chế độ demo",
+  "demoBannerMessage": "Dữ liệu mẫu chạy trong trình duyệt. Đăng nhập bằng {{email}} / {{password}}. Thay đổi sẽ mất khi tải lại trang.",
+  "dismissDemoBanner": "Ẩn thông báo demo"
 }

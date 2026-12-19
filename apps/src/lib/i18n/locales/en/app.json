@@ -78,5 +78,8 @@
   "searchRoom": "Room",
   "searchDue": "due",
   "searchOverdue": "overdue",
-  "searchDeniedKinds": "You cannot search: {{v0}}."
+  "searchDeniedKinds": "You cannot search: {{v0}}.",
+  "demoMode": "Demo mode",
+  "demoBannerMessage": "Sample data that runs in your browser. Sign in with {{email}} / {{password}}. Changes reset when you reload.",
+  "dismissDemoBanner": "Dismiss demo notice"
 }
