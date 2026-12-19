@@ -41,6 +41,25 @@ routing/base-path design and acceptance.
 - Keep the API outside SPA fallback, or route a same-origin API prefix to the real
   backend before applying navigation fallback.
 
+## Public demo
+
+`yarn build:demo` builds the app in the `demo` Vite mode. It starts MSW in the browser and
+keeps `mockServiceWorker.js`, so the app runs on mock data with no backend, and shows a
+banner with the demo sign-in. The production build is unaffected and still passes
+`check-production`.
+
+The demo is a second Render static site, `bhms-demo`, configured in the dashboard rather
+than `render.yaml`, whose CSP check covers the production site only:
+
+- Root directory `apps`, build command `yarn install --frozen-lockfile && yarn build:demo`,
+  publish directory `dist`.
+- `VITE_APP_API_URL=https://bhms-demo.onrender.com` and `VITE_APP_ENABLE_API_MOCKING=true`.
+- A rewrite (not a redirect) from `/*` to `/index.html`.
+- The production security headers, with `connect-src 'self'`.
+
+Check that `/mockServiceWorker.js` returns JavaScript and that a nested URL such as
+`/app/rooms` returns 200. The demo needs a browser that allows service workers.
+
 ## After a deployment
 
 Check sign-in, opening and refreshing a nested URL, sign-out, API and CORS errors, response
